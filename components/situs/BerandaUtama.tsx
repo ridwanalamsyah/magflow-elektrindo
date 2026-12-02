@@ -344,11 +344,11 @@ export function BerandaUtama() {
               <Link href="/portal-masuk?tab=klien" onClick={() => setMenuOpen(false)} className="rounded border border-[#0B2D6B] py-2.5 text-[#0B2D6B]">
                 Panel Klien
               </Link>
-              <Link href="/masuk" onClick={() => setMenuOpen(false)} className="rounded border border-[#CBD5E1] py-2.5 text-[#1A2235]">
-                Aplikasi HP Teknisi
+              <Link href="/karier" onClick={() => setMenuOpen(false)} className="rounded border border-[#CBD5E1] py-2.5 text-[#1A2235]">
+                Karier Proyek
               </Link>
               <a href={APK_DOWNLOAD_URL} className="rounded bg-[#C0152A] py-2.5 text-white">
-                Download APK
+                Aplikasi Android (APK)
               </a>
             </div>
           </div>
@@ -1298,17 +1298,11 @@ export function BerandaUtama() {
                 >
                   {isEn ? "Office Panel (ERP)" : "Masuk Panel Kantor"}
                 </Link>
-                <Link
-                  href="/masuk"
-                  className="rounded border border-white/25 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition hover:border-white hover:bg-white/10"
-                >
-                  {isEn ? "Technician Mobile App" : "Aplikasi HP Teknisi"}
-                </Link>
                 <a
                   href={APK_DOWNLOAD_URL}
                   className="rounded bg-[#C0152A] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#8F0D1E]"
                 >
-                  ↓ Android APK v1.0
+                  ↓ {isEn ? "Download Android App (APK)" : "Unduh Aplikasi Android (APK v1.0)"}
                 </a>
               </div>
             </div>
@@ -1583,9 +1577,8 @@ export function BerandaUtama() {
               <ul className="space-y-2 text-xs">
                 <li><Link href="/portal-masuk?tab=klien" className="hover:text-white">Portal Klien</Link></li>
                 <li><Link href="/portal-masuk?tab=karyawan" className="hover:text-white">Panel Kantor (ERP)</Link></li>
-                <li><Link href="/masuk" className="hover:text-white">Aplikasi HP Teknisi</Link></li>
                 <li><Link href="/karier" className="hover:text-white">Karier &amp; Tenaga Harian</Link></li>
-                <li><a href={APK_DOWNLOAD_URL} className="font-semibold text-white/85 hover:text-white">Download Android APK v1.0</a></li>
+                <li><a href={APK_DOWNLOAD_URL} className="font-semibold text-white/85 hover:text-white">Aplikasi Android Teknisi (APK v1.0)</a></li>
               </ul>
             </div>
 

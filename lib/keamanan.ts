@@ -34,7 +34,7 @@ export async function hashPin(pin: string, salt: string): Promise<string> {
   return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** ID perangkat stabil per browser/PWA untuk aturan "satu HP aktif per akun". */
+/** ID perangkat stabil per Aplikasi Android untuk aturan "satu HP aktif per akun". */
 export function ambilDeviceId(): string {
   if (typeof window === "undefined") return "server";
   let id = localStorage.getItem(KUNCI_DEVICE_ID);

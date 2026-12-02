@@ -123,11 +123,11 @@ function FormPortalMasuk() {
               {peran === "karyawan" ? "Masuk Web Kantor" : "Masuk Portal Klien"}
             </h1>
             <p className="mt-1 text-label text-teks-2">
-              Untuk staf kantor (HR, PM, Finance, HSE, Direktur) dan klien. Teknisi lapangan masuk
-              lewat{" "}
-              <Link href="/masuk" className="font-medium text-aksen underline">
-                aplikasi HP
-              </Link>
+              Untuk staf kantor (HR, PM, Finance, HSE, Direktur) dan klien. Teknisi lapangan
+              menggunakan{" "}
+              <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen underline">
+                Aplikasi Android resmi (APK)
+              </a>
               .
             </p>
           </div>
@@ -240,15 +240,9 @@ function FormPortalMasuk() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-garis pt-4 text-[12px] text-samar">
             <span>Teknisi / Site Lead lapangan?</span>
-            <div className="flex items-center gap-3">
-              <Link href="/masuk" className="font-medium text-aksen hover:underline">
-                Masuk Aplikasi HP
-              </Link>
-              <span>·</span>
-              <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
-                Unduh APK v1.0
-              </a>
-            </div>
+            <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
+              Unduh Aplikasi Android (APK v1.0) →
+            </a>
           </div>
         </form>
 

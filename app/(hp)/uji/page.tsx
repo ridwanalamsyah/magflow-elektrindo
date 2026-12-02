@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LayarSukses } from "@/components/layar-sukses";
 import { bacaState23, ubahState23, type TemplateUji } from "@/lib/fase23/store";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 type Fasa = "R" | "S" | "T";
 const INTI = ["1a-1n", "2a-2n", "3a-3n"] as const;
@@ -23,6 +24,7 @@ export default function HalamanUji() {
     "R:3a-3n": "",
   });
   const [kodeHasil, setKodeHasil] = useState<string | null>(null);
+  const [menyimpan, setMenyimpan] = useState(false);
 
   useEffect(() => {
     const s = bacaState23();
@@ -49,8 +51,19 @@ export default function HalamanUji() {
   const terisi = Object.values(nilai).filter((v) => v.trim().length > 0).length;
   const adaGagal = Object.values(nilai).some((v) => hitung(v).lulus === false);
 
-  function simpan() {
-    const kode = `UJI-2026-${Math.floor(100 + Math.random() * 899)}`;
+  async function simpan() {
+    if (menyimpan) return;
+    setMenyimpan(true);
+    const kodeDraft = `UJI-2026-${Math.floor(100 + Math.random() * 899)}`;
+    const res = await kirimMutasiDb<{ kode?: string }>("uji_simpan", {
+      kode: kodeDraft,
+      judul: `${tpl.nama} — Bay trafo 2, GI 150 kV Sukarame`,
+      alatUkur: "Omicron CPC 100 (MEP-AU-007)",
+      hasil: nilai,
+      lulus: !adaGagal,
+      saksi: "Ir. Bayu Setiawan (PLN UPT)",
+    });
+    const kode = res.data?.kode ?? kodeDraft;
     ubahState23((s) => ({
       ...s,
       rekamUji: [
@@ -58,7 +71,7 @@ export default function HalamanUji() {
           kode,
           judul: `${tpl.nama} — Bay trafo 2, GI 150 kV Sukarame`,
           site: "GI 150 kV Sukarame",
-          tanggal: "2 Desember 2026",
+          tanggal: new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(new Date()),
           alatUkur: "Omicron CPC 100, MEP-AU-007",
           lulus: !adaGagal,
           saksi: "Ir. Bayu Setiawan (PLN UPT)",
@@ -66,6 +79,7 @@ export default function HalamanUji() {
         ...s.rekamUji,
       ],
     }));
+    setMenyimpan(false);
     setKodeHasil(kode);
   }
 
@@ -211,8 +225,13 @@ export default function HalamanUji() {
           <span className="font-semibold text-teks">Omicron CPC 100, MEP-AU-007</span>
         </div>
 
-        <button type="button" onClick={simpan} className="tombol tombol-utama w-full">
-          Simpan form uji
+        <button
+          type="button"
+          disabled={menyimpan}
+          onClick={() => void simpan()}
+          className="tombol tombol-utama w-full"
+        >
+          {menyimpan ? "Menyimpan ke server & membuat QR..." : "Simpan form uji"}
         </button>
       </div>
     </main>

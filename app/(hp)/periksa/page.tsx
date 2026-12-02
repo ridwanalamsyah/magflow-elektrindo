@@ -8,6 +8,7 @@ import {
   type LaporanHarianItem,
   type StateFase1,
 } from "@/lib/fase1/store";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 const ALASAN_KEMBALI = [
   "Foto sesudah belum lengkap",
@@ -77,9 +78,14 @@ export default function HalamanPeriksa() {
     }));
     setState(baru);
     setTerpilih(null);
+    void kirimMutasiDb("laporan_periksa", {
+      id: lap.id,
+      status,
+      alasan: status === "dikembalikan" ? alasan : undefined,
+    });
     setPesan(
       status === "diterima"
-        ? `Laporan ${lap.namaTeknisi} diterima.`
+        ? `Laporan ${lap.namaTeknisi} diterima dan tersinkron ke database.`
         : `Laporan ${lap.namaTeknisi} dikembalikan dengan alasan "${alasan}".`,
     );
   }

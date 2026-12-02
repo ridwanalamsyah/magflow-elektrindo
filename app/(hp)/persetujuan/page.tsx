@@ -8,6 +8,7 @@ import {
   type KartuPersetujuan,
   type StateFase1,
 } from "@/lib/fase1/store";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 /**
  * Layar M-Setuju (Persetujuan PM/Site lead dengan kartu geser) mengikuti kanvas hal-05:
@@ -64,6 +65,12 @@ export default function HalamanPersetujuan() {
     }));
     setState(baru);
     setUndo({ kartu, keputusan, sisa: 5 });
+    void kirimMutasiDb("pengajuan_putuskan", {
+      id: kartu.id,
+      objek: kartu.objek,
+      keputusan,
+      catatan: kartu.alasan,
+    });
   }
 
   function batalkanKeputusan() {

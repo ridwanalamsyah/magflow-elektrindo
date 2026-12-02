@@ -11,12 +11,16 @@ import { useEffect, useState } from "react";
 /** OdometerAngka: transisi angka bergulir halus untuk KPI, progres, & nominal Rupiah. */
 export function OdometerAngka({
   nilai,
-  format = (n) => Math.round(n).toLocaleString("id-ID"),
+  format,
+  desimal = 0,
+  akhiran = "",
   durasiMs = 450,
   className = "",
 }: {
   nilai: number;
   format?: (n: number) => string;
+  desimal?: number;
+  akhiran?: string;
   durasiMs?: number;
   className?: string;
 }) {
@@ -48,7 +52,13 @@ export function OdometerAngka({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nilai, durasiMs]);
 
-  return <span className={`tabular-nums ${className}`}>{format(tampil)}</span>;
+  const teks = format
+    ? format(tampil)
+    : desimal > 0
+      ? `${tampil.toLocaleString("id-ID", { minimumFractionDigits: desimal, maximumFractionDigits: desimal })}${akhiran}`
+      : `${Math.round(tampil).toLocaleString("id-ID")}${akhiran}`;
+
+  return <span className={`tabular-nums ${className}`}>{teks}</span>;
 }
 
 /** TombolSalin: salin nomor dokumen/NIK/QR satu ketuk dengan animasi centang. */

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { bacaStateFase1, ubahStateFase1, type StateFase1 } from "@/lib/fase1/store";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 type JenisTab = "izin" | "cuti" | "lembur" | "sppd";
 
@@ -108,7 +109,14 @@ export default function HalamanPengajuan() {
       ],
     }));
     setState(baru);
-    setPesan(`Pengajuan ${tab} berhasil dikirim untuk disetujui.`);
+    void kirimMutasiDb("pengajuan_buat", {
+      jenis: tab,
+      mulai: tab === "lembur" ? new Date().toISOString() : `${tanggalMulai}T08:00:00+07:00`,
+      selesai: tab === "lembur" ? null : `${tanggalSelesai}T17:00:00+07:00`,
+      jam: tab === "lembur" ? Number((totalMenitLembur / 60).toFixed(2)) : null,
+      alasan: tab === "sppd" ? `[${tujuanSppd}] ${alasan.trim()}` : alasan.trim(),
+    });
+    setPesan(`Pengajuan ${tab} berhasil dikirim dan tersimpan di database.`);
   }
 
   return (

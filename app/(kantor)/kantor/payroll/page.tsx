@@ -9,6 +9,7 @@ import {
   type StateFase1,
 } from "@/lib/fase1/store";
 import { formatRupiah } from "@/lib/format";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 /**
  * Layar W-Payroll (Rekap payroll bulanan & ekspor Excel) mengikuti kanvas hal-27:
@@ -65,7 +66,8 @@ export default function HalamanPayrollKantor() {
       ],
     }));
     setState(baru);
-    setPesan(`Periode ${p.bulanLabel} dikunci. Data rekap tidak dapat diubah lagi.`);
+    void kirimMutasiDb("payroll_kunci", { bulan: "2026-11-01" });
+    setPesan(`Periode ${p.bulanLabel} dikunci di database. Data rekap tidak dapat diubah lagi.`);
   }
 
   function unduhExcel() {

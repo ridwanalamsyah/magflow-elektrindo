@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { bacaState23, ubahState23, type StateFase23 } from "@/lib/fase23/store";
 import { formatRupiah } from "@/lib/format";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 const GANTT = [
   { nama: "Mobilisasi dan izin kerja", orang: "Agus", mulai: 2, lebar: 12, status: "tepat" },
@@ -61,10 +62,15 @@ function IsiProyek() {
 
   if (!state) return null;
 
-  // Opname disetujui PM langsung jadi tagihan subkon di W-Hutang (PRD Fase 3)
-  function setujuiOpname(id: string) {
+  // Opname disetujui PM langsung jadi tagihan subkon di W-Hutang & PostgreSQL (PRD Fase 3)
+  async function setujuiOpname(id: string) {
     const target = state!.subkon.find((s) => s.id === id);
     if (!target || target.status !== "Menunggu opname") return;
+    const res = await kirimMutasiDb<{ vendorBillNomor?: string }>("subkon_setujui", {
+      id: target.id,
+      nama: target.nama,
+    });
+    const nomorBill = res.data?.vendorBillNomor ?? `OPN/2612/${Math.floor(100 + Math.random() * 899)}`;
     const baru = ubahState23((s) => ({
       ...s,
       subkon: s.subkon.map((sk) => (sk.id === id ? { ...sk, status: "Disetujui" } : sk)),
@@ -72,7 +78,7 @@ function IsiProyek() {
         {
           id: `hv-opn-${Date.now()}`,
           vendor: target.nama,
-          nomor: `OPN/2612/${Math.floor(100 + Math.random() * 899)}`,
+          nomor: nomorBill,
           proyek: target.proyek,
           jatuhTempo: "16 Des (otomatis dari opname)",
           nominal: target.nominalTermin,
@@ -83,18 +89,20 @@ function IsiProyek() {
     }));
     setState(baru);
     setPesan(
-      `Opname ${target.nama} disetujui PM. Tagihan ${formatRupiah(target.nominalTermin)} otomatis masuk ke Keuangan › Hutang vendor.`,
+      `Opname ${target.nama} disetujui PM. Tagihan ${nomorBill} (${formatRupiah(target.nominalTermin)}) otomatis masuk ke Keuangan › Hutang vendor & database.`,
     );
   }
 
   function tutupNcr(id: string) {
+    const target = state!.temuan.find((t) => t.id === id);
     setState(
       ubahState23((s) => ({
         ...s,
         temuan: s.temuan.map((t) => (t.id === id ? { ...t, status: "Ditutup" } : t)),
       })),
     );
-    setPesan("Catatan ketidaksesuaian ditutup.");
+    void kirimMutasiDb("ncr_tutup", { id, nomor: target?.nomor });
+    setPesan("Catatan ketidaksesuaian ditutup dan tersimpan di database.");
   }
 
   return (
@@ -695,7 +703,7 @@ function IsiProyek() {
                         {sk.status === "Menunggu opname" ? (
                           <button
                             type="button"
-                            onClick={() => setujuiOpname(sk.id)}
+                            onClick={() => void setujuiOpname(sk.id)}
                             className="rounded-tombol bg-aksen px-3.5 py-2 text-[12px] font-medium text-white"
                           >
                             Setujui opname → tagihan

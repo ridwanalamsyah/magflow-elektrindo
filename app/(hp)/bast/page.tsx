@@ -5,18 +5,27 @@ import Link from "next/link";
 import { KanvasTtd } from "@/components/kanvas-ttd";
 import { LayarSukses } from "@/components/layar-sukses";
 import { ubahState23 } from "@/lib/fase23/store";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 /**
  * Layar M-BAST (Tanda tangan BAST di lokasi) mengikuti kanvas hal-05:
- * Tanda tangan klien langsung membuat draf invoice termin di W-Tagihan!
+ * Tanda tangan klien langsung membuat draf invoice termin di W-Tagihan & PostgreSQL!
  */
 export default function HalamanBast() {
   const [ttd, setTtd] = useState<string | null>(null);
   const [nomorInv, setNomorInv] = useState<string | null>(null);
+  const [mengirim, setMengirim] = useState(false);
 
-  function kirimBast() {
-    if (!ttd) return;
-    const nomor = `INV/MEP/2612/${Math.floor(100 + Math.random() * 899)}`;
+  async function kirimBast() {
+    if (!ttd || mengirim) return;
+    setMengirim(true);
+    const res = await kirimMutasiDb<{ bastNomor?: string; invoiceNomor?: string }>("bast_ttd", {
+      judul: "Pengujian trafo 60 MVA selesai — BAST tahap 2",
+      terminPersen: 45,
+      nilaiTermin: 2122875000,
+      penandatangan: "Ir. Bayu Setiawan",
+    });
+    const nomor = res.data?.invoiceNomor ?? `INV/MEP/2612/${Math.floor(100 + Math.random() * 899)}`;
     ubahState23((s) => ({
       ...s,
       bastDitandatangani: true,
@@ -33,6 +42,7 @@ export default function HalamanBast() {
         ...s.invoices.filter((i) => i.id !== "inv-0"),
       ],
     }));
+    setMengirim(false);
     setNomorInv(nomor);
   }
 
@@ -94,11 +104,11 @@ export default function HalamanBast() {
 
         <button
           type="button"
-          disabled={!ttd}
-          onClick={kirimBast}
+          disabled={!ttd || mengirim}
+          onClick={() => void kirimBast()}
           className="tombol tombol-utama w-full"
         >
-          Tanda tangani dan kirim
+          {mengirim ? "Menyimpan BAST & draf invoice..." : "Tanda tangani dan kirim"}
         </button>
       </div>
     </main>

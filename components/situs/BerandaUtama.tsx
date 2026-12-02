@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   APK_DOWNLOAD_URL,
-  ISO_CHIPS,
   LAYANAN_LIST,
   MITRA_LIST,
   PERALATAN_LIST,
@@ -19,6 +18,7 @@ import {
 } from "./data";
 import { FloatingSolarCanvas, HeroArcCanvas, RelayTestingCanvas } from "./CanvasSimulasi";
 import { KalkulatorPltsEnterprise } from "./KalkulatorPltsEnterprise";
+import { OdometerAngka, PilSegmenSpring } from "@/components/ui-moments";
 
 function WaIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -28,40 +28,32 @@ function WaIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-const BADGE_CLASS: Record<ProyekItem["cat"], string> = {
-  hv: "bg-[#C0152A]",
-  solar: "bg-[#D97706]",
-  maint: "bg-[#0E7490]",
-  install: "bg-[#0B2D6B]",
-  ongoing: "bg-[#16A34A]",
-};
-
 export function BerandaUtama() {
   const [lang, setLang] = useState<Lang>("id");
   const [scrolled, setScrolled] = useState(false);
-  const [scrollPct, setScrollPct] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [projFilter, setProjFilter] = useState<"all" | ProyekItem["cat"]>("all");
-  const [selectedProject, setSelectedProject] = useState<ProyekItem | null>(null);
-  const [activeTcStep, setActiveTcStep] = useState(0);
 
-  // Contact form state
+  // Interactive tabs (minimalist progressive disclosure)
+  const [aboutTab, setAboutTab] = useState<"visi" | "sertifikasi" | "sektor">("visi");
+  const [activeTcStep, setActiveTcStep] = useState(0);
+  const [cirataMode, setCirataMode] = useState<"foto" | "simulasi">("foto");
+  const [projFilter, setProjFilter] = useState<"all" | ProyekItem["cat"]>("all");
+  const [showAllProjects, setShowAllProjects] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<ProyekItem | null>(null);
+
+  // Contact form
   const [fn, setFn] = useState("");
   const [fw, setFw] = useState("");
   const [fc, setFc] = useState("");
   const [fsel, setFsel] = useState("");
   const [fmsg, setFmsg] = useState("");
   const [formErr, setFormErr] = useState<string | null>(null);
+  const [formOk, setFormOk] = useState(false);
 
   const isEn = lang === "en";
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 72);
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollPct(total > 0 ? Math.min(100, (y / total) * 100) : 0);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -80,8 +72,15 @@ export function BerandaUtama() {
 
   const filteredProjects =
     projFilter === "all" ? PROYEK_LIST : PROYEK_LIST.filter((p) => p.cat === projFilter);
+  const visibleProjects = showAllProjects ? filteredProjects : filteredProjects.slice(0, 6);
 
-  function handleSendWa(e: React.FormEvent) {
+  const waDefaultUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+    isEn
+      ? "Hello, I would like to discuss an electrical engineering / T&C / solar PV project with PT. Magflow Elektrindo Persada."
+      : "Halo, saya ingin berkonsultasi mengenai kebutuhan proyek kelistrikan, T&C, atau PLTS bersama PT. Magflow Elektrindo Persada.",
+  )}`;
+
+  async function handleSendWa(e: React.FormEvent) {
     e.preventDefault();
     const nama = fn.trim();
     const wa = fw.trim();
@@ -98,10 +97,25 @@ export function BerandaUtama() {
       return;
     }
     setFormErr(null);
+
+    // Catat juga ke pipeline prospek database Supabase
+    void fetch("/api/publik/prospek", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        peluang: `${fsel || "Konsultasi Proyek"} — ${fc.trim() || nama}`,
+        nilai: 0,
+        nilaiTeks: "Estimasi menyusul",
+        catatan: `Kontak Website: ${nama} (${wa}). ${fmsg.trim() || "Permintaan konsultasi proyek."}`,
+      }),
+    }).catch(() => {});
+
     const text = isEn
-      ? `Hello PT. Magflow Elektrindo Persada,\n\n*Name:* ${nama}\n*WhatsApp:* ${wa}\n*Company:* ${fc.trim() || "-"}\n*Service:* ${fsel || "-"}\n*Project Details:*\n${fmsg.trim() || "-"}`
+      ? `Hello PT. Magflow Elektrindo Persada,\n\n*Name:* ${nama}\n*WhatsApp:* ${wa}\n*Company:* ${fc.trim() || "-"}\n*Service:* ${fsel || "-"}\n*Details:*\n${fmsg.trim() || "-"}`
       : `Halo PT. Magflow Elektrindo Persada,\n\n*Nama:* ${nama}\n*WhatsApp:* ${wa}\n*Perusahaan:* ${fc.trim() || "-"}\n*Layanan:* ${fsel || "-"}\n*Detail Proyek:*\n${fmsg.trim() || "-"}`;
+
     window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    setFormOk(true);
     setFn("");
     setFw("");
     setFc("");
@@ -109,104 +123,52 @@ export function BerandaUtama() {
     setFmsg("");
   }
 
-  const waDefaultUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
-    isEn
-      ? "Hello, I would like to learn more about PT. Magflow Elektrindo Persada services."
-      : "Halo, saya ingin mengetahui lebih lanjut tentang layanan PT. Magflow Elektrindo Persada.",
-  )}`;
-
   return (
-    <div className="min-h-dvh bg-white text-[#1A2235]">
-      {/* Scroll progress bar */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-[9999] h-[3px] bg-[#C0152A] transition-[width] duration-75"
-        style={{ width: `${scrollPct}%` }}
-      />
-
-      {/* Top corporate strip (desktop) */}
-      <div
-        className={`fixed top-0 right-0 left-0 z-[501] hidden items-center justify-between bg-[#0B2D6B] px-[5vw] py-2 text-xs text-white/75 transition-transform duration-300 md:flex ${
-          scrolled ? "-translate-y-full" : "translate-y-0"
-        }`}
-      >
-        <span>
-          PT. Magflow Elektrindo Persada —{" "}
-          <strong className="font-semibold text-white">
-            {isEn ? "Innovative & Cooperative Since 2020" : "Inovatif & Kooperatif Sejak 2020"}
-          </strong>
-        </span>
-        <div className="flex items-center gap-6">
-          <a
-            href="mailto:magflow.e.persada@gmail.com"
-            className="transition hover:text-white"
-          >
-            magflow.e.persada@gmail.com
-          </a>
-          <a
-            href={`https://wa.me/${WA_NUMBER}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-white/90 transition hover:text-white"
-          >
-            +62 812-1061-6143
-          </a>
-          <Link href="/karier" className="text-white/80 transition hover:text-white">
-            {isEn ? "Careers" : "Karier"}
-          </Link>
-        </div>
-      </div>
-
-      {/* Main Sticky Navbar */}
+    <div className="min-h-dvh bg-white text-zinc-900">
+      {/* 1. SINGLE MINIMALIST STICKY NAVBAR */}
       <header
-        className={`fixed right-0 left-0 z-[500] h-[72px] transition-all duration-300 ${
+        className={`fixed top-0 right-0 left-0 z-50 transition-all duration-200 ${
           scrolled
-            ? "top-0 border-b border-[#E2E8F0] bg-white/96 shadow-sm backdrop-blur-md"
-            : "top-0 border-b border-transparent bg-transparent md:top-[32px]"
+            ? "border-b border-zinc-200/80 bg-white/90 backdrop-blur-xl"
+            : "bg-transparent"
         }`}
       >
-        <div className="flex h-full items-center justify-between gap-4 px-[5vw]">
-          <a href="#hero" className="flex items-center gap-3">
-            <img
-              src="/assets/logo.png"
-              alt="Logo PT. Magflow Elektrindo Persada"
-              className="h-10 w-auto shrink-0 object-contain"
-            />
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 lg:px-8">
+          <a href="#hero" className="flex items-center gap-2.5">
+            <img src="/assets/logo.png" alt="PT. Magflow Elektrindo Persada" className="h-8 w-auto" />
             <div className="leading-tight">
-              <strong
-                className={`font-display-mf block text-sm font-black tracking-wider whitespace-nowrap sm:text-base ${
-                  scrolled ? "text-[#0B2D6B]" : "text-white"
+              <span
+                className={`block text-sm font-semibold tracking-tight transition ${
+                  scrolled ? "text-zinc-950" : "text-white"
                 }`}
               >
-                PT. MAGFLOW ELEKTRINDO PERSADA
-              </strong>
-              <small
-                className={`block text-[10px] font-semibold tracking-[1.4px] uppercase ${
-                  scrolled ? "text-[#6B7A93]" : "text-white/70"
+                Magflow Elektrindo
+              </span>
+              <span
+                className={`hidden text-[11px] sm:block ${
+                  scrolled ? "text-zinc-500" : "text-white/60"
                 }`}
               >
-                Electrical · Solar · Commissioning
-              </small>
+                PT. Magflow Elektrindo Persada
+              </span>
             </div>
           </a>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigasi utama">
             {[
               { href: "#tentang", id: "Tentang", en: "About" },
               { href: "#layanan", id: "Layanan", en: "Services" },
-              { href: "#tc-section", id: "T&C", en: "T&C" },
-              { href: "#kalkulator-plts", id: "Kalkulator PLTS", en: "PV Calc" },
+              { href: "#kalkulator-plts", id: "Kalkulator PLTS", en: "PV Calculator" },
               { href: "#proyek", id: "Proyek", en: "Projects" },
-              { href: "#peralatan", id: "Peralatan", en: "Equipment" },
-              { href: "#contact-sec", id: "Kontak", en: "Contact" },
+              { href: "#kontak", id: "Kontak", en: "Contact" },
             ].map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-2 text-[13px] font-semibold transition ${
+                className={`text-sm font-medium transition ${
                   scrolled
-                    ? "text-[#1A2235] hover:text-[#0B2D6B]"
-                    : "text-white/90 hover:text-white"
+                    ? "text-zinc-600 hover:text-zinc-950"
+                    : "text-white/80 hover:text-white"
                 }`}
               >
                 {isEn ? item.en : item.id}
@@ -214,559 +176,404 @@ export function BerandaUtama() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            {/* ID / EN Switcher */}
-            <div className="hidden overflow-hidden rounded-full border border-[#E2E8F0] bg-[#EEF2F8] p-0.5 sm:flex">
-              <button
-                type="button"
-                onClick={() => setLang("id")}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  lang === "id" ? "bg-[#0B2D6B] text-white" : "text-[#6B7A93] hover:text-[#0B2D6B]"
-                }`}
-              >
-                ID
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  lang === "en" ? "bg-[#0B2D6B] text-white" : "text-[#6B7A93] hover:text-[#0B2D6B]"
-                }`}
-              >
-                EN
-              </button>
-            </div>
+          <div className="flex items-center gap-2">
+            {/* Compact ID / EN switch */}
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === "id" ? "en" : "id"))}
+              aria-label="Ganti bahasa"
+              className={`hidden h-9 items-center rounded-lg border px-2.5 text-xs font-medium transition sm:inline-flex ${
+                scrolled
+                  ? "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                  : "border-white/20 text-white/85 hover:bg-white/10"
+              }`}
+            >
+              {lang === "id" ? "ID · EN" : "EN · ID"}
+            </button>
 
-            {/* Tombol Masuk resmi -> Panel Kantor & Panel Klien (/portal-masuk sesuai PRD & desain hal-43) */}
             <Link
               href="/portal-masuk"
-              className={`inline-flex items-center gap-1.5 rounded border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition ${
+              className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-xs font-medium transition ${
                 scrolled
-                  ? "border-[#CBD5E1] bg-white text-[#0B2D6B] hover:border-[#0B2D6B] hover:bg-[#EEF2F8]"
-                  : "border-white/35 bg-white/10 text-white backdrop-blur hover:border-white hover:bg-white/20"
+                  ? "border-zinc-200 text-zinc-900 hover:bg-zinc-50"
+                  : "border-white/25 text-white hover:bg-white/10"
               }`}
             >
               {isEn ? "Sign In" : "Masuk"}
             </Link>
 
             <a
-              href={waDefaultUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden rounded bg-[#C0152A] px-4 py-2 text-xs font-bold whitespace-nowrap text-white transition hover:-translate-y-0.5 hover:bg-[#8F0D1E] sm:inline-flex"
+              href="#kontak"
+              className="hidden h-9 items-center rounded-lg bg-[#0B2D6B] px-3.5 text-xs font-medium text-white transition hover:bg-[#15499A] sm:inline-flex"
             >
-              {isEn ? "Free Consultation" : "Konsultasi Gratis"}
+              {isEn ? "Consult" : "Konsultasi"}
             </a>
 
-            {/* Mobile Hamburger */}
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
-              className={`flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded lg:hidden ${
-                scrolled ? "text-[#0B2D6B]" : "text-white"
+              aria-label="Buka menu"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg lg:hidden ${
+                scrolled ? "text-zinc-900" : "text-white"
               }`}
             >
-              <span className="block h-0.5 w-6 bg-current" />
-              <span className="block h-0.5 w-6 bg-current" />
-              <span className="block h-0.5 w-6 bg-current" />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Fullscreen Drawer */}
+      {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-[600] flex flex-col justify-between bg-white/98 p-6 backdrop-blur-xl">
+        <div className="fixed inset-0 z-50 flex flex-col justify-between bg-white p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <img src="/assets/logo.png" alt="Magflow" className="h-9 w-auto" />
-              <span className="font-display-mf text-base font-black text-[#0B2D6B]">
-                PT. MAGFLOW ELEKTRINDO PERSADA
-              </span>
+              <img src="/assets/logo.png" alt="Magflow" className="h-8 w-auto" />
+              <span className="text-sm font-semibold text-zinc-950">PT. Magflow Elektrindo Persada</span>
             </div>
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E8F0] text-xl font-bold text-[#1A2235]"
               aria-label="Tutup menu"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 text-lg text-zinc-700"
             >
               ×
             </button>
           </div>
 
-          <div className="flex flex-col items-center gap-4 text-center">
+          <div className="flex flex-col gap-3">
             {[
               { href: "#tentang", id: "Tentang Kami", en: "About Us" },
               { href: "#layanan", id: "Layanan", en: "Services" },
               { href: "#tc-section", id: "Testing & Commissioning", en: "Testing & Commissioning" },
               { href: "#kalkulator-plts", id: "Kalkulator PLTS", en: "Solar PV Calculator" },
-              { href: "#proyek", id: "Proyek (65+)", en: "Projects (65+)" },
+              { href: "#proyek", id: "Rekam Jejak Proyek", en: "Projects" },
               { href: "#peralatan", id: "Alat Uji", en: "Equipment" },
-              { href: "#contact-sec", id: "Kontak", en: "Contact" },
+              { href: "#kontak", id: "Kontak", en: "Contact" },
             ].map((l) => (
               <a
                 key={l.href}
                 href={l.href}
                 onClick={() => setMenuOpen(false)}
-                className="font-display-mf text-3xl font-black tracking-wide text-[#0B2D6B] transition hover:text-[#C0152A]"
+                className="border-b border-zinc-100 py-2.5 text-lg font-medium text-zinc-900"
               >
                 {isEn ? l.en : l.id}
               </a>
             ))}
           </div>
 
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
-            <div className="flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLang("id")}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold ${
-                  lang === "id" ? "bg-[#0B2D6B] text-white" : "bg-[#EEF2F8] text-[#6B7A93]"
-                }`}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href="/portal-masuk?tab=karyawan"
+                onClick={() => setMenuOpen(false)}
+                className="flex h-11 items-center justify-center rounded-xl bg-[#0B2D6B] text-xs font-medium text-white"
               >
-                Bahasa Indonesia
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold ${
-                  lang === "en" ? "bg-[#0B2D6B] text-white" : "bg-[#EEF2F8] text-[#6B7A93]"
-                }`}
-              >
-                English
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-center text-xs font-bold">
-              <Link href="/portal-masuk?tab=karyawan" onClick={() => setMenuOpen(false)} className="rounded bg-[#0B2D6B] py-2.5 text-white">
                 Panel Kantor
               </Link>
-              <Link href="/portal-masuk?tab=klien" onClick={() => setMenuOpen(false)} className="rounded border border-[#0B2D6B] py-2.5 text-[#0B2D6B]">
-                Panel Klien
+              <Link
+                href="/portal-masuk?tab=klien"
+                onClick={() => setMenuOpen(false)}
+                className="flex h-11 items-center justify-center rounded-xl border border-zinc-200 text-xs font-medium text-zinc-900"
+              >
+                Portal Klien
               </Link>
-              <Link href="/karier" onClick={() => setMenuOpen(false)} className="rounded border border-[#CBD5E1] py-2.5 text-[#1A2235]">
-                Karier Proyek
-              </Link>
-              <a href={APK_DOWNLOAD_URL} className="rounded bg-[#C0152A] py-2.5 text-white">
-                Aplikasi Android (APK)
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={() => setLang((l) => (l === "id" ? "en" : "id"))}
+                className="text-xs font-medium text-zinc-600"
+              >
+                Bahasa: {lang.toUpperCase()}
+              </button>
+              <a href={APK_DOWNLOAD_URL} className="text-xs font-medium text-[#0B2D6B]">
+                Unduh Aplikasi Android (APK) →
               </a>
             </div>
           </div>
         </div>
       )}
 
-      {/* 1. HERO FULL-BLEED + SUBSTATION PHOTO + LIVE ARC CANVAS */}
-      <section
-        id="hero"
-        className="relative flex min-h-[100svh] items-center overflow-hidden bg-[#04091C] pt-28 pb-24"
-      >
-        <div className="absolute inset-0 z-0 overflow-hidden">
+      {/* 2. HERO (ARCHITECTURAL DARK EDITORIAL + SINGLE METRIC STRIP) */}
+      <section id="hero" className="relative flex min-h-[92svh] flex-col justify-between overflow-hidden bg-[#090F1E] pt-28 pb-12 text-white">
+        <div className="absolute inset-0 z-0">
           <img
             src="/assets/generated/img-13f06096ee3641a2.jpg"
             alt="Gardu Induk Tegangan Tinggi PT. Magflow Elektrindo Persada"
             fetchPriority="high"
-            className="mf-hero-zoom h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-center opacity-55"
           />
           <HeroArcCanvas />
           <div
-            className="absolute inset-0 z-[2]"
+            className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(112deg, rgba(4,9,28,0.94) 0%, rgba(8,18,46,0.74) 52%, rgba(8,18,46,0.22) 100%)",
+                "linear-gradient(180deg, rgba(9,15,30,0.72) 0%, rgba(9,15,30,0.68) 55%, rgba(9,15,30,0.96) 100%)",
             }}
           />
         </div>
 
-        <div className="relative z-[3] w-full px-[5vw]">
-          <div className="max-w-2xl">
-            <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-[11px] font-bold tracking-[2.5px] text-white/80 uppercase backdrop-blur">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#E8192F]" />
-              {isEn
-                ? "ISO 9001 · 14001 · 45001 Certified Contractor"
-                : "Kontraktor Tersertifikasi ISO 9001 · 14001 · 45001"}
+        <div className="relative z-10 mx-auto my-auto w-full max-w-6xl px-6 py-12 lg:px-8">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-medium text-white/85 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C0152A]" />
+              <span>ISO 9001 · ISO 14001 · ISO 45001 · SBU EL004</span>
             </div>
 
-            <h1 className="font-display-mf text-5xl leading-[0.94] font-black tracking-tight text-white uppercase sm:text-7xl lg:text-[84px]">
-              <span className="block">{isEn ? "ELECTRICAL" : "SOLUSI TEKNIK"}</span>
-              <span className="block text-[#E8192F]">{isEn ? "ENGINEERING" : "KELISTRIKAN"}</span>
-              <span className="block">{isEn ? "& SOLAR ENERGY" : "& ENERGI SURYA"}</span>
+            <h1 className="mt-6 text-4xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-6xl lg:text-[64px]">
+              {isEn ? (
+                <>High-voltage electrical engineering &amp; solar PV, built for grid reliability.</>
+              ) : (
+                <>Rekayasa kelistrikan tegangan tinggi &amp; PLTS yang presisi di lapangan.</>
+              )}
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
               {isEn
-                ? "From 500 kV extra-high-voltage substations to 145 MWac floating solar — delivered directly on site by BNSP-certified engineers to international IEC & IEEE standards."
-                : "Dari gardu induk 500 kV hingga PLTS terapung 145 MWac — dikerjakan langsung di lapangan dengan tim bersertifikat BNSP, presisi tinggi, dan standar internasional."}
+                ? "From 500 kV extra-high-voltage substations to 145 MWac floating solar — executed on site by BNSP-certified engineers to IEC and IEEE standards."
+                : "Dari gardu induk 500 kV hingga PLTS terapung 145 MWac — dikerjakan langsung oleh insinyur bersertifikat BNSP dengan standar internasional IEC & IEEE."}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <a
                 href={waDefaultUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mf-cta-pulse inline-flex items-center gap-2.5 rounded bg-[#C0152A] px-6 py-3.5 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#8F0D1E]"
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-100"
               >
-                <WaIcon className="h-4 w-4" />
-                <span>{isEn ? "Free Consultation" : "Konsultasi Gratis"}</span>
+                <WaIcon className="h-4 w-4 text-[#0B2D6B]" />
+                <span>{isEn ? "Schedule Consultation" : "Konsultasi Proyek"}</span>
               </a>
               <a
                 href="#proyek"
-                className="inline-flex items-center gap-2 rounded border border-white/30 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-white hover:bg-white/15"
+                className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 text-sm font-medium text-white backdrop-blur transition hover:bg-white/10"
               >
-                <span>{isEn ? "Explore Projects" : "Lihat Proyek"}</span>
+                <span>{isEn ? "View Track Record" : "Lihat Rekam Jejak"}</span>
                 <span>→</span>
               </a>
               <a
                 href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
                 download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
-                className="inline-flex items-center gap-2 rounded border border-white/20 px-5 py-3.5 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:border-white/60 hover:text-white"
+                className="inline-flex h-12 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white/75 transition hover:text-white"
               >
-                <span>↓ {isEn ? "Company Profile 2026" : "Company Profile 2026 (PDF)"}</span>
+                <span>↓ Company Profile 2026 (PDF)</span>
               </a>
             </div>
           </div>
         </div>
 
-        {/* Hero bottom-right stats dock (desktop) */}
-        <div className="absolute right-0 bottom-0 z-[3] hidden items-end lg:flex">
-          {[
-            { num: "65", em: "+", label: isEn ? "Completed Projects" : "Proyek Selesai" },
-            { num: "5", em: "+", label: isEn ? "Years Experience" : "Tahun Pengalaman" },
-            { num: "500", em: "kV", label: isEn ? "Highest Voltage" : "Tegangan Tertinggi" },
-          ].map((st) => (
-            <div
-              key={st.label}
-              className="border-t border-l border-white/10 bg-[#050C23]/90 px-8 py-5 text-center backdrop-blur-md transition hover:bg-[#0B2D6B]/95"
-            >
-              <div className="font-display-mf text-4xl leading-none font-black text-white">
-                {st.num}
-                <span className="text-[#E8192F]">{st.em}</span>
-              </div>
-              <div className="mt-1.5 text-[10px] font-bold tracking-[1.2px] text-white/50 uppercase">
-                {st.label}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. INFINITE ISO & ACCREDITATION MARQUEE */}
-      <div className="relative overflow-hidden border-b-2 border-[#C0152A] bg-[#0B2D6B]">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#0B2D6B] to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#0B2D6B] to-transparent" />
-        <div className="mf-marquee-track py-3">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex items-center" aria-hidden={dup === 1}>
-              {ISO_CHIPS.map((c) => (
-                <div
-                  key={`${dup}-${c.id}`}
-                  className="flex items-center gap-2 border-r border-white/10 px-7 text-[11px] font-bold tracking-[1.5px] whitespace-nowrap text-white/80 uppercase"
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ background: c.color }} />
-                  <span>{isEn ? c.en : c.id}</span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. STATS STRIP */}
-      <div className="grid grid-cols-2 border-b-[3px] border-[#C0152A] bg-[#0B2D6B] sm:grid-cols-4">
-        {[
-          { n: "65", em: "+", l: isEn ? "Projects Completed" : "Proyek Selesai" },
-          { n: "5", em: "+", l: isEn ? "Years Field Experience" : "Tahun Pengalaman" },
-          { n: "500", em: "kV", l: isEn ? "Highest Voltage Class" : "Tegangan Tertinggi" },
-          { n: "3", em: " ISO", l: "9001 · 14001 · 45001" },
-        ].map((s) => (
-          <div
-            key={s.l}
-            className="border-r border-b border-white/10 px-4 py-6 text-center last:border-r-0 sm:border-b-0"
-          >
-            <div className="font-display-mf text-4xl leading-none font-black text-white">
-              {s.n}
-              <span className="text-[#E8192F]">{s.em}</span>
-            </div>
-            <div className="mt-1.5 text-[11px] font-semibold tracking-wider text-white/55 uppercase">
-              {s.l}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* 4. TENTANG PERUSAHAAN */}
-      <section id="tentang" className="px-[5vw] py-20 lg:py-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
-          <div className="relative overflow-hidden rounded-lg shadow-xl lg:col-span-6">
-            <img
-              src="/assets/generated/img-c5772c64764fdec8.jpg"
-              alt="Ruang Panel Tegangan Menengah & Tinggi PT. Magflow Elektrindo Persada"
-              loading="lazy"
-              className="h-[340px] w-full object-cover transition duration-700 hover:scale-105 sm:h-[460px]"
-            />
-            <div className="absolute top-5 left-5 rounded bg-[#0B2D6B]/95 px-4 py-2 font-display-mf text-xs font-extrabold tracking-widest text-white uppercase shadow">
-              Est. 2020 — Kab. Bandung, Jawa Barat
-            </div>
-            <div className="absolute right-0 bottom-0 left-0 h-1 bg-[#C0152A]" />
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="mb-3 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-              <span className="h-[2px] w-6 bg-[#C0152A]" />
-              {isEn ? "About Company" : "Tentang Perusahaan"}
-            </div>
-            <h2 className="font-display-mf text-3xl leading-[1.03] font-black text-[#0B2D6B] uppercase sm:text-5xl">
-              {isEn
-                ? "PROVEN IN HIGH VOLTAGE & SOLAR ENERGY"
-                : "BERPENGALAMAN DI TEGANGAN TINGGI & ENERGI SURYA"}
-            </h2>
-            <blockquote className="my-6 rounded-r-md border-l-4 border-[#C0152A] bg-[#EEF2F8] px-5 py-4 text-sm leading-relaxed text-[#1A2235] italic sm:text-base">
-              {isEn
-                ? '"Since 2020, we have delivered projects from 150 kV substations in Batam to the 145 MWac Cirata floating solar plant — executed directly on site by our own engineers."'
-                : '"Sejak 2020, kami telah menangani proyek dari GI 150 kV di Batam sampai PLTS terapung 145 MWac di Cirata — seluruhnya dikerjakan langsung di lapangan oleh tim sendiri."'}
-            </blockquote>
-            <p className="text-sm leading-relaxed text-[#6B7A93] sm:text-base">
-              {isEn
-                ? "Specialist electrical, telecommunications, testing & commissioning, and solar PV contractor trusted by PLN, Siemens Energy, PowerChina, Pertamina, and national industrial leaders."
-                : "Kontraktor spesialis kelistrikan tegangan tinggi, telekomunikasi, testing & commissioning, dan energi surya yang dipercaya PLN, Siemens Energy, PowerChina, Pertamina, dan berbagai industri nasional."}
-            </p>
-            <ul className="mt-6 space-y-2.5 text-sm text-[#1A2235]">
-              {(isEn
-                ? [
-                    "ISO 9001, 14001 & 45001 certified — quality, environment & K3 standards",
-                    "Trusted partner to Siemens Energy, PLN, PowerChina, Doosan & Bekaert",
-                    "Proven track record from 70 kV substations up to 500 kV GITET",
-                    "BNSP-certified engineers mobilizing nationwide across Indonesia",
-                  ]
-                : [
-                    "Tersertifikasi ISO 9001, 14001 & 45001 — standar mutu, lingkungan, dan K3",
-                    "Bermitra dengan Siemens Energy, PLN, PowerChina, Doosan, Huawei & Bekaert",
-                    "Menangani proyek mulai GI 70 kV hingga GITET 500 kV di seluruh Indonesia",
-                    "Teknisi bersertifikat BNSP, beroperasi aktif dari Sumatera hingga NTT",
-                  ]
-              ).map((pt) => (
-                <li key={pt} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#C0152A] text-[11px] font-bold text-white">
-                    ✓
-                  </span>
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. VISI & MISI + SERTIFIKASI & LEGALITAS */}
-      <section id="visi" className="border-y border-[#E2E8F0] bg-[#F5F7FA] px-[5vw] py-20">
-        <div className="mx-auto max-w-6xl space-y-16">
-          <div>
-            <div className="mb-10 text-center">
-              <div className="mb-2 inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-                <span className="h-[2px] w-6 bg-[#C0152A]" />
-                {isEn ? "Corporate Direction" : "Arah Perusahaan"}
-              </div>
-              <h2 className="font-display-mf text-3xl font-black text-[#0B2D6B] uppercase sm:text-5xl">
-                {isEn ? "VISION & MISSION" : "VISI & MISI"}
-              </h2>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
-                <div className="absolute top-0 right-0 left-0 h-1 bg-[#0B2D6B]" />
-                <span className="font-display-mf inline-block rounded bg-[#0B2D6B]/10 px-3 py-1 text-xs font-black tracking-widest text-[#0B2D6B] uppercase">
-                  {isEn ? "Vision" : "Visi"}
-                </span>
-                <h3 className="font-display-mf mt-4 text-2xl font-black text-[#0B2D6B] uppercase">
-                  {isEn ? "NATIONAL ENGINEERING LEADER" : "MITRA ENGINEERING TERDEPAN"}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#6B7A93]">
-                  {isEn
-                    ? "To become the leading service provider in high-voltage electrical systems, testing & commissioning, telecommunications integration, and solar engineering across Indonesia."
-                    : "Menjadi penyedia jasa pengembangan terkemuka di bidang kelistrikan tegangan tinggi, testing & commissioning, integrasi telekomunikasi, dan energi surya yang dipercaya korporat dan BUMN."}
-                </p>
-              </div>
-
-              <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
-                <div className="absolute top-0 right-0 left-0 h-1 bg-[#C0152A]" />
-                <span className="font-display-mf inline-block rounded bg-[#C0152A]/10 px-3 py-1 text-xs font-black tracking-widest text-[#C0152A] uppercase">
-                  {isEn ? "Mission" : "Misi"}
-                </span>
-                <p className="mt-4 text-sm font-medium text-[#1A2235]">
-                  {isEn
-                    ? "Deliver full satisfaction and quality assurance on every entrusted project:"
-                    : "Memberikan kepuasan penuh dan jaminan kualitas kerja untuk setiap proyek:"}
-                </p>
-                <ol className="mt-4 space-y-2.5 text-sm text-[#6B7A93]">
-                  {(isEn
-                    ? [
-                        "Deliver high-precision services exceeding client expectations at every stage.",
-                        "Continuously innovate processes, testing equipment, and team competence.",
-                        "Guarantee zero-accident K3 safety and auditable technical documentation.",
-                      ]
-                    : [
-                        "Memberikan layanan berkualitas tinggi yang melampaui ekspektasi klien di setiap tahap.",
-                        "Terus berinovasi dalam proses, teknologi alat uji, dan kompetensi tim lapangan.",
-                        "Memastikan keselamatan K3 zero accident dan dokumentasi teknis yang teraudit.",
-                      ]
-                  ).map((m, idx) => (
-                    <li key={m} className="flex items-start gap-2.5">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#C0152A]/10 text-[11px] font-black text-[#C0152A]">
-                        {idx + 1}
-                      </span>
-                      <span>{m}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </div>
-
-          {/* Sertifikasi & Legalitas */}
-          <div>
-            <div className="mb-10 text-center">
-              <div className="mb-2 inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-                <span className="h-[2px] w-6 bg-[#C0152A]" />
-                {isEn ? "Certifications & Compliance" : "Sertifikasi & Legalitas"}
-              </div>
-              <h2 className="font-display-mf text-3xl font-black text-[#0B2D6B] uppercase sm:text-5xl">
-                {isEn ? "INTERNATIONAL STANDARDS & ACCREDITATION" : "STANDAR & AKREDITASI INTERNASIONAL"}
-              </h2>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  code: "ISO 9001:2015",
-                  color: "#0B2D6B",
-                  title: "Quality Management System",
-                  desc: isEn
-                    ? "International quality management system ensuring consistent delivery and client satisfaction."
-                    : "Sistem manajemen mutu terstandarisasi internasional untuk konsistensi kualitas proyek.",
-                  badge: isEn ? "Certified" : "Tersertifikasi",
-                },
-                {
-                  code: "ISO 14001",
-                  color: "#16A34A",
-                  title: "Environmental Management",
-                  desc: isEn
-                    ? "Responsible environmental stewardship across every construction and commissioning site."
-                    : "Komitmen pengelolaan lingkungan bertanggung jawab di setiap tahap konstruksi & operasi.",
-                  badge: isEn ? "Certified" : "Tersertifikasi",
-                },
-                {
-                  code: "ISO 45001",
-                  color: "#D97706",
-                  title: "Occupational Health & Safety",
-                  desc: isEn
-                    ? "International HSE framework making zero-accident operations our primary discipline."
-                    : "Standar K3 internasional yang menempatkan zero accident sebagai prioritas utama.",
-                  badge: isEn ? "Certified" : "Tersertifikasi",
-                },
-                {
-                  code: "SBU & IUJK",
-                  color: "#C0152A",
-                  title: isEn ? "Power Transmission License" : "Sertifikat Badan Usaha (EL004)",
-                  desc: isEn
-                    ? "Officially registered with LPJK for Power Transmission & Electrical Construction."
-                    : "Terdaftar resmi di LPJK untuk SBU Transmisi Tenaga Listrik dan IUJK Konstruksi Elektrikal.",
-                  badge: isEn ? "Officially Registered" : "Terdaftar Resmi",
-                },
-              ].map((cert) => (
-                <div
-                  key={cert.code}
-                  className="group relative flex flex-col items-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-6 text-center transition hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <div
-                    className="relative mb-4 flex h-16 w-16 items-center justify-center rounded-full"
-                    style={{ background: `${cert.color}14`, border: `2px solid ${cert.color}28` }}
-                  >
-                    <div
-                      className="mf-cert-ring absolute -inset-1.5 rounded-full border border-dashed"
-                      style={{ borderColor: `${cert.color}38` }}
-                    />
-                    <span className="font-display-mf text-sm font-black" style={{ color: cert.color }}>
-                      {cert.code.split(" ")[0]}
-                    </span>
-                  </div>
-                  <div
-                    className="font-display-mf text-xs font-black tracking-[2px] uppercase"
-                    style={{ color: cert.color }}
-                  >
-                    {cert.code}
-                  </div>
-                  <h3 className="font-display-mf mt-1 text-lg font-black text-[#1A2235]">
-                    {cert.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-xs leading-relaxed text-[#6B7A93]">{cert.desc}</p>
-                  <span
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold tracking-wider uppercase"
-                    style={{ background: `${cert.color}14`, color: cert.color }}
-                  >
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-                    {cert.badge}
-                  </span>
-                  <div
-                    className="absolute right-0 bottom-0 left-0 h-[3px] origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
-                    style={{ background: cert.color }}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. LAYANAN KAMI (6 REAL-PHOTO REVEAL CARDS) */}
-      <section id="layanan" className="px-[5vw] py-20 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+        {/* Single Clean Bottom KPI Strip */}
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-6 border-t border-white/12 pt-7 sm:grid-cols-4">
             <div>
-              <div className="mb-2.5 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-                <span className="h-[2px] w-6 bg-[#C0152A]" />
-                {isEn ? "Our Services" : "Layanan Kami"}
-              </div>
-              <h2 className="font-display-mf text-3xl leading-[1.03] font-black text-[#0B2D6B] uppercase sm:text-5xl">
-                {isEn ? "COMPLETE ENGINEERING SOLUTIONS" : "SOLUSI TEKNIK LENGKAP"}
-              </h2>
+              <p className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <OdometerAngka nilai={65} akhiran="+" />
+              </p>
+              <p className="mt-1 text-xs text-white/55">
+                {isEn ? "Completed projects" : "Proyek selesai di Indonesia"}
+              </p>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-[#6B7A93]">
-              {isEn
-                ? "From erection and cabling to full substation commissioning — one accountable specialist team across the entire lifecycle."
-                : "Dari perencanaan, instalasi, hingga komisioning penuh — satu tim spesialis menangani seluruh siklus proyek kelistrikan dan energi surya Anda."}
-            </p>
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <OdometerAngka nilai={500} akhiran=" kV" />
+              </p>
+              <p className="mt-1 text-xs text-white/55">
+                {isEn ? "Max voltage handled" : "Tegangan maksimal ditangani"}
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <OdometerAngka nilai={145} akhiran=" MWac" />
+              </p>
+              <p className="mt-1 text-xs text-white/55">
+                {isEn ? "Cirata Floating Solar PdM" : "PdM PLTS Terapung Cirata"}
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Zero</p>
+              <p className="mt-1 text-xs text-white/55">
+                {isEn ? "K3 safety incident record" : "Rekor keselamatan kerja K3"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. PARTNER TRUST STRIP (MONOCHROME MINIMALIST) */}
+      <section className="overflow-hidden border-b border-zinc-200 bg-white py-10">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <p className="mb-6 text-center text-xs font-medium text-zinc-500">
+            {isEn
+              ? "Trusted by national utilities, EPC leaders, and industrial operators"
+              : "Dipercaya oleh utilitas nasional, kontraktor EPC global, dan operator industri"}
+          </p>
+        </div>
+        <div className="relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white to-transparent" />
+          <div className="mf-partner-track">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-12 px-6" aria-hidden={dup === 1}>
+                {MITRA_LIST.map((m) => (
+                  <img
+                    key={`${dup}-${m.name}`}
+                    src={m.img}
+                    alt={m.name}
+                    title={m.name}
+                    loading="lazy"
+                    className="h-9 max-w-[110px] shrink-0 object-contain opacity-55 grayscale mix-blend-multiply transition duration-300 hover:opacity-100 hover:grayscale-0"
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. TENTANG KAMI (EDITORIAL 2-COLUMN + INTERACTIVE TABS) */}
+      <section id="tentang" className="bg-white px-6 py-24 lg:px-8 lg:py-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
+              <img
+                src="/assets/generated/img-234512407d2ac9d8.jpg"
+                alt="Tim Engineering PT. Magflow Elektrindo Persada di lokasi gardu induk"
+                loading="lazy"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/70 px-4 py-3 text-xs">
+              <span className="font-medium text-zinc-900">PT. Magflow Elektrindo Persada</span>
+              <span className="text-zinc-500">{isEn ? "Est. 2020 · Bandung" : "Berdiri 2020 · Bandung"}</span>
+            </div>
           </div>
 
-          <div className="grid overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#E2E8F0] gap-px sm:grid-cols-2 lg:grid-cols-3">
-            {LAYANAN_LIST.map((lay) => {
-              const t = isEn ? lay.en : lay.id;
+          <div className="space-y-6 lg:col-span-7">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+                {isEn ? "About Magflow" : "Tentang Kami"}
+              </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                {isEn
+                  ? "Built on engineering discipline, verified on live grids."
+                  : "Dibangun di atas disiplin teknik dan rekam jejak lapangan nyata."}
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                {isEn
+                  ? "Headquartered in Bandung, West Java, PT. Magflow Elektrindo Persada specializes in high-voltage Testing & Commissioning (70–500 kV), substation erection, solar PV systems, and preventive maintenance across Java, Sumatra, Kalimantan, and Eastern Indonesia."
+                  : "Berbasis di Bandung, Jawa Barat, PT. Magflow Elektrindo Persada fokus pada jasa Testing & Commissioning gardu induk 70–500 kV, instalasi kelistrikan industri, PLTS skala utilitas, serta pemeliharaan preventif di Jawa, Sumatera, Kalimantan, hingga Indonesia Timur."}
+              </p>
+            </div>
+
+            <PilSegmenSpring<"visi" | "sertifikasi" | "sektor">
+              nilai={aboutTab}
+              onUbah={setAboutTab}
+              opsi={[
+                { id: "visi", label: isEn ? "Vision & Mission" : "Visi & Misi" },
+                { id: "sertifikasi", label: isEn ? "Certifications" : "Sertifikasi" },
+                { id: "sektor", label: isEn ? "Industries" : "Sektor Industri" },
+              ]}
+            />
+
+            {aboutTab === "visi" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-zinc-200 p-5">
+                  <h3 className="text-sm font-semibold text-zinc-950">{isEn ? "Vision" : "Visi"}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-600 sm:text-sm">
+                    {isEn
+                      ? "To be Indonesia's most reliable and innovative engineering partner in electrical power, commissioning, and renewable energy."
+                      : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi terbarukan yang paling andal serta inovatif di Indonesia."}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-zinc-200 p-5">
+                  <h3 className="text-sm font-semibold text-zinc-950">{isEn ? "Mission" : "Misi"}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-600 sm:text-sm">
+                    {isEn
+                      ? "Deliver zero-accident execution, calibrated diagnostics, transparent digital reporting, and timely handover on every project."
+                      : "Menjalankan setiap proyek dengan standar K3 zero-accident, alat uji terkalibrasi, pelaporan digital transparan, dan serah terima tepat waktu."}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {aboutTab === "sertifikasi" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { kode: "ISO 9001:2015", ket: isEn ? "Quality Management System" : "Sistem Manajemen Mutu" },
+                  { kode: "ISO 14001:2015", ket: isEn ? "Environmental Management" : "Sistem Manajemen Lingkungan" },
+                  { kode: "ISO 45001:2018", ket: isEn ? "Occupational Health & Safety" : "Keselamatan & Kesehatan Kerja" },
+                  { kode: "SBU EL004 & IUJK", ket: isEn ? "High-Voltage Transmission & Electrical" : "Transmisi Tenaga Listrik & Konstruksi" },
+                ].map((c) => (
+                  <div key={c.kode} className="rounded-xl border border-zinc-200 px-4 py-3.5">
+                    <p className="text-sm font-semibold text-[#0B2D6B]">{c.kode}</p>
+                    <p className="mt-0.5 text-xs text-zinc-600">{c.ket}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {aboutTab === "sektor" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {SEKTOR_LIST.map((s) => {
+                  const txt = isEn ? s.en : s.id;
+                  return (
+                    <div key={txt.title} className="rounded-xl border border-zinc-200 px-4 py-3">
+                      <p className="text-sm font-semibold text-zinc-950">{txt.title}</p>
+                      <p className="mt-0.5 text-xs text-zinc-600">{txt.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. LAYANAN UTAMA (CLEAN 3x2 ARCHITECTURAL GRID) */}
+      <section id="layanan" className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-24 lg:px-8 lg:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 max-w-2xl">
+            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+              {isEn ? "Core Capabilities" : "Layanan Utama"}
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              {isEn ? "End-to-end electrical & solar execution" : "Solusi lengkap dari instalasi hingga komisioning"}
+            </h2>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {LAYANAN_LIST.map((item) => {
+              const txt = isEn ? item.en : item.id;
               return (
                 <article
-                  key={lay.no}
-                  className="group relative flex min-h-[280px] flex-col justify-between overflow-hidden bg-white p-7 transition-colors duration-300 hover:bg-[#0B2D6B]"
+                  key={item.no}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition duration-200 hover:border-zinc-300 hover:shadow-md"
                 >
-                  <div className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-500 group-hover:opacity-22">
-                    <img src={lay.img} alt={t.judul} loading="lazy" className="h-full w-full object-cover" />
+                  <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100">
+                    <img
+                      src={item.img}
+                      alt={txt.judul}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute top-3 left-3 rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 backdrop-blur">
+                      {item.no}
+                    </span>
                   </div>
-                  <div className="absolute top-0 right-0 left-0 z-10 h-[3px] origin-left scale-x-0 bg-[#C0152A] transition-transform duration-300 group-hover:scale-x-100" />
-
-                  <div className="relative z-10">
-                    <div className="font-display-mf text-4xl leading-none font-black text-[#E2E8F0] transition-colors group-hover:text-white/25">
-                      {lay.no}
-                    </div>
-                    <h3 className="font-display-mf mt-4 text-xl font-black tracking-wide text-[#0B2D6B] uppercase transition-colors group-hover:text-white">
-                      {t.judul}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#6B7A93] transition-colors group-hover:text-white/80">
-                      {t.deskripsi}
-                    </p>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-base font-semibold text-zinc-950">{txt.judul}</h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600">{txt.deskripsi}</p>
+                    <a
+                      href={item.href === "#contact-sec" ? "#kontak" : item.href}
+                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2D6B] transition group-hover:gap-2"
+                    >
+                      <span>{txt.cta}</span>
+                      <span>→</span>
+                    </a>
                   </div>
-
-                  <a
-                    href={lay.href}
-                    className="relative z-10 mt-6 inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-[#C0152A] uppercase transition-colors group-hover:text-[#FBBF24]"
-                  >
-                    <span>→ {t.cta}</span>
-                  </a>
                 </article>
               );
             })}
@@ -774,48 +581,45 @@ export function BerandaUtama() {
         </div>
       </section>
 
-      {/* 7. TESTING & COMMISSIONING DARK SHOWCASE + LIVE OMICRON RELAY CANVAS */}
-      <section id="tc-section" className="bg-[#0B2D6B] px-[5vw] py-20 text-white lg:py-24">
+      {/* 6. TESTING & COMMISSIONING (EDITORIAL DARK ANCHOR + LIVE RELAY CANVAS) */}
+      <section id="tc-section" className="bg-[#090F1E] px-6 py-24 text-white lg:px-8 lg:py-28">
         <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="mb-3 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#E8192F] uppercase">
-              <span className="h-[2px] w-6 bg-[#E8192F]" />
-              {isEn ? "Core Technical Expertise" : "Keahlian Teknis Utama"}
-            </div>
-            <h2 className="font-display-mf text-3xl leading-[1.02] font-black text-white uppercase sm:text-5xl">
-              {isEn ? "ELECTRICAL TESTING & COMMISSIONING" : "TESTING & COMMISSIONING KELISTRIKAN"}
+            <p className="text-xs font-semibold tracking-wider text-sky-400">
+              Testing &amp; Commissioning · LV – EHV 500 kV
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+              {isEn ? "Rigorous 4-stage commissioning workflow" : "Alur pengujian 4 tahap berstandar IEC & IEEE"}
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-white/65 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-white/65">
               {isEn
-                ? "Executed per IEC 60364, IEEE, SNI PUIL, and PLN technical protocols — ensuring every bay is safe, verified, and auditable prior to energization."
-                : "Proses T&C mengacu standar IEC 60364, IEEE, SNI PUIL, dan prosedur teknis PLN — memastikan sistem aman, andal, dan terdokumentasi sebelum beroperasi."}
+                ? "Every test record is calibrated, witnessed with PLN/client engineers, and verifiable via digital QR authentication."
+                : "Setiap parameter uji tercatat dengan alat terkalibrasi, disaksikan langsung pengawas PLN/klien, dan dilengkapi kode verifikasi QR."}
             </p>
 
-            <div className="mt-8 divide-y divide-white/10">
-              {TC_STEPS.map((st, i) => {
+            <div className="mt-8 divide-y divide-white/10 border-t border-white/10">
+              {TC_STEPS.map((st, idx) => {
                 const txt = isEn ? st.en : st.id;
-                const active = activeTcStep === i;
+                const aktif = activeTcStep === idx;
                 return (
                   <button
                     key={st.no}
                     type="button"
-                    onClick={() => setActiveTcStep(i)}
-                    className={`flex w-full items-start gap-4 py-5 text-left transition ${
-                      active ? "opacity-100" : "opacity-75 hover:opacity-100"
-                    }`}
+                    onClick={() => setActiveTcStep(idx)}
+                    className="flex w-full items-start gap-4 py-4 text-left transition"
                   >
                     <span
-                      className={`font-display-mf flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-base font-black transition ${
-                        active
-                          ? "border-[#C0152A] bg-[#C0152A] text-white"
-                          : "border-white/25 bg-white/8 text-white"
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition ${
+                        aktif ? "bg-white text-zinc-950" : "border border-white/20 text-white/70"
                       }`}
                     >
                       {st.no}
                     </span>
                     <div>
-                      <h3 className="text-sm font-bold text-white sm:text-base">{txt.title}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-white/60 sm:text-sm">{txt.desc}</p>
+                      <h3 className={`text-sm font-semibold ${aktif ? "text-white" : "text-white/75"}`}>
+                        {txt.title}
+                      </h3>
+                      {aktif && <p className="mt-1.5 text-xs leading-relaxed text-white/65">{txt.desc}</p>}
                     </div>
                   </button>
                 );
@@ -824,23 +628,18 @@ export function BerandaUtama() {
           </div>
 
           <div className="space-y-6 lg:col-span-6">
-            <RelayTestingCanvas />
+            <div className="overflow-hidden rounded-2xl border border-white/12 bg-white/5 p-2">
+              <RelayTestingCanvas />
+            </div>
 
-            <div className="rounded-xl border border-white/15 bg-white p-7 text-[#1A2235] shadow-xl">
-              <h3 className="font-display-mf text-2xl font-black tracking-wide text-[#0B2D6B] uppercase">
-                {isEn ? "TESTING SCOPE (LV – EHV 500 kV)" : "LINGKUP PENGUJIAN (LV – EHV 500 kV)"}
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-6">
+              <h3 className="text-sm font-semibold text-white">
+                {isEn ? "Standard T&C test scope" : "Lingkup pengujian standar"}
               </h3>
-              <p className="mt-1 text-xs text-[#6B7A93]">
-                {isEn
-                  ? "Using world-class Omicron, Kocos, and Megger calibration-certified instrumentation."
-                  : "Menggunakan peralatan kelas dunia Omicron, Kocos, dan Megger terkalibrasi."}
-              </p>
-              <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 {TC_SCOPE.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-xs font-medium text-[#1A2235]">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#C0152A] text-[10px] font-bold text-white">
-                      ✓
-                    </span>
+                  <li key={item} className="flex items-start gap-2 text-xs text-white/75">
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -850,90 +649,96 @@ export function BerandaUtama() {
         </div>
       </section>
 
-      {/* 8. CIRATA 145 MWac FLOATING SOLAR SHOWCASE */}
-      <section id="solar-sec" className="bg-[#0F172A] px-[5vw] py-20 text-white lg:py-24">
+      {/* 7. FLAGSHIP SHOWCASE: CIRATA 145 MWac FLOATING SOLAR */}
+      <section id="solar-sec" className="bg-zinc-50/70 px-6 py-24 lg:px-8 lg:py-28">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <div className="mb-3 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#FBBF24] uppercase">
-              <span className="h-[2px] w-6 bg-[#FBBF24]" />
-              {isEn ? "Utility-Scale Solar Energy" : "Energi Surya Skala Utilitas"}
+          <div className="space-y-6 lg:col-span-5">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+                {isEn ? "Flagship Renewable Project" : "Proyek Unggulan Energi Surya"}
+              </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                Cirata 145 MWac Floating Solar
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                {isEn
+                  ? "Entrusted by PT. PowerChina International Indonesia for Onshore & Offshore Predictive Maintenance at Southeast Asia's largest floating solar power plant."
+                  : "Dipercaya PT. PowerChina International Indonesia untuk Predictive Maintenance Onshore & Offshore pada pembangkit listrik tenaga surya terapung terbesar di Asia Tenggara."}
+              </p>
             </div>
-            <h2 className="font-display-mf text-3xl leading-[1.02] font-black text-white uppercase sm:text-5xl">
-              CIRATA 145 MWac
-              <br />
-              FLOATING SOLAR
-              <br />
-              POWER PLANT
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-white/70 sm:text-base">
-              {isEn
-                ? "Entrusted by PT. PowerChina International Indonesia for Onshore & Offshore Predictive Maintenance (PdM) at Cirata — Southeast Asia's largest floating solar power plant."
-                : "Dipercaya oleh PT. PowerChina International Indonesia untuk melaksanakan PdM PLTS Cirata — proyek pembangkit surya terapung terbesar di Asia Tenggara (Onshore & Offshore 2025)."}
-            </p>
 
-            <div className="mt-7 space-y-3">
+            <div className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white">
               {[
                 {
-                  accent: "#C0152A",
-                  label: isEn ? "Installed Capacity" : "Kapasitas Terpasang",
-                  value: isEn
-                    ? "145 MWac — Largest in Southeast Asia"
-                    : "145 MWac — Terbesar di Asia Tenggara",
+                  k: isEn ? "Capacity" : "Kapasitas",
+                  v: "145 MWac (Terbesar di Asia Tenggara)",
                 },
                 {
-                  accent: "#1140A0",
-                  label: isEn ? "Strategic Partner" : "Mitra Utama",
-                  value: "PT. PowerChina International Indonesia",
+                  k: isEn ? "Partner" : "Mitra Utama",
+                  v: "PT. PowerChina International Indonesia",
                 },
                 {
-                  accent: "#0D9488",
-                  label: isEn ? "Project Scope" : "Lingkup Pekerjaan",
-                  value: "PdM Onshore & Offshore — Waduk Cirata, Jawa Barat (2025)",
+                  k: isEn ? "Scope & Year" : "Lingkup & Tahun",
+                  v: "PdM Onshore & Offshore · Waduk Cirata (2025)",
                 },
-              ].map((card) => (
-                <div
-                  key={card.label}
-                  className="flex items-center gap-3.5 rounded-lg border border-white/10 bg-white/5 px-4 py-3.5"
-                >
-                  <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: card.accent }} />
-                  <div>
-                    <div className="text-[11px] font-semibold text-white/45 uppercase">{card.label}</div>
-                    <div className="text-sm font-bold text-white">{card.value}</div>
-                  </div>
+              ].map((row) => (
+                <div key={row.k} className="px-4 py-3.5">
+                  <p className="text-[11px] font-medium text-zinc-500">{row.k}</p>
+                  <p className="mt-0.5 text-sm font-medium text-zinc-950">{row.v}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <FloatingSolarCanvas />
+          <div className="space-y-4 lg:col-span-7">
+            <div className="flex justify-end">
+              <div className="w-full max-w-xs">
+                <PilSegmenSpring<"foto" | "simulasi">
+                  nilai={cirataMode}
+                  onUbah={setCirataMode}
+                  opsi={[
+                    { id: "foto", label: isEn ? "Site Photo" : "Foto Lapangan" },
+                    { id: "simulasi", label: isEn ? "Live Simulation" : "Simulasi Live" },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {cirataMode === "foto" ? (
+              <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+                <img
+                  src="/assets/generated/img-69238ca7f2343e93.jpg"
+                  alt="PLTS Terapung Cirata 145 MWac"
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-[#090F1E] p-2">
+                <FloatingSolarCanvas />
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 9. KALKULATOR PLTS ENTERPRISE (TERHUBUNG KE WHATSAPP & PIPELINE KANTOR) */}
+      {/* 8. KALKULATOR PLTS ENTERPRISE */}
       <KalkulatorPltsEnterprise lang={lang} />
 
-      {/* 10. REKAM JEJAK: 17 PROYEK FOTO ASLI + FILTER + LIGHTBOX */}
-      <section id="proyek" className="bg-[#F5F7FA] px-[5vw] py-20 lg:py-24">
+      {/* 9. REKAM JEJAK PROYEK (CURATED 6 + EXPAND ALL 17 + LIGHTBOX) */}
+      <section id="proyek" className="bg-zinc-50/70 px-6 py-24 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
             <div>
-              <div className="mb-2.5 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-                <span className="h-[2px] w-6 bg-[#C0152A]" />
-                {isEn ? "Track Record" : "Rekam Jejak"}
-              </div>
-              <h2 className="font-display-mf text-3xl leading-[1.03] font-black text-[#0B2D6B] uppercase sm:text-5xl">
-                {isEn ? "65+ COMPLETED PROJECTS" : "65+ PROYEK SELESAI"}
-              </h2>
-              <p className="mt-2 max-w-lg text-sm text-[#6B7A93]">
-                {isEn
-                  ? "Click any project card to inspect full documentation details."
-                  : "Klik kartu proyek mana pun untuk melihat detail lengkap dokumentasi lapangan."}
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+                {isEn ? "Selected Portfolio" : "Rekam Jejak Proyek"}
               </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                {isEn ? "65+ completed projects nationwide" : "65+ proyek terselesaikan di seluruh Indonesia"}
+              </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {(
                 [
                   { k: "all", id: "Semua", en: "All" },
@@ -947,11 +752,14 @@ export function BerandaUtama() {
                 <button
                   key={f.k}
                   type="button"
-                  onClick={() => setProjFilter(f.k)}
-                  className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                  onClick={() => {
+                    setProjFilter(f.k);
+                    setShowAllProjects(false);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     projFilter === f.k
-                      ? "border-[#0B2D6B] bg-[#0B2D6B] text-white"
-                      : "border-[#CBD5E1] bg-white text-[#6B7A93] hover:border-[#0B2D6B] hover:text-[#0B2D6B]"
+                      ? "bg-zinc-950 text-white"
+                      : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
                   }`}
                 >
                   {isEn ? f.en : f.id}
@@ -960,45 +768,38 @@ export function BerandaUtama() {
             </div>
           </div>
 
-          <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
-            {filteredProjects.map((p) => {
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleProjects.map((p) => {
               const txt = isEn ? p.enText : p.idText;
-              const thumbH = p.ratio === "tall" ? "h-64" : p.ratio === "mid" ? "h-52" : "h-44";
               return (
                 <article
                   key={p.id}
                   onClick={() => setSelectedProject(p)}
-                  className="group mb-5 break-inside-avoid cursor-pointer overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                  className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition duration-200 hover:border-zinc-300 hover:shadow-md"
                 >
-                  <div className={`relative overflow-hidden bg-[#EEF2F8] ${thumbH}`}>
+                  <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
                     <img
                       src={p.img}
                       alt={txt.title}
                       loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
-                    <span
-                      className={`absolute top-3 left-3 rounded px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-white uppercase ${BADGE_CLASS[p.cat]}`}
-                    >
+                    <span className="absolute top-3 left-3 rounded-md bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-zinc-900 backdrop-blur">
                       {p.badge}
                     </span>
-                    <span className="absolute top-3 right-3 rounded bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                    <span className="absolute top-3 right-3 rounded-md bg-zinc-950/75 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
                       {p.year}
                     </span>
                   </div>
-                  <div className="p-5">
-                    <div className="text-[10px] font-extrabold tracking-[1.5px] text-[#0B2D6B] uppercase">
-                      {p.client}
-                    </div>
-                    <h3 className="font-display-mf mt-1 text-lg leading-snug font-black text-[#1A2235]">
-                      {txt.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#6B7A93]">{txt.desc}</p>
-                    <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-[#E2E8F0] pt-3">
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="text-xs font-medium text-[#0B2D6B]">{p.client}</p>
+                    <h3 className="mt-1 text-base font-semibold leading-snug text-zinc-950">{txt.title}</h3>
+                    <p className="mt-1.5 flex-1 text-xs leading-relaxed text-zinc-600">{txt.desc}</p>
+                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3">
                       {p.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded border border-[#E2E8F0] bg-[#EEF2F8] px-2.5 py-0.5 text-[10px] font-bold text-[#0B2D6B]"
+                          className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600"
                         >
                           {tag}
                         </span>
@@ -1010,255 +811,138 @@ export function BerandaUtama() {
             })}
           </div>
 
-          <p className="mt-8 text-center text-xs text-[#6B7A93]">
-            {isEn ? "Showing" : "Menampilkan"}{" "}
-            <strong className="text-[#0B2D6B]">{filteredProjects.length}</strong>{" "}
-            {isEn ? "of" : "dari"} <strong className="text-[#0B2D6B]">65+</strong>{" "}
-            {isEn ? "completed projects" : "proyek selesai"}
-          </p>
+          {filteredProjects.length > 6 && (
+            <div className="mt-10 text-center">
+              <button
+                type="button"
+                onClick={() => setShowAllProjects((v) => !v)}
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-300 bg-white px-6 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50"
+              >
+                {showAllProjects
+                  ? isEn
+                    ? "Show fewer projects"
+                    : "Tampilkan lebih ringkas"
+                  : isEn
+                    ? `View all ${filteredProjects.length} documented projects`
+                    : `Tampilkan semua ${filteredProjects.length} dokumentasi proyek`}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 11. PARTNER'S APPRECIATION (OFFICIAL SIGNED LETTERS) */}
-      <section id="testimoni" className="relative border-t border-[#E2E8F0] bg-white px-[5vw] py-20">
-        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#0B2D6B] to-[#C0152A]" />
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-12 text-center">
-            <div className="mb-2 inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-              <span className="h-[2px] w-6 bg-[#C0152A]" />
-              Partner&apos;s Appreciation
-            </div>
-            <h2 className="font-display-mf text-3xl font-black text-[#0B2D6B] uppercase sm:text-5xl">
-              {isEn ? "RECOGNIZED BY " : "DIAKUI OLEH PARTNER "}
-              <span className="text-[#C0152A]">{isEn ? "WORLD-CLASS PARTNERS" : "KELAS DUNIA"}</span>
-            </h2>
-            <p className="mx-auto mt-2.5 max-w-xl text-sm text-[#6B7A93]">
-              {isEn
-                ? "Official signed appreciation letters recognizing our on-time execution and engineering quality."
-                : "Kepercayaan mitra yang diwujudkan dalam surat penghargaan resmi bertanda tangan atas keberhasilan penyelesaian proyek."}
+      {/* 10. APRESIASI MITRA (OFFICIAL SIGNED LETTERS) */}
+      <section id="testimoni" className="border-t border-zinc-200 bg-white px-6 py-24 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 max-w-2xl">
+            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+              {isEn ? "Partner Recognition" : "Apresiasi Mitra"}
             </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              {isEn ? "Official signed letters of appreciation" : "Surat penghargaan resmi dari mitra strategis"}
+            </h2>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            {/* Siemens Letter */}
-            <article className="flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm transition hover:shadow-xl">
-              <div className="border-b border-[#E2E8F0] bg-gradient-to-r from-[#009999]/10 to-transparent p-6">
+            <article className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
+              <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xl font-black tracking-widest text-[#009999]">SIEMENS</span>
-                  <span className="rounded-full border border-[#009999]/25 bg-[#009999]/10 px-3 py-1 text-[11px] font-bold text-[#007A7A]">
-                    ✓ Official Letter
+                  <span className="text-base font-bold tracking-widest text-zinc-950">SIEMENS</span>
+                  <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-600">
+                    20 Sep 2018 · Proyek KDL HSM#2
                   </span>
                 </div>
-                <div className="mt-2 flex justify-between text-xs text-[#6B7A93]">
-                  <span>PT. Siemens Indonesia — Jakarta</span>
-                  <span>20 September 2018</span>
-                </div>
+                <blockquote className="mt-5 text-sm leading-relaxed text-zinc-700">
+                  &ldquo;Through this letter, we express our appreciation for the success in completing the KDL
+                  HSM#2 project. We hereby give appreciation to PT. Magflow Elektrindo Persada, for achieving
+                  the project on time and well received.&rdquo;
+                </blockquote>
               </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
+              <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4">
                 <div>
-                  <h3 className="text-sm font-bold text-[#1A2235]">
-                    Appreciation Letter for Project Completion
-                  </h3>
-                  <div className="mt-2 inline-block rounded border border-[#009999]/20 bg-[#009999]/8 px-3 py-1 text-xs font-bold text-[#007A7A]">
-                    Proyek KDL HSM#2
-                  </div>
-                  <p className="mt-4 text-sm leading-relaxed text-[#475569] italic">
-                    &ldquo;Through this letter, we express our appreciation for the success in completing the KDL
-                    HSM#2 project. We hereby give appreciation to PT. Magflow Elektrindo Persada, for achieving
-                    the project on time and well received.&rdquo;
-                  </p>
+                  <p className="text-sm font-semibold text-zinc-950">Gelar Caesar</p>
+                  <p className="text-xs text-zinc-500">Project Manager — PT. Siemens Indonesia</p>
                 </div>
-                <div className="mt-6 flex items-center gap-3 border-t border-[#E2E8F0] pt-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#009999] to-[#007A7A] text-xs font-black text-white">
-                    GC
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#1A2235]">Gelar Caesar</div>
-                    <div className="text-xs text-[#6B7A93]">Project Manager — PT. Siemens Indonesia</div>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-[#009999]/15 bg-[#009999]/8 px-6 py-2.5 text-xs font-bold text-[#007A7A]">
-                ✓ On Time Delivery · Well Received
+                <span className="text-xs font-medium text-emerald-700">On-Time Delivery</span>
               </div>
             </article>
 
-            {/* Multifab Letter */}
-            <article className="flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm transition hover:shadow-xl">
-              <div className="border-b border-[#E2E8F0] bg-gradient-to-r from-[#E84B3A]/10 to-transparent p-6">
+            <article className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
+              <div>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-display-mf flex h-7 w-7 items-center justify-center rounded-full bg-[#E84B3A] text-sm font-black text-white">
-                      m
-                    </span>
-                    <span className="font-display-mf text-xl font-extrabold text-[#1A2235]">ultifab</span>
-                  </div>
-                  <span className="rounded-full border border-[#E84B3A]/25 bg-[#E84B3A]/10 px-3 py-1 text-[11px] font-bold text-[#C23528]">
-                    ✓ Official Letter
+                  <span className="text-base font-bold tracking-tight text-zinc-950">MULTIFAB</span>
+                  <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-600">
+                    22 Jan 2024 · GI 150 kV Kentungan II
                   </span>
                 </div>
-                <div className="mt-2 flex justify-between text-xs text-[#6B7A93]">
-                  <span>PT. Multi Fabrindo Gemilang — Jakarta</span>
-                  <span>{isEn ? "22 January 2024" : "22 Januari 2024"}</span>
-                </div>
+                <blockquote className="mt-5 text-sm leading-relaxed text-zinc-700">
+                  &ldquo;Through this letter we express our appreciation for the successful completion of the
+                  GI 150 kV Kentungan II (Kalasan) project. We hereby give our appreciation to PT. Magflow
+                  Elektrindo Persada, for achieving the project on time and being well received.&rdquo;
+                </blockquote>
               </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
+              <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4">
                 <div>
-                  <h3 className="text-sm font-bold text-[#1A2235]">
-                    Appreciation Letter for Project Completion
-                  </h3>
-                  <div className="mt-2 inline-block rounded border border-[#E84B3A]/20 bg-[#E84B3A]/8 px-3 py-1 text-xs font-bold text-[#C23528]">
-                    GI 150 kV Kentungan II (Kalasan) — Sleman, Jawa Tengah
-                  </div>
-                  <p className="mt-4 text-sm leading-relaxed text-[#475569] italic">
-                    &ldquo;Through this letter we express our appreciation for the successful completion of the
-                    GI 150 kV Kentungan II (Kalasan) project. We hereby give our appreciation to PT. Magflow
-                    Elektrindo Persada, for achieving the project on time and being well received.&rdquo;
-                  </p>
+                  <p className="text-sm font-semibold text-zinc-950">Widyanto Puji Raharjo</p>
+                  <p className="text-xs text-zinc-500">Project Manager — PT. Multi Fabrindo Gemilang</p>
                 </div>
-                <div className="mt-6 flex items-center gap-3 border-t border-[#E2E8F0] pt-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#E84B3A] to-[#C23528] text-xs font-black text-white">
-                    WP
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#1A2235]">Widyanto Puji Raharjo</div>
-                    <div className="text-xs text-[#6B7A93]">
-                      Project Manager — PT. Multi Fabrindo Gemilang
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-[#E84B3A]/15 bg-[#E84B3A]/8 px-6 py-2.5 text-xs font-bold text-[#C23528]">
-                ✓ On Time Delivery · GI 150 kV Project
+                <span className="text-xs font-medium text-emerald-700">GI 150 kV Verified</span>
               </div>
             </article>
           </div>
         </div>
       </section>
 
-      {/* 12. MITRA & KLIEN MARQUEE (11 REAL LOGOS) */}
-      <section className="overflow-hidden border-y border-[#E2E8F0] bg-white py-14">
-        <div className="mb-8 px-[5vw] text-center text-[11px] font-extrabold tracking-[3px] text-[#6B7A93] uppercase">
-          {isEn ? "OUR CLIENTS & STRATEGIC PARTNERS" : "MITRA & KLIEN KAMI"}
-        </div>
-        <div className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-white to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-white to-transparent" />
-          <div className="mf-partner-track">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center" aria-hidden={dup === 1}>
-                {MITRA_LIST.map((m) => (
-                  <div
-                    key={`${dup}-${m.name}`}
-                    className="flex min-h-[86px] shrink-0 items-center justify-center border-r border-[#E2E8F0] bg-white px-8 py-4 transition hover:bg-[#F5F7FA]"
-                  >
-                    <img
-                      src={m.img}
-                      alt={m.name}
-                      title={m.name}
-                      loading="lazy"
-                      className="max-h-10 max-w-[120px] object-contain opacity-65 grayscale mix-blend-multiply transition duration-300 hover:opacity-100 hover:grayscale-0"
-                    />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 13. SEKTOR YANG KAMI LAYANI */}
-      <section id="pasar" className="px-[5vw] py-20">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-12 text-center">
-            <div className="mb-2 inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-              <span className="h-[2px] w-6 bg-[#C0152A]" />
-              {isEn ? "Target Sectors" : "Target Pasar"}
-            </div>
-            <h2 className="font-display-mf text-3xl font-black text-[#0B2D6B] uppercase sm:text-5xl">
-              {isEn ? "INDUSTRIES WE SERVE" : "SEKTOR YANG KAMI LAYANI"}
-            </h2>
-          </div>
-
-          <div className="grid overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#E2E8F0] gap-px sm:grid-cols-2 lg:grid-cols-5">
-            {SEKTOR_LIST.map((s, idx) => {
-              const txt = isEn ? s.en : s.id;
-              return (
-                <div
-                  key={txt.title}
-                  className="group flex flex-col items-center bg-white p-7 text-center transition duration-300 hover:bg-[#0B2D6B]"
-                >
-                  <div className="font-display-mf mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#EEF2F8] text-lg font-black text-[#0B2D6B] transition group-hover:border-white/20 group-hover:bg-white/10 group-hover:text-white">
-                    0{idx + 1}
-                  </div>
-                  <h3 className="font-display-mf text-lg font-black text-[#0B2D6B] uppercase transition group-hover:text-white">
-                    {txt.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#6B7A93] transition group-hover:text-white/80">
-                    {txt.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 14. ALAT UJI KELAS DUNIA (6 REAL EQUIPMENT PHOTOS) */}
-      <section id="peralatan" className="border-t border-[#E2E8F0] bg-[#F5F7FA] px-[5vw] py-20 lg:py-24">
+      {/* 11. PERALATAN UJI TERKALIBRASI */}
+      <section id="peralatan" className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-24 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <div className="mb-2.5 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#C0152A] uppercase">
-                <span className="h-[2px] w-6 bg-[#C0152A]" />
-                {isEn ? "Our Instrumentation" : "Peralatan Kami"}
-              </div>
-              <h2 className="font-display-mf text-3xl leading-[1.03] font-black text-[#0B2D6B] uppercase sm:text-5xl">
-                {isEn ? "WORLD-CLASS TEST EQUIPMENT" : "ALAT UJI KELAS DUNIA"}
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+                {isEn ? "Calibrated Fleet" : "Peralatan Uji Terkalibrasi"}
+              </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                {isEn ? "World-class diagnostic instrumentation" : "Alat uji Omicron, Kocos, & Megger siap mobilisasi"}
               </h2>
             </div>
-            <p className="max-w-md text-sm text-[#6B7A93]">
+            <p className="max-w-sm text-sm text-zinc-600">
               {isEn
-                ? "Calibrated Omicron, Kocos, and Megger units ready for direct mobilization to your substation or industrial plant."
-                : "Peralatan uji Omicron, Kocos, dan Megger terkalibrasi siap mobilisasi langsung ke lokasi gardu induk maupun pabrik Anda."}
+                ? "Every instrument is tracked with active calibration certificates before field dispatch."
+                : "Setiap unit dipantau masa berlaku sertifikat kalibrasinya sebelum dimobilisasi ke proyek atau disewakan."}
             </p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {PERALATAN_LIST.map((eq) => {
               const txt = isEn ? eq.en : eq.id;
               return (
                 <article
                   key={txt.title}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-lg"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white"
                 >
-                  <div className="h-48 overflow-hidden bg-[#EEF2F8]">
+                  <div className="aspect-[16/10] overflow-hidden bg-zinc-100">
                     <img
                       src={eq.img}
                       alt={txt.title}
                       loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover"
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <span className="text-[10px] font-extrabold tracking-[2px] text-[#C0152A] uppercase">
-                      {eq.brand}
-                    </span>
-                    <h3 className="font-display-mf mt-1 text-xl font-black text-[#0B2D6B]">
-                      {txt.title}
-                    </h3>
-                    <ul className="mt-3 flex-1 space-y-1.5 text-xs text-[#475569]">
-                      {txt.specs.map((sp) => (
+                    <p className="text-[11px] font-semibold tracking-wider text-[#0B2D6B]">{eq.brand}</p>
+                    <h3 className="mt-1 text-base font-semibold text-zinc-950">{txt.title}</h3>
+                    <ul className="mt-3 flex-1 space-y-1.5 text-xs text-zinc-600">
+                      {txt.specs.slice(0, 3).map((sp) => (
                         <li key={sp} className="flex items-start gap-2">
-                          <span className="font-bold text-[#C0152A]">›</span>
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
                           <span>{sp}</span>
                         </li>
                       ))}
                     </ul>
-                    <span className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-[#0B2D6B]/15 bg-[#0B2D6B]/6 px-3 py-1 text-[10px] font-bold tracking-wider text-[#0B2D6B] uppercase">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                      {txt.avail}
-                    </span>
+                    <div className="mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3 text-xs font-medium text-emerald-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>{txt.avail}</span>
+                    </div>
                   </div>
                 </article>
               );
@@ -1267,157 +951,142 @@ export function BerandaUtama() {
         </div>
       </section>
 
-      {/* 15. EKOSISTEM DIGITAL MAGFLOW FIELDOPS (TERHUBUNG LANGSUNG KE PLATFORM PRODUKSI) */}
-      <section className="border-t border-[#E2E8F0] bg-white px-[5vw] py-20">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-2xl bg-[#05101E] text-white shadow-2xl">
-          <div className="grid items-center gap-8 p-8 sm:p-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-[10px] font-extrabold tracking-[2px] text-[#60A5FA] uppercase">
-                Magflow FieldOps Platform · Live
-              </div>
-              <h2 className="font-display-mf text-3xl leading-[1.03] font-black uppercase sm:text-5xl">
-                {isEn
-                  ? "DIGITAL TRANSPARENCY FROM SITE TO BOARDROOM"
-                  : "TRANSPARANSI DIGITAL DARI LAPANGAN KE KLIEN"}
+      {/* 12. PLATFORM DIGITAL MAGFLOW FIELDOPS (3-CARD BENTO, ZERO PWA) */}
+      <section className="border-t border-zinc-200 bg-white px-6 py-24 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">Magflow FieldOps</p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                {isEn ? "One platform connecting site, office, and client" : "Satu ekosistem dari lapangan, kantor, hingga klien"}
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/65">
-                {isEn
-                  ? "Every project is tracked live through Magflow FieldOps — GPS-verified attendance, daily photo reports, witnessed T&C checklists, digital BAST signing, and an offline-ready Android app."
-                  : "Setiap proyek dipantau langsung melalui Magflow FieldOps — absensi GPS, laporan harian berfoto, form uji T&C terverifikasi, tanda tangan BAST digital, serta aplikasi Android offline-ready."}
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/portal-masuk?tab=klien"
-                  className="rounded bg-white px-5 py-2.5 text-xs font-extrabold tracking-wider text-[#0B2D6B] uppercase transition hover:bg-[#EEF2F8]"
-                >
-                  {isEn ? "Client Portal Sign In →" : "Masuk Portal Klien →"}
-                </Link>
-                <Link
-                  href="/portal-masuk?tab=karyawan"
-                  className="rounded border border-white/25 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition hover:border-white hover:bg-white/10"
-                >
-                  {isEn ? "Office Panel (ERP)" : "Masuk Panel Kantor"}
-                </Link>
-                <a
-                  href={APK_DOWNLOAD_URL}
-                  className="rounded bg-[#C0152A] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#8F0D1E]"
-                >
-                  ↓ {isEn ? "Download Android App (APK)" : "Unduh Aplikasi Android (APK v1.0)"}
-                </a>
+            </div>
+            <Link
+              href="/karier"
+              className="text-sm font-medium text-[#0B2D6B] hover:underline"
+            >
+              {isEn ? "Open field careers →" : "Lowongan & tenaga harian →"}
+            </Link>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6">
+              <div>
+                <span className="inline-flex rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200">
+                  ERP Internal
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-zinc-950">Panel Kantor</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                  {isEn
+                    ? "Manage projects, Kurva S, T&C ITP checklists, payroll, invoicing, and calibrated tool inventory in real time."
+                    : "Kelola proyek, Kurva S, ITP uji, payroll, tagihan termin, dan inventaris alat uji terkalibrasi secara terpusat."}
+                </p>
               </div>
+              <Link
+                href="/portal-masuk?tab=karyawan"
+                className="mt-6 inline-flex h-10 w-fit items-center rounded-xl bg-zinc-950 px-4 text-xs font-medium text-white transition hover:bg-zinc-800"
+              >
+                Masuk Panel Kantor →
+              </Link>
             </div>
 
-            <div className="space-y-2.5 lg:col-span-5">
-              {[
-                { a: "Laporan Harian Lapangan", b: "Uji rasio belitan & 6 foto bukti GPS", tag: "Live" },
-                { a: "Uji Trafo 60 MVA · GI 150 kV", b: "Disaksikan pengawas PLN + QR keaslian", tag: "Lulus", ok: true },
-                { a: "BAST Digital Tahap 2", b: "Siap ditandatangani langsung di Portal Klien", tag: "Siap TTD" },
-                { a: "Rekrutmen & Tenaga Harian", b: "Pendaftaran teknisi proyek langsung via /karier", tag: "Aktif" },
-              ].map((row) => (
-                <div
-                  key={row.a}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-4 py-3"
-                >
-                  <div>
-                    <div className="text-xs font-bold text-white">{row.a}</div>
-                    <div className="text-[11px] text-white/55">{row.b}</div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      row.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-white/10 text-white/80"
-                    }`}
-                  >
-                    {row.tag}
-                  </span>
-                </div>
-              ))}
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6">
+              <div>
+                <span className="inline-flex rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200">
+                  Client Access
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-zinc-950">Portal Klien</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                  {isEn
+                    ? "Track live progress photos, verify T&C test QR reports, sign BAST handovers digitally, and monitor PLTS yield."
+                    : "Pantau progres foto lapangan, verifikasi QR hasil uji T&C, tanda tangan BAST digital, dan unduh laporan bulanan."}
+                </p>
+              </div>
+              <Link
+                href="/portal-masuk?tab=klien"
+                className="mt-6 inline-flex h-10 w-fit items-center rounded-xl border border-zinc-300 bg-white px-4 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
+              >
+                Masuk Portal Klien →
+              </Link>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl bg-[#090F1E] p-6 text-white">
+              <div>
+                <span className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">
+                  Android Native · v1.0.0
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-white">Aplikasi Android Teknisi</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/65">
+                  {isEn
+                    ? "Dedicated offline-ready Android APK for GPS attendance, watermarked field photos, LOTO safety, and digital T&C forms."
+                    : "Aplikasi Android khusus tim lapangan untuk absen GPS, laporan harian berfoto, keselamatan LOTO/TBM, dan form uji digital tanpa sinyal."}
+                </p>
+              </div>
+              <a
+                href={APK_DOWNLOAD_URL}
+                className="mt-6 inline-flex h-10 w-fit items-center rounded-xl bg-white px-4 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-100"
+              >
+                ↓ Unduh APK Android (3 MB)
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 16. HUBUNGI KAMI + COMPANY PROFILE PDF + GOOGLE MAPS + FORM WA */}
-      <section id="contact-sec" className="bg-[#0B2D6B] px-[5vw] py-20 text-white lg:py-24">
+      {/* 13. KONTAK & LOKASI (CLEAN LIGHT 2-COLUMN) */}
+      <section id="kontak" className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-24 lg:px-8">
         <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <div className="mb-3 flex items-center gap-2.5 text-[11px] font-extrabold tracking-[3px] text-[#E8192F] uppercase">
-              <span className="h-[2px] w-6 bg-[#E8192F]" />
-              {isEn ? "Contact Us" : "Hubungi Kami"}
+          <div className="space-y-6 lg:col-span-5">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+                {isEn ? "Contact & Office" : "Hubungi Kami"}
+              </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+                {isEn ? "Let’s discuss your next project" : "Diskusikan kebutuhan proyek Anda"}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                {isEn
+                  ? "Our engineering team responds within 1×24 hours for technical inquiries, tenders, and site surveys."
+                  : "Tim engineering kami siap merespons dalam 1×24 jam untuk kebutuhan tender, survei lokasi, maupun mobilisasi alat uji."}
+              </p>
             </div>
-            <h2 className="font-display-mf text-3xl leading-[1.02] font-black text-white uppercase sm:text-5xl">
-              {isEn ? "READY TO PARTNER ON YOUR NEXT PROJECT" : "SIAP MENJADI MITRA PROYEK ANDA"}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/65">
-              {isEn
-                ? "Consult your substation, electrical installation, solar PV, or T&C needs. Fast response within 1×24 hours."
-                : "Konsultasikan kebutuhan proyek kelistrikan, solar PV, atau T&C Anda. Respons cepat, solusi profesional berstandar internasional."}
-            </p>
 
-            <div className="mt-7 space-y-3">
+            <div className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white text-sm">
               <a
                 href={`https://wa.me/${WA_NUMBER}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-4 rounded-lg border border-white/12 bg-white/7 px-4 py-3.5 transition hover:bg-white/14"
+                className="flex items-center justify-between px-4 py-3.5 transition hover:bg-zinc-50"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#C0152A] text-white">
-                  <WaIcon className="h-5 w-5" />
-                </span>
                 <div>
-                  <div className="text-[11px] text-white/50">WhatsApp / Telepon</div>
-                  <div className="text-sm font-bold text-white">+62 812-1061-6143 (Imadudin, S.T.)</div>
+                  <p className="text-xs text-zinc-500">WhatsApp / Telepon</p>
+                  <p className="font-medium text-zinc-950">+62 812-1061-6143 (Imadudin, S.T.)</p>
                 </div>
+                <span className="text-xs font-medium text-[#0B2D6B]">Chat →</span>
               </a>
               <a
                 href="mailto:magflow.e.persada@gmail.com"
-                className="flex items-center gap-4 rounded-lg border border-white/12 bg-white/7 px-4 py-3.5 transition hover:bg-white/14"
+                className="flex items-center justify-between px-4 py-3.5 transition hover:bg-zinc-50"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-white/10 text-sm font-bold">
-                  @
-                </span>
                 <div>
-                  <div className="text-[11px] text-white/50">Email</div>
-                  <div className="text-sm font-bold text-white">magflow.e.persada@gmail.com</div>
+                  <p className="text-xs text-zinc-500">Email Resmi</p>
+                  <p className="font-medium text-zinc-950">magflow.e.persada@gmail.com</p>
                 </div>
+                <span className="text-xs font-medium text-[#0B2D6B]">Email →</span>
               </a>
-              <div className="flex items-center gap-4 rounded-lg border border-white/12 bg-white/7 px-4 py-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-white/10 text-sm font-bold">
-                  ⌖
-                </span>
-                <div>
-                  <div className="text-[11px] text-white/50">{isEn ? "Office Address" : "Alamat Kantor"}</div>
-                  <div className="text-sm font-bold text-white">
-                    Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375
-                  </div>
-                </div>
+              <div className="px-4 py-3.5">
+                <p className="text-xs text-zinc-500">{isEn ? "Head Office" : "Kantor Pusat"}</p>
+                <p className="font-medium text-zinc-950">
+                  Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375
+                </p>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
-                download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
-                className="inline-flex items-center gap-2 rounded border-2 border-white/30 px-5 py-3 text-xs font-bold text-white/90 transition hover:border-white hover:text-white"
-              >
-                ↓ {isEn ? "Download Company Profile 2026 (PDF)" : "Download Company Profile 2026 (PDF)"}
-              </a>
-              <a
-                href={waDefaultUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded bg-[#25D366] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#1fb55a]"
-              >
-                <WaIcon className="h-4 w-4" />
-                {isEn ? "Chat WhatsApp Now" : "Chat WhatsApp Sekarang"}
-              </a>
-            </div>
-
-            {/* Google Maps Embed */}
-            <div className="mt-6 overflow-hidden rounded-xl border border-white/15 bg-white/5">
+            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d992.0!2d107.5578492!3d-7.0476329!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68ed2747ebb4b5%3A0x2e03f87bbc31e8b3!2sMagflow!5e0!3m2!1sid!2sid!4v1744200000000!5m2!1sid!2sid"
                 width="100%"
-                height="240"
+                height="210"
                 style={{ border: 0 }}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
@@ -1426,82 +1095,82 @@ export function BerandaUtama() {
             </div>
           </div>
 
-          {/* Consultation Form */}
-          <div className="lg:sticky lg:top-24 lg:col-span-6">
+          <div className="lg:col-span-7">
             <form
-              onSubmit={handleSendWa}
-              className="rounded-xl bg-white p-7 text-[#1A2235] shadow-2xl sm:p-9"
+              onSubmit={(e) => void handleSendWa(e)}
+              className="rounded-2xl border border-zinc-200 bg-white p-7 sm:p-8"
             >
-              <h3 className="font-display-mf text-2xl font-black text-[#0B2D6B] uppercase">
-                {isEn ? "SEND PROJECT INQUIRY" : "KIRIM PESAN KONSULTASI"}
+              <h3 className="text-lg font-semibold text-zinc-950">
+                {isEn ? "Send a project inquiry" : "Kirim rincian proyek"}
               </h3>
-              <p className="mt-1 text-xs text-[#6B7A93]">
-                {isEn ? "Our engineering team responds within 1×24 hours." : "Tim engineering kami merespons dalam 1×24 jam."}
+              <p className="mt-1 text-xs text-zinc-500">
+                {isEn
+                  ? "Recorded to our engineering pipeline and routed directly to WhatsApp."
+                  : "Tercatat otomatis di sistem proyek kami dan langsung terhubung ke WhatsApp tim teknik."}
               </p>
 
               <div className="mt-6 space-y-4">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#1A2235] uppercase">
-                      {isEn ? "Full Name *" : "Nama Lengkap *"}
+                    <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                      {isEn ? "Full name *" : "Nama lengkap *"}
                     </label>
                     <input
                       type="text"
                       value={fn}
                       onChange={(e) => setFn(e.target.value)}
-                      placeholder={isEn ? "Your full name" : "Nama lengkap"}
-                      className="w-full rounded-md border-[1.5px] border-[#E2E8F0] bg-[#F5F7FA] px-3.5 py-2.5 text-sm outline-none focus:border-[#0B2D6B] focus:bg-white"
+                      placeholder={isEn ? "Your name" : "Nama lengkap Anda"}
+                      className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 text-sm outline-none transition focus:border-[#0B2D6B] focus:bg-white"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#1A2235] uppercase">
-                      WhatsApp *
-                    </label>
+                    <label className="mb-1.5 block text-xs font-medium text-zinc-700">WhatsApp *</label>
                     <input
                       type="tel"
                       value={fw}
                       onChange={(e) => setFw(e.target.value)}
                       placeholder="08xxxxxxxxxx"
-                      className="w-full rounded-md border-[1.5px] border-[#E2E8F0] bg-[#F5F7FA] px-3.5 py-2.5 text-sm outline-none focus:border-[#0B2D6B] focus:bg-white"
+                      className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 text-sm outline-none transition focus:border-[#0B2D6B] focus:bg-white"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#1A2235] uppercase">
-                    {isEn ? "Company" : "Perusahaan"}
-                  </label>
-                  <input
-                    type="text"
-                    value={fc}
-                    onChange={(e) => setFc(e.target.value)}
-                    placeholder={isEn ? "Company name (optional)" : "Nama perusahaan (opsional)"}
-                    className="w-full rounded-md border-[1.5px] border-[#E2E8F0] bg-[#F5F7FA] px-3.5 py-2.5 text-sm outline-none focus:border-[#0B2D6B] focus:bg-white"
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                      {isEn ? "Company" : "Perusahaan"}
+                    </label>
+                    <input
+                      type="text"
+                      value={fc}
+                      onChange={(e) => setFc(e.target.value)}
+                      placeholder={isEn ? "Optional" : "Nama perusahaan (opsional)"}
+                      className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 text-sm outline-none transition focus:border-[#0B2D6B] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                      {isEn ? "Service needed" : "Layanan dibutuhkan"}
+                    </label>
+                    <select
+                      value={fsel}
+                      onChange={(e) => setFsel(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 text-sm outline-none transition focus:border-[#0B2D6B] focus:bg-white"
+                    >
+                      <option value="">{isEn ? "Select service" : "Pilih layanan"}</option>
+                      <option value="Testing & Commissioning">Testing &amp; Commissioning</option>
+                      <option value="Gardu Induk 70-500 kV">Gardu Induk 70–500 kV</option>
+                      <option value="Solar Panel / PLTS">Solar Panel / PLTS</option>
+                      <option value="Instalasi Listrik Industri">Instalasi Listrik Industri</option>
+                      <option value="Preventive Maintenance">Preventive Maintenance</option>
+                      <option value="Sewa Alat Uji">Sewa &amp; Mobilisasi Alat Uji</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#1A2235] uppercase">
-                    {isEn ? "Service Needed" : "Layanan"}
-                  </label>
-                  <select
-                    value={fsel}
-                    onChange={(e) => setFsel(e.target.value)}
-                    className="w-full rounded-md border-[1.5px] border-[#E2E8F0] bg-[#F5F7FA] px-3.5 py-2.5 text-sm outline-none focus:border-[#0B2D6B] focus:bg-white"
-                  >
-                    <option value="">{isEn ? "-- Select Service --" : "-- Pilih Layanan --"}</option>
-                    <option value="Instalasi Listrik">{isEn ? "Electrical Installation" : "Instalasi Listrik"}</option>
-                    <option value="Testing & Commissioning">Testing &amp; Commissioning</option>
-                    <option value="Solar Panel / PLTS">Solar Panel / PLTS</option>
-                    <option value="Gardu Induk">{isEn ? "Substation (70–500 kV)" : "Gardu Induk (70–500 kV)"}</option>
-                    <option value="Preventive Maintenance">Preventive Maintenance</option>
-                    <option value="Konsultansi Teknis">{isEn ? "Technical Consulting" : "Konsultansi Teknis"}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#1A2235] uppercase">
-                    {isEn ? "Project Details" : "Detail Proyek"}
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                    {isEn ? "Project summary" : "Ringkasan proyek"}
                   </label>
                   <textarea
                     rows={4}
@@ -1509,110 +1178,112 @@ export function BerandaUtama() {
                     onChange={(e) => setFmsg(e.target.value)}
                     placeholder={
                       isEn
-                        ? "Tell us about your project location, voltage/capacity, and schedule..."
-                        : "Ceritakan lokasi proyek, kapasitas/tegangan, dan jadwal yang direncanakan..."
+                        ? "Site location, voltage/kWp capacity, and target timeline..."
+                        : "Lokasi proyek, kapasitas tegangan/kWp, dan perkiraan jadwal..."
                     }
-                    className="w-full rounded-md border-[1.5px] border-[#E2E8F0] bg-[#F5F7FA] px-3.5 py-2.5 text-sm outline-none focus:border-[#0B2D6B] focus:bg-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 text-sm outline-none transition focus:border-[#0B2D6B] focus:bg-white"
                   />
                 </div>
 
                 {formErr && (
-                  <p className="rounded bg-red-50 px-3 py-2 text-xs font-semibold text-[#C0152A]">
+                  <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                     {formErr}
                   </p>
                 )}
+                {formOk && (
+                  <p className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+                    {isEn
+                      ? "Inquiry logged and WhatsApp opened."
+                      : "Permintaan tercatat di pipeline proyek kami dan WhatsApp dibuka."}
+                  </p>
+                )}
 
-                <button
-                  type="submit"
-                  className="w-full rounded-md bg-[#C0152A] py-3.5 text-sm font-bold text-white shadow transition hover:bg-[#8F0D1E]"
-                >
-                  {isEn ? "Send via WhatsApp →" : "Kirim via WhatsApp →"}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <a
+                    href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
+                    download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
+                    className="text-xs font-medium text-zinc-600 underline underline-offset-4 hover:text-zinc-950"
+                  >
+                    ↓ Company Profile 2026 (PDF)
+                  </a>
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#0B2D6B] px-6 text-sm font-medium text-white transition hover:bg-[#15499A]"
+                  >
+                    <WaIcon className="h-4 w-4" />
+                    <span>{isEn ? "Send via WhatsApp" : "Kirim via WhatsApp"}</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="bg-[#05101E] px-[5vw] pt-14 pb-8 text-white/60">
+      {/* 14. RESTRAINED DARK FOOTER */}
+      <footer className="bg-[#090F1E] px-6 pt-16 pb-10 text-white/60 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <div className="grid gap-10 border-b border-white/10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+          <div className="grid gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-3">
               <div className="flex items-center gap-2.5">
-                <img src="/assets/logo.png" alt="Logo Magflow" className="h-8 w-auto" />
-                <div>
-                  <div className="font-display-mf text-sm font-black tracking-wider text-white">
-                    PT. MAGFLOW ELEKTRINDO PERSADA
-                  </div>
-                  <div className="text-[10px] tracking-wider text-white/40 uppercase">
-                    Electrical · Solar · Commissioning
-                  </div>
-                </div>
+                <img src="/assets/logo.png" alt="Logo Magflow" className="h-7 w-auto" />
+                <span className="text-sm font-semibold text-white">PT. Magflow Elektrindo Persada</span>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-white/45">
+              <p className="text-xs leading-relaxed text-white/50">
                 {isEn
-                  ? "Trusted engineering partner for high-voltage substations, T&C, telecommunications, and solar PV across Indonesia. Certified ISO 9001, 14001 & 45001."
-                  : "Mitra terpercaya untuk solusi kelistrikan tegangan tinggi, T&C, telekomunikasi, dan energi surya. Tersertifikasi ISO 9001, 14001, dan 45001."}
+                  ? "High-voltage substations, T&C, solar PV, and preventive maintenance across Indonesia."
+                  : "Rekayasa gardu induk tegangan tinggi, Testing & Commissioning, PLTS, dan pemeliharaan kelistrikan."}
               </p>
             </div>
 
             <div>
-              <h4 className="mb-3 text-[11px] font-extrabold tracking-[2px] text-white/40 uppercase">
-                {isEn ? "Services" : "Layanan"}
-              </h4>
-              <ul className="space-y-2 text-xs">
+              <h4 className="text-xs font-semibold text-white">{isEn ? "Services" : "Layanan"}</h4>
+              <ul className="mt-3 space-y-2 text-xs">
                 <li><a href="#layanan" className="hover:text-white">Instalasi Listrik &amp; Mekanikal</a></li>
                 <li><a href="#tc-section" className="hover:text-white">Testing &amp; Commissioning</a></li>
                 <li><a href="#kalkulator-plts" className="hover:text-white">Solar Panel &amp; PLTS</a></li>
-                <li><a href="#proyek" className="hover:text-white">Gardu Induk 70–500 kV</a></li>
-                <li><a href="#peralatan" className="hover:text-white">Sewa &amp; Mobilisasi Alat Uji</a></li>
+                <li><a href="#peralatan" className="hover:text-white">Alat Uji Terkalibrasi</a></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="mb-3 text-[11px] font-extrabold tracking-[2px] text-white/40 uppercase">
-                Platform FieldOps
-              </h4>
-              <ul className="space-y-2 text-xs">
-                <li><Link href="/portal-masuk?tab=klien" className="hover:text-white">Portal Klien</Link></li>
+              <h4 className="text-xs font-semibold text-white">Magflow FieldOps</h4>
+              <ul className="mt-3 space-y-2 text-xs">
                 <li><Link href="/portal-masuk?tab=karyawan" className="hover:text-white">Panel Kantor (ERP)</Link></li>
+                <li><Link href="/portal-masuk?tab=klien" className="hover:text-white">Portal Klien</Link></li>
                 <li><Link href="/karier" className="hover:text-white">Karier &amp; Tenaga Harian</Link></li>
-                <li><a href={APK_DOWNLOAD_URL} className="font-semibold text-white/85 hover:text-white">Aplikasi Android Teknisi (APK v1.0)</a></li>
+                <li><a href={APK_DOWNLOAD_URL} className="text-white/85 hover:text-white">Aplikasi Android (APK v1.0)</a></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="mb-3 text-[11px] font-extrabold tracking-[2px] text-white/40 uppercase">
-                {isEn ? "Contact" : "Kontak"}
-              </h4>
-              <ul className="space-y-2 text-xs">
+              <h4 className="text-xs font-semibold text-white">{isEn ? "Contact" : "Kontak"}</h4>
+              <ul className="mt-3 space-y-2 text-xs">
                 <li><a href={`https://wa.me/${WA_NUMBER}`} className="hover:text-white">+62 812-1061-6143</a></li>
                 <li><a href="mailto:magflow.e.persada@gmail.com" className="hover:text-white">magflow.e.persada@gmail.com</a></li>
-                <li>Cangkuang, Kab. Bandung</li>
-                <li>Jawa Barat, Indonesia 40375</li>
+                <li>Cangkuang, Kab. Bandung 40375</li>
               </ul>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-6 text-xs text-white/35">
-            <span>© 2026 PT. Magflow Elektrindo Persada. All rights reserved.</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-6 text-xs text-white/40">
+            <span>© 2026 PT. Magflow Elektrindo Persada</span>
             <span>ISO 9001:2015 · ISO 14001 · ISO 45001 · SBU EL004</span>
           </div>
         </div>
       </footer>
 
-      {/* PROJECT DETAIL LIGHTBOX MODAL */}
+      {/* PROJECT LIGHTBOX MODAL */}
       {selectedProject && (
         <div
           onClick={() => setSelectedProject(null)}
-          className="fixed inset-0 z-[700] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
           >
-            <div className="relative h-64 bg-[#05101E] sm:h-80">
+            <div className="relative aspect-[16/10] bg-zinc-900">
               <img
                 src={selectedProject.img}
                 alt={isEn ? selectedProject.enText.title : selectedProject.idText.title}
@@ -1621,82 +1292,56 @@ export function BerandaUtama() {
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                aria-label="Tutup detail proyek"
-                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-lg font-bold text-white hover:bg-black"
+                aria-label="Tutup modal"
+                className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-base font-semibold text-zinc-900 shadow"
               >
                 ×
               </button>
-              <span
-                className={`absolute top-3 left-3 rounded px-3 py-1 text-xs font-extrabold text-white uppercase ${BADGE_CLASS[selectedProject.cat]}`}
-              >
-                {selectedProject.badge} · {selectedProject.year}
-              </span>
             </div>
-            <div className="p-6">
-              <div className="text-xs font-extrabold tracking-widest text-[#0B2D6B] uppercase">
-                {selectedProject.client}
+            <div className="p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                <span className="font-semibold text-[#0B2D6B]">{selectedProject.client}</span>
+                <span>·</span>
+                <span>{selectedProject.year}</span>
+                <span>·</span>
+                <span>{selectedProject.badge}</span>
               </div>
-              <h3 className="font-display-mf mt-1 text-2xl font-black text-[#1A2235]">
+              <h3 className="mt-2 text-xl font-semibold text-zinc-950">
                 {isEn ? selectedProject.enText.title : selectedProject.idText.title}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#475569]">
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                 {isEn ? selectedProject.enText.desc : selectedProject.idText.desc}
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {selectedProject.tags.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded border border-[#E2E8F0] bg-[#EEF2F8] px-3 py-1 text-xs font-bold text-[#0B2D6B]"
-                  >
-                    {t}
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {selectedProject.tags.map((tag) => (
+                  <span key={tag} className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
+                    {tag}
                   </span>
                 ))}
               </div>
-              <div className="mt-6 flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-4">
-                <a
-                  href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
-                    `Halo PT. Magflow Elektrindo Persada, saya tertarik mendiskusikan proyek serupa "${selectedProject.idText.title}".`,
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded bg-[#25D366] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1da851]"
-                >
-                  <WaIcon className="h-4 w-4" />
-                  {isEn ? "Inquire Similar Project" : "Konsultasi Proyek Serupa"}
-                </a>
+              <div className="mt-6 flex justify-end gap-2.5 border-t border-zinc-100 pt-4">
                 <button
                   type="button"
                   onClick={() => setSelectedProject(null)}
-                  className="rounded border border-[#CBD5E1] px-4 py-2.5 text-xs font-bold text-[#475569] hover:bg-[#F5F7FA]"
+                  className="h-10 rounded-xl border border-zinc-200 px-4 text-xs font-medium text-zinc-700"
                 >
                   {isEn ? "Close" : "Tutup"}
                 </button>
+                <a
+                  href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+                    `Halo PT. Magflow, saya tertarik dengan proyek serupa "${selectedProject.idText.title}".`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center rounded-xl bg-[#0B2D6B] px-4 text-xs font-medium text-white"
+                >
+                  {isEn ? "Consult similar scope →" : "Konsultasi proyek serupa →"}
+                </a>
               </div>
             </div>
           </div>
         </div>
       )}
-
-      {/* Back to top + Floating WhatsApp */}
-      {scrolled && (
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label={isEn ? "Back to top" : "Kembali ke atas"}
-          className="fixed right-5 bottom-22 z-[550] flex h-11 w-11 items-center justify-center rounded-full bg-[#0B2D6B] text-white shadow-lg transition hover:bg-[#C0152A]"
-        >
-          ↑
-        </button>
-      )}
-      <a
-        href={waDefaultUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat via WhatsApp"
-        className="mf-wa-pulse fixed right-5 bottom-5 z-[550] flex h-13 w-13 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl transition hover:scale-110"
-      >
-        <WaIcon className="h-7 w-7" />
-      </a>
     </div>
   );
 }

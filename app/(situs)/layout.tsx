@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./situs.css";
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-situs",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const barlowCondensed = Barlow_Condensed({
-  variable: "--font-barlow-condensed",
-  subsets: ["latin"],
-  weight: ["600", "700", "800", "900"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://magflow-elektrindo.vercel.app"),
-  title: "PT. Magflow Elektrindo Persada – T&C, PLTS & Kelistrikan",
+  title: "PT. Magflow Elektrindo Persada — Rekayasa Kelistrikan, T&C & PLTS",
   description:
     "Kontraktor spesialis Testing & Commissioning GI 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
   keywords: [
@@ -36,7 +29,7 @@ export const metadata: Metadata = {
     locale: "id_ID",
     alternateLocale: ["en_US"],
     siteName: "PT. Magflow Elektrindo Persada",
-    title: "PT. Magflow Elektrindo Persada – Solusi Kelistrikan, Telekomunikasi & Solar",
+    title: "PT. Magflow Elektrindo Persada — Rekayasa Kelistrikan, T&C & PLTS",
     description:
       "Jasa Testing & Commissioning GI 150–500 kV, instalasi PLTS, relay protection, dan preventive maintenance. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
     images: [
@@ -50,7 +43,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PT. Magflow Elektrindo Persada – T&C, PLTS & Kelistrikan",
+    title: "PT. Magflow Elektrindo Persada — T&C, PLTS & Kelistrikan",
     description:
       "Jasa Testing & Commissioning GI 150–500 kV, PLTS, dan relay protection. 65+ proyek selesai.",
     images: ["/assets/og-cover.jpg"],
@@ -90,8 +83,8 @@ const JSON_LD = {
 export default function LayoutSitus({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={`${barlow.variable} ${barlowCondensed.variable} situs-magflow`}
-      style={{ fontFamily: "var(--font-barlow), system-ui, sans-serif" }}
+      className={`${plusJakarta.variable} situs-magflow`}
+      style={{ fontFamily: "var(--font-situs), var(--font-inter), system-ui, sans-serif" }}
     >
       <script
         type="application/ld+json"

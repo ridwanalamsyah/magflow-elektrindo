@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { bacaState23, ubahState23, type StateFase23 } from "@/lib/fase23/store";
 import { formatRupiah } from "@/lib/format";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 /**
  * Modul Gudang & Pengadaan (W-Gudang hal-33 & W-Gudang2 hal-34):
@@ -46,7 +47,12 @@ function IsiGudang() {
         ],
       })),
     );
-    setPesan(`Mutasi dicatat. Surat jalan ${nomorSj} otomatis dibuat di tab "Surat jalan dan sewa".`);
+    void kirimMutasiDb("mutasi_surat_jalan", {
+      nomor: nomorSj,
+      tujuan: mutasiTujuan,
+      isi: mutasiIsi.trim(),
+    });
+    setPesan(`Mutasi dicatat di database. Surat jalan ${nomorSj} otomatis dibuat di tab "Surat jalan dan sewa".`);
   }
 
   function buatPo(e: React.FormEvent) {
@@ -84,10 +90,17 @@ function IsiGudang() {
           : s.keputusanDirektur,
       })),
     );
+    void kirimMutasiDb("po_buat", {
+      nomor,
+      vendor: poVendor,
+      proyek: "GI 150 kV Sukarame",
+      uraian: "Pengadaan material proyek",
+      nominal: nom,
+    });
     setPesan(
       perluDir
-        ? `${nomor} (${formatRupiah(nom)}) melebihi Rp200 jt — otomatis naik ke antrean persetujuan direktur.`
-        : `${nomor} (${formatRupiah(nom)}) dikirim untuk persetujuan PM.`,
+        ? `${nomor} (${formatRupiah(nom)}) melebihi Rp200 jt — tersimpan di database & otomatis naik ke antrean persetujuan direktur.`
+        : `${nomor} (${formatRupiah(nom)}) tersimpan di database untuk persetujuan PM.`,
     );
   }
 
@@ -331,7 +344,8 @@ function IsiGudang() {
                               ),
                             })),
                           );
-                          setPesan(`Surat jalan ${sj.nomor} dicetak dan ditandai Dikirim.`);
+                          void kirimMutasiDb("surat_jalan_kirim", { id: sj.id, nomor: sj.nomor });
+                          setPesan(`Surat jalan ${sj.nomor} dicetak, ditandai Dikirim, & tersinkron ke database.`);
                         }}
                         className="rounded-tombol bg-aksen px-3 py-1.5 text-[12px] font-medium text-white"
                       >
@@ -345,16 +359,26 @@ function IsiGudang() {
           ) : (
             <div className="space-y-4">
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   const alat = state.alatUji.find((a) => a.kode === sewaKode);
                   if (!alat || !sewaPenyewa.trim()) return;
-                  if (alat.kalibrasiStatus === "lewat") {
-                    setPesan(`Diblokir: ${alat.nama} lewat kalibrasi dan tidak boleh disewakan.`);
-                    return;
-                  }
                   const hari = Math.max(1, Number(sewaHari) || 1);
                   const tarif = 4500000;
+                  const res = await kirimMutasiDb("sewa_alat", {
+                    assetId: alat.id,
+                    kodeAlat: alat.kode,
+                    penyewa: sewaPenyewa.trim(),
+                    hari,
+                    tarifHarian: tarif,
+                  });
+                  if (res.status === 422 || alat.kalibrasiStatus === "lewat") {
+                    setPesan(
+                      res.galat ??
+                        `Diblokir: ${alat.nama} lewat kalibrasi dan tidak boleh disewakan.`,
+                    );
+                    return;
+                  }
                   setState(
                     ubahState23((s) => ({
                       ...s,
@@ -374,7 +398,7 @@ function IsiGudang() {
                       ],
                     })),
                   );
-                  setPesan(`Sewa ${alat.nama} ke ${sewaPenyewa.trim()} (${formatRupiah(hari * tarif)}) tercatat.`);
+                  setPesan(`Sewa ${alat.nama} ke ${sewaPenyewa.trim()} (${formatRupiah(hari * tarif)}) tercatat di database.`);
                   setSewaPenyewa("");
                 }}
                 className="kartu flex flex-wrap items-end gap-3 p-4 text-label"

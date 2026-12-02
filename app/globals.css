@@ -130,11 +130,19 @@ body {
 }
 
 @layer components {
-  /* Kartu: sudut 14 px, latar putih, garis tipis */
+  /* Kartu: sudut 14 px, latar putih, garis tipis, elevasi halus saat berinteraksi */
   .kartu {
     background: var(--color-kartu);
     border: 1px solid var(--color-kartu-garis);
     border-radius: var(--radius-kartu);
+    transition:
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kartu:hover {
+    border-color: rgba(24, 24, 27, 0.12);
+    box-shadow: 0 6px 20px -10px rgba(24, 24, 27, 0.1);
   }
 
   /* Daftar berkelompok: sudut 12 px, pemisah garis */
@@ -147,8 +155,18 @@ body {
   .daftar > * + * {
     border-top: 1px solid var(--color-garis);
   }
+  .daftar > a,
+  .daftar > button {
+    transition:
+      background-color 150ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .daftar > a:active,
+  .daftar > button:active {
+    background-color: var(--color-latar);
+  }
 
-  /* Tombol: tinggi 48 px, sudut 10 px */
+  /* Tombol: tinggi 48 px, sudut 10 px, respons taktil spring (ui-moments) */
   .tombol {
     display: inline-flex;
     align-items: center;
@@ -159,18 +177,37 @@ body {
     border-radius: var(--radius-tombol);
     font-weight: 500;
     font-size: var(--text-isi);
+    cursor: pointer;
+    transition:
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      opacity 150ms ease;
+  }
+  .tombol:active:not(:disabled) {
+    transform: scale(0.975);
   }
   .tombol-utama {
     background: var(--color-aksen);
     color: #fff;
+  }
+  .tombol-utama:hover:not(:disabled) {
+    background: #123e84;
+    box-shadow: 0 6px 16px -6px rgba(21, 73, 154, 0.45);
   }
   .tombol-kedua {
     background: var(--color-kartu);
     color: var(--color-teks);
     border: 1px solid var(--color-garis);
   }
+  .tombol-kedua:hover:not(:disabled) {
+    border-color: rgba(24, 24, 27, 0.22);
+    background: #fafafa;
+  }
   .tombol:disabled {
     opacity: 0.4;
+    cursor: not-allowed;
   }
 
   /* Indikator memuat: garis miring 31 derajat dari logo */
@@ -182,6 +219,22 @@ body {
     );
     background-size: 24px 100%;
     animation: var(--animate-garis-memuat);
+  }
+
+  /* Animasi masuk halus panel & halaman */
+  .animasi-masuk {
+    animation: masuk-halus 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes masuk-halus {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

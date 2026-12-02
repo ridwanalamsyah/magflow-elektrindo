@@ -737,23 +737,46 @@ function jadwalkanPushFase1(data: StateFase1) {
   }, 250);
 }
 
-/** Tarik snapshot terbaru Fase 1 dari Supabase PostgreSQL ke cache lokal browser. */
+/** Tarik data relasional nyata Fase 1 langsung dari PostgreSQL Supabase (/api/db/bootstrap). */
 export async function sinkronDariServerFase1(): Promise<StateFase1> {
   const lokal = bacaStateFase1();
   if (typeof window === "undefined" || isModeDemo() || !navigator.onLine) return lokal;
   try {
-    const res = await fetch("/api/state/fase1", { cache: "no-store" });
-    if (!res.ok) return lokal;
-    const body = (await res.json()) as { ok?: boolean; data?: Partial<StateFase1> | null };
-    if (body.ok && body.data && Object.keys(body.data).length > 0) {
-      const gabung: StateFase1 = { ...stateAwal(), ...body.data };
-      localStorage.setItem(KUNCI_STORE, JSON.stringify(gabung));
-      window.dispatchEvent(new Event("magflow-sync-fase1"));
-      return gabung;
-    }
-    // Seed pertama kali ke Supabase jika snapshot belum pernah dibuat
-    if (body.ok && !body.data) {
-      jadwalkanPushFase1(lokal);
+    const res = await fetch("/api/db/bootstrap", { cache: "no-store" });
+    if (res.ok) {
+      const body = (await res.json()) as {
+        ok?: boolean;
+        fase1?: {
+          tim?: TimSertifikatItem[];
+          laporanTim?: LaporanHarianItem[];
+          pengajuan?: PengajuanItem[];
+          lotoAktif?: CatatanLoto[];
+          kartuPersetujuan?: KartuPersetujuan[];
+          riwayatAudit?: { id: string; judul: string; waktu: string }[];
+          notifikasi?: NotifikasiItem[];
+          payrollDikunci?: boolean;
+        };
+      };
+      if (body.ok && body.fase1) {
+        const f1 = body.fase1;
+        const gabung: StateFase1 = {
+          ...lokal,
+          ...(f1.tim?.length ? { tim: f1.tim } : {}),
+          ...(f1.laporanTim?.length ? { laporanTim: f1.laporanTim } : {}),
+          ...(f1.pengajuan?.length ? { pengajuan: f1.pengajuan } : {}),
+          ...(f1.lotoAktif?.length ? { lotoAktif: f1.lotoAktif } : {}),
+          ...(f1.kartuPersetujuan?.length ? { kartuPersetujuan: f1.kartuPersetujuan } : {}),
+          ...(f1.riwayatAudit?.length ? { riwayatAudit: f1.riwayatAudit } : {}),
+          ...(f1.notifikasi?.length ? { notifikasi: f1.notifikasi } : {}),
+          payroll: {
+            ...lokal.payroll,
+            dikunci: f1.payrollDikunci ?? lokal.payroll.dikunci,
+          },
+        };
+        localStorage.setItem(KUNCI_STORE, JSON.stringify(gabung));
+        window.dispatchEvent(new Event("magflow-sync-fase1"));
+        return gabung;
+      }
     }
   } catch {
     // Tetap pakai cache lokal saat offline
@@ -1001,6 +1024,15 @@ export async function kirimLaporanHarian(input: {
       },
       { cobaKirim: false },
     );
+  } else if (!isModeDemo()) {
+    await fetch("/api/db/mutasi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        aksi: "laporan_kirim",
+        payload: { progresPersen: input.progresPersen, uraian: input.uraian },
+      }),
+    }).catch(() => {});
   }
   return { offline };
 }

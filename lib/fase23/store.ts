@@ -374,22 +374,42 @@ function jadwalkanPush23(data: StateFase23) {
   }, 250);
 }
 
-/** Tarik snapshot terbaru Fase 2-4 dari Supabase PostgreSQL ke cache lokal browser. */
+/** Tarik data relasional nyata Fase 2-4 langsung dari PostgreSQL Supabase (/api/db/bootstrap). */
 export async function sinkronDariServer23(): Promise<StateFase23> {
   const lokal = bacaState23();
   if (typeof window === "undefined" || !navigator.onLine) return lokal;
   try {
-    const res = await fetch("/api/state/fase23", { cache: "no-store" });
-    if (!res.ok) return lokal;
-    const body = (await res.json()) as { ok?: boolean; data?: Partial<StateFase23> | null };
-    if (body.ok && body.data && Object.keys(body.data).length > 0) {
-      const gabung: StateFase23 = { ...awal23(), ...body.data };
-      localStorage.setItem(KUNCI_23, JSON.stringify(gabung));
-      window.dispatchEvent(new Event("magflow-sync-fase23"));
-      return gabung;
-    }
-    if (body.ok && !body.data) {
-      jadwalkanPush23(lokal);
+    const res = await fetch("/api/db/bootstrap", { cache: "no-store" });
+    if (res.ok) {
+      const body = (await res.json()) as {
+        ok?: boolean;
+        fase23?: Partial<StateFase23>;
+      };
+      if (body.ok && body.fase23) {
+        const f = body.fase23;
+        const gabung: StateFase23 = {
+          ...lokal,
+          ...(f.templatesUji?.length ? { templatesUji: f.templatesUji } : {}),
+          ...(f.rekamUji?.length ? { rekamUji: f.rekamUji } : {}),
+          ...(f.invoices?.length ? { invoices: f.invoices } : {}),
+          ...(f.hutangVendor?.length ? { hutangVendor: f.hutangVendor } : {}),
+          ...(f.alatUji?.length ? { alatUji: f.alatUji } : {}),
+          ...(f.suratJalan?.length ? { suratJalan: f.suratJalan } : {}),
+          ...(f.purchaseOrders?.length ? { purchaseOrders: f.purchaseOrders } : {}),
+          ...(f.subkon?.length ? { subkon: f.subkon } : {}),
+          ...(f.pipeline?.length ? { pipeline: f.pipeline } : {}),
+          ...(f.temuan?.length ? { temuan: f.temuan } : {}),
+          ...(f.tiket?.length ? { tiket: f.tiket } : {}),
+          ...(f.dokumen?.length ? { dokumen: f.dokumen } : {}),
+          ...(f.mutasiBank?.length ? { mutasiBank: f.mutasiBank } : {}),
+          ...(f.lamaranHarian?.length ? { lamaranHarian: f.lamaranHarian } : {}),
+          ...(f.produksiPlts?.length ? { produksiPlts: f.produksiPlts } : {}),
+          ...(f.sewaAlat?.length ? { sewaAlat: f.sewaAlat } : {}),
+        };
+        localStorage.setItem(KUNCI_23, JSON.stringify(gabung));
+        window.dispatchEvent(new Event("magflow-sync-fase23"));
+        return gabung;
+      }
     }
   } catch {
     // Tetap pakai cache lokal saat offline

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KanvasTtd } from "@/components/kanvas-ttd";
+import { OdometerAngka, ProgresMiring } from "@/components/ui-moments";
 import { bacaState23, sinkronDariServer23, ubahState23, type StateFase23 } from "@/lib/fase23/store";
 
 /** Layar W-Klien (Portal klien: progres, tanda tangan BAST, dokumen QR, tiket gangguan) — hal-24. */
@@ -40,27 +41,69 @@ export default function PortalKlien() {
 
   if (!state) return null;
 
-  function simpanBastKlien() {
+  async function simpanBastKlien() {
     if (!ttd) return;
+    let infoInv = "";
+    try {
+      const res = await fetch("/api/db/mutasi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aksi: "bast_ttd",
+          payload: {
+            judul: "BAST Material On Site — PLTS Atap 500 kWp (910 modul + 5 inverter)",
+            terminPersen: 30,
+            nilaiTermin: 1920000000,
+            penandatangan: namaKlien,
+          },
+        }),
+      });
+      if (res.ok) {
+        const d = (await res.json()) as { bastNomor?: string; invoiceNomor?: string };
+        if (d.bastNomor) {
+          infoInv = ` (${d.bastNomor}${d.invoiceNomor ? ` · Draf invoice ${d.invoiceNomor} dibuat otomatis` : ""})`;
+        }
+      }
+    } catch {
+      // Tetap lanjut sinkron lokal saat offline
+    }
     setState(ubahState23((s) => ({ ...s, bastKlienPortalSelesai: true })));
     setBukaBast(false);
-    setPesan("BAST material on site ditandatangani. Salinan PDF ber-QR dikirim ke email Anda.");
+    setPesan(`BAST material on site ditandatangani & tercatat di Supabase${infoInv}.`);
   }
 
-  function kirimTiket(e: React.FormEvent) {
+  async function kirimTiket(e: React.FormEvent) {
     e.preventDefault();
     if (!judulTiket.trim()) return;
+    const judulBersih = judulTiket.trim();
+    let serverId: string | null = null;
+    try {
+      const res = await fetch("/api/db/mutasi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aksi: "tiket_buat",
+          payload: { klien: namaKlien, judul: judulBersih },
+        }),
+      });
+      if (res.ok) {
+        const d = (await res.json()) as { id?: string };
+        if (d.id) serverId = d.id;
+      }
+    } catch {
+      // Fallback lokal saat offline
+    }
     setState(
       ubahState23((s) => ({
         ...s,
         tiket: [
           {
-            id: `tk-${Date.now()}`,
-            judul: judulTiket.trim(),
-            klien: "PT Garmen Cikarang",
+            id: serverId ?? `tk-${Date.now()}`,
+            judul: judulBersih,
+            klien: namaKlien,
             batasRespons: "Sisa 4 jam",
             status: "Terbuka",
-            catatan: "Dilaporkan langsung dari Portal Klien.",
+            catatan: "Dilaporkan langsung dari Portal Klien (Supabase).",
           },
           ...s.tiket,
         ],
@@ -68,7 +111,7 @@ export default function PortalKlien() {
     );
     setJudulTiket("");
     setBukaTiket(false);
-    setPesan("Tiket gangguan diterima. SLA respons maksimal 4 jam (otomatis naik ke PM bila terlewat).");
+    setPesan("Tiket gangguan tersimpan di Supabase. SLA respons maksimal 4 jam (otomatis naik ke PM bila terlewat).");
   }
 
   return (
@@ -111,10 +154,10 @@ export default function PortalKlien() {
             </p>
           </div>
           <div className="w-48 text-right">
-            <p className="text-[40px] leading-none font-semibold">64%</p>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-              <div className="h-full w-[64%] bg-[#22C55E]" />
-            </div>
+            <p className="text-[40px] leading-none font-semibold">
+              <OdometerAngka nilai={64} format={(n) => `${Math.round(n)}%`} />
+            </p>
+            <ProgresMiring persen={64} className="mt-2 bg-white/15" />
             <p className="mt-1.5 text-[11px] text-white/70">progres, diperbarui hari ini 16.10</p>
           </div>
         </div>

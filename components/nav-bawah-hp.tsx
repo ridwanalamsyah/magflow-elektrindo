@@ -44,25 +44,38 @@ function IkonNav({ jenis, aktif }: { jenis: (typeof TAB_BAWAH)[number]["ikon"]; 
   );
 }
 
-/** Navigasi bawah 4 tab mengikuti kanvas hal-02 (Main & M-Menu). */
+/** Navigasi bawah 4 tab mengikuti kanvas hal-02 dengan indikator geser halus (ui-moments). */
 export function NavBawahHp() {
   const pathname = usePathname();
+  const idxAktif = Math.max(
+    0,
+    TAB_BAWAH.findIndex((t) => pathname === t.href || pathname.startsWith(`${t.href}/`)),
+  );
   return (
     <nav
       aria-label="Navigasi utama HP"
-      className="fixed right-0 bottom-0 left-0 z-20 mx-auto max-w-[480px] border-t border-garis bg-kartu pb-[env(safe-area-inset-bottom)]"
+      className="fixed right-0 bottom-0 left-0 z-20 mx-auto max-w-[480px] border-t border-garis bg-kartu/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-4">
+      <div className="relative grid grid-cols-4">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-0 h-[2px] bg-aksen transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ width: "25%", transform: `translateX(${idxAktif * 100}%)` }}
+        />
         {TAB_BAWAH.map((t) => {
           const aktif = pathname === t.href || pathname.startsWith(`${t.href}/`);
           return (
             <Link
               key={t.href}
               href={t.href}
-              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-1.5"
+              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-1.5 transition-transform duration-150 active:scale-95"
             >
               <IkonNav jenis={t.ikon} aktif={aktif} />
-              <span className={`text-[11px] font-medium ${aktif ? "text-aksen" : "text-samar"}`}>
+              <span
+                className={`text-[11px] font-medium transition-colors duration-200 ${
+                  aktif ? "text-aksen" : "text-samar"
+                }`}
+              >
                 {t.label}
               </span>
             </Link>

@@ -1,40 +1,61 @@
+import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
 import { KodeQr } from "@/components/kode-qr";
 
-const DOKUMEN_CONTOH: Record<
-  string,
-  { judul: string; site: string; tanggal: string; alat: string; saksi: string; lulus: boolean }
-> = {
-  "UJI-2026-081": {
-    judul: "Laporan uji trafo 60 MVA — GI 150 kV Sukarame",
-    site: "GI 150 kV Sukarame",
-    tanggal: "30 November 2026",
-    alat: "Omicron CPC 100 (MEP-AU-007 · Kalibrasi berlaku s.d. 14 Mar 2027)",
-    saksi: "Ir. Bayu Setiawan (PLN UPT)",
-    lulus: true,
-  },
-  "UJI-2026-082": {
-    judul: "Uji rasio VT bay trafo 2 — GI 150 kV Sukarame",
-    site: "GI 150 kV Sukarame",
-    tanggal: "1 Desember 2026",
-    alat: "Omicron CPC 100 (MEP-AU-007)",
-    saksi: "Ir. Bayu Setiawan (PLN UPT)",
-    lulus: true,
-  },
-  "UJI-2026-079": {
-    judul: "Laporan uji inverter 1 sampai 5 — PLTS 500 kWp",
-    site: "PT Garmen Cikarang",
-    tanggal: "28 November 2026",
-    alat: "Fluke 87V (MEP-AU-031)",
-    saksi: "Bu Lestari (PT Garmen Cikarang)",
-    lulus: true,
-  },
-};
+export const dynamic = "force-dynamic";
+
+interface DataVerifikasi {
+  kode: string;
+  judul: string;
+  site: string;
+  tanggal: string;
+  alat: string;
+  saksi: string;
+  lulus: boolean;
+  sumber: "supabase";
+}
+
+async function cariRekamUjiNyata(kode: string): Promise<DataVerifikasi | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data } = await admin
+    .from("test_records")
+    .select("kode_verif, judul, alat_ukur, saksi_klien, lulus, tanggal, sites(nama)")
+    .eq("kode_verif", kode)
+    .maybeSingle();
+
+  if (!data) return null;
+
+  const siteRel = data.sites as { nama?: string } | { nama?: string }[] | null;
+  const siteNama = Array.isArray(siteRel) ? siteRel[0]?.nama : siteRel?.nama;
+  const tanggalTeks = data.tanggal
+    ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(
+        new Date(data.tanggal as string),
+      )
+    : "-";
+
+  return {
+    kode: data.kode_verif as string,
+    judul: data.judul as string,
+    site: siteNama ?? "PT. Magflow Elektrindo Persada",
+    tanggal: tanggalTeks,
+    alat: (data.alat_ukur as string | null) ?? "-",
+    saksi: (data.saksi_klien as string | null) ?? "-",
+    lulus: Boolean(data.lulus),
+    sumber: "supabase",
+  };
+}
 
 /**
  * Halaman verifikasi publik QR untuk laporan uji & dokumen PDF (PRD Fase 2):
- * Menampilkan nomor laporan, tanggal, alat uji terkalibrasi, dan status keaslian.
+ * Membaca langsung dari tabel public.test_records di Supabase PostgreSQL (tanpa data palsu).
  */
 export default async function HalamanVerifikasiPublik({
   params,
@@ -42,15 +63,8 @@ export default async function HalamanVerifikasiPublik({
   params: Promise<{ kode: string }>;
 }) {
   const { kode } = await params;
-  const bersih = decodeURIComponent(kode);
-  const dok = DOKUMEN_CONTOH[bersih] ?? {
-    judul: "Laporan pengujian lapangan — PT. Magflow Elektrindo Persada",
-    site: "GI 150 kV Sukarame",
-    tanggal: "2 Desember 2026",
-    alat: "Omicron CPC 100 (MEP-AU-007)",
-    saksi: "Pengawas PLN UPT",
-    lulus: true,
-  };
+  const bersih = decodeURIComponent(kode).trim();
+  const dok = await cariRekamUjiNyata(bersih);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 bg-latar px-4 py-8">
@@ -59,50 +73,67 @@ export default async function HalamanVerifikasiPublik({
         <span className="text-label text-samar">Verifikasi QR</span>
       </div>
 
-      <section className="kartu space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <span className="rounded-full bg-[#E8F5EC] px-3 py-1 text-[12px] font-semibold text-baik">
-            Dokumen asli terverifikasi
+      {!dok ? (
+        <section className="kartu space-y-3 p-5">
+          <span className="inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-[12px] font-semibold text-bahaya">
+            Dokumen tidak ditemukan
           </span>
-          <span className="text-label font-semibold text-teks">{bersih}</span>
-        </div>
+          <h1 className="text-[20px] leading-7 font-semibold text-teks">
+            Kode {bersih} belum terdaftar di database pengujian
+          </h1>
+          <p className="text-label text-teks-2">
+            Pastikan kode QR berasal dari dokumen resmi PT. Magflow Elektrindo Persada. Hubungi tim
+            komisioning bila diperlukan konfirmasi manual.
+          </p>
+        </section>
+      ) : (
+        <section className="kartu space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <span className="rounded-full bg-[#E8F5EC] px-3 py-1 text-[12px] font-semibold text-baik">
+              Dokumen asli terverifikasi
+            </span>
+            <span className="text-label font-semibold text-teks">{dok.kode}</span>
+          </div>
 
-        <h1 className="text-[20px] leading-7 font-semibold text-teks">{dok.judul}</h1>
+          <h1 className="text-[20px] leading-7 font-semibold text-teks">{dok.judul}</h1>
 
-        <dl className="daftar text-label">
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Nomor laporan</dt>
-            <dd className="font-semibold text-teks">{bersih}</dd>
-          </div>
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Tanggal uji</dt>
-            <dd className="font-medium text-teks">{dok.tanggal}</dd>
-          </div>
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Lokasi</dt>
-            <dd className="text-right text-teks">{dok.site}</dd>
-          </div>
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Alat uji</dt>
-            <dd className="text-right text-teks">{dok.alat}</dd>
-          </div>
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Saksi</dt>
-            <dd className="text-right text-teks">{dok.saksi}</dd>
-          </div>
-          <div className="flex justify-between gap-3 px-3.5 py-2.5">
-            <dt className="text-samar">Hasil</dt>
-            <dd className="font-semibold text-baik">{dok.lulus ? "Lulus standar" : "Perlu tindak lanjut"}</dd>
-          </div>
-        </dl>
+          <dl className="daftar text-label">
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Nomor laporan</dt>
+              <dd className="font-semibold text-teks">{dok.kode}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Tanggal uji</dt>
+              <dd className="font-medium text-teks">{dok.tanggal}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Lokasi</dt>
+              <dd className="text-right text-teks">{dok.site}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Alat uji</dt>
+              <dd className="text-right text-teks">{dok.alat}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Saksi</dt>
+              <dd className="text-right text-teks">{dok.saksi}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Hasil</dt>
+              <dd className={`font-semibold ${dok.lulus ? "text-baik" : "text-bahaya"}`}>
+                {dok.lulus ? "Lulus standar" : "Perlu tindak lanjut"}
+              </dd>
+            </div>
+          </dl>
 
-        <div className="flex justify-center pt-1">
-          <KodeQr nilai={`https://magflow.id/verifikasi/${bersih}`} ukuran={110} />
-        </div>
-      </section>
+          <div className="flex justify-center pt-1">
+            <KodeQr nilai={`https://magflow-elektrindo.vercel.app/verifikasi/${dok.kode}`} ukuran={110} />
+          </div>
+        </section>
+      )}
 
-      <Link href="/portal" className="text-center text-label font-medium text-aksen hover:underline">
-        Buka portal klien
+      <Link href="/portal-masuk?tab=klien" className="text-center text-label font-medium text-aksen hover:underline">
+        Masuk Portal Klien
       </Link>
     </main>
   );

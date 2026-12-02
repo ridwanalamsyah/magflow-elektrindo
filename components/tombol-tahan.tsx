@@ -45,6 +45,9 @@ export function TombolTahan({
     if (disabled || menahan) return;
     selesaiRef.current = false;
     setMenahan(true);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(10);
+    }
     mulaiRef.current = performance.now();
 
     const langkah = (sekarang: number) => {
@@ -54,7 +57,7 @@ export function TombolTahan({
         if (!selesaiRef.current) {
           selesaiRef.current = true;
           if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-            navigator.vibrate(35);
+            navigator.vibrate([25, 30, 40]);
           }
           setMenahan(false);
           setProgres(0);
@@ -92,7 +95,9 @@ export function TombolTahan({
       }}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={label}
-      className={`tombol relative w-full select-none overflow-hidden ${warnaDasar} ${className}`}
+      className={`tombol relative w-full select-none overflow-hidden transition-transform duration-150 ${
+        menahan ? "scale-[0.985]" : ""
+      } ${warnaDasar} ${className}`}
     >
       {/* Lapisan progres garis miring 31 derajat */}
       <span
@@ -101,10 +106,17 @@ export function TombolTahan({
         style={{
           width: `${progres}%`,
           backgroundImage:
-            "repeating-linear-gradient(-59deg, rgba(255,255,255,0.28) 0 8px, rgba(255,255,255,0.12) 8px 16px)",
+            "repeating-linear-gradient(-59deg, rgba(255,255,255,0.32) 0 8px, rgba(255,255,255,0.14) 8px 16px)",
         }}
       />
-      <span className="relative z-10">{menahan ? labelMenahan : label}</span>
+      <span className="relative z-10 flex items-center gap-2">
+        <span>{menahan ? labelMenahan : label}</span>
+        {menahan && (
+          <span className="rounded bg-black/20 px-1.5 py-0.5 text-[11px] tabular-nums">
+            {Math.round(progres)}%
+          </span>
+        )}
+      </span>
     </button>
   );
 }

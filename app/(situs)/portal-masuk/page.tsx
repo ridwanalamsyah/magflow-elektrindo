@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo, LogoNama } from "@/components/logo";
+import { PilSegmenSpring } from "@/components/ui-moments";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 
 const AKUN_KANTOR = [
@@ -131,26 +132,15 @@ function FormPortalMasuk() {
             </p>
           </div>
 
-          {/* Segmented Control Panel Kantor vs Panel Klien */}
-          <div className="grid grid-cols-2 rounded-daftar bg-[#E4E4E7]/85 p-1">
-            {(
-              [
-                ["karyawan", "Panel Kantor"],
-                ["klien", "Panel Klien"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => gantiTab(id)}
-                className={`min-h-[40px] rounded-[9px] text-label font-medium transition ${
-                  peran === id ? "bg-kartu text-teks shadow-xs" : "text-teks-2 hover:text-teks"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {/* Segmented Control Panel Kantor vs Panel Klien (spring glide) */}
+          <PilSegmenSpring
+            opsi={[
+              { id: "karyawan", label: "Panel Kantor" },
+              { id: "klien", label: "Panel Klien" },
+            ]}
+            nilai={peran}
+            onUbah={gantiTab}
+          />
 
           {galat && (
             <div

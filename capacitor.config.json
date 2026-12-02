@@ -1,0 +1,14 @@
+{
+  "appId": "id.magflow.fieldops",
+  "appName": "Magflow FieldOps",
+  "webDir": "apk-web",
+  "server": {
+    "url": "https://magflow-elektrindo.vercel.app/masuk",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F4F4F5"
+  }
+}

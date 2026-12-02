@@ -1,0 +1,119 @@
+/* Gaya khusus website korporat PT. Magflow Elektrindo Persada (Barlow + Navy #0B2D6B + Crimson #C0152A) */
+
+.situs-magflow {
+  --mf-navy: #0b2d6b;
+  --mf-navy-deep: #05101e;
+  --mf-navy-2: #1140a0;
+  --mf-red: #c0152a;
+  --mf-red-2: #e8192f;
+  --mf-red-dark: #8f0d1e;
+  --mf-off: #f5f7fa;
+  --mf-light: #eef2f8;
+  --mf-text: #1a2235;
+  --mf-gray: #6b7a93;
+  --mf-border: #e2e8f0;
+  scroll-behavior: smooth;
+}
+
+.font-display-mf {
+  font-family: var(--font-barlow-condensed), "Barlow Condensed", sans-serif;
+}
+
+@keyframes mfHeroZoom {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes mfMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes mfCertSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mfCtaPulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 20px rgba(192, 21, 42, 0.42);
+  }
+  50% {
+    box-shadow: 0 4px 32px rgba(192, 21, 42, 0.72), 0 0 0 10px rgba(192, 21, 42, 0.08);
+  }
+}
+
+@keyframes mfWaPulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 18px rgba(37, 211, 102, 0.45);
+  }
+  50% {
+    box-shadow: 0 4px 28px rgba(37, 211, 102, 0.8), 0 0 0 10px rgba(37, 211, 102, 0.1);
+  }
+}
+
+.mf-hero-zoom {
+  animation: mfHeroZoom 10s ease forwards;
+}
+
+.mf-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: mfMarquee 32s linear infinite;
+}
+
+.mf-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.mf-partner-track {
+  display: flex;
+  width: max-content;
+  animation: mfMarquee 36s linear infinite;
+}
+
+.mf-partner-track:hover {
+  animation-play-state: paused;
+}
+
+.mf-cert-ring {
+  animation: mfCertSpin 14s linear infinite;
+}
+
+.mf-cta-pulse {
+  animation: mfCtaPulse 2.8s 1.2s ease infinite;
+}
+
+.mf-cta-pulse:hover {
+  animation: none;
+}
+
+.mf-wa-pulse {
+  animation: mfWaPulse 3s 2s ease infinite;
+}
+
+.mf-wa-pulse:hover {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-hero-zoom,
+  .mf-marquee-track,
+  .mf-partner-track,
+  .mf-cert-ring,
+  .mf-cta-pulse,
+  .mf-wa-pulse {
+    animation: none !important;
+  }
+}

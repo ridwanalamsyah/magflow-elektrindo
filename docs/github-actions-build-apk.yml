@@ -1,0 +1,119 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Generate Android project with Capacitor
+        run: |
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Android permissions & Magflow app icons
+        run: |
+          python3 -m pip install -q pillow || true
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          from PIL import Image
+
+          # 1. Tambah izin kamera, GPS akurat, dan getar di AndroidManifest.xml
+          manifest_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          txt = manifest_path.read_text(encoding="utf-8")
+          perms = [
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.VIBRATE" />',
+          ]
+          inject = "\n    ".join(p for p in perms if p not in txt)
+          if inject:
+              txt = txt.replace("<application", f"    {inject}\n\n    <application", 1)
+          manifest_path.write_text(txt, encoding="utf-8")
+
+          # 2. Pasang ikon PT. Magflow Elektrindo Persada di semua mipmap
+          src = Image.open("public/icons/icon-512.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res = pathlib.Path("android/app/src/main/res")
+          for folder, px in sizes.items():
+              d = res / folder
+              if d.exists():
+                  im = src.resize((px, px), Image.LANCZOS)
+                  im.save(d / "ic_launcher.png")
+                  im.save(d / "ic_launcher_round.png")
+                  im.save(d / "ic_launcher_foreground.png")
+          print("Android manifest & icons configured OK")
+          PY
+
+      - name: Build & sign Android Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+          BUILD_TOOLS=$(ls -d "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
+          keytool -genkeypair -v \
+            -keystore magflow-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias magflow \
+            -storepass magflow2026 -keypass magflow2026 \
+            -dname "CN=PT. Magflow Elektrindo Persada, OU=FieldOps, O=Magflow, L=Tangerang, ST=Banten, C=ID"
+
+          "$BUILD_TOOLS/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app-release-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks magflow-release.jks \
+            --ks-key-alias magflow \
+            --ks-pass pass:magflow2026 \
+            --key-pass pass:magflow2026 \
+            --out ../magflow-fieldops.apk \
+            app-release-aligned.apk
+
+          ls -lh ../magflow-fieldops.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: magflow-fieldops-apk
+          path: magflow-fieldops.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Magflow FieldOps v1.0.0 (Android APK)
+          body: |
+            APK Android siap instal untuk **PT. Magflow Elektrindo Persada — Magflow FieldOps**.
+            - Membungkus aplikasi produksi: https://magflow-fieldops.vercel.app
+            - Dilengkapi izin GPS akurat, kamera (daftar & pindai wajah, foto berwatermark), dan getar tombol tahan.
+          files: magflow-fieldops.apk

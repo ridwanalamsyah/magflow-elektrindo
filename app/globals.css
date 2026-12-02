@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+/* =====================================================================
+   Token desain PT. Magflow Elektrindo Persada (PRD.md › Panduan desain)
+   Pakai lewat utility Tailwind: bg-aksen, text-teks-2, border-garis,
+   rounded-kartu, text-judul, dst.
+   ===================================================================== */
+@theme {
+  /* Warna. Aksen satu-satunya: tombol utama, pilihan aktif, tautan. */
+  --color-aksen: #15499a;
+  --color-teks: #18181b;
+  --color-teks-2: #52525b;
+  --color-samar: #71717a;
+  --color-garis: #e4e4e7;
+  --color-latar: #f4f4f5;
+  --color-kartu: #ffffff;
+  --color-kartu-garis: rgba(24, 24, 27, 0.06);
+  /* Hanya untuk status */
+  --color-baik: #15803d;
+  --color-peringatan: #9a5800;
+  --color-bahaya: #b91c1c;
+  /* Pita layar sukses */
+  --color-pita: #0e1a33;
+  /* Bagian merah logo (hanya untuk logo, bukan aksen UI) */
+  --color-logo-merah: #d7262f;
+
+  /* Huruf: Inter */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Ukuran huruf: judul 28, isi 15–16, label 13 */
+  --text-judul: 28px;
+  --text-judul--line-height: 34px;
+  --text-isi: 15px;
+  --text-isi--line-height: 22px;
+  --text-isi-lg: 16px;
+  --text-isi-lg--line-height: 24px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+
+  /* Ketebalan 400–600, tidak pernah lebih tebal */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+
+  /* Sudut */
+  --radius-daftar: 12px;
+  --radius-kartu: 14px;
+  --radius-tombol: 10px;
+
+  /* Tinggi tombol & target ketuk (sarung tangan) */
+  --spacing-tombol: 48px;
+  --spacing-ketuk: 44px;
+
+  /* Gerak */
+  --animate-garis-memuat: garis-memuat 0.9s linear infinite;
+}
+
+@keyframes garis-memuat {
+  to {
+    background-position: 24px 0;
+  }
+}
+
+/* Gerak layar sukses (PRD › Panduan desain › Gerak):
+   logo besar terpotong 10% muncul bergelombang kiri->kanan sambil zoom pelan,
+   lalu tanda centang muncul. */
+@keyframes logo-gelombang {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1.03);
+    opacity: 0.1;
+  }
+}
+
+@keyframes centang-muncul {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Item APD kurang bergetar merah */
+@keyframes getar-merah {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+.animasi-logo-gelombang {
+  animation: logo-gelombang 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animasi-centang {
+  animation: centang-muncul 0.35s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animasi-getar {
+  animation: getar-merah 0.38s ease-in-out;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: var(--color-latar);
+  color: var(--color-teks);
+  font-size: var(--text-isi);
+  line-height: var(--text-isi--line-height);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  /* Kartu: sudut 14 px, latar putih, garis tipis */
+  .kartu {
+    background: var(--color-kartu);
+    border: 1px solid var(--color-kartu-garis);
+    border-radius: var(--radius-kartu);
+  }
+
+  /* Daftar berkelompok: sudut 12 px, pemisah garis */
+  .daftar {
+    background: var(--color-kartu);
+    border: 1px solid var(--color-kartu-garis);
+    border-radius: var(--radius-daftar);
+    overflow: hidden;
+  }
+  .daftar > * + * {
+    border-top: 1px solid var(--color-garis);
+  }
+
+  /* Tombol: tinggi 48 px, sudut 10 px */
+  .tombol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--spacing-tombol);
+    padding: 0 20px;
+    border-radius: var(--radius-tombol);
+    font-weight: 500;
+    font-size: var(--text-isi);
+  }
+  .tombol-utama {
+    background: var(--color-aksen);
+    color: #fff;
+  }
+  .tombol-kedua {
+    background: var(--color-kartu);
+    color: var(--color-teks);
+    border: 1px solid var(--color-garis);
+  }
+  .tombol:disabled {
+    opacity: 0.4;
+  }
+
+  /* Indikator memuat: garis miring 31 derajat dari logo */
+  .garis-memuat {
+    background-image: repeating-linear-gradient(
+      -59deg,
+      var(--color-aksen) 0 6px,
+      transparent 6px 12px
+    );
+    background-size: 24px 100%;
+    animation: var(--animate-garis-memuat);
+  }
+}
+
+/* Semua gerak dimatikan bila pengguna memilih kurangi gerak */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

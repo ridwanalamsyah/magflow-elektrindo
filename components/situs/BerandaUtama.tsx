@@ -17,16 +17,16 @@ export function BerandaUtama() {
 
   const pintuHalaman = [
     {
-      href: "/tentang",
-      label: isEn ? "Company" : "Perusahaan",
-      judul: isEn ? "About & Certifications" : "Tentang & Sertifikasi",
-      ket: isEn ? "ISO 9001, 14001, 45001, SBU EL004 & official letters." : "ISO 9001, 14001, 45001, SBU EL004 & apresiasi mitra.",
+      href: "/tc",
+      label: isEn ? "Core Specialty" : "Spesialisasi Utama",
+      judul: isEn ? "T&C Estimator, ITP & QR Check" : "Estimator T&C, ITP & Cek QR",
+      ket: isEn ? "20–500 kV scope estimator, IEC/SPLN matrix & QR report verification." : "Estimator durasi T&C 20–500 kV, matriks IEC/SPLN & verifikasi QR.",
     },
     {
       href: "/layanan",
       label: isEn ? "Engineering" : "Layanan",
-      judul: isEn ? "Services, T&C & Equipment" : "Layanan, T&C & Alat Uji",
-      ket: isEn ? "70–500 kV commissioning, Cirata 145 MWac & Omicron fleet." : "Komisioning 70–500 kV, Cirata 145 MWac & armada Omicron.",
+      judul: isEn ? "Services & Calibrated Fleet" : "Layanan & Armada Alat Uji",
+      ket: isEn ? "Substations, relay lab, Cirata 145 MWac & Omicron/Kocos units." : "Gardu induk, lab relay, Cirata 145 MWac & instrumen Omicron/Kocos.",
     },
     {
       href: "/proyek",
@@ -83,16 +83,16 @@ export function BerandaUtama() {
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/kontak"
+                  href="/tc"
                   className="inline-flex h-11 items-center rounded-xl bg-white px-5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-100"
                 >
-                  {isEn ? "Consult a Project" : "Konsultasi Proyek"}
+                  {isEn ? "T&C Scope Estimator" : "Estimator & Hub T&C"}
                 </Link>
                 <Link
-                  href="/kalkulator"
+                  href="/kontak"
                   className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-5 text-sm font-medium text-white backdrop-blur transition hover:bg-white/10"
                 >
-                  <span>{isEn ? "3D Solar Calculator" : "Kalkulator PLTS 3D"}</span>
+                  <span>{isEn ? "Consult a Project" : "Konsultasi Proyek"}</span>
                   <span>→</span>
                 </Link>
               </div>

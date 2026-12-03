@@ -10,6 +10,7 @@ import { APK_DOWNLOAD_URL, WA_NUMBER } from "./data";
 const NAV_ITEMS = [
   { href: "/", id: "Beranda", en: "Home" },
   { href: "/tentang", id: "Tentang", en: "About" },
+  { href: "/tc", id: "T&C Hub", en: "T&C Hub" },
   { href: "/layanan", id: "Layanan", en: "Services" },
   { href: "/kalkulator", id: "Kalkulator PLTS", en: "PV Calculator" },
   { href: "/proyek", id: "Proyek", en: "Projects" },
@@ -232,6 +233,7 @@ export function ShellSitus({
             <div>
               <h4 className="text-xs font-semibold text-white">{isEn ? "Navigation" : "Halaman"}</h4>
               <ul className="mt-3 space-y-2 text-xs">
+                <li><Link href="/tc" className="hover:text-white">Testing &amp; Commissioning Hub</Link></li>
                 <li><Link href="/tentang" className="hover:text-white">{isEn ? "About Us" : "Tentang Kami"}</Link></li>
                 <li><Link href="/layanan" className="hover:text-white">{isEn ? "Services & Equipment" : "Layanan & Alat Uji"}</Link></li>
                 <li><Link href="/kalkulator" className="hover:text-white">{isEn ? "3D Solar PV Calculator" : "Kalkulator PLTS 3D"}</Link></li>

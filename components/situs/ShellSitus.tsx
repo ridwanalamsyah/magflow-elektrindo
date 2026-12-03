@@ -72,14 +72,14 @@ export function ShellSitus({
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
+          <nav className="hidden items-center gap-0.5 md:flex" aria-label="Navigasi utama">
             {NAV_ITEMS.map((item) => {
               const aktif = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
                     aktif
                       ? transparanGelap
                         ? "bg-white/14 text-white"
@@ -131,7 +131,7 @@ export function ShellSitus({
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Buka menu"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg lg:hidden ${
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg md:hidden ${
                 transparanGelap ? "text-white" : "text-zinc-900"
               }`}
             >

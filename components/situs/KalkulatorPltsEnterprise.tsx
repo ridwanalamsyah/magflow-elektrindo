@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ubahState23 } from "@/lib/fase23/store";
 import { OdometerAngka, PilSegmenSpring } from "@/components/ui-moments";
+import { PanelSurya3D } from "./Panggung3D";
 import { type Lang, WA_NUMBER, WILAYAH_PSH } from "./data";
 
 type SystemType = "ongrid" | "hybrid" | "offgrid";
@@ -435,6 +436,9 @@ export function KalkulatorPltsEnterprise({ lang }: { lang: Lang }) {
 
           {/* PANEL HASIL */}
           <div className="space-y-6 lg:col-span-7">
+            {/* Pratinjau 3D Panel Surya Dinamis */}
+            <PanelSurya3D nPanel={hasil.nPanel} kwpActual={hasil.kwpActual} isEn={isEn} />
+
             {/* KPI Utama */}
             <div className="rounded-2xl bg-[#090F1E] p-6 text-white sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">

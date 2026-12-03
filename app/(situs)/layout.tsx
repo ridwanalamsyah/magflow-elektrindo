@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { BahasaProvider } from "@/components/situs/BahasaContext";
 import "./situs.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -90,7 +91,7 @@ export default function LayoutSitus({ children }: { children: React.ReactNode })
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
-      {children}
+      <BahasaProvider>{children}</BahasaProvider>
     </div>
   );
 }

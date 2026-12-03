@@ -13,7 +13,7 @@ export async function GET() {
   });
   const { data } = await admin
     .from("job_openings")
-    .select("id, judul, jenis, lokasi, kuota, syarat")
+    .select("id, judul, jenis_kontrak, lokasi, kuota, syarat_ak3")
     .eq("aktif", true)
     .order("created_at", { ascending: false });
 
@@ -22,10 +22,12 @@ export async function GET() {
     lowongan: (data ?? []).map((r) => ({
       id: r.id as string,
       judul: r.judul as string,
-      jenis: (r.jenis as string | null) ?? "Proyek",
+      jenis: (r.jenis_kontrak as string | null) ?? "Proyek",
       lokasi: (r.lokasi as string | null) ?? "Indonesia",
       kuota: r.kuota ? `${r.kuota} orang` : "Terbuka",
-      syarat: (r.syarat as string | null) ?? "Diutamakan berpengalaman di bidang kelistrikan / K3.",
+      syarat: r.syarat_ak3
+        ? "Wajib atau diutamakan memiliki sertifikat AK3 / K3 listrik aktif & pengalaman lapangan."
+        : "Diutamakan berpengalaman di bidang instalasi kelistrikan atau proyek lapangan.",
     })),
   });
 }

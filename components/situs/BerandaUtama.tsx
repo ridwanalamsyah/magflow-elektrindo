@@ -15,7 +15,7 @@ export function BerandaUtama() {
   return (
     <ShellSitus heroGelap>
       {/* 1. HERO 3D INTERAKTIF */}
-      <section className="relative overflow-hidden bg-[#090F1E] pt-28 pb-16 text-white lg:pt-32 lg:pb-20">
+      <section className="relative overflow-hidden bg-[#090F1E] pt-24 pb-12 text-white lg:pt-28 lg:pb-14">
         {/* Background subtle photo + radial atmosphere */}
         <div className="pointer-events-none absolute inset-0 z-0">
           <img
@@ -33,7 +33,7 @@ export function BerandaUtama() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-medium text-white/85 backdrop-blur">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C0152A]" />
@@ -46,7 +46,7 @@ export function BerandaUtama() {
                   : "Rekayasa kelistrikan tegangan tinggi & PLTS yang presisi."}
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70">
+              <p className="mt-3.5 max-w-xl text-[15px] leading-[1.55] text-white/70">
                 {isEn
                   ? "From 500 kV extra-high-voltage substations to 145 MWac floating solar — delivered on site by BNSP-certified engineers to IEC & IEEE standards."
                   : "Dari gardu induk 500 kV hingga PLTS terapung 145 MWac — dikerjakan langsung oleh insinyur bersertifikat BNSP dengan standar internasional IEC & IEEE."}
@@ -85,7 +85,7 @@ export function BerandaUtama() {
           </div>
 
           {/* KPI Bar */}
-          <div className="mt-14 grid grid-cols-2 gap-6 border-t border-white/10 pt-8 sm:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-6 border-t border-white/10 pt-8 sm:grid-cols-4">
             <div>
               <p className="text-2xl font-semibold text-white sm:text-3xl">
                 <OdometerAngka nilai={65} akhiran="+" />
@@ -152,14 +152,14 @@ export function BerandaUtama() {
       </section>
 
       {/* 3. BENTO 3D — JELAJAHI KEAHLIAN (LINK KE HALAMAN DEDIKASI) */}
-      <section className="bg-white px-6 py-24 lg:px-8">
+      <section className="bg-white px-6 py-14 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+              <p className="text-xs font-semibold text-[#0B2D6B]">
                 {isEn ? "Core Capabilities" : "Keahlian Utama"}
               </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
                 {isEn ? "Explore our engineering disciplines" : "Jelajahi layanan & perangkat rekayasa kami"}
               </h2>
             </div>
@@ -208,7 +208,7 @@ export function BerandaUtama() {
                     <h3 className="mt-4 text-xl font-semibold text-white">
                       {isEn ? "Solar PV Capacity & ROI Calculator" : "Kalkulator PLTS & Pratinjau Atap 3D"}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-white/65">
+                    <p className="mt-2 text-sm leading-[1.5] text-white/65">
                       {isEn
                         ? "Model daily kWh, sun angle, panel count, and 10-year financial payback in real time."
                         : "Simulasikan jumlah modul surya 3D, sudut matahari, estimasi biaya, dan proyeksi balik modal 10 tahun."}
@@ -246,14 +246,14 @@ export function BerandaUtama() {
       </section>
 
       {/* 4. CUPLIKAN PROYEK UNGGULAN */}
-      <section className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-24 lg:px-8">
+      <section className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-14 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+              <p className="text-xs font-semibold text-[#0B2D6B]">
                 {isEn ? "Featured Track Record" : "Proyek Unggulan"}
               </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
                 {isEn ? "Proven execution across Indonesia" : "Rekam jejak nyata di seluruh Indonesia"}
               </h2>
             </div>
@@ -288,7 +288,7 @@ export function BerandaUtama() {
                     <div className="flex flex-1 flex-col p-5">
                       <p className="text-xs font-medium text-[#0B2D6B]">{p.client}</p>
                       <h3 className="mt-1 text-base font-semibold text-zinc-950">{txt.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{txt.desc}</p>
+                      <p className="mt-1.5 text-xs leading-[1.45] text-zinc-600">{txt.desc}</p>
                     </div>
                   </Link>
                 </Kartu3D>
@@ -299,12 +299,12 @@ export function BerandaUtama() {
       </section>
 
       {/* 5. EKOSISTEM MAGFLOW FIELDOPS */}
-      <section className="border-t border-zinc-200 bg-white px-6 py-24 lg:px-8">
+      <section className="border-t border-zinc-200 bg-white px-6 py-14 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">Magflow FieldOps</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              <p className="text-xs font-semibold text-[#0B2D6B]">Magflow FieldOps</p>
+              <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
                 {isEn
                   ? "Connected transparency from site to client"
                   : "Transparansi penuh dari lapangan ke kantor dan klien"}
@@ -322,7 +322,7 @@ export function BerandaUtama() {
                   Internal Kantor
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-zinc-950">Panel Kantor</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
                   {isEn
                     ? "Monitor field attendance, S-curves, ITP quality checklists, payroll, invoicing, and calibrated tools in real time."
                     : "Pantau absensi lapangan, Kurva S, ITP uji, payroll, penagihan termin, dan kalibrasi alat uji secara terpusat."}
@@ -342,7 +342,7 @@ export function BerandaUtama() {
                   Akses Klien
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-zinc-950">Portal Klien</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
                   {isEn
                     ? "Inspect live site photos, verify QR-authenticated test reports, and sign digital BAST handovers."
                     : "Pantau foto progres lapangan, verifikasi QR hasil pengujian T&C, dan tanda tangan BAST digital."}
@@ -362,7 +362,7 @@ export function BerandaUtama() {
                   Android · v1.0.0
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-white">Aplikasi Android Teknisi</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/65">
+                <p className="mt-2 text-sm leading-[1.5] text-white/65">
                   {isEn
                     ? "Dedicated Android app for GPS attendance, field photo logs, LOTO safety, and digital T&C testing even without signal."
                     : "Aplikasi Android khusus tim lapangan untuk absen GPS, laporan harian berfoto, K3/LOTO, dan form uji digital tanpa sinyal."}

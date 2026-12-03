@@ -18,17 +18,17 @@ export default function HalamanLayanan() {
   return (
     <ShellSitus>
       {/* Header */}
-      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-32 pb-16 lg:px-8">
+      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-24 pb-10 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <p className="text-xs font-semibold text-[#0B2D6B]">
             {isEn ? "Services & Calibrated Fleet" : "Layanan & Peralatan Uji"}
           </p>
-          <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-zinc-950 sm:text-5xl">
+          <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
             {isEn
               ? "End-to-end electrical engineering, T&C, and solar execution."
               : "Solusi terpadu dari instalasi, pengujian, hingga pemeliharaan."}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
             {isEn
               ? "Every scope is executed by certified field engineers backed by Omicron, Kocos, and Megger calibration-verified instrumentation."
               : "Setiap pekerjaan ditangani insinyur lapangan bersertifikat dengan peralatan uji Omicron, Kocos, dan Megger terkalibrasi."}
@@ -37,7 +37,7 @@ export default function HalamanLayanan() {
       </section>
 
       {/* 6 Layanan Utama dengan Kartu 3D */}
-      <section className="bg-white px-6 py-20 lg:px-8">
+      <section className="bg-white px-6 py-12 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {LAYANAN_LIST.map((item) => {
@@ -66,7 +66,7 @@ export default function HalamanLayanan() {
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     <h2 className="text-base font-semibold text-zinc-950">{txt.judul}</h2>
-                    <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600">{txt.deskripsi}</p>
+                    <p className="mt-2 flex-1 text-sm leading-[1.5] text-zinc-600">{txt.deskripsi}</p>
                     <Link
                       href={targetHref}
                       className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2D6B] hover:underline"
@@ -83,16 +83,16 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Laboratorium Interaktif Testing & Commissioning */}
-      <section id="tc-section" className="bg-[#090F1E] px-6 py-24 text-white lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-12">
+      <section id="tc-section" className="bg-[#090F1E] px-6 py-14 text-white lg:px-8 lg:py-16">
+        <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold tracking-wider text-sky-400">
+            <p className="text-xs font-semibold text-sky-400">
               Testing &amp; Commissioning · LV – EHV 500 kV
             </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+            <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-white sm:text-3xl">
               {isEn ? "4-stage IEC & IEEE commissioning workflow" : "Alur pengujian 4 tahap berstandar IEC & IEEE"}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/65">
+            <p className="mt-3 text-sm leading-[1.5] text-white/65">
               {isEn
                 ? "Click each stage to inspect the field verification procedure from pre-commissioning to witnessed energization."
                 : "Klik setiap tahap untuk melihat prosedur verifikasi lapangan mulai dari pra-komisioning hingga serah terima BAST."}
@@ -120,7 +120,7 @@ export default function HalamanLayanan() {
                       <h3 className={`text-sm font-semibold ${aktif ? "text-white" : "text-white/75"}`}>
                         {txt.title}
                       </h3>
-                      {aktif && <p className="mt-1.5 text-xs leading-relaxed text-white/65">{txt.desc}</p>}
+                      {aktif && <p className="mt-1.5 text-xs leading-[1.45] text-white/65">{txt.desc}</p>}
                     </div>
                   </button>
                 );
@@ -151,16 +151,16 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Cirata 145 MWac Interactive Toggle */}
-      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 py-24 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
+      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 py-14 lg:px-8 lg:py-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
-            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+            <p className="text-xs font-semibold text-[#0B2D6B]">
               {isEn ? "Utility-Scale Solar" : "Energi Surya Skala Utilitas"}
             </p>
-            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-zinc-950">
+            <h2 className="text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
               Cirata 145 MWac Floating Solar
             </h2>
-            <p className="text-sm leading-relaxed text-zinc-600">
+            <p className="text-sm leading-[1.5] text-zinc-600">
               {isEn
                 ? "Entrusted by PT. PowerChina International Indonesia for Onshore & Offshore Predictive Maintenance at Southeast Asia's largest floating solar plant."
                 : "Dipercaya PT. PowerChina International Indonesia untuk pelaksanaan Predictive Maintenance Onshore & Offshore pada PLTS terapung terbesar di Asia Tenggara."}
@@ -208,14 +208,14 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Armada Alat Uji Terkalibrasi */}
-      <section id="peralatan" className="bg-white px-6 py-24 lg:px-8">
+      <section id="peralatan" className="bg-white px-6 py-14 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+              <p className="text-xs font-semibold text-[#0B2D6B]">
                 {isEn ? "Calibrated Test Equipment" : "Peralatan Uji Terkalibrasi"}
               </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+              <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
                 {isEn ? "World-class instrumentation ready for dispatch" : "Armada alat uji Omicron, Kocos, & Megger"}
               </h2>
             </div>
@@ -246,7 +246,7 @@ export default function HalamanLayanan() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <p className="text-[11px] font-semibold tracking-wider text-[#0B2D6B]">{eq.brand}</p>
+                    <p className="text-[11px] font-semibold tracking-[0.04em] text-[#0B2D6B]">{eq.brand}</p>
                     <h3 className="mt-1 text-base font-semibold text-zinc-950">{txt.title}</h3>
                     <ul className="mt-3 flex-1 space-y-1.5 text-xs text-zinc-600">
                       {txt.specs.map((sp) => (

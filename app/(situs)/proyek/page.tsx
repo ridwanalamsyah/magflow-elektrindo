@@ -35,15 +35,15 @@ export default function HalamanProyek() {
   return (
     <ShellSitus>
       {/* Header */}
-      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-32 pb-14 lg:px-8">
+      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-24 pb-10 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <p className="text-xs font-semibold text-[#0B2D6B]">
             {isEn ? "Project Portfolio" : "Rekam Jejak Proyek"}
           </p>
-          <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-zinc-950 sm:text-5xl">
+          <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
             {isEn ? "65+ completed projects across Indonesia." : "65+ proyek terselesaikan di seluruh Indonesia."}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
             {isEn
               ? "Explore documented high-voltage substations, floating & rooftop solar PV installations, relay maintenance, and SCADA upgrades. Click any card for full details."
               : "Telusuri dokumentasi proyek gardu induk 150–500 kV, PLTS terapung dan atap, pemeliharaan proteksi, hingga upgrade SCADA. Klik kartu proyek untuk detail lengkap."}
@@ -89,7 +89,7 @@ export default function HalamanProyek() {
       </section>
 
       {/* Galeri 3D Proyek */}
-      <section className="bg-white px-6 py-20 lg:px-8">
+      <section className="bg-white px-6 py-12 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-6xl">
           {daftar.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-12 text-center">
@@ -134,7 +134,7 @@ export default function HalamanProyek() {
                     <div className="flex flex-1 flex-col p-5">
                       <p className="text-xs font-medium text-[#0B2D6B]">{p.client}</p>
                       <h2 className="mt-1 text-base font-semibold leading-snug text-zinc-950">{txt.title}</h2>
-                      <p className="mt-1.5 flex-1 text-xs leading-relaxed text-zinc-600">{txt.desc}</p>
+                      <p className="mt-1.5 flex-1 text-xs leading-[1.45] text-zinc-600">{txt.desc}</p>
                       <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3">
                         {p.tags.map((tag) => (
                           <span
@@ -209,7 +209,7 @@ export default function HalamanProyek() {
               <h3 className="mt-2 text-xl font-semibold text-zinc-950">
                 {isEn ? terpilih.enText.title : terpilih.idText.title}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+              <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
                 {isEn ? terpilih.enText.desc : terpilih.idText.desc}
               </p>
               <div className="mt-4 flex flex-wrap gap-1.5">

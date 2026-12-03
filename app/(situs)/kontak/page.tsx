@@ -61,15 +61,15 @@ export default function HalamanKontak() {
 
   return (
     <ShellSitus>
-      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-32 pb-14 lg:px-8">
+      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-24 pb-10 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <p className="text-xs font-semibold text-[#0B2D6B]">
             {isEn ? "Contact & Office" : "Hubungi Kami"}
           </p>
-          <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-zinc-950 sm:text-5xl">
+          <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
             {isEn ? "Let’s discuss your next project." : "Diskusikan kebutuhan proyek Anda."}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
             {isEn
               ? "Fast 1×24 hour response from our engineering team for tenders, substation commissioning, solar PV surveys, or equipment mobilization."
               : "Respons cepat 1×24 jam dari tim engineering kami untuk tender, Testing & Commissioning gardu induk, survei PLTS, maupun mobilisasi alat uji."}
@@ -77,8 +77,8 @@ export default function HalamanKontak() {
         </div>
       </section>
 
-      <section className="bg-white px-6 py-20 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-12">
+      <section className="bg-white px-6 py-12 lg:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <div className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-zinc-50/50 text-sm">
               <a

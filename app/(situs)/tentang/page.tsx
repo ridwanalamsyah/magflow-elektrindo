@@ -16,17 +16,17 @@ export default function HalamanTentang() {
   return (
     <ShellSitus>
       {/* Header Halaman */}
-      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-32 pb-16 lg:px-8">
+      <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-24 pb-10 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <p className="text-xs font-semibold text-[#0B2D6B]">
             {isEn ? "About Company" : "Tentang Perusahaan"}
           </p>
-          <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-zinc-950 sm:text-5xl">
+          <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
             {isEn
               ? "Built on engineering discipline and proven field reliability."
               : "Dibangun di atas disiplin teknik dan keandalan lapangan."}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
             {isEn
               ? "Founded in 2020 in Bandung, West Java, PT. Magflow Elektrindo Persada is a certified electrical contractor specializing in 70–500 kV substations, Testing & Commissioning, solar PV, and preventive maintenance across Indonesia."
               : "Berdiri sejak 2020 di Bandung, Jawa Barat, PT. Magflow Elektrindo Persada merupakan kontraktor kelistrikan tersertifikasi yang berfokus pada gardu induk 70–500 kV, Testing & Commissioning, energi surya PLTS, dan pemeliharaan preventif di seluruh Indonesia."}
@@ -35,8 +35,8 @@ export default function HalamanTentang() {
       </section>
 
       {/* Profil & Tab Interaktif */}
-      <section className="bg-white px-6 py-20 lg:px-8">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
+      <section className="bg-white px-6 py-12 lg:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Kartu3D className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
               <img
@@ -66,7 +66,7 @@ export default function HalamanTentang() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-zinc-200 p-6">
                   <h2 className="text-base font-semibold text-zinc-950">{isEn ? "Vision" : "Visi"}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                  <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
                     {isEn
                       ? "To be Indonesia's most reliable, innovative, and cooperative engineering partner in electrical power and renewable energy."
                       : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi terbarukan yang paling andal, inovatif, serta kooperatif di Indonesia."}
@@ -74,7 +74,7 @@ export default function HalamanTentang() {
                 </div>
                 <div className="rounded-2xl border border-zinc-200 p-6">
                   <h2 className="text-base font-semibold text-zinc-950">{isEn ? "Mission" : "Misi"}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                  <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
                     {isEn
                       ? "Execute every project with zero-accident safety discipline, calibrated diagnostic equipment, transparent digital reporting, and on-time handover."
                       : "Menjalankan setiap proyek dengan standar keselamatan kerja zero-accident, alat uji terkalibrasi, pelaporan lapangan transparan, dan serah terima tepat waktu."}
@@ -105,7 +105,7 @@ export default function HalamanTentang() {
                 ].map((v) => (
                   <div key={v.j} className="rounded-2xl border border-zinc-200 p-5">
                     <h3 className="text-sm font-semibold text-zinc-950">{v.j}</h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{v.d}</p>
+                    <p className="mt-1.5 text-xs leading-[1.45] text-zinc-600">{v.d}</p>
                   </div>
                 ))}
               </div>
@@ -147,13 +147,13 @@ export default function HalamanTentang() {
       </section>
 
       {/* Sektor Industri */}
-      <section className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-20 lg:px-8">
+      <section className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-12 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-10 max-w-xl">
-            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <div className="mb-7 max-w-xl">
+            <p className="text-xs font-semibold text-[#0B2D6B]">
               {isEn ? "Target Industries" : "Sektor yang Kami Layani"}
             </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950">
               {isEn ? "Powering critical national infrastructure" : "Mendukung infrastruktur energi strategis"}
             </h2>
           </div>
@@ -165,7 +165,7 @@ export default function HalamanTentang() {
                 <Kartu3D key={txt.title} className="rounded-2xl border border-zinc-200 bg-white p-5">
                   <span className="text-xs font-semibold text-[#0B2D6B]">0{idx + 1}</span>
                   <h3 className="mt-2 text-sm font-semibold text-zinc-950">{txt.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{txt.desc}</p>
+                  <p className="mt-1.5 text-xs leading-[1.45] text-zinc-600">{txt.desc}</p>
                 </Kartu3D>
               );
             })}
@@ -174,13 +174,13 @@ export default function HalamanTentang() {
       </section>
 
       {/* Surat Penghargaan Resmi Mitra */}
-      <section className="border-t border-zinc-200 bg-white px-6 py-20 lg:px-8">
+      <section className="border-t border-zinc-200 bg-white px-6 py-12 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-10 max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
+          <div className="mb-7 max-w-2xl">
+            <p className="text-xs font-semibold text-[#0B2D6B]">
               {isEn ? "Partner Appreciation" : "Apresiasi Resmi Mitra"}
             </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950">
               {isEn ? "Official signed letters of recognition" : "Surat penghargaan bertanda tangan dari mitra strategis"}
             </h2>
           </div>
@@ -189,12 +189,12 @@ export default function HalamanTentang() {
             <Kartu3D className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-bold tracking-widest text-zinc-950">SIEMENS</span>
+                  <span className="text-base font-bold tracking-wider text-zinc-950">SIEMENS</span>
                   <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-600">
                     20 Sep 2018 · Proyek KDL HSM#2
                   </span>
                 </div>
-                <blockquote className="mt-5 text-sm leading-relaxed text-zinc-700">
+                <blockquote className="mt-5 text-sm leading-[1.5] text-zinc-700">
                   &ldquo;Through this letter, we express our appreciation for the success in completing the KDL
                   HSM#2 project. We hereby give appreciation to PT. Magflow Elektrindo Persada, for achieving
                   the project on time and well received.&rdquo;
@@ -217,7 +217,7 @@ export default function HalamanTentang() {
                     22 Jan 2024 · GI 150 kV Kentungan II
                   </span>
                 </div>
-                <blockquote className="mt-5 text-sm leading-relaxed text-zinc-700">
+                <blockquote className="mt-5 text-sm leading-[1.5] text-zinc-700">
                   &ldquo;Through this letter we express our appreciation for the successful completion of the
                   GI 150 kV Kentungan II (Kalasan) project. We hereby give our appreciation to PT. Magflow
                   Elektrindo Persada, for achieving the project on time and being well received.&rdquo;

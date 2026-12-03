@@ -23,7 +23,13 @@ function formatRpCompact(n: number): string {
   return `Rp ${num.toLocaleString("id-ID")}`;
 }
 
-export function KalkulatorPltsEnterprise({ lang }: { lang: Lang }) {
+export function KalkulatorPltsEnterprise({
+  lang,
+  tanpaHeader = false,
+}: {
+  lang: Lang;
+  tanpaHeader?: boolean;
+}) {
   const isEn = lang === "en";
 
   const [kwhHari, setKwhHari] = useState(60);
@@ -200,30 +206,42 @@ export function KalkulatorPltsEnterprise({ lang }: { lang: Lang }) {
   );
 
   return (
-    <section id="kalkulator-plts" className="border-y border-zinc-200 bg-white px-6 py-24 lg:px-8 lg:py-28">
+    <section id="kalkulator-plts" className="bg-white px-6 py-10 lg:px-8 lg:py-12">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#0B2D6B]">
-              {isEn ? "Interactive Sizing Tool" : "Kalkulator Estimasi PLTS"}
-            </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
-              {isEn ? "Estimate your solar PV capacity & ROI" : "Hitung kapasitas dan balik modal PLTS Anda"}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-600 sm:text-base">
-              {isEn
-                ? "Model daily kWh consumption, regional irradiance, and tariff escalation for a transparent 10-year financial projection."
-                : "Simulasikan konsumsi harian, radiasi surya wilayah, dan tipe sistem untuk melihat kapasitas panel, biaya investasi, serta proyeksi 10 tahun."}
-            </p>
+        {!tanpaHeader ? (
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold text-[#0B2D6B]">
+                {isEn ? "Interactive Sizing Tool" : "Kalkulator Estimasi PLTS"}
+              </p>
+              <h2 className="mt-1.5 text-2xl leading-[1.15] font-semibold tracking-[-0.025em] text-zinc-950 sm:text-3xl">
+                {isEn ? "Estimate your solar PV capacity & ROI" : "Hitung kapasitas dan balik modal PLTS Anda"}
+              </h2>
+              <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
+                {isEn
+                  ? "Model daily kWh consumption, regional irradiance, and tariff escalation for a transparent 10-year financial projection."
+                  : "Simulasikan konsumsi harian, radiasi surya wilayah, dan tipe sistem untuk melihat kapasitas panel, biaya investasi, serta proyeksi 10 tahun."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetSemua}
+              className="rounded-lg border border-zinc-200 px-3.5 py-2 text-xs font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              {isEn ? "Reset defaults" : "Reset parameter"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={resetSemua}
-            className="rounded-lg border border-zinc-200 px-3.5 py-2 text-xs font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
-          >
-            {isEn ? "Reset defaults" : "Reset parameter"}
-          </button>
-        </div>
+        ) : (
+          <div className="mb-5 flex justify-end">
+            <button
+              type="button"
+              onClick={resetSemua}
+              className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              {isEn ? "Reset defaults" : "Reset parameter"}
+            </button>
+          </div>
+        )}
 
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* PANEL INPUT */}

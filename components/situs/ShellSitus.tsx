@@ -214,15 +214,15 @@ export function ShellSitus({
       <div className="flex-1">{children}</div>
 
       {/* Footer Terpadu */}
-      <footer className="bg-[#090F1E] px-6 pt-16 pb-10 text-white/60 lg:px-8">
+      <footer className="bg-[#090F1E] px-6 pt-12 pb-8 text-white/60 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <div className="grid gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-8 border-b border-white/10 pb-9 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-3">
               <div className="flex items-center gap-2.5">
                 <img src="/assets/logo.png" alt="Logo Magflow" className="h-7 w-auto" />
                 <span className="text-sm font-semibold text-white">PT. Magflow Elektrindo Persada</span>
               </div>
-              <p className="text-xs leading-relaxed text-white/50">
+              <p className="text-xs leading-[1.45] text-white/50">
                 {isEn
                   ? "High-voltage substations (70–500 kV), Testing & Commissioning, solar PV, and preventive maintenance across Indonesia."
                   : "Rekayasa gardu induk tegangan tinggi (70–500 kV), Testing & Commissioning, PLTS, dan pemeliharaan kelistrikan di seluruh Indonesia."}

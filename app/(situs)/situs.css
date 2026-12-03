@@ -5,6 +5,9 @@
   --mf-navy-dark: #090f1e;
   --mf-accent: #15499a;
   --mf-crimson: #c0152a;
+  letter-spacing: -0.012em;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
 }

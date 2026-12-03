@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
 import { KodeQr } from "@/components/kode-qr";
+import { TombolCetakSertifikat } from "@/components/tombol-cetak";
 
 export const dynamic = "force-dynamic";
 
@@ -129,12 +130,19 @@ export default async function HalamanVerifikasiPublik({
           <div className="flex justify-center pt-1">
             <KodeQr nilai={`https://magflow-elektrindo.vercel.app/verifikasi/${dok.kode}`} ukuran={110} />
           </div>
+
+          <TombolCetakSertifikat />
         </section>
       )}
 
-      <Link href="/portal-masuk?tab=klien" className="text-center text-label font-medium text-aksen hover:underline">
-        Masuk Portal Klien
-      </Link>
+      <div className="flex items-center justify-center gap-5 text-label font-medium text-aksen print:hidden">
+        <Link href="/tc" className="hover:underline">
+          ← Cek laporan uji lain
+        </Link>
+        <Link href="/portal-masuk" className="hover:underline">
+          Masuk Portal
+        </Link>
+      </div>
     </main>
   );
 }

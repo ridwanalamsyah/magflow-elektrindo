@@ -1,6 +1,35 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+/** Mengambil daftar lowongan aktif langsung dari tabel public.job_openings. */
+export async function GET() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return NextResponse.json({ ok: true, lowongan: [] });
+  }
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data } = await admin
+    .from("job_openings")
+    .select("id, judul, jenis, lokasi, kuota, syarat")
+    .eq("aktif", true)
+    .order("created_at", { ascending: false });
+
+  return NextResponse.json({
+    ok: true,
+    lowongan: (data ?? []).map((r) => ({
+      id: r.id as string,
+      judul: r.judul as string,
+      jenis: (r.jenis as string | null) ?? "Proyek",
+      lokasi: (r.lokasi as string | null) ?? "Indonesia",
+      kuota: r.kuota ? `${r.kuota} orang` : "Terbuka",
+      syarat: (r.syarat as string | null) ?? "Diutamakan berpengalaman di bidang kelistrikan / K3.",
+    })),
+  });
+}
+
 /**
  * Menyimpan lamaran tenaga harian / teknisi dari halaman publik /karier langsung
  * ke tabel public.daily_worker_applications di Supabase PostgreSQL sekaligus

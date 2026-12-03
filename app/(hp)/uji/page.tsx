@@ -27,10 +27,15 @@ export default function HalamanUji() {
   const [menyimpan, setMenyimpan] = useState(false);
 
   useEffect(() => {
-    const s = bacaState23();
-    const aktif = s.templatesUji.filter((t) => t.status === "Aktif");
-    setTemplates(aktif);
-    if (aktif[0]) setTplId(aktif[0].id);
+    const muat = () => {
+      const s = bacaState23();
+      const aktif = s.templatesUji.filter((t) => t.status === "Aktif");
+      setTemplates(aktif);
+      if (aktif[0]) setTplId((prev) => prev || aktif[0].id);
+    };
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   const tpl = templates.find((t) => t.id === tplId) ?? {
@@ -231,7 +236,7 @@ export default function HalamanUji() {
           onClick={() => void simpan()}
           className="tombol tombol-utama w-full"
         >
-          {menyimpan ? "Menyimpan ke server & membuat QR..." : "Simpan form uji"}
+          {menyimpan ? "Menyimpan hasil uji..." : "Simpan form uji"}
         </button>
       </div>
     </main>

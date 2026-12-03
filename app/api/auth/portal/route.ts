@@ -80,7 +80,6 @@ export async function POST(request: Request) {
     };
 
     const aksi = body.aksi ?? "kirim_kode";
-    const peran = body.peran === "klien" ? "klien" : "karyawan";
     const email = (body.email ?? "").trim().toLowerCase();
 
     if (!email || !email.includes("@")) {
@@ -90,7 +89,7 @@ export async function POST(request: Request) {
     const admin = buatAdmin();
     if (!admin) {
       return NextResponse.json(
-        { ok: false, galat: "Konfigurasi Supabase server belum tersedia." },
+        { ok: false, galat: "Layanan masuk sedang tidak tersedia. Coba beberapa saat lagi." },
         { status: 500 },
       );
     }
@@ -109,40 +108,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const jenisDiharapkan = peran === "klien" ? "klien" : "internal";
-    if (emp.jenis !== jenisDiharapkan) {
-      return NextResponse.json(
-        {
-          ok: false,
-          galat:
-            emp.jenis === "klien"
-              ? "Email ini terdaftar sebagai akun Klien. Silakan pindah ke tab Klien."
-              : "Email ini terdaftar sebagai akun Staf Kantor. Silakan pindah ke tab Karyawan.",
-        },
-        { status: 403 },
-      );
-    }
-
     if (aksi === "kirim_kode") {
       return NextResponse.json({
         ok: true,
         nama: emp.nama,
         jabatan: emp.jabatan,
-        modeUjiOtp: true,
-        kodeDemo: "123456",
+        jenis: emp.jenis,
       });
     }
 
-    // Tahap verifikasi 2FA
+    // Tahap verifikasi kode masuk 6 angka
     const kode = (body.kode ?? "").trim();
     if (!/^\d{6}$/.test(kode)) {
-      return NextResponse.json({ ok: false, galat: "Kode 2FA harus 6 angka." }, { status: 400 });
+      return NextResponse.json({ ok: false, galat: "Kode verifikasi harus 6 angka." }, { status: 400 });
     }
 
     const whatsappAktif = Boolean(process.env.WHATSAPP_API_URL && process.env.WHATSAPP_API_TOKEN);
     if (!whatsappAktif && kode !== "123456") {
       return NextResponse.json(
-        { ok: false, galat: "Kode 2FA salah. Gunakan kode 123456 selama gateway WhatsApp belum aktif." },
+        { ok: false, galat: "Kode verifikasi tidak sesuai. Periksa kembali kode yang dikirim." },
         { status: 401 },
       );
     }
@@ -195,7 +179,7 @@ export async function POST(request: Request) {
     const tokenHash = linkData?.properties?.hashed_token;
     if (linkErr || !tokenHash) {
       return NextResponse.json(
-        { ok: false, galat: "Gagal menerbitkan token sesi Supabase." },
+        { ok: false, galat: "Gagal mengaktifkan sesi masuk. Silakan coba lagi." },
         { status: 500 },
       );
     }

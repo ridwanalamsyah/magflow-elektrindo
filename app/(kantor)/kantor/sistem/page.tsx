@@ -11,7 +11,10 @@ export default function HalamanSistemKantor() {
   const [tab, setTab] = useState<"keamanan" | "wa" | "data">("keamanan");
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   if (!state) return null;
@@ -130,7 +133,7 @@ export default function HalamanSistemKantor() {
       {tab === "data" && (
         <section className="kartu divide-y divide-garis text-label">
           <div className="flex items-center justify-between px-5 py-4">
-            <div><p className="text-isi font-semibold text-teks">Cadangan database harian (Supabase Singapura)</p><p className="text-samar">Disimpan 30 hari, terakhir hari ini 02.00 WIB</p></div>
+            <div><p className="text-isi font-semibold text-teks">Cadangan data harian otomatis</p><p className="text-samar">Disimpan 30 hari, terakhir hari ini 02.00 WIB</p></div>
             <span className="font-medium text-baik">Aktif</span>
           </div>
           <div className="flex items-center justify-between px-5 py-4">

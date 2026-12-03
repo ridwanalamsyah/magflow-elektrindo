@@ -46,10 +46,9 @@ function AlurMasuk() {
 
   const [tahap, setTahap] = useState<Tahap>("hp");
   const [hpTampil, setHpTampil] = useState(() =>
-    nomorAwal ? formatTampilanHp(nomorAwal) : "812 3456 7890",
+    nomorAwal ? formatTampilanHp(nomorAwal) : "",
   );
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [kodeDemo, setKodeDemo] = useState<string | null>(null);
   const [hitungUlang, setHitungUlang] = useState(0);
   const [hpLama, setHpLama] = useState<string>("");
   const [pinPertama, setPinPertama] = useState("");
@@ -83,7 +82,6 @@ function AlurMasuk() {
       setGalat(res.galat ?? "Gagal mengirim kode.");
       return;
     }
-    setKodeDemo(res.modeDemo ? (res.kodeDemo ?? "123456") : null);
     setHitungUlang(60);
     setOtp(["", "", "", "", "", ""]);
     setTahap("otp");
@@ -335,24 +333,6 @@ function AlurMasuk() {
             <p role="alert" className="mt-3 text-label text-bahaya">
               {galat}
             </p>
-          )}
-
-          {kodeDemo && (
-            <div className="mt-4 rounded-daftar border border-garis bg-latar px-3.5 py-2.5 text-label text-teks-2">
-              Mode uji lokal aktif (Supabase belum terhubung). Masukkan kode{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  const arr = kodeDemo.split("");
-                  setOtp(arr);
-                  void handleVerifikasiOtp(kodeDemo);
-                }}
-                className="font-semibold text-aksen underline"
-              >
-                {kodeDemo}
-              </button>
-              .
-            </div>
           )}
 
           <div className="mt-4 text-label text-samar">

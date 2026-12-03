@@ -52,7 +52,7 @@ export default function ModeLapangan() {
       <div className="flex flex-1 flex-col gap-5 px-5 pt-5">
         <div>
           <h1 className="text-[24px] font-semibold text-teks">GI 150 kV Sukarame</h1>
-          <p className="text-isi text-teks-2">Bay trafo 2, jam server 07.42</p>
+          <p className="text-isi text-teks-2">Bay trafo 2, pukul 07.42 WIB</p>
         </div>
 
         <div className="space-y-2">

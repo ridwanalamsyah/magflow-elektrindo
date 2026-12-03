@@ -200,7 +200,7 @@ export default function HalamanKarier() {
             </div>
 
             <button type="submit" disabled={mengirim} className="tombol tombol-utama w-full disabled:opacity-60">
-              {mengirim ? "Mengirim ke Supabase HR..." : "Kirim lamaran ke HR"}
+              {mengirim ? "Mengirim lamaran..." : "Kirim lamaran ke HR"}
             </button>
           </form>
         </aside>

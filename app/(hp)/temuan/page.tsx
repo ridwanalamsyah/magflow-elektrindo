@@ -17,7 +17,10 @@ export default function HalamanTemuan() {
   const [batas, setBatas] = useState("11 Des 2026");
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   if (!state) return null;

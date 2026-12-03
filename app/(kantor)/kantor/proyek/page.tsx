@@ -57,7 +57,10 @@ function IsiProyek() {
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   if (!state) return null;
@@ -89,7 +92,7 @@ function IsiProyek() {
     }));
     setState(baru);
     setPesan(
-      `Opname ${target.nama} disetujui PM. Tagihan ${nomorBill} (${formatRupiah(target.nominalTermin)}) otomatis masuk ke Keuangan › Hutang vendor & database.`,
+      `Opname ${target.nama} disetujui PM. Tagihan ${nomorBill} (${formatRupiah(target.nominalTermin)}) otomatis masuk ke Keuangan › Hutang vendor.`,
     );
   }
 
@@ -102,7 +105,7 @@ function IsiProyek() {
       })),
     );
     void kirimMutasiDb("ncr_tutup", { id, nomor: target?.nomor });
-    setPesan("Catatan ketidaksesuaian ditutup dan tersimpan di database.");
+    setPesan("Catatan ketidaksesuaian ditutup.");
   }
 
   return (
@@ -441,7 +444,7 @@ function IsiProyek() {
                 ).map((g) => (
                   <article key={g.kerja} className="kartu overflow-hidden">
                     <div className="flex h-32 items-end bg-pita p-3 text-[12px] text-white/85">
-                      {g.tgl} · {g.bay} (watermark server)
+                      {g.tgl} · {g.bay}
                     </div>
                     <div className="p-3.5">
                       <p className="text-isi font-semibold text-teks">{g.kerja}</p>

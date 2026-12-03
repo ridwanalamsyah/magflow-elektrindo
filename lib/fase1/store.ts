@@ -150,7 +150,27 @@ export interface RiwayatAudit {
   waktu: string;
 }
 
+export interface SiteRingkas {
+  id: string;
+  nama: string;
+  hadir: number;
+  total: number;
+  status: string;
+  tingkat: "baik" | "peringatan" | "bahaya";
+}
+
+export interface ProfilAktif {
+  id: string;
+  nama: string;
+  jabatan: string;
+  email: string;
+  siteNama: string;
+}
+
 export interface StateFase1 {
+  terhidrasi?: boolean;
+  profilAktif?: ProfilAktif;
+  sitesRingkas?: SiteRingkas[];
   pesertaSite: PesertaSite[];
   loto: CatatanLoto;
   laporanTim: LaporanHarianItem[];
@@ -200,495 +220,43 @@ export const PERAN_MATRIKS: { id: Exclude<Peran, "klien">; label: string }[] = [
   { id: "teknisi", label: "Teknisi" },
 ];
 
-const KUNCI_STORE = "magflow_fase1_store_v1";
+const KUNCI_STORE = "magflow_f1_live_v3";
 
 function stateAwal(): StateFase1 {
+  const bulan = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(
+    new Date(),
+  );
   return {
-    pesertaSite: [
-      { id: "p1", nama: "Andi Saputra", namaPendek: "Andi P.", jabatan: "Teknisi T&C", area: "Switchyard", x: 30, y: 36, sudahAbsen: true, jamMasuk: "07.38" },
-      { id: "p2", nama: "Dedi Saputra", namaPendek: "Dedi S.", jabatan: "Teknisi T&C", area: "Switchyard", x: 52, y: 28, sudahAbsen: true, jamMasuk: "07.40" },
-      { id: "p3", nama: "Hendra Wijaya", namaPendek: "Hendra", jabatan: "Site lead", area: "Switchyard", x: 74, y: 42, sudahAbsen: true, jamMasuk: "07.21" },
-      { id: "p4", nama: "Rizki Aditya", namaPendek: "Rizki A.", jabatan: "Teknisi", area: "Switchyard", x: 22, y: 70, sudahAbsen: true, jamMasuk: "07.35" },
-      { id: "p5", nama: "Yusuf", namaPendek: "Yusuf", jabatan: "Teknisi", area: "Switchyard", x: 46, y: 66, sudahAbsen: true, jamMasuk: "07.33" },
-      { id: "p6", nama: "Fikri Ramadhan", namaPendek: "Fikri", jabatan: "Helper", area: "Switchyard", x: 65, y: 74, sudahAbsen: true, jamMasuk: "07.44" },
-      { id: "p7", nama: "Galih", namaPendek: "Galih", jabatan: "Teknisi", area: "Switchyard", x: 84, y: 70, sudahAbsen: true, jamMasuk: "07.39" },
-      { id: "p8", nama: "Iwan", namaPendek: "Iwan", jabatan: "Teknisi", area: "Ruang kontrol", x: 26, y: 55, sudahAbsen: true, jamMasuk: "07.31" },
-      { id: "p9", nama: "Kurnia", namaPendek: "Kurnia", jabatan: "Teknisi proteksi", area: "Ruang kontrol", x: 54, y: 55, sudahAbsen: true, jamMasuk: "07.36" },
-      { id: "p10", nama: "Lutfi", namaPendek: "Lutfi", jabatan: "Teknisi SCADA", area: "Ruang kontrol", x: 80, y: 55, sudahAbsen: true, jamMasuk: "07.41" },
-      { id: "p11", nama: "Wahyu", namaPendek: "Wahyu", jabatan: "HSE officer", area: "Pos K3", x: 35, y: 55, sudahAbsen: true, jamMasuk: "07.15" },
-      { id: "p12", nama: "Siti Rahma", namaPendek: "Siti R.", jabatan: "HSE", area: "Pos K3", x: 70, y: 55, sudahAbsen: true, jamMasuk: "07.18" },
-      { id: "p13", nama: "Joko Susilo", namaPendek: "Joko", jabatan: "Teknisi", area: "Switchyard", x: 15, y: 25, sudahAbsen: false },
-      { id: "p14", nama: "Bayu Nugroho", namaPendek: "Bayu", jabatan: "Teknisi T&C", area: "Switchyard", x: 88, y: 24, sudahAbsen: false },
-    ],
+    terhidrasi: false,
+    profilAktif: undefined,
+    sitesRingkas: [],
+    pesertaSite: [],
     loto: {
-      id: "loto-1",
-      nomorIzin: "PTW-0412",
-      jenis: "Gembok LOTO PMT 150 kV",
-      pemasangNama: "Andi Saputra",
-      pemasangId: "00000000-0000-0000-0000-000000000005",
-      terpasangSejak: "07.25 WIB",
+      id: "loto-kosong",
+      nomorIzin: "-",
+      jenis: "Belum ada kunci LOTO aktif",
+      pemasangNama: "-",
+      pemasangId: "",
+      terpasangSejak: "-",
       pembumianTerpasang: false,
-      status: "aktif",
+      status: "dicabut",
     },
-    laporanTim: [
-      {
-        id: "lap-1",
-        employeeId: "00000000-0000-0000-0000-000000000005",
-        namaTeknisi: "Andi Saputra",
-        siteNama: "GI 150 kV Sukarame",
-        tanggal: "Selasa 1 Desember",
-        dikirimJam: "16.12",
-        progresPersen: 72,
-        progresKemarin: 68,
-        uraian: "Uji tahanan isolasi trafo 60 MVA selesai. Uji rasio belitan tap 1 sampai 9.",
-        status: "dikirim",
-      },
-      {
-        id: "lap-2",
-        employeeId: "emp-dedi",
-        namaTeknisi: "Dedi Saputra",
-        siteNama: "GI 150 kV Sukarame",
-        tanggal: "Selasa 1 Desember",
-        dikirimJam: "16.20",
-        progresPersen: 72,
-        progresKemarin: 68,
-        uraian: "Uji proteksi bay 2 tahap awal, pengecekan terminasi CT dan wiring panel.",
-        status: "dikirim",
-      },
-      {
-        id: "lap-3",
-        employeeId: "emp-fikri",
-        namaTeknisi: "Fikri Ramadhan",
-        siteNama: "GI 150 kV Sukarame",
-        tanggal: "Selasa 1 Desember",
-        dikirimJam: "16.31",
-        progresPersen: 70,
-        progresKemarin: 66,
-        uraian: "Penarikan kabel kontrol panel P3 dan perapian jalur duct bay 2.",
-        status: "dikirim",
-      },
-      {
-        id: "lap-4",
-        employeeId: "emp-joko",
-        namaTeknisi: "Joko Susilo",
-        siteNama: "GI 150 kV Sukarame",
-        tanggal: "Selasa 1 Desember",
-        dikirimJam: "Diingatkan otomatis 17.00",
-        progresPersen: 0,
-        progresKemarin: 65,
-        uraian: "",
-        status: "belum_kirim",
-      },
-    ],
-    pengajuan: [
-      {
-        id: "req-1",
-        employeeId: "00000000-0000-0000-0000-000000000005",
-        namaPemohon: "Andi Saputra",
-        jenis: "lembur",
-        ringkasan: "Lembur 30 Nov",
-        detail: "3 jam 30 menit, uji rasio",
-        alasan: "Menyelesaikan uji rasio belitan sebelum padam berakhir.",
-        jamLembur: 3.5,
-        status: "disetujui",
-        labelStatus: "Disetujui",
-        dibuatPada: "30 Nov",
-      },
-      {
-        id: "req-2",
-        employeeId: "00000000-0000-0000-0000-000000000005",
-        namaPemohon: "Andi Saputra",
-        jenis: "cuti",
-        ringkasan: "Cuti 22 sampai 23 Des",
-        detail: "Acara keluarga",
-        alasan: "Acara keluarga di Bandung.",
-        status: "menunggu",
-        labelStatus: "Menunggu PM",
-        dibuatPada: "1 Des",
-      },
-      {
-        id: "req-3",
-        employeeId: "00000000-0000-0000-0000-000000000005",
-        namaPemohon: "Andi Saputra",
-        jenis: "sppd",
-        ringkasan: "SPPD GITET Lampung",
-        detail: "7 sampai 11 Des, Rp1.850.000",
-        alasan: "Mobilisasi uji proteksi GITET 275 kV Lampung.",
-        status: "menunggu",
-        labelStatus: "Menunggu HR",
-        dibuatPada: "29 Nov",
-      },
-      {
-        id: "req-4",
-        employeeId: "00000000-0000-0000-0000-000000000005",
-        namaPemohon: "Andi Saputra",
-        jenis: "izin",
-        ringkasan: "Izin sakit 12 Nov",
-        detail: "Surat dokter terlampir",
-        alasan: "Demam, surat dokter terlampir.",
-        status: "disetujui",
-        labelStatus: "Disetujui",
-        dibuatPada: "12 Nov",
-      },
-    ],
-    persetujuan: [
-      {
-        id: "apr-1",
-        objek: "attendance",
-        kategori: "Absen luar area",
-        judul: "Dedi Saputra absen 312 m di luar area",
-        alasan: "Alasan: survei lahan tambahan di sisi timur gardu.",
-        catatanTambahan: "Pertama kali bulan ini. Rekan satu tim, Fikri, absen dari titik yang sama.",
-        site: "GI 150 kV Sukarame",
-        wajahCocok: "93%",
-        gps: "Asli, akurasi 9 m",
-        status: "menunggu",
-      },
-      {
-        id: "apr-2",
-        objek: "requests",
-        kategori: "Lembur",
-        judul: "Andi Saputra lembur 3 jam 30 menit",
-        alasan: "Uji rasio belitan belum selesai, padam hanya sampai besok pagi.",
-        catatanTambahan: "Jam dihitung otomatis dari absen pulang server.",
-        site: "GI 150 kV Sukarame",
-        wajahCocok: "96%",
-        gps: "Asli, 42 m dari pusat",
-        status: "menunggu",
-      },
-      {
-        id: "apr-3",
-        objek: "reimburse",
-        kategori: "Reimburse BBM",
-        judul: "Reimburse BBM Andi Pratama Rp350.000",
-        alasan: "BBM kendaraan operasional angkut alat uji dari gudang ke GI Sukarame.",
-        catatanTambahan: "Nominal dan tanggal cocok dengan struk. Site lead sudah setuju.",
-        site: "GI 150 kV Sukarame",
-        status: "menunggu",
-      },
-      {
-        id: "apr-4",
-        objek: "devices",
-        kategori: "Pindah HP",
-        judul: "Fikri Ramadhan minta pindah ke Samsung A55",
-        alasan: "HP lama layar pecah saat turun dari panel.",
-        catatanTambahan: "Jika disetujui, sesi di HP lama keluar otomatis.",
-        site: "GI 150 kV Sukarame",
-        status: "menunggu",
-      },
-    ],
-    notifikasi: [
-      {
-        id: "n-1",
-        kategori: "k3",
-        judul: "Pembumian sementara belum dicentang",
-        isi: "Toolbox meeting GI 150 kV Sukarame. Kerja belum boleh dimulai.",
-        waktu: "07.36",
-        dibaca: false,
-        tautan: "/k3/tbm",
-      },
-      {
-        id: "n-2",
-        kategori: "persetujuan",
-        judul: "Reimburse BBM disetujui site lead",
-        isi: "Rp350.000, sekarang menunggu PM.",
-        waktu: "08.06",
-        dibaca: false,
-        tautan: "/pengajuan",
-      },
-      {
-        id: "n-3",
-        kategori: "tugas",
-        judul: "Laporan harian belum diisi",
-        isi: "Batas 16.30 (pengingat WhatsApp 17.00). Butuh foto sebelum, progres, sesudah.",
-        waktu: "08.00",
-        dibaca: false,
-        tautan: "/laporan",
-      },
-      {
-        id: "n-4",
-        kategori: "tugas",
-        judul: "Omicron CPC 100 harus kembali 5 Des",
-        isi: "Atas namamu sejak 30 Nov.",
-        waktu: "Kemarin",
-        dibaca: true,
-      },
-      {
-        id: "n-5",
-        kategori: "persetujuan",
-        judul: "Lembur 30 Nov disetujui PM",
-        isi: "3 jam 30 menit, masuk rekap payroll November.",
-        waktu: "Kemarin",
-        dibaca: true,
-        tautan: "/pengajuan",
-      },
-      {
-        id: "n-6",
-        kategori: "sistem",
-        judul: "2 absen offline sudah terkirim",
-        isi: "Tersimpan saat tidak ada sinyal di bay 2.",
-        waktu: "Kemarin",
-        dibaca: true,
-      },
-    ],
-    antreanKantor: [
-      {
-        id: "ak-1",
-        tag: "SOS",
-        jenis: "sos",
-        judul: "Rudi Hartono menekan SOS",
-        deskripsi: "PLTS atap, dekat inverter B, 07.51. HSE officer sudah membaca.",
-        aksiUtama: "Tandai aman",
-        aksiKedua: "Telepon Rudi",
-        selesai: false,
-      },
-      {
-        id: "ak-2",
-        tag: "Luar area",
-        jenis: "luar_area",
-        judul: "Dedi Saputra absen 312 m di luar area",
-        deskripsi: "GI 150 kV Sukarame. Alasan: survei lahan tambahan. Wajah cocok 93%, GPS asli.",
-        aksiUtama: "Setujui",
-        aksiKedua: "Tolak",
-        selesai: false,
-      },
-      {
-        id: "ak-3",
-        tag: "Wajah 71%",
-        jenis: "wajah",
-        judul: "Wajah Fajar Ramadhan di bawah ambang 85%",
-        deskripsi: "Panel room. Absen ditahan sampai diperiksa.",
-        aksiUtama: "Sahkan",
-        aksiKedua: "Tandai curang",
-        selesai: false,
-      },
-      {
-        id: "ak-4",
-        tag: "TBM",
-        jenis: "tbm",
-        judul: "Foto toolbox meeting GITET 275 kV belum masuk",
-        deskripsi: "11 orang sudah absen. Site lead: Bambang.",
-        aksiUtama: "Ingatkan lewat WhatsApp",
-        selesai: false,
-      },
-      {
-        id: "ak-5",
-        tag: "Kasbon",
-        jenis: "kasbon",
-        judul: "Reimburse BBM Andi Pratama Rp350.000",
-        deskripsi: "Nominal dan tanggal cocok dengan struk. Site lead sudah setuju.",
-        aksiUtama: "Setujui",
-        aksiKedua: "Tolak",
-        selesai: false,
-      },
-    ],
-    tim: [
-      {
-        id: "t-1",
-        nik: "MEP-0142",
-        nama: "Andi Saputra",
-        jabatan: "Teknisi T&C",
-        siteSekarang: "GI 150 kV Sukarame",
-        statusKontrak: "PKWT",
-        kontrakSampai: "31 Jan 2027",
-        bpjsTk: "1802 xxxx 0142",
-        bpjsKes: "0001 xxxx 0142",
-        npwp: "09.xxx.xxx.x-442.000",
-        rekening: "BCA, akhiran 4471",
-        gajiPokok: 5800000,
-        tunjanganJabatan: 0,
-        tunjanganLapangan: 3500000,
-        potonganBpjs: 232000,
-        sertifikat: [
-          { nama: "AK3 listrik, Mei 2028", berlakuTeks: "Mei 2028", status: "baik" },
-          { nama: "SKK teknisi, Agu 2027", berlakuTeks: "Agu 2027", status: "baik" },
-        ],
-        ak3Habis: false,
-      },
-      {
-        id: "t-2",
-        nik: "MEP-0124",
-        nama: "Rudi Hartono",
-        jabatan: "Teknisi",
-        siteSekarang: "PLTS atap",
-        statusKontrak: "PKWT",
-        kontrakSampai: "30 Apr 2027",
-        bpjsTk: "1802 xxxx 0124",
-        bpjsKes: "0001 xxxx 0124",
-        npwp: "09.xxx.xxx.x-124.000",
-        rekening: "Mandiri, akhiran 8812",
-        gajiPokok: 5400000,
-        tunjanganJabatan: 0,
-        tunjanganLapangan: 3200000,
-        potonganBpjs: 216000,
-        sertifikat: [
-          { nama: "AK3 listrik, habis 28 Nov", berlakuTeks: "28 Nov", status: "habis" },
-          { nama: "Kerja di ketinggian, Jan 2027", berlakuTeks: "Jan 2027", status: "baik" },
-        ],
-        ak3Habis: true,
-        pesanBlokirAk3:
-          "Rudi Hartono belum bisa ditugaskan ke site mana pun: AK3 listrik habis 28 November. Mulai perpanjangan dulu.",
-      },
-      {
-        id: "t-3",
-        nik: "MEP-0118",
-        nama: "Bayu Nugroho",
-        jabatan: "Teknisi T&C",
-        siteSekarang: "GITET 275 kV",
-        statusKontrak: "PKWT",
-        kontrakSampai: "15 Des 2026",
-        kontrakSegeraHabis: true,
-        bpjsTk: "1802 xxxx 0118",
-        bpjsKes: "0001 xxxx 0118",
-        npwp: "09.xxx.xxx.x-118.000",
-        rekening: "BCA, akhiran 2019",
-        gajiPokok: 5600000,
-        tunjanganJabatan: 0,
-        tunjanganLapangan: 3300000,
-        potonganBpjs: 224000,
-        sertifikat: [
-          { nama: "AK3 listrik, 24 hari lagi", berlakuTeks: "24 hari lagi", status: "peringatan" },
-          { nama: "SKK teknisi, Mar 2028", berlakuTeks: "Mar 2028", status: "baik" },
-        ],
-        ak3Habis: false,
-      },
-      {
-        id: "t-4",
-        nik: "MEP-0064",
-        nama: "Hendra Wijaya",
-        jabatan: "Site lead",
-        siteSekarang: "GI 150 kV Sukarame",
-        statusKontrak: "Tetap",
-        kontrakSampai: "Tidak terbatas",
-        bpjsTk: "1802 xxxx 0064",
-        bpjsKes: "0001 xxxx 0064",
-        npwp: "09.xxx.xxx.x-064.000",
-        rekening: "BCA, akhiran 6640",
-        gajiPokok: 8200000,
-        tunjanganJabatan: 1500000,
-        tunjanganLapangan: 4200000,
-        potonganBpjs: 388000,
-        sertifikat: [
-          { nama: "AK3 listrik, Feb 2027", berlakuTeks: "Feb 2027", status: "baik" },
-          { nama: "SKK ahli muda, Okt 2028", berlakuTeks: "Okt 2028", status: "baik" },
-        ],
-        ak3Habis: false,
-      },
-      {
-        id: "t-5",
-        nik: "MEP-0131",
-        nama: "Dedi Saputra",
-        jabatan: "Teknisi T&C",
-        siteSekarang: "GI 150 kV Sukarame",
-        statusKontrak: "PKWT",
-        kontrakSampai: "30 Jun 2027",
-        bpjsTk: "1802 xxxx 0131",
-        bpjsKes: "0001 xxxx 0131",
-        npwp: "09.xxx.xxx.x-131.000",
-        rekening: "BNI, akhiran 3190",
-        gajiPokok: 5500000,
-        tunjanganJabatan: 0,
-        tunjanganLapangan: 3300000,
-        potonganBpjs: 220000,
-        sertifikat: [
-          { nama: "AK3 listrik, 41 hari lagi", berlakuTeks: "41 hari lagi", status: "peringatan" },
-        ],
-        ak3Habis: false,
-      },
-      {
-        id: "t-6",
-        nik: "MEP-0157",
-        nama: "Fikri Ramadhan",
-        jabatan: "Helper",
-        siteSekarang: "GI 150 kV Sukarame",
-        statusKontrak: "Harian lepas",
-        kontrakSampai: "20 Des 2026",
-        kontrakSegeraHabis: true,
-        bpjsTk: "1802 xxxx 0157",
-        bpjsKes: "0001 xxxx 0157",
-        npwp: "09.xxx.xxx.x-157.000",
-        rekening: "BRI, akhiran 7751",
-        gajiPokok: 3900000,
-        tunjanganJabatan: 0,
-        tunjanganLapangan: 2100000,
-        potonganBpjs: 156000,
-        sertifikat: [{ nama: "AK3 umum, Sep 2027", berlakuTeks: "Sep 2027", status: "baik" }],
-        ak3Habis: false,
-      },
-      {
-        id: "t-7",
-        nik: "MEP-0109",
-        nama: "Siti Rahma",
-        jabatan: "HSE officer",
-        siteSekarang: "PLTS atap",
-        statusKontrak: "PKWT",
-        kontrakSampai: "28 Feb 2027",
-        bpjsTk: "1802 xxxx 0109",
-        bpjsKes: "0001 xxxx 0109",
-        npwp: "09.xxx.xxx.x-109.000",
-        rekening: "BCA, akhiran 9104",
-        gajiPokok: 6400000,
-        tunjanganJabatan: 750000,
-        tunjanganLapangan: 3000000,
-        potonganBpjs: 286000,
-        sertifikat: [{ nama: "Ahli K3 umum, Jul 2027", berlakuTeks: "Jul 2027", status: "baik" }],
-        ak3Habis: false,
-      },
-      {
-        id: "t-8",
-        nik: "MEP-0021",
-        nama: "Agus Prasetyo",
-        jabatan: "Project manager",
-        siteSekarang: "GI 150 kV Sukarame",
-        statusKontrak: "Tetap",
-        kontrakSampai: "Tidak terbatas",
-        bpjsTk: "1802 xxxx 0021",
-        bpjsKes: "0001 xxxx 0021",
-        npwp: "09.xxx.xxx.x-021.000",
-        rekening: "BCA, akhiran 0021",
-        gajiPokok: 12500000,
-        tunjanganJabatan: 3000000,
-        tunjanganLapangan: 2500000,
-        potonganBpjs: 540000,
-        sertifikat: [{ nama: "SKK ahli madya, Nov 2028", berlakuTeks: "Nov 2028", status: "baik" }],
-        ak3Habis: false,
-      },
-      {
-        id: "t-9",
-        nik: "MEP-0033",
-        nama: "Rina Anggraini",
-        jabatan: "HR dan GA",
-        siteSekarang: "Kantor Tangerang",
-        statusKontrak: "Tetap",
-        kontrakSampai: "Tidak terbatas",
-        bpjsTk: "1802 xxxx 0033",
-        bpjsKes: "0001 xxxx 0033",
-        npwp: "09.xxx.xxx.x-033.000",
-        rekening: "BCA, akhiran 3309",
-        gajiPokok: 8500000,
-        tunjanganJabatan: 1200000,
-        tunjanganLapangan: 0,
-        potonganBpjs: 388000,
-        sertifikat: [],
-        ak3Habis: false,
-      },
-    ],
+    laporanTim: [],
+    pengajuan: [],
+    persetujuan: [],
+    notifikasi: [],
+    antreanKantor: [],
+    tim: [],
     payroll: {
-      bulanLabel: "November 2026",
-      rentangLabel: "1 sampai 30 November, 52 karyawan lapangan. Jam memakai jam server.",
+      bulanLabel: bulan.charAt(0).toUpperCase() + bulan.slice(1),
+      rentangLabel: "Rekap periode berjalan berdasarkan catatan kehadiran aktual.",
       dikunci: false,
       checklist: {
         lemburDisetujui: false,
         absenLuarDiputuskan: false,
         kasbonDiingatkan: false,
       },
-      baris: [
-        { id: "p-1", nama: "Andi Pratama", jabatan: "Teknisi", hariMasuk: 24, lemburJam: 18, diSite: 22, sppd: 6, potongKasbon: 0, gajiPerkiraan: 9840000 },
-        { id: "p-2", nama: "Dedi Saputra", jabatan: "Teknisi", hariMasuk: 23, lemburJam: 12, diSite: 21, sppd: 6, potongKasbon: 150000, gajiPerkiraan: 8920000 },
-        { id: "p-3", nama: "Hendra", jabatan: "Site lead", hariMasuk: 25, lemburJam: 26, diSite: 25, sppd: 8, potongKasbon: 0, gajiPerkiraan: 14750000 },
-        { id: "p-4", nama: "Rudi Hartono", jabatan: "Teknisi", hariMasuk: 22, lemburJam: 8, diSite: 20, sppd: 0, potongKasbon: 425000, gajiPerkiraan: 7815000 },
-        { id: "p-5", nama: "Siti Nurhaliza", jabatan: "HSE officer", hariMasuk: 21, lemburJam: 4, diSite: 15, sppd: 2, potongKasbon: 0, gajiPerkiraan: 9680000 },
-      ],
+      baris: [],
     },
     matriksAkses: {
       lihat_margin: { direktur: true, pm: true, site_lead: false, hse: false, finance: true, hr: false, teknisi: false },
@@ -700,13 +268,7 @@ function stateAwal(): StateFase1 {
       ubah_karyawan: { direktur: true, pm: false, site_lead: false, hse: false, finance: false, hr: true, teknisi: false },
       ubah_hak_akses: { direktur: true, pm: false, site_lead: false, hse: false, finance: false, hr: true, teknisi: false },
     },
-    riwayatAudit: [
-      { id: "au-1", judul: "Rina mengubah: HSE boleh menutup laporan insiden", waktu: "Kemarin 15.20" },
-      { id: "au-2", judul: "Agus ditambahkan sebagai PM PLTS atap Cikupa", waktu: "28 Nov, oleh Rina" },
-      { id: "au-3", judul: "Masuk dari perangkat baru: laptop Rudi", waktu: "27 Nov, Jakarta" },
-      { id: "au-4", judul: "Rina mencabut akses Finance dari Yoga", waktu: "20 Nov, karyawan keluar" },
-      { id: "au-5", judul: "Batas persetujuan PM diubah dari Rp150 jt ke Rp200 jt", waktu: "2 Nov, oleh Rudi" },
-    ],
+    riwayatAudit: [],
     tbmHariIniTersimpan: false,
   };
 }
@@ -725,7 +287,7 @@ export function bacaStateFase1(): StateFase1 {
 let timerSync1: ReturnType<typeof setTimeout> | null = null;
 
 function jadwalkanPushFase1(data: StateFase1) {
-  if (typeof window === "undefined" || isModeDemo() || !navigator.onLine) return;
+  if (typeof window === "undefined" || !navigator.onLine) return;
   if (timerSync1) clearTimeout(timerSync1);
   timerSync1 = setTimeout(() => {
     fetch("/api/state/fase1", {
@@ -737,23 +299,28 @@ function jadwalkanPushFase1(data: StateFase1) {
   }, 250);
 }
 
-/** Tarik data relasional nyata Fase 1 langsung dari PostgreSQL Supabase (/api/db/bootstrap). */
+/** Tarik data relasional nyata Fase 1 langsung dari server (/api/db/bootstrap). */
 export async function sinkronDariServerFase1(): Promise<StateFase1> {
   const lokal = bacaStateFase1();
-  if (typeof window === "undefined" || isModeDemo() || !navigator.onLine) return lokal;
+  if (typeof window === "undefined" || !navigator.onLine) return lokal;
   try {
     const res = await fetch("/api/db/bootstrap", { cache: "no-store" });
     if (res.ok) {
       const body = (await res.json()) as {
         ok?: boolean;
         fase1?: {
+          profilAktif?: ProfilAktif;
+          sitesRingkas?: SiteRingkas[];
+          pesertaSite?: PesertaSite[];
+          antreanKantor?: AntreanKantorItem[];
           tim?: TimSertifikatItem[];
           laporanTim?: LaporanHarianItem[];
           pengajuan?: PengajuanItem[];
           lotoAktif?: CatatanLoto[];
           kartuPersetujuan?: KartuPersetujuan[];
-          riwayatAudit?: { id: string; judul: string; waktu: string }[];
+          riwayatAudit?: RiwayatAudit[];
           notifikasi?: NotifikasiItem[];
+          payrollBaris?: BarisPayroll[];
           payrollDikunci?: boolean;
         };
       };
@@ -761,16 +328,23 @@ export async function sinkronDariServerFase1(): Promise<StateFase1> {
         const f1 = body.fase1;
         const gabung: StateFase1 = {
           ...lokal,
-          ...(f1.tim?.length ? { tim: f1.tim } : {}),
-          ...(f1.laporanTim?.length ? { laporanTim: f1.laporanTim } : {}),
-          ...(f1.pengajuan?.length ? { pengajuan: f1.pengajuan } : {}),
-          ...(f1.lotoAktif?.length ? { lotoAktif: f1.lotoAktif } : {}),
-          ...(f1.kartuPersetujuan?.length ? { kartuPersetujuan: f1.kartuPersetujuan } : {}),
-          ...(f1.riwayatAudit?.length ? { riwayatAudit: f1.riwayatAudit } : {}),
-          ...(f1.notifikasi?.length ? { notifikasi: f1.notifikasi } : {}),
+          terhidrasi: true,
+          profilAktif: f1.profilAktif ?? lokal.profilAktif,
+          sitesRingkas: f1.sitesRingkas ?? [],
+          pesertaSite: f1.pesertaSite ?? [],
+          antreanKantor: f1.antreanKantor ?? [],
+          tim: f1.tim ?? [],
+          laporanTim: f1.laporanTim ?? [],
+          pengajuan: f1.pengajuan ?? [],
+          persetujuan: f1.kartuPersetujuan ?? [],
+          riwayatAudit: f1.riwayatAudit ?? [],
+          notifikasi: f1.notifikasi ?? [],
+          loto: f1.lotoAktif?.[0] ?? lokal.loto,
           payroll: {
             ...lokal.payroll,
+            rentangLabel: `${(f1.payrollBaris ?? []).length} karyawan aktif tercatat pada periode berjalan.`,
             dikunci: f1.payrollDikunci ?? lokal.payroll.dikunci,
+            baris: f1.payrollBaris ?? [],
           },
         };
         localStorage.setItem(KUNCI_STORE, JSON.stringify(gabung));

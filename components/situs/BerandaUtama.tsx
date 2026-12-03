@@ -267,14 +267,14 @@ export function BerandaUtama() {
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2.5">
               <Link
-                href="/portal-masuk?tab=karyawan"
+                href="/portal-masuk"
                 onClick={() => setMenuOpen(false)}
                 className="flex h-11 items-center justify-center rounded-xl bg-[#0B2D6B] text-xs font-medium text-white"
               >
                 Panel Kantor
               </Link>
               <Link
-                href="/portal-masuk?tab=klien"
+                href="/portal-masuk"
                 onClick={() => setMenuOpen(false)}
                 className="flex h-11 items-center justify-center rounded-xl border border-zinc-200 text-xs font-medium text-zinc-900"
               >
@@ -973,7 +973,7 @@ export function BerandaUtama() {
             <div className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6">
               <div>
                 <span className="inline-flex rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200">
-                  ERP Internal
+                  Internal Kantor
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-zinc-950">Panel Kantor</h3>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-600">
@@ -983,7 +983,7 @@ export function BerandaUtama() {
                 </p>
               </div>
               <Link
-                href="/portal-masuk?tab=karyawan"
+                href="/portal-masuk"
                 className="mt-6 inline-flex h-10 w-fit items-center rounded-xl bg-zinc-950 px-4 text-xs font-medium text-white transition hover:bg-zinc-800"
               >
                 Masuk Panel Kantor →
@@ -993,7 +993,7 @@ export function BerandaUtama() {
             <div className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6">
               <div>
                 <span className="inline-flex rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200">
-                  Client Access
+                  Akses Klien
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-zinc-950">Portal Klien</h3>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-600">
@@ -1003,7 +1003,7 @@ export function BerandaUtama() {
                 </p>
               </div>
               <Link
-                href="/portal-masuk?tab=klien"
+                href="/portal-masuk"
                 className="mt-6 inline-flex h-10 w-fit items-center rounded-xl border border-zinc-300 bg-white px-4 text-xs font-medium text-zinc-900 transition hover:bg-zinc-100"
               >
                 Masuk Portal Klien →
@@ -1013,12 +1013,12 @@ export function BerandaUtama() {
             <div className="flex flex-col justify-between rounded-2xl bg-[#090F1E] p-6 text-white">
               <div>
                 <span className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">
-                  Android Native · v1.0.0
+                  Android · v1.0.0
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-white">Aplikasi Android Teknisi</h3>
                 <p className="mt-2 text-sm leading-relaxed text-white/65">
                   {isEn
-                    ? "Dedicated offline-ready Android APK for GPS attendance, watermarked field photos, LOTO safety, and digital T&C forms."
+                    ? "Dedicated Android app for GPS attendance, field photos, LOTO safety, and digital T&C forms even without signal."
                     : "Aplikasi Android khusus tim lapangan untuk absen GPS, laporan harian berfoto, keselamatan LOTO/TBM, dan form uji digital tanpa sinyal."}
                 </p>
               </div>
@@ -1249,8 +1249,8 @@ export function BerandaUtama() {
             <div>
               <h4 className="text-xs font-semibold text-white">Magflow FieldOps</h4>
               <ul className="mt-3 space-y-2 text-xs">
-                <li><Link href="/portal-masuk?tab=karyawan" className="hover:text-white">Panel Kantor (ERP)</Link></li>
-                <li><Link href="/portal-masuk?tab=klien" className="hover:text-white">Portal Klien</Link></li>
+                <li><Link href="/portal-masuk" className="hover:text-white">Panel Kantor</Link></li>
+                <li><Link href="/portal-masuk" className="hover:text-white">Portal Klien</Link></li>
                 <li><Link href="/karier" className="hover:text-white">Karier &amp; Tenaga Harian</Link></li>
                 <li><a href={APK_DOWNLOAD_URL} className="text-white/85 hover:text-white">Aplikasi Android (APK v1.0)</a></li>
               </ul>

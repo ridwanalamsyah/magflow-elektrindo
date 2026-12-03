@@ -25,7 +25,7 @@ export default function HalamanSurvei() {
       <LayarSukses
         judul="Survei atap terkirim"
         subjudul={`Data luas ${luas.toLocaleString("id-ID")} m² (±${kwp} kWp) siap dijadikan penawaran RAB di Web Kantor.`}
-        tombolUtama={{ label: "Buka penawaran (W-Penawaran)", href: "/kantor/penjualan/penawaran" }}
+        tombolUtama={{ label: "Buka daftar penawaran", href: "/kantor/penjualan/penawaran" }}
         tautanKedua={{ label: "Kembali ke beranda", href: "/beranda" }}
       />
     );

@@ -19,9 +19,14 @@ function IsiK3Kantor() {
   const [dibuat, setDibuat] = useState(false);
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
     const t = setInterval(() => setSisaMenit((m) => Math.max(0, m - 1)), 60000);
-    return () => clearInterval(t);
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("magflow-sync-fase23", muat);
+    };
   }, []);
 
   if (!state) return null;
@@ -182,8 +187,8 @@ function IsiK3Kantor() {
                     { a: "Kepatuhan cek 4 APD saat absen", b: "99,4% absen terverifikasi lengkap (helm, rompi, sepatu, sarung tangan)", c: "Lengkap" },
                   ]
                 : [
-                    { a: "Bukti rapat pagi (TBM) & daftar hadir", b: "Otomatis terisi dari M-TBM — 21 rekaman bulan ini", c: "Siap audit" },
-                    { a: "Bukti inspeksi K3 mingguan", b: `Otomatis terisi dari M-Inspeksi (${state.inspeksiK3Terakhir.tanggal}: ${state.inspeksiK3Terakhir.lulus}/${state.inspeksiK3Terakhir.total} butir)`, c: "Siap audit" },
+                    { a: "Bukti rapat pagi (TBM) & daftar hadir", b: "Otomatis terisi dari laporan rapat pagi (TBM) tim lapangan", c: "Siap audit" },
+                    { a: "Bukti inspeksi K3 mingguan", b: `Otomatis terisi dari inspeksi mingguan (${state.inspeksiK3Terakhir.tanggal}: ${state.inspeksiK3Terakhir.lulus}/${state.inspeksiK3Terakhir.total} butir)`, c: "Siap audit" },
                     { a: "Catatan limbah B3 & manifest", b: "Oli trafo bekas & majun tercatat di TPS B3", c: "Siap audit" },
                   ]
             ).map((r) => (

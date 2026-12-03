@@ -286,7 +286,7 @@ export default function HalamanAbsen() {
         subjudul={
           hasilSimpan.offline
             ? `${jamTeks} ${singkatanZona(zona)} menurut jam HP (tanpa sinyal), ${data.site.nama}.`
-            : `${jamTeks} ${singkatanZona(zona)} menurut jam server, ${data.site.nama}.`
+            : `${jamTeks} ${singkatanZona(zona)}, ${data.site.nama}.`
         }
         rincian={{
           judul: judulWajah,

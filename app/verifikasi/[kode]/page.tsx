@@ -79,7 +79,7 @@ export default async function HalamanVerifikasiPublik({
             Dokumen tidak ditemukan
           </span>
           <h1 className="text-[20px] leading-7 font-semibold text-teks">
-            Kode {bersih} belum terdaftar di database pengujian
+            Kode {bersih} belum terdaftar pada catatan pengujian resmi
           </h1>
           <p className="text-label text-teks-2">
             Pastikan kode QR berasal dari dokumen resmi PT. Magflow Elektrindo Persada. Hubungi tim

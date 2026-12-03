@@ -29,7 +29,10 @@ function IsiGudang() {
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   if (!state) return null;
@@ -52,7 +55,7 @@ function IsiGudang() {
       tujuan: mutasiTujuan,
       isi: mutasiIsi.trim(),
     });
-    setPesan(`Mutasi dicatat di database. Surat jalan ${nomorSj} otomatis dibuat di tab "Surat jalan dan sewa".`);
+    setPesan(`Mutasi dicatat. Surat jalan ${nomorSj} otomatis dibuat di tab "Surat jalan dan sewa".`);
   }
 
   function buatPo(e: React.FormEvent) {
@@ -99,8 +102,8 @@ function IsiGudang() {
     });
     setPesan(
       perluDir
-        ? `${nomor} (${formatRupiah(nom)}) melebihi Rp200 jt — tersimpan di database & otomatis naik ke antrean persetujuan direktur.`
-        : `${nomor} (${formatRupiah(nom)}) tersimpan di database untuk persetujuan PM.`,
+        ? `${nomor} (${formatRupiah(nom)}) melebihi Rp200 jt — otomatis naik ke antrean persetujuan direktur.`
+        : `${nomor} (${formatRupiah(nom)}) dikirim untuk persetujuan PM.`,
     );
   }
 
@@ -345,7 +348,7 @@ function IsiGudang() {
                             })),
                           );
                           void kirimMutasiDb("surat_jalan_kirim", { id: sj.id, nomor: sj.nomor });
-                          setPesan(`Surat jalan ${sj.nomor} dicetak, ditandai Dikirim, & tersinkron ke database.`);
+                          setPesan(`Surat jalan ${sj.nomor} dicetak dan ditandai Dikirim.`);
                         }}
                         className="rounded-tombol bg-aksen px-3 py-1.5 text-[12px] font-medium text-white"
                       >
@@ -398,7 +401,7 @@ function IsiGudang() {
                       ],
                     })),
                   );
-                  setPesan(`Sewa ${alat.nama} ke ${sewaPenyewa.trim()} (${formatRupiah(hari * tarif)}) tercatat di database.`);
+                  setPesan(`Sewa ${alat.nama} ke ${sewaPenyewa.trim()} (${formatRupiah(hari * tarif)}) berhasil dicatat.`);
                   setSewaPenyewa("");
                 }}
                 className="kartu flex flex-wrap items-end gap-3 p-4 text-label"

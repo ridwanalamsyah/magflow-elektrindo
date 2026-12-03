@@ -24,18 +24,25 @@ export default function BerandaHp() {
   const [daftarHadirBuka, setDaftarHadirBuka] = useState(false);
 
   useEffect(() => {
-    setState(bacaStateFase1());
+    const muat = () => setState(bacaStateFase1());
+    muat();
     void ambilDataAbsen().then(setAbsen);
     void ambilOffsetJamServer().then((r) => setOffsetMs(r.offsetMs));
     const t = setInterval(() => setKini(Date.now()), 15000);
-    return () => clearInterval(t);
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("magflow-sync-fase1", muat);
+    };
   }, []);
 
   const waktu = new Date(kini + offsetMs);
+  const namaAktif = state?.profilAktif?.nama ?? "Teknisi Lapangan";
+  const siteAktif = absen?.site.nama ?? state?.profilAktif?.siteNama ?? "Site Aktif";
   const belumDibaca = state?.notifikasi.filter((n) => !n.dibaca).length ?? 0;
   const sudahAbsenList = state?.pesertaSite.filter((p) => p.sudahAbsen) ?? [];
   const belumAbsenList = state?.pesertaSite.filter((p) => !p.sudahAbsen) ?? [];
-  const lapSaya = state?.laporanTim.find((l) => l.id === "lap-1");
+  const lapSaya = state?.laporanTim[0];
 
   const areaPeta: { nama: PesertaSite["area"]; label: string }[] = [
     { nama: "Switchyard", label: "Switchyard" },
@@ -89,24 +96,26 @@ export default function BerandaHp() {
             </div>
           </div>
 
-          <p className="text-isi font-semibold text-teks">Andi Saputra, hari ke 4 di Sukarame</p>
+          <p className="text-isi font-semibold text-teks">
+            {namaAktif} · {siteAktif}
+          </p>
           <div className="flex items-center justify-between text-label text-samar">
-            <span>Shift 07.30 sampai 16.30, sisa 8 jam 48 menit</span>
+            <span>Shift 07.30 sampai 16.30</span>
             <span className="shrink-0 text-right">Zuhur 11.45</span>
           </div>
         </section>
 
         {/* Peringatan cuaca hujan petir */}
         <section className="rounded-daftar border border-peringatan/25 bg-[#FFFBEB] px-3.5 py-2.5 text-label text-teks">
-          <p className="font-medium text-peringatan">Hujan petir 14.00 sampai 16.00.</p>
-          <p className="text-teks-2">Hentikan kerja di switchyard saat ada petir.</p>
+          <p className="font-medium text-peringatan">Waspada cuaca lapangan.</p>
+          <p className="text-teks-2">Hentikan pekerjaan di switchyard bila terjadi hujan petir.</p>
         </section>
 
         {/* Kartu lokasi kerja biru + tombol Absen (hal-02) */}
         <section className="rounded-kartu bg-aksen p-4 text-white">
           <p className="text-[12px] text-white/75">Lokasi kerja hari ini</p>
-          <p className="mt-0.5 text-[18px] font-semibold">GI 150 kV Sukarame</p>
-          <p className="text-label text-white/80">Bay trafo 2, shift 07.30 sampai 16.30</p>
+          <p className="mt-0.5 text-[18px] font-semibold">{siteAktif}</p>
+          <p className="text-label text-white/80">Shift 07.30 sampai 16.30</p>
           <p className="mt-2.5 text-label text-white/90">
             Di dalam area kerja, 42 m dari titik pusat
           </p>

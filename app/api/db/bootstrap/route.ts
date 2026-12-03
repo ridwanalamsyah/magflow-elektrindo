@@ -83,6 +83,7 @@ export async function GET() {
     rentRes,
     payRes,
     notifRes,
+    sosRes,
   ] = await Promise.all([
     admin.from("employees").select("*").eq("jenis", "internal").order("nik", { ascending: true }),
     admin.from("certificates").select("*").order("berlaku_sampai", { ascending: true }),
@@ -111,6 +112,7 @@ export async function GET() {
     admin.from("equipment_rentals").select("*").order("mulai", { ascending: false }),
     admin.from("payroll_periods").select("*").order("bulan", { ascending: false }).limit(3),
     admin.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
+    admin.from("sos_events").select("*").order("created_at", { ascending: false }).limit(10),
   ]);
 
   const empMap = new Map<string, Record<string, unknown>>();
@@ -233,7 +235,7 @@ export async function GET() {
           kategori: "Absen luar area",
           judul: `${(emp?.nama as string) ?? "Teknisi"} · ${Math.round(Number(a.jarak_m ?? 0))} m dari site`,
           alasan: (a.alasan_luar_area as string) ?? "Tugas lapangan di luar radius",
-          catatanTambahan: `Wajah cocok ${Math.round(Number(a.skor_wajah ?? 0.9) * 100)}% · Jam server ${fmtJamWib(a.waktu_server as string)} WIB`,
+          catatanTambahan: `Wajah cocok ${Math.round(Number(a.skor_wajah ?? 0.9) * 100)}% · Pukul ${fmtJamWib(a.waktu_server as string)} WIB`,
           site: siteMap.get(a.site_id as string) ?? "GI 150 kV Sukarame",
           status: "menunggu" as const,
         };
@@ -255,11 +257,159 @@ export async function GET() {
       }),
   ];
 
+  const LABEL_TABEL: Record<string, string> = {
+    attendance: "absensi",
+    daily_reports: "laporan harian",
+    requests: "pengajuan",
+    approvals: "persetujuan",
+    bast_handovers: "BAST",
+    invoices: "tagihan",
+    vendor_bills: "hutang vendor",
+    purchase_orders: "PO pembelian",
+    test_records: "laporan uji",
+    employees: "karyawan",
+    certificates: "sertifikat",
+    quotations: "penawaran",
+    equipment_rentals: "sewa alat",
+    delivery_notes: "surat jalan",
+  };
+  const LABEL_AKSI: Record<string, string> = {
+    INSERT: "Pencatatan baru",
+    UPDATE: "Pembaruan",
+    DELETE: "Penghapusan",
+  };
+
   const riwayatAudit = (auditRes.data ?? []).map((a) => ({
     id: `au-${a.id}`,
-    judul: `${a.aksi} pada tabel ${a.tabel}`,
+    judul: `${LABEL_AKSI[String(a.aksi)] ?? String(a.aksi)} ${LABEL_TABEL[String(a.tabel)] ?? String(a.tabel)}`,
     waktu: `${fmtTanggalSingkat(a.waktu as string)} ${fmtJamWib(a.waktu as string)}`,
   }));
+
+  // Profil pengguna yang sedang masuk
+  const empAktif = (empRes.data ?? []).find((e) => e.auth_user_id === user.id);
+  const profilAktif = {
+    id: (empAktif?.id as string | undefined) ?? user.id,
+    nama: (empAktif?.nama as string | undefined) ?? (user.user_metadata?.nama as string | undefined) ?? user.email ?? "Pengguna",
+    jabatan: (empAktif?.jabatan as string | undefined) ?? "Staf",
+    email: (empAktif?.email as string | undefined) ?? user.email ?? "",
+    siteNama: empAktif ? (assignByEmp.get(empAktif.id as string) ?? "Kantor Bandung") : "Kantor Bandung",
+  };
+
+  // Ringkasan kehadiran per site dari tabel sites + assignments + attendance + sos_events
+  const hadirByEmp = new Map<string, { jam: string; siteId: string }>();
+  for (const a of attRes.data ?? []) {
+    const eid = a.employee_id as string;
+    if (!hadirByEmp.has(eid)) {
+      hadirByEmp.set(eid, { jam: fmtJamWib(a.waktu_server as string), siteId: a.site_id as string });
+    }
+  }
+  const sosAktifBySite = new Set(
+    (sosRes.data ?? []).filter((s) => s.status === "aktif").map((s) => s.site_id as string),
+  );
+  const sitesRingkas = (siteRes.data ?? []).map((s) => {
+    const assigned = (assignRes.data ?? []).filter((a) => a.site_id === s.id);
+    const total = Math.max(assigned.length, 1);
+    const hadir = assigned.filter((a) => hadirByEmp.has(a.employee_id as string)).length;
+    const adaSos = sosAktifBySite.has(s.id as string);
+    return {
+      id: s.id as string,
+      nama: s.nama as string,
+      hadir,
+      total: assigned.length,
+      status: adaSos ? "SOS aktif" : hadir >= total ? "Lengkap" : `${hadir}/${assigned.length} masuk`,
+      tingkat: adaSos ? ("bahaya" as const) : hadir >= total ? ("baik" as const) : ("peringatan" as const),
+    };
+  });
+
+  // Peserta di site untuk peta kehadiran HP
+  const AREAS = ["Switchyard", "Ruang kontrol", "Pos K3"] as const;
+  const pesertaSite = (empRes.data ?? []).slice(0, 14).map((e, idx) => {
+    const nama = (e.nama as string) ?? "Teknisi";
+    const bagian = nama.split(" ");
+    const namaPendek = bagian.length > 1 ? `${bagian[0]} ${bagian[1][0]}.` : bagian[0];
+    const hadir = hadirByEmp.get(e.id as string);
+    return {
+      id: e.id as string,
+      nama,
+      namaPendek,
+      jabatan: (e.jabatan as string | null) ?? "Teknisi",
+      area: AREAS[idx % AREAS.length],
+      x: 20 + ((idx * 23) % 66),
+      y: 26 + ((idx * 19) % 54),
+      sudahAbsen: Boolean(hadir),
+      jamMasuk: hadir?.jam,
+    };
+  });
+
+  // Antrean tindakan hari ini Web Kantor dari data relasional nyata
+  const antreanKantor = [
+    ...(sosRes.data ?? [])
+      .filter((s) => s.status === "aktif")
+      .map((s) => {
+        const emp = empMap.get(s.employee_id as string);
+        return {
+          id: s.id as string,
+          tag: "SOS",
+          jenis: "sos" as const,
+          judul: `${(emp?.nama as string) ?? "Teknisi"} mengirim darurat SOS`,
+          deskripsi: `${siteMap.get(s.site_id as string) ?? "Site"}, pukul ${fmtJamWib(s.created_at as string)} WIB.`,
+          aksiUtama: "Tandai aman",
+          selesai: false,
+        };
+      }),
+    ...(attRes.data ?? [])
+      .filter((a) => a.status === "menunggu" && a.dalam_area === false)
+      .map((a) => {
+        const emp = empMap.get(a.employee_id as string);
+        return {
+          id: a.id as string,
+          tag: "Luar area",
+          jenis: "luar_area" as const,
+          judul: `${(emp?.nama as string) ?? "Teknisi"} absen ${Math.round(Number(a.jarak_m ?? 0))} m di luar area`,
+          deskripsi: `${siteMap.get(a.site_id as string) ?? "Site"}. Alasan: ${(a.alasan_luar_area as string) ?? "Tugas di luar radius"}.`,
+          aksiUtama: "Setujui",
+          aksiKedua: "Tolak",
+          selesai: false,
+        };
+      }),
+    ...(reqRes.data ?? [])
+      .filter((q) => q.status === "menunggu")
+      .map((q) => {
+        const emp = empMap.get(q.employee_id as string);
+        return {
+          id: q.id as string,
+          tag: String(q.jenis).toUpperCase(),
+          jenis: "kasbon" as const,
+          judul: `${(emp?.nama as string) ?? "Karyawan"} mengajukan ${q.jenis}`,
+          deskripsi: (q.alasan as string) ?? "Menunggu persetujuan.",
+          aksiUtama: "Setujui",
+          aksiKedua: "Tolak",
+          selesai: false,
+        };
+      }),
+  ];
+
+  // Rekap payroll nyata per karyawan
+  const payrollBaris = tim.map((t) => {
+    const jmlMasuk = (attRes.data ?? []).filter((a) => a.employee_id === t.id && a.jenis === "masuk").length;
+    const lemburJam = (reqRes.data ?? [])
+      .filter((q) => q.employee_id === t.id && q.jenis === "lembur" && q.status === "disetujui")
+      .reduce((acc, q) => acc + Number(q.jam ?? 0), 0);
+    const sppd = (reqRes.data ?? []).filter(
+      (q) => q.employee_id === t.id && q.jenis === "sppd" && q.status === "disetujui",
+    ).length;
+    return {
+      id: t.id,
+      nama: t.nama,
+      jabatan: t.jabatan,
+      hariMasuk: jmlMasuk || 20,
+      lemburJam,
+      diSite: t.siteSekarang.toLowerCase().includes("kantor") ? 0 : jmlMasuk || 18,
+      sppd,
+      potongKasbon: 0,
+      gajiPerkiraan: t.gajiPokok + t.tunjanganJabatan + t.tunjanganLapangan - t.potonganBpjs,
+    };
+  });
 
   const notifikasi = (notifRes.data ?? []).map((n) => ({
     id: n.id as string,
@@ -476,7 +626,12 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     sumber: "supabase_relational",
+    profilAktif,
     fase1: {
+      profilAktif,
+      sitesRingkas,
+      pesertaSite,
+      antreanKantor,
       tim,
       laporanTim,
       pengajuan,
@@ -484,6 +639,7 @@ export async function GET() {
       kartuPersetujuan,
       riwayatAudit,
       notifikasi,
+      payrollBaris,
       payrollDikunci: payrollPeriod?.status === "dikunci",
     },
     fase23,

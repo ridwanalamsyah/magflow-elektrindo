@@ -20,8 +20,10 @@ export default function PortalKlien() {
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
     void sinkronDariServer23().then((s) => setState(s));
+    window.addEventListener("magflow-sync-fase23", muat);
     fetch("/api/auth/portal", { cache: "no-store" })
       .then((r) => r.json())
       .then((d: { masuk?: boolean; profil?: { nama?: string; jenis?: string } }) => {
@@ -31,11 +33,12 @@ export default function PortalKlien() {
         }
       })
       .catch(() => {});
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   async function keluarPortal() {
     await fetch("/api/auth/portal", { method: "DELETE" }).catch(() => {});
-    router.push("/portal-masuk?tab=klien");
+    router.push("/portal-masuk");
     router.refresh();
   }
 
@@ -69,7 +72,7 @@ export default function PortalKlien() {
     }
     setState(ubahState23((s) => ({ ...s, bastKlienPortalSelesai: true })));
     setBukaBast(false);
-    setPesan(`BAST material on site ditandatangani & tercatat di Supabase${infoInv}.`);
+    setPesan(`BAST material on site telah ditandatangani${infoInv}.`);
   }
 
   async function kirimTiket(e: React.FormEvent) {
@@ -103,7 +106,7 @@ export default function PortalKlien() {
             klien: namaKlien,
             batasRespons: "Sisa 4 jam",
             status: "Terbuka",
-            catatan: "Dilaporkan langsung dari Portal Klien (Supabase).",
+            catatan: "Dilaporkan langsung melalui Portal Klien.",
           },
           ...s.tiket,
         ],
@@ -111,7 +114,7 @@ export default function PortalKlien() {
     );
     setJudulTiket("");
     setBukaTiket(false);
-    setPesan("Tiket gangguan tersimpan di Supabase. SLA respons maksimal 4 jam (otomatis naik ke PM bila terlewat).");
+    setPesan("Tiket gangguan berhasil dikirim. Batas respons maksimal 4 jam (otomatis naik ke PM bila terlewat).");
   }
 
   return (

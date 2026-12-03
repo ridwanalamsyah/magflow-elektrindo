@@ -6,7 +6,7 @@ import { NavBawahHp } from "@/components/nav-bawah-hp";
 import { StatusSinkron } from "@/components/status-sinkron";
 import { LayarSukses } from "@/components/layar-sukses";
 import { bacaStateFase1, kirimLaporanHarian, type LaporanHarianItem } from "@/lib/fase1/store";
-import { buatFotoWatermark, buatFotoWatermarkPlaceholder } from "@/lib/foto";
+import { buatFotoWatermark } from "@/lib/foto";
 import { formatJam } from "@/lib/format";
 
 type SlotFoto = "sebelum" | "progres" | "sesudah";
@@ -34,13 +34,18 @@ export default function HalamanLaporan() {
   const [selesai, setSelesai] = useState<{ offline: boolean } | null>(null);
 
   useEffect(() => {
-    const s = bacaStateFase1();
-    const lap = s.laporanTim.find((l) => l.id === "lap-1") ?? null;
-    setLaporanAda(lap);
-    if (lap) {
-      setProgres(lap.progresPersen);
-      if (lap.uraian) setUraian(lap.uraian);
-    }
+    const muat = () => {
+      const s = bacaStateFase1();
+      const lap = s.laporanTim[0] ?? null;
+      setLaporanAda(lap);
+      if (lap) {
+        setProgres(lap.progresPersen);
+        if (lap.uraian) setUraian(lap.uraian);
+      }
+    };
+    muat();
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => window.removeEventListener("magflow-sync-fase1", muat);
   }, []);
 
   const progresKemarin = laporanAda?.progresKemarin ?? 68;
@@ -63,20 +68,6 @@ export default function HalamanLaporan() {
       ...prev,
       [slot]: { url: URL.createObjectURL(blob), kb: Math.round(blob.size / 1024) },
     }));
-  }
-
-  async function isiFotoContoh() {
-    const hasil: Partial<Record<SlotFoto, { url: string; kb: number }>> = {};
-    for (const s of LABEL_SLOT) {
-      const blob = await buatFotoWatermarkPlaceholder({
-        waktuTeks: `${formatJam(new Date(), "Asia/Jakarta")} WIB · ${s.label}`,
-        namaSite: "GI 150 kV Sukarame · Bay trafo 2",
-        lat: -5.3794,
-        lng: 105.2953,
-      });
-      hasil[s.id] = { url: URL.createObjectURL(blob), kb: Math.round(blob.size / 1024) };
-    }
-    setFotos(hasil);
   }
 
   async function handleKirim(e: React.FormEvent) {
@@ -110,7 +101,7 @@ export default function HalamanLaporan() {
           statusJenis: selesai.offline ? "peringatan" : "baik",
         }}
         tombolUtama={{ label: "Kembali ke beranda", href: "/beranda" }}
-        tautanKedua={{ label: "Lihat pemeriksaan site lead (M-Periksa)", href: "/periksa" }}
+        tautanKedua={{ label: "Lihat pemeriksaan site lead", href: "/periksa" }}
       />
     );
   }
@@ -194,15 +185,6 @@ export default function HalamanLaporan() {
         <section className="space-y-2">
           <div className="flex items-center justify-between px-1">
             <p className="text-label text-samar">Foto, wajib 3 ({jumlahFoto}/3)</p>
-            {jumlahFoto < 3 && (
-              <button
-                type="button"
-                onClick={() => void isiFotoContoh()}
-                className="text-label font-medium text-aksen"
-              >
-                Isi foto contoh
-              </button>
-            )}
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
@@ -239,8 +221,7 @@ export default function HalamanLaporan() {
             })}
           </div>
           <p className="px-1 text-[12px] text-samar">
-            Tiap foto otomatis dikompres ≤ 400 KB dan diberi watermark jam server, lokasi, dan
-            proyek.
+            Tiap foto otomatis dikompres ≤ 400 KB dan diberi penanda waktu, lokasi, dan proyek.
           </p>
         </section>
 

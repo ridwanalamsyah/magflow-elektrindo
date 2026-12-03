@@ -1,59 +1,20 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Logo, LogoNama } from "@/components/logo";
-import { PilSegmenSpring } from "@/components/ui-moments";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
-
-const AKUN_KANTOR = [
-  { label: "Rina · HR", email: "rina@magflow.co.id" },
-  { label: "Direktur", email: "direktur@magflow.co.id" },
-  { label: "Budi · PM", email: "pm@magflow.co.id" },
-  { label: "Sari · Finance", email: "finance@magflow.co.id" },
-  { label: "Wahyu · HSE", email: "hse@magflow.co.id" },
-];
-
-const AKUN_KLIEN = [{ label: "Bu Lestari · PT Garmen Cikarang", email: "lestari@garmencikarang.co.id" }];
 
 function FormPortalMasuk() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab") === "klien" ? "klien" : "karyawan";
 
-  const [peran, setPeran] = useState<"karyawan" | "klien">(initialTab);
-  const [email, setEmail] = useState(
-    initialTab === "klien" ? "lestari@garmencikarang.co.id" : "rina@magflow.co.id",
-  );
+  const [email, setEmail] = useState("");
   const [tahap2fa, setTahap2fa] = useState(false);
   const [namaTerdeteksi, setNamaTerdeteksi] = useState<string | null>(null);
-  const [kode, setKode] = useState("123456");
+  const [kode, setKode] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
-
-  useEffect(() => {
-    const t = searchParams.get("tab");
-    if (t === "klien") {
-      setPeran("klien");
-      setEmail("lestari@garmencikarang.co.id");
-      setTahap2fa(false);
-      setGalat(null);
-    } else if (t === "karyawan") {
-      setPeran("karyawan");
-      setEmail("rina@magflow.co.id");
-      setTahap2fa(false);
-      setGalat(null);
-    }
-  }, [searchParams]);
-
-  function gantiTab(baru: "karyawan" | "klien") {
-    setPeran(baru);
-    setEmail(baru === "karyawan" ? "rina@magflow.co.id" : "lestari@garmencikarang.co.id");
-    setTahap2fa(false);
-    setNamaTerdeteksi(null);
-    setGalat(null);
-  }
 
   async function lanjut(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +26,7 @@ function FormPortalMasuk() {
         const res = await fetch("/api/auth/portal", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ aksi: "kirim_kode", peran, email }),
+          body: JSON.stringify({ aksi: "kirim_kode", email }),
         });
         const data = (await res.json()) as {
           ok?: boolean;
@@ -74,10 +35,11 @@ function FormPortalMasuk() {
           galat?: string;
         };
         if (!res.ok || !data.ok) {
-          setGalat(data.galat ?? "Email tidak ditemukan.");
+          setGalat(data.galat ?? "Email belum terdaftar aktif.");
           return;
         }
         setNamaTerdeteksi(data.nama ? `${data.nama}${data.jabatan ? ` · ${data.jabatan}` : ""}` : null);
+        setKode("");
         setTahap2fa(true);
         return;
       }
@@ -85,7 +47,7 @@ function FormPortalMasuk() {
       const res = await fetch("/api/auth/portal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ aksi: "verifikasi", peran, email, kode }),
+        body: JSON.stringify({ aksi: "verifikasi", email, kode }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -93,13 +55,13 @@ function FormPortalMasuk() {
         galat?: string;
       };
       if (!res.ok || !data.ok) {
-        setGalat(data.galat ?? "Verifikasi 2FA gagal.");
+        setGalat(data.galat ?? "Kode verifikasi tidak sesuai.");
         return;
       }
-      router.push(data.tujuan ?? (peran === "klien" ? "/portal" : "/kantor"));
+      router.push(data.tujuan ?? "/kantor");
       router.refresh();
     } catch {
-      setGalat("Gagal menghubungi server autentikasi. Periksa koneksi internet Anda.");
+      setGalat("Gagal terhubung. Periksa koneksi internet Anda.");
     } finally {
       setMemuat(false);
     }
@@ -112,35 +74,22 @@ function FormPortalMasuk() {
           <Link href="/">
             <LogoNama />
           </Link>
-          <Link href="/" className="text-label font-medium text-aksen hover:underline">
-            ← Website utama
+          <Link href="/" className="text-label font-medium text-samar transition hover:text-teks">
+            ← Beranda
           </Link>
         </div>
 
-        <form onSubmit={lanjut} className="mx-auto my-8 w-full max-w-md space-y-5">
+        <form onSubmit={lanjut} className="mx-auto my-10 w-full max-w-sm space-y-5">
           <div>
-            <h1 className="text-judul font-semibold text-teks">
-              {peran === "karyawan" ? "Masuk Web Kantor" : "Masuk Portal Klien"}
-            </h1>
-            <p className="mt-1 text-label text-teks-2">
-              Untuk staf kantor (HR, PM, Finance, HSE, Direktur) dan klien. Teknisi lapangan
-              menggunakan{" "}
-              <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen underline">
-                Aplikasi Android resmi (APK)
+            <h1 className="text-[28px] leading-9 font-semibold text-teks">Masuk</h1>
+            <p className="mt-1.5 text-label text-teks-2">
+              Untuk staf kantor dan klien. Teknisi lapangan masuk lewat{" "}
+              <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
+                aplikasi di HP
               </a>
               .
             </p>
           </div>
-
-          {/* Segmented Control Panel Kantor vs Panel Klien (spring glide) */}
-          <PilSegmenSpring
-            opsi={[
-              { id: "karyawan", label: "Panel Kantor" },
-              { id: "klien", label: "Panel Klien" },
-            ]}
-            nilai={peran}
-            onUbah={gantiTab}
-          />
 
           {galat && (
             <div
@@ -152,43 +101,20 @@ function FormPortalMasuk() {
           )}
 
           {!tahap2fa ? (
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <label htmlFor="portal-email" className="block text-label text-samar">
-                  {peran === "karyawan" ? "Email kantor terdaftar" : "Email perwakilan klien"}
-                </label>
-                <input
-                  id="portal-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi focus:border-aksen focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-[12px] text-samar">Akun aktif di Supabase (klik untuk pilih):</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(peran === "karyawan" ? AKUN_KANTOR : AKUN_KLIEN).map((a) => (
-                    <button
-                      key={a.email}
-                      type="button"
-                      onClick={() => {
-                        setEmail(a.email);
-                        setGalat(null);
-                      }}
-                      className={`rounded-tombol border px-2.5 py-1 text-[12px] font-medium transition ${
-                        email.toLowerCase() === a.email
-                          ? "border-aksen bg-aksen/10 text-aksen"
-                          : "border-garis bg-latar text-teks-2 hover:border-aksen/40"
-                      }`}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <label htmlFor="portal-email" className="block text-label text-samar">
+                Email terdaftar
+              </label>
+              <input
+                id="portal-email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="nama@magflow.co.id"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none"
+              />
             </div>
           ) : (
             <div className="space-y-3">
@@ -198,27 +124,29 @@ function FormPortalMasuk() {
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="portal-otp" className="block text-label text-samar">
-                  Kode verifikasi dua langkah (2FA — WhatsApp)
+                  Kode verifikasi 6 angka
                 </label>
                 <input
                   id="portal-otp"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   required
+                  placeholder="000000"
                   value={kode}
                   onChange={(e) => setKode(e.target.value.replace(/\D/g, ""))}
-                  className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi tracking-[0.35em] focus:border-aksen focus:outline-none"
+                  className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi tracking-[0.35em] text-teks placeholder:tracking-normal placeholder:text-samar/50 focus:border-aksen focus:outline-none"
                 />
                 <p className="text-[12px] text-samar">
-                  Gunakan kode <strong className="text-teks">123456</strong> selama gateway WhatsApp
-                  belum diaktifkan.
+                  Masukkan kode 6 angka yang dikirim ke nomor WhatsApp terdaftar Anda.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setTahap2fa(false);
+                  setKode("");
                   setGalat(null);
                 }}
                 className="text-[12px] font-medium text-aksen hover:underline"
@@ -230,58 +158,40 @@ function FormPortalMasuk() {
 
           <button type="submit" disabled={memuat} className="tombol tombol-utama w-full disabled:opacity-60">
             {memuat
-              ? "Memverifikasi ke Supabase..."
+              ? "Memeriksa..."
               : tahap2fa
-                ? peran === "karyawan"
-                  ? "Verifikasi & buka Web Kantor"
-                  : "Verifikasi & buka Portal Klien"
-                : "Kirim kode verifikasi (2FA)"}
+                ? "Verifikasi dan masuk"
+                : "Kirim kode masuk"}
           </button>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-garis pt-4 text-[12px] text-samar">
-            <span>Teknisi / Site Lead lapangan?</span>
-            <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
-              Unduh Aplikasi Android (APK v1.0) →
-            </a>
-          </div>
         </form>
 
         <p className="text-[12px] text-samar">
-          Masalah masuk? Hubungi Rina (HR) di +62 812-1061-6143 atau magflow.e.persada@gmail.com.
+          Masalah masuk? Hubungi Rina, HR, di +62 812-1061-6143.
         </p>
       </div>
 
-      {/* Panel biru gelap kanan sesuai hal-43 */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-pita p-14 text-white lg:flex">
-        <div className="relative z-10 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-[12px] text-white/80">
-          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-          Tersambung langsung ke Supabase PostgreSQL (Singapura)
-        </div>
-
+      {/* Panel biru gelap kanan persis desain hal-43 */}
+      <div className="relative hidden flex-col justify-end overflow-hidden bg-pita p-14 text-white lg:flex">
         <Logo
           aria-hidden
           className="pointer-events-none absolute -right-16 top-16 h-[420px] w-auto opacity-10"
         />
 
-        <div className="relative z-10 max-w-md space-y-3">
+        <div className="relative z-10 max-w-md space-y-2.5">
           <p className="text-[24px] leading-8 font-semibold">
-            {peran === "karyawan"
-              ? "Absen, laporan lapangan, persetujuan, payroll, dan tagihan dari seluruh site dalam satu panel kantor"
-              : "Pantau progres harian proyek, dokumen uji ber-QR, dan tanda tangan BAST digital langsung dari portal klien"}
+            Absen, laporan, persetujuan, dan tagihan dari seluruh site dalam satu tempat
           </p>
-          <p className="text-label text-white/70">
-            PT. Magflow Elektrindo Persada · 8 peran terpisah dengan Row Level Security
-          </p>
+          <p className="text-label text-white/65">PT. Magflow Elektrindo Persada</p>
         </div>
       </div>
     </main>
   );
 }
 
-/** Layar P-Masuk (Masuk Web Kantor + 2FA & Portal Klien) mengikuti kanvas hal-43 & PRD. */
+/** Halaman masuk portal (otomatis mengarahkan sesuai akun kantor atau klien). */
 export default function PortalMasuk() {
   return (
-    <Suspense fallback={<main className="min-h-dvh bg-latar" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-kartu" />}>
       <FormPortalMasuk />
     </Suspense>
   );

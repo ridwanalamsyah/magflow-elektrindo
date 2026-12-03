@@ -326,7 +326,7 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               ok: false,
-              galat: `Diblokir server: ${aset?.nama ?? "Alat"} melewati batas kalibrasi (${aset?.kalibrasi_sampai ?? "—"}) sehingga tidak boleh dipinjam/disewakan.`,
+              galat: `${aset?.nama ?? "Alat"} melewati batas kalibrasi (${aset?.kalibrasi_sampai ?? "—"}) sehingga tidak boleh dipinjam atau disewakan.`,
             },
             { status: 422 },
           );

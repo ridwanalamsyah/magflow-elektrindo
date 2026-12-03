@@ -22,7 +22,10 @@ export default function HalamanPayrollKantor() {
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(bacaStateFase1());
+    const muat = () => setState(bacaStateFase1());
+    muat();
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => window.removeEventListener("magflow-sync-fase1", muat);
   }, []);
 
   if (!state) return null;
@@ -67,7 +70,7 @@ export default function HalamanPayrollKantor() {
     }));
     setState(baru);
     void kirimMutasiDb("payroll_kunci", { bulan: "2026-11-01" });
-    setPesan(`Periode ${p.bulanLabel} dikunci di database. Data rekap tidak dapat diubah lagi.`);
+    setPesan(`Periode ${p.bulanLabel} dikunci. Data rekap tidak dapat diubah lagi.`);
   }
 
   function unduhExcel() {
@@ -219,7 +222,7 @@ export default function HalamanPayrollKantor() {
           </tbody>
         </table>
         <p className="border-t border-garis px-4 py-3 text-[12px] text-samar">
-          Menampilkan {p.baris.length} dari 52. Klik baris untuk melihat ringkasan kehadiran.
+          Menampilkan {p.baris.length} karyawan aktif. Klik baris untuk melihat ringkasan kehadiran.
         </p>
       </section>
 

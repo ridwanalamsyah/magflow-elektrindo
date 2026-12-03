@@ -597,7 +597,7 @@ export function KalkulatorPltsEnterprise({ lang }: { lang: Lang }) {
 
               {prospekTerkirim && (
                 <Link
-                  href="/portal-masuk?tab=karyawan"
+                  href="/portal-masuk"
                   className="text-xs font-medium text-[#0B2D6B] underline underline-offset-4"
                 >
                   {nomorPenawaran ? `Ref ${nomorPenawaran} tersimpan` : "Lihat di Panel Kantor"}

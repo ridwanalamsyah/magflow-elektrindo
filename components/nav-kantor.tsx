@@ -24,7 +24,7 @@ export function NavKantor() {
   const searchParams = useSearchParams();
   const tabQuery = searchParams.get("tab") ?? "";
 
-  const [counts, setCounts] = useState({ hariIni: 5, layanan: 2, tim: 2, keuangan: 1, dokumen: 3 });
+  const [counts, setCounts] = useState({ hariIni: 0, layanan: 0, tim: 0, keuangan: 0, dokumen: 0 });
   const [labelUser, setLabelUser] = useState("Staf Kantor");
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function NavKantor() {
 
   async function keluarKantor() {
     await fetch("/api/auth/portal", { method: "DELETE" }).catch(() => {});
-    router.push("/portal-masuk?tab=karyawan");
+    router.push("/portal-masuk");
     router.refresh();
   }
 

@@ -8,26 +8,46 @@ import {
   type AntreanKantorItem,
   type StateFase1,
 } from "@/lib/fase1/store";
-
-const SITE_HARI_INI = [
-  { nama: "GI 150 kV Sukarame", hadir: 12, total: 12, status: "Lengkap", warna: "text-baik", bar: "bg-baik" },
-  { nama: "PLTS atap", hadir: 6, total: 8, status: "SOS", warna: "text-bahaya", bar: "bg-aksen" },
-  { nama: "GITET 275 kV", hadir: 11, total: 14, status: "TBM belum", warna: "text-peringatan", bar: "bg-aksen" },
-  { nama: "Panel room", hadir: 9, total: 10, status: "1 diperiksa", warna: "text-peringatan", bar: "bg-aksen" },
-];
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 /** Layar A-Admin (Hari ini — antrean tindakan kantor) mengikuti kanvas hal-10. */
 export default function HariIniKantor() {
   const [state, setState] = useState<StateFase1 | null>(null);
+  const [waktuTeks, setWaktuTeks] = useState("");
 
   useEffect(() => {
-    setState(bacaStateFase1());
+    const muat = () => setState(bacaStateFase1());
+    muat();
+    const perbaruiJam = () => {
+      const now = new Date();
+      const tgl = new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "Asia/Jakarta",
+      }).format(now);
+      const jam = new Intl.DateTimeFormat("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Jakarta",
+      }).format(now);
+      setWaktuTeks(`${tgl}, ${jam} WIB`);
+    };
+    perbaruiJam();
+    const t = setInterval(perbaruiJam, 30_000);
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("magflow-sync-fase1", muat);
+    };
   }, []);
 
   if (!state) return null;
 
   const aktif = state.antreanKantor.filter((a) => !a.selesai);
   const selesai = state.antreanKantor.filter((a) => a.selesai);
+  const sites = state.sitesRingkas ?? [];
+  const namaAktor = state.profilAktif?.nama ?? "Staf Kantor";
 
   function selesaikan(item: AntreanKantorItem, labelAksi: string) {
     const baru = ubahStateFase1((s) => ({
@@ -38,13 +58,21 @@ export default function HariIniKantor() {
       riwayatAudit: [
         {
           id: `au-${Date.now()}`,
-          judul: `Rina (${labelAksi}): ${item.judul}`,
+          judul: `${namaAktor} (${labelAksi}): ${item.judul}`,
           waktu: "Baru saja",
         },
         ...s.riwayatAudit,
       ],
     }));
     setState(baru);
+    if (item.jenis === "luar_area" || item.jenis === "kasbon") {
+      void kirimMutasiDb("pengajuan_putuskan", {
+        id: item.id,
+        objek: item.jenis === "luar_area" ? "attendance" : "requests",
+        keputusan: labelAksi.toLowerCase().includes("tolak") ? "ditolak" : "disetujui",
+        catatan: labelAksi,
+      });
+    }
   }
 
   return (
@@ -55,7 +83,7 @@ export default function HariIniKantor() {
           <h1 className="text-judul font-semibold text-teks">
             Perlu tindakan, {aktif.length} hal
           </h1>
-          <span className="text-label text-samar">Selasa 1 Desember, jam server 07.58</span>
+          <span className="text-label text-samar">{waktuTeks}</span>
         </div>
 
         {aktif.length === 0 ? (
@@ -145,23 +173,34 @@ export default function HariIniKantor() {
           </div>
 
           <div className="space-y-3.5">
-            {SITE_HARI_INI.map((site) => (
-              <div key={site.nama} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-isi font-medium text-teks">{site.nama}</p>
-                  <span className={`text-[12px] font-medium ${site.warna}`}>{site.status}</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-latar">
-                  <div
-                    className={`h-full rounded-full ${site.bar}`}
-                    style={{ width: `${(site.hadir / site.total) * 100}%` }}
-                  />
-                </div>
-                <p className="text-[12px] text-samar">
-                  {site.hadir} dari {site.total} masuk
-                </p>
-              </div>
-            ))}
+            {sites.length === 0 ? (
+              <p className="text-label text-samar">Memuat ringkasan kehadiran site...</p>
+            ) : (
+              sites.map((site) => {
+                const warna =
+                  site.tingkat === "bahaya"
+                    ? "text-bahaya"
+                    : site.tingkat === "baik"
+                      ? "text-baik"
+                      : "text-peringatan";
+                const bar = site.tingkat === "baik" ? "bg-baik" : "bg-aksen";
+                const pct = site.total > 0 ? Math.min(100, (site.hadir / site.total) * 100) : 0;
+                return (
+                  <div key={site.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-isi font-medium text-teks">{site.nama}</p>
+                      <span className={`text-[12px] font-medium ${warna}`}>{site.status}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-latar">
+                      <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="text-[12px] text-samar">
+                      {site.hadir} dari {site.total} masuk
+                    </p>
+                  </div>
+                );
+              })
+            )}
           </div>
 
           <Link href="/kantor/payroll" className="tombol tombol-kedua w-full text-label">

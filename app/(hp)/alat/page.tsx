@@ -14,7 +14,10 @@ export default function HalamanAlat() {
   const [pesan, setPesan] = useState<{ teks: string; jenis: "baik" | "bahaya" } | null>(null);
 
   useEffect(() => {
-    setState(bacaState23());
+    const muat = () => setState(bacaState23());
+    muat();
+    window.addEventListener("magflow-sync-fase23", muat);
+    return () => window.removeEventListener("magflow-sync-fase23", muat);
   }, []);
 
   if (!state) return null;

@@ -42,7 +42,10 @@ export default function HalamanPengajuan() {
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(bacaStateFase1());
+    const muat = () => setState(bacaStateFase1());
+    muat();
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => window.removeEventListener("magflow-sync-fase1", muat);
   }, []);
 
   const totalMenitLembur = useMemo(
@@ -116,7 +119,7 @@ export default function HalamanPengajuan() {
       jam: tab === "lembur" ? Number((totalMenitLembur / 60).toFixed(2)) : null,
       alasan: tab === "sppd" ? `[${tujuanSppd}] ${alasan.trim()}` : alasan.trim(),
     });
-    setPesan(`Pengajuan ${tab} berhasil dikirim dan tersimpan di database.`);
+    setPesan(`Pengajuan ${tab} berhasil dikirim.`);
   }
 
   return (
@@ -259,7 +262,7 @@ export default function HalamanPengajuan() {
             />
             {tab === "lembur" && (
               <p className="px-1 text-[12px] text-samar">
-                Disetujui PM. Jam yang dibayar mengikuti absen pulang dari jam server.
+                Disetujui PM. Jam yang dibayar mengikuti catatan absen pulang.
               </p>
             )}
           </div>

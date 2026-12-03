@@ -730,8 +730,7 @@ function IsiAkun() {
           >
             <h2 className="text-isi-lg font-semibold text-teks">Slip gaji November</h2>
             <p className="text-label text-teks-2">
-              PIN terverifikasi. Rincian slip gaji PDF otomatis tersedia mulai Fase 2 setelah rekap
-              payroll terhubung.
+              PIN terverifikasi. Rincian slip gaji PDF tersedia setelah rekap payroll bulanan dikunci.
             </p>
             <button
               type="button"

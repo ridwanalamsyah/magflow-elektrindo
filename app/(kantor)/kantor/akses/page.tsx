@@ -19,7 +19,10 @@ export default function HalamanAksesKantor() {
   const [state, setState] = useState<StateFase1 | null>(null);
 
   useEffect(() => {
-    setState(bacaStateFase1());
+    const muat = () => setState(bacaStateFase1());
+    muat();
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => window.removeEventListener("magflow-sync-fase1", muat);
   }, []);
 
   if (!state) return null;

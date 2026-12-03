@@ -57,7 +57,7 @@ export default function HalamanBast() {
           statusTeks: "Draf invoice siap diperiksa di Web Kantor › Keuangan",
           statusJenis: "baik",
         }}
-        tombolUtama={{ label: "Lihat draf invoice (W-Tagihan)", href: "/kantor/keuangan" }}
+        tombolUtama={{ label: "Lihat draf invoice", href: "/kantor/keuangan" }}
         tautanKedua={{ label: "Kembali ke beranda", href: "/beranda" }}
       />
     );

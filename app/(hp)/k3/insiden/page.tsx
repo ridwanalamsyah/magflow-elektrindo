@@ -128,7 +128,7 @@ export default function HalamanInsiden() {
         <section className="daftar text-label">
           <div className="flex justify-between px-4 py-3">
             <span className="text-samar">Waktu</span>
-            <span className="font-medium text-teks">Hari ini, jam server</span>
+            <span className="font-medium text-teks">Hari ini</span>
           </div>
           <div className="flex justify-between px-4 py-3">
             <span className="text-samar">Lokasi</span>

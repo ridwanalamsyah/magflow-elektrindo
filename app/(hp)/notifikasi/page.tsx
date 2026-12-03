@@ -17,7 +17,10 @@ export default function HalamanNotifikasi() {
   const [filter, setFilter] = useState<(typeof FILTER)[number]["id"]>("semua");
 
   useEffect(() => {
-    setDaftar(bacaStateFase1().notifikasi);
+    const muat = () => setDaftar(bacaStateFase1().notifikasi);
+    muat();
+    window.addEventListener("magflow-sync-fase1", muat);
+    return () => window.removeEventListener("magflow-sync-fase1", muat);
   }, []);
 
   const belumDibaca = daftar.filter((n) => !n.dibaca).length;

@@ -131,7 +131,7 @@ export default async function HalamanVerifikasiPublik({
             <KodeQr nilai={`https://magflow-elektrindo.vercel.app/verifikasi/${dok.kode}`} ukuran={110} />
           </div>
 
-          <TombolCetakSertifikat />
+          <TombolCetakSertifikat kode={dok.kode} />
         </section>
       )}
 

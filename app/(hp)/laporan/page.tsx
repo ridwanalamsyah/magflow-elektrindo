@@ -7,6 +7,7 @@ import { StatusSinkron } from "@/components/status-sinkron";
 import { LayarSukses } from "@/components/layar-sukses";
 import { bacaStateFase1, kirimLaporanHarian, type LaporanHarianItem } from "@/lib/fase1/store";
 import { buatFotoWatermark } from "@/lib/foto";
+import { unggahBlobKeCloud } from "@/lib/media-upload";
 import { formatJam } from "@/lib/format";
 
 type SlotFoto = "sebelum" | "progres" | "sesudah";
@@ -64,9 +65,10 @@ export default function HalamanLaporan() {
       lng: 105.2953,
     });
     URL.revokeObjectURL(urlAsli);
+    const up = await unggahBlobKeCloud(blob, "laporan", `laporan-${slot}.jpg`);
     setFotos((prev) => ({
       ...prev,
-      [slot]: { url: URL.createObjectURL(blob), kb: Math.round(blob.size / 1024) },
+      [slot]: { url: up.url, kb: up.kb },
     }));
   }
 

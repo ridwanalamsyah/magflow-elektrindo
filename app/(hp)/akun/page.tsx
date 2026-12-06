@@ -533,18 +533,6 @@ function IsiAkun() {
                   <span className="font-medium text-teks">{profil.perangkatMenunggu.nama}</span>{" "}
                   sedang menunggu persetujuan HR. Setelah disetujui, HP ini akan keluar otomatis.
                 </p>
-                {profil.modeDemo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      simulasiHrSetujuiPindahDemo();
-                      router.replace("/masuk");
-                    }}
-                    className="tombol tombol-kedua w-full text-label"
-                  >
-                    Simulasi HR menyetujui (HP ini keluar otomatis)
-                  </button>
-                )}
               </div>
             ) : (
               <form onSubmit={handleKirimPindahHp} className="space-y-3.5">

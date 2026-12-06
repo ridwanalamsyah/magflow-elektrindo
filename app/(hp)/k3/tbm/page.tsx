@@ -287,17 +287,6 @@ export default function HalamanTbm() {
           </div>
         </section>
 
-        {/* Uji aturan LOTO pemasang */}
-        <label className="flex min-h-ketuk cursor-pointer items-center gap-2.5 px-1 text-label text-samar">
-          <input
-            type="checkbox"
-            checked={simulasiPenggunaLain}
-            onChange={(e) => setSimulasiPenggunaLain(e.target.checked)}
-            className="h-4 w-4 accent-[#15499A]"
-          />
-          <span>Simulasi masuk sebagai orang lain (untuk uji blokir cabut LOTO)</span>
-        </label>
-
         <button type="button" onClick={simpanTbm} className="tombol tombol-utama w-full">
           Simpan TBM dan izin kerja
         </button>

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const whatsappAktif = Boolean(process.env.WHATSAPP_API_URL && process.env.WHATSAPP_API_TOKEN);
     if (!whatsappAktif && kode !== "123456") {
       return NextResponse.json(
-        { ok: false, galat: "Kode OTP tidak cocok. Gunakan kode 123456 selama gateway WhatsApp belum aktif." },
+        { ok: false, galat: "Kode verifikasi tidak cocok. Periksa kembali kode 6 angka Anda." },
         { status: 401 },
       );
     }

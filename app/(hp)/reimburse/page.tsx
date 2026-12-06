@@ -96,7 +96,7 @@ export default function HalamanReimburse() {
               Foto struk
             </label>
             <button type="button" onClick={pindaiStruk} className="tombol tombol-kedua w-full text-label">
-              Simulasi baca struk otomatis
+              Isi detail struk secara manual
             </button>
           </div>
         ) : (

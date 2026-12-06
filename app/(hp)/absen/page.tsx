@@ -587,49 +587,6 @@ export default function HalamanAbsen() {
           </div>
           <p className="px-1 text-label text-samar">{data.ringkasanBulan}</p>
         </section>
-
-        {/* Panel simulasi khusus mode uji lokal (tidak muncul jika Supabase terhubung) */}
-        {data.modeDemo && (
-          <details className="kartu p-3.5 text-label text-teks-2">
-            <summary className="cursor-pointer font-medium text-teks">
-              Simulasi kondisi lapangan (mode uji lokal)
-            </summary>
-            <div className="mt-3 space-y-2.5">
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ["dalam", "Dalam area (42 m)"],
-                    ["luar", "Luar area (312 m)"],
-                    ["palsu", "GPS palsu (mock)"],
-                    ["otomatis", "GPS perangkat"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setSimulasiGps(id)}
-                    className={`min-h-[40px] rounded-tombol border px-2.5 text-label ${
-                      simulasiGps === id
-                        ? "border-aksen bg-aksen/10 font-medium text-aksen"
-                        : "border-garis bg-kartu text-teks-2"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-tombol border border-garis px-3">
-                <input
-                  type="checkbox"
-                  checked={simulasiOffline}
-                  onChange={(e) => setSimulasiOffline(e.target.checked)}
-                  className="h-4 w-4 accent-[#15499A]"
-                />
-                <span>Simulasi tanpa sinyal (simpan ke antrean offline)</span>
-              </label>
-            </div>
-          </details>
-        )}
       </div>
     </main>
   );

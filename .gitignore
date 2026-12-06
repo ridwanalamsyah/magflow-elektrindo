@@ -42,3 +42,15 @@ next-env.d.ts
 
 !.env.example
 .vercel
+
+
+# android native build & signing secrets
+/android/.gradle
+/android/build
+/android/app/build
+/android/local.properties
+/android/keystore.properties
+*.jks
+*.keystore
+*.idsig
+/magflow-fieldops.apk

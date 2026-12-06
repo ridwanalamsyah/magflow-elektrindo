@@ -1,0 +1,4 @@
+-keepattributes *Annotation*
+-keep class id.magflow.fieldops.data.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn okhttp3.**

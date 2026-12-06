@@ -6,6 +6,7 @@ import { StatusSinkron } from "@/components/status-sinkron";
 import { LayarSukses } from "@/components/layar-sukses";
 import { kirimInsiden } from "@/lib/fase1/store";
 import { buatFotoWatermark } from "@/lib/foto";
+import { unggahBlobKeCloud } from "@/lib/media-upload";
 
 const JENIS_INSIDEN = [
   { id: "Nyaris celaka", sub: "Tidak ada yang cedera" },
@@ -40,8 +41,8 @@ export default function HalamanInsiden() {
       lng: 105.2953,
     });
     URL.revokeObjectURL(url);
-    const preview = URL.createObjectURL(blob);
-    setFotos((prev) => [...prev, preview].slice(0, 3));
+    const up = await unggahBlobKeCloud(blob, "insiden", `insiden-${Date.now()}.jpg`);
+    setFotos((prev) => [...prev, up.url].slice(0, 3));
   }
 
   async function handleKirim(e: React.FormEvent) {

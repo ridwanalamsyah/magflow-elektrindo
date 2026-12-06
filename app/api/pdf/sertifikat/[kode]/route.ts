@@ -30,7 +30,7 @@ export async function GET(
 
   const { data: rec } = await admin
     .from("test_records")
-    .select("id, kode_verif, judul, alat_ukur, saksi_klien, lulus, tanggal, nilai_json, sites(nama)")
+    .select("id, kode_verif, judul, alat_ukur, saksi_klien, lulus, tanggal, hasil_json, sites(nama)")
     .eq("kode_verif", kodeBersih)
     .maybeSingle();
 
@@ -141,8 +141,8 @@ export async function GET(
   y -= 18;
 
   const nilaiObj =
-    rec.nilai_json && typeof rec.nilai_json === "object"
-      ? (rec.nilai_json as Record<string, unknown>)
+    rec.hasil_json && typeof rec.hasil_json === "object"
+      ? (rec.hasil_json as Record<string, unknown>)
       : {};
   const entries = Object.entries(nilaiObj).slice(0, 14);
   if (entries.length === 0) {

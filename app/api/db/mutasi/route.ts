@@ -1,367 +1,255 @@
-import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { buatClientServer } from "@/lib/supabase/server";
+import { z } from "zod";
+import { PENANGAN } from "@/lib/server/aksi-hp";
+import {
+  bacaKonteks,
+  galatDb,
+  GalatApi,
+  punyaPeran,
+  tangani,
+  wajibInternal,
+  wajibPeran,
+  type Konteks,
+} from "@/lib/server/konteks";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const dynamic = "force-dynamic";
 
-function isUuid(v: unknown): v is string {
-  return typeof v === "string" && UUID_RE.test(v);
-}
+const uuid = z.string().uuid();
+const teks = (n: number) => z.string().trim().min(1).max(n);
 
-function buatAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
+const SKEMA = {
+  pengajuan_putuskan: z.object({
+    objek: z.enum(["requests", "attendance", "reimbursements", "devices"]),
+    id: uuid,
+    keputusan: z.enum(["disetujui", "ditolak"]),
+    catatan: z.string().trim().max(300).optional(),
+  }),
+  laporan_periksa: z.object({
+    id: uuid,
+    keputusan: z.enum(["diterima", "dikembalikan"]),
+    alasan: z.string().trim().max(300).optional(),
+  }),
+  bast_ttd: z.object({
+    projectId: uuid,
+    judul: teks(200),
+    terminPersen: z.number().int().min(1).max(100),
+    penandatangan: teks(120),
+    ttdDataUrl: z.string().startsWith("data:image/png;base64,").max(400_000),
+  }),
+  tiket_buat: z.object({ projectId: uuid, judul: teks(300) }),
+  ncr_tutup: z.object({ id: uuid }),
+  subkon_setujui: z.object({ id: uuid }),
+  mutasi_surat_jalan: z.object({ tujuan: teks(160), isi: teks(1000) }),
+  surat_jalan_kirim: z.object({ id: uuid }),
+  po_buat: z.object({
+    vendor: teks(160),
+    projectId: uuid,
+    uraian: teks(500),
+    nominal: z.number().int().min(1),
+  }),
+  sewa_alat: z.object({
+    assetId: uuid,
+    penyewa: teks(160),
+    mulai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    hari: z.number().int().min(1).max(365),
+    tarifHarian: z.number().int().min(1),
+  }),
+  payroll_rekap: z.object({ bulan: z.string().regex(/^\d{4}-\d{2}-01$/) }),
+  payroll_kunci: z.object({ bulan: z.string().regex(/^\d{4}-\d{2}-01$/) }),
+} as const;
 
-/**
- * POST /api/db/mutasi
- * Endpoint mutasi relasional nyata langsung ke tabel PostgreSQL Supabase
- * dengan penegakan aturan bisnis PRD:
- * - BAST -> draf invoice termin otomatis
- * - Opname subkon disetujui PM -> hutang vendor otomatis
- * - Mutasi stok -> surat jalan otomatis
- * - PO > Rp200 jt -> wajib persetujuan direktur
- * - Alat lewat kalibrasi -> diblokir HTTP 422
- * - Form uji -> langsung tersimpan ke test_records & dapat diverifikasi di /verifikasi/[kode]
- */
-export async function POST(request: Request) {
-  const admin = buatAdmin();
-  if (!admin) {
-    return NextResponse.json({ ok: false, galat: "Supabase belum dikonfigurasi." }, { status: 500 });
-  }
+type Aksi = keyof typeof SKEMA;
+type D<A extends Aksi> = z.infer<(typeof SKEMA)[A]>;
 
-  const sb = await buatClientServer();
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, galat: "Autentikasi diperlukan." }, { status: 401 });
-  }
+async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record<string, unknown>> {
+  switch (aksi) {
+    case "pengajuan_putuskan":
+      wajibInternal(ctx);
+      return PENANGAN.putuskan(ctx, data as D<"pengajuan_putuskan">);
 
-  const { data: aktor } = await admin
-    .from("employees")
-    .select("id, nama, jenis")
-    .eq("auth_user_id", user.id)
-    .maybeSingle();
-
-  const aktorId = (aktor?.id as string | undefined) ?? "00000000-0000-0000-0000-000000000005";
-
-  try {
-    const body = (await request.json()) as { aksi: string; payload?: Record<string, unknown> };
-    const p = body.payload ?? {};
-
-    switch (body.aksi) {
-      case "laporan_kirim": {
-        const { data, error } = await admin
-          .from("daily_reports")
-          .insert({
-            employee_id: aktorId,
-            site_id: isUuid(p.siteId) ? p.siteId : "00000000-0000-0000-0000-000000000201",
-            progres_persen: Number(p.progresPersen ?? 0),
-            uraian: String(p.uraian ?? ""),
-            status: "dikirim",
-          })
-          .select("id")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id });
-      }
-
-      case "laporan_periksa": {
-        const status = p.status === "dikembalikan" ? "dikembalikan" : "diterima";
-        if (!isUuid(p.id)) {
-          return NextResponse.json({ ok: true, lokal: true });
-        }
-        const { error } = await admin
-          .from("daily_reports")
-          .update({
-            status,
-            alasan: status === "dikembalikan" ? String(p.alasan ?? "Perlu perbaikan foto/uraian") : null,
-            diperiksa_oleh: aktorId,
-          })
-          .eq("id", p.id);
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true });
-      }
-
-      case "pengajuan_buat": {
-        const { data, error } = await admin
-          .from("requests")
-          .insert({
-            employee_id: aktorId,
-            jenis: String(p.jenis ?? "lembur"),
-            mulai: (p.mulai as string) ?? new Date().toISOString(),
-            selesai: (p.selesai as string) ?? null,
-            jam: p.jam ? Number(p.jam) : null,
-            alasan: String(p.alasan ?? ""),
-            status: "menunggu",
-          })
-          .select("id")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id });
-      }
-
-      case "pengajuan_putuskan": {
-        const keputusan = p.keputusan === "ditolak" ? "ditolak" : "disetujui";
-        const objek = String(p.objek ?? "requests");
-        if (!isUuid(p.id)) {
-          return NextResponse.json({ ok: true, lokal: true });
-        }
-        const objekId = p.id;
-        if (objek === "attendance") {
-          const { error } = await admin
-            .from("attendance")
-            .update({ status: keputusan, disetujui_oleh: aktorId })
-            .eq("id", objekId);
-          if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        } else {
-          const { error } = await admin
-            .from("requests")
-            .update({ status: keputusan, penyetuju_id: aktorId })
-            .eq("id", objekId);
-          if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        }
-        await admin.from("approvals").insert({
-          objek,
-          objek_id: objekId,
-          penyetuju_id: aktorId,
-          keputusan,
-          catatan: String(p.catatan ?? ""),
-        });
-        return NextResponse.json({ ok: true });
-      }
-
-      case "bast_ttd": {
-        const nomorBast = `BAST-${Date.now().toString().slice(-6)}`;
-        const nilaiTermin = Math.max(0, Math.round(Number(p.nilaiTermin ?? 2122875000)));
-        const projectId = isUuid(p.projectId) ? p.projectId : "00000000-0000-0000-0000-000000000101";
-        const { data: bast, error: bastErr } = await admin
-          .from("bast_handovers")
-          .insert({
-            project_id: projectId,
-            nomor: nomorBast,
-            judul: String(p.judul ?? "BAST Serah Terima Pekerjaan"),
-            termin_persen: Math.min(100, Math.max(1, Number(p.terminPersen ?? 45))),
-            nilai_termin: nilaiTermin,
-            penandatangan: String(p.penandatangan ?? aktor?.nama ?? "Perwakilan Klien"),
-            dibuat_oleh: aktorId,
-          })
-          .select("id, nomor")
-          .single();
-        if (bastErr) return NextResponse.json({ ok: false, galat: bastErr.message }, { status: 400 });
-
-        // Aturan PRD Fase 2: Tanda tangan BAST otomatis menciptakan draf invoice termin di Keuangan!
-        const nomorInv = `INV/MEP/${new Date().toISOString().slice(2, 7).replace("-", "")}/${Date.now().toString().slice(-3)}`;
-        const jatuhTempo = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
-        const { data: inv } = await admin
-          .from("invoices")
-          .insert({
-            nomor: nomorInv,
-            project_id: projectId,
-            bast_id: bast.id,
-            keterangan: `Draf otomatis dari ${bast.nomor}: ${String(p.judul ?? "Termin BAST")}`,
-            nominal: nilaiTermin,
-            jatuh_tempo: jatuhTempo,
-            status: "draf",
-          })
-          .select("id, nomor")
-          .single();
-
-        return NextResponse.json({ ok: true, bastNomor: bast.nomor, invoiceNomor: inv?.nomor ?? nomorInv });
-      }
-
-      case "tiket_buat": {
-        const { data, error } = await admin
-          .from("service_tickets")
-          .insert({
-            klien: String(p.klien ?? aktor?.nama ?? "Klien Portal"),
-            judul: String(p.judul ?? ""),
-            batas_respons: new Date(Date.now() + 4 * 3600_000).toISOString(),
-            eskalasi_pm: false,
-            status: "terbuka",
-          })
-          .select("id")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id });
-      }
-
-      case "uji_simpan": {
-        const kodeVerif = String(p.kode ?? `UJI-2026-${Date.now().toString().slice(-3)}`);
-        const { data, error } = await admin
-          .from("test_records")
-          .insert({
-            kode_verif: kodeVerif,
-            project_id: isUuid(p.projectId) ? p.projectId : "00000000-0000-0000-0000-000000000101",
-            site_id: isUuid(p.siteId) ? p.siteId : "00000000-0000-0000-0000-000000000201",
-            judul: String(p.judul ?? "Pengujian Lapangan"),
-            alat_ukur: String(p.alatUkur ?? "Omicron CPC 100 (MEP-AU-007)"),
-            hasil_json: (p.hasil as Record<string, unknown>) ?? {},
-            lulus: Boolean(p.lulus ?? true),
-            teknisi_id: aktorId,
-            saksi_klien: String(p.saksi ?? "Ir. Bayu Setiawan (PLN UPT)"),
-          })
-          .select("id, kode_verif")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id, kode: data.kode_verif });
-      }
-
-      case "ncr_tutup": {
-        if (isUuid(p.id)) {
-          const { error } = await admin
-            .from("quality_findings")
-            .update({ status: "ditutup" })
-            .eq("id", p.id);
-          if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        } else if (typeof p.nomor === "string" && p.nomor.trim()) {
-          await admin.from("quality_findings").update({ status: "ditutup" }).eq("nomor", p.nomor);
-        }
-        return NextResponse.json({ ok: true });
-      }
-
-      case "subkon_setujui": {
-        let subQuery = admin.from("subcon_opnames").select("*");
-        if (isUuid(p.id)) {
-          subQuery = subQuery.eq("id", p.id);
-        } else if (typeof p.nama === "string" && p.nama.trim()) {
-          subQuery = subQuery.eq("subkon", p.nama).eq("status", "menunggu_opname");
-        } else {
-          return NextResponse.json({ ok: true, lokal: true });
-        }
-        const { data: existing } = await subQuery.limit(1).maybeSingle();
-        if (!existing) {
-          return NextResponse.json({ ok: true, lokal: true });
-        }
-
-        const { data: sub, error } = await admin
-          .from("subcon_opnames")
-          .update({ status: "disetujui", disetujui_oleh: aktorId })
-          .eq("id", existing.id)
-          .select("*")
-          .single();
-        if (error || !sub) {
-          return NextResponse.json({ ok: false, galat: error?.message ?? "Subkon tidak ditemukan" }, { status: 400 });
-        }
-
-        // Aturan PRD Fase 3: Opname disetujui PM langsung menjadi hutang vendor di Keuangan!
-        const { data: vb } = await admin
-          .from("vendor_bills")
-          .insert({
-            nomor: `OPN/${new Date().toISOString().slice(2, 7).replace("-", "")}/${Date.now().toString().slice(-3)}`,
-            vendor: sub.subkon,
-            proyek_nama: sub.proyek_nama,
-            nominal: sub.nominal_termin,
-            jatuh_tempo: new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10),
-            status: "terbuka",
-          })
-          .select("nomor")
-          .single();
-        return NextResponse.json({ ok: true, vendorBillNomor: vb?.nomor ?? null });
-      }
-
-      case "mutasi_surat_jalan": {
-        const nomor = String(p.nomor ?? `SJ-2026-${Date.now().toString().slice(-3)}`);
-        const { data, error } = await admin
-          .from("delivery_notes")
-          .insert({
-            nomor,
-            tujuan: String(p.tujuan ?? "GI 150 kV Sukarame"),
-            isi: String(p.isi ?? ""),
-            status: "draf",
-          })
-          .select("id, nomor")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id, nomor: data.nomor });
-      }
-
-      case "surat_jalan_kirim": {
-        if (isUuid(p.id)) {
-          await admin.from("delivery_notes").update({ status: "dikirim" }).eq("id", p.id);
-        } else if (typeof p.nomor === "string") {
-          await admin.from("delivery_notes").update({ status: "dikirim" }).eq("nomor", p.nomor);
-        }
-        return NextResponse.json({ ok: true });
-      }
-
-      case "po_buat": {
-        const nominal = Math.max(0, Math.round(Number(p.nominal ?? 0)));
-        const perluDirektur = nominal > 200_000_000;
-        const nomor = String(p.nomor ?? `PO-2026-${Date.now().toString().slice(-3)}`);
-        const { data, error } = await admin
-          .from("purchase_orders")
-          .insert({
-            nomor,
-            vendor: String(p.vendor ?? "Vendor Material"),
-            proyek_nama: String(p.proyek ?? "GI 150 kV Sukarame"),
-            uraian: String(p.uraian ?? "Pengadaan material proyek"),
-            nominal,
-            perlu_direktur: perluDirektur,
-            status: perluDirektur ? "menunggu_direktur" : "menunggu_pm",
-          })
-          .select("id, nomor")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: data.id, nomor: data.nomor, perluDirektur });
-      }
-
-      case "sewa_alat": {
-        let asetQuery = admin.from("equipment_assets").select("id, kode, nama, kalibrasi_sampai");
-        if (isUuid(p.assetId)) {
-          asetQuery = asetQuery.eq("id", p.assetId);
-        } else if (typeof p.kodeAlat === "string" && p.kodeAlat.trim()) {
-          asetQuery = asetQuery.eq("kode", p.kodeAlat.trim());
-        } else {
-          return NextResponse.json({ ok: false, galat: "Alat tidak ditentukan." }, { status: 400 });
-        }
-        const { data: aset } = await asetQuery.maybeSingle();
-        const today = new Date().toISOString().slice(0, 10);
-        if (!aset || (aset.kalibrasi_sampai as string) < today) {
-          return NextResponse.json(
-            {
-              ok: false,
-              galat: `${aset?.nama ?? "Alat"} melewati batas kalibrasi (${aset?.kalibrasi_sampai ?? "—"}) sehingga tidak boleh dipinjam atau disewakan.`,
-            },
-            { status: 422 },
-          );
-        }
-        const hari = Math.max(1, Number(p.hari ?? 1));
-        const selesaiDate = new Date(Date.now() + hari * 86400_000).toISOString().slice(0, 10);
-        const { data: rent, error } = await admin
-          .from("equipment_rentals")
-          .insert({
-            asset_id: aset.id,
-            penyewa: String(p.penyewa ?? "Mitra Eksternal"),
-            mulai: String(p.mulai ?? today),
-            selesai: String(p.selesai ?? selesaiDate),
-            tarif_harian: Math.max(1, Number(p.tarifHarian ?? 4500000)),
-            status: "aktif",
-          })
-          .select("id")
-          .single();
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true, id: rent.id });
-      }
-
-      case "payroll_kunci": {
-        const { error } = await admin
-          .from("payroll_periods")
-          .update({ status: "dikunci", dikunci_oleh: aktorId, dikunci_at: new Date().toISOString() })
-          .eq("bulan", String(p.bulan ?? "2026-11-01"));
-        if (error) return NextResponse.json({ ok: false, galat: error.message }, { status: 400 });
-        return NextResponse.json({ ok: true });
-      }
-
-      default:
-        return NextResponse.json({ ok: false, galat: `Aksi '${body.aksi}' tidak dikenal.` }, { status: 400 });
+    case "laporan_periksa": {
+      wajibInternal(ctx);
+      const d = data as D<"laporan_periksa">;
+      if (d.keputusan === "dikembalikan" && !d.alasan) throw new GalatApi(422, "Alasan wajib diisi.", "isian_tidak_lengkap");
+      return PENANGAN.laporan_periksa(ctx, d);
     }
-  } catch {
-    return NextResponse.json({ ok: false, galat: "Payload mutasi tidak valid." }, { status: 400 });
+
+    case "bast_ttd": {
+      // Klien menandatangani di portal; PM/site lead/direktur dapat juga dari kantor.
+      const d = data as D<"bast_ttd">;
+      if (!punyaPeran(ctx, ["klien", "pm", "site_lead", "direktur"], d.projectId)) {
+        throw new GalatApi(403, "Anda bukan pihak pada proyek ini.", "tanpa_hak");
+      }
+      const { data: pr } = await ctx.admin.from("projects").select("id, nilai_kontrak").eq("id", d.projectId).maybeSingle();
+      if (!pr) throw new GalatApi(404, "Proyek tidak ditemukan.", "tidak_ada");
+      const png = Buffer.from(d.ttdDataUrl.split(",")[1], "base64");
+      const path = `bast/${ctx.pegawai.id}/${randomUUID()}.png`;
+      const { error: upErr } = await ctx.admin.storage.from("fieldops-media").upload(path, png, { contentType: "image/png" });
+      if (upErr) throw new GalatApi(500, "Tanda tangan gagal disimpan.", "simpan_gagal");
+      const { data: no } = await ctx.admin.rpc("nomor_dokumen", { p_awalan: "BAST" });
+      const nilai = Math.round((Number(pr.nilai_kontrak ?? 0) * d.terminPersen) / 100);
+      const { data: bast, error } = await ctx.admin
+        .from("bast_handovers")
+        .insert({
+          project_id: pr.id,
+          nomor: no,
+          judul: d.judul,
+          termin_persen: d.terminPersen,
+          nilai_termin: nilai,
+          penandatangan: d.penandatangan,
+          tanda_tangan_url: path,
+          dibuat_oleh: ctx.pegawai.id,
+        })
+        .select("id, nomor")
+        .single();
+      if (error || !bast) galatDb(error, "BAST gagal disimpan.");
+      const { data: inv } = await ctx.admin.from("invoices").select("nomor").eq("bast_id", bast.id).maybeSingle();
+      return { bastNomor: bast.nomor, invoiceNomor: inv?.nomor ?? null, nilaiTermin: nilai };
+    }
+
+    case "tiket_buat": {
+      const d = data as D<"tiket_buat">;
+      if (!punyaPeran(ctx, ["klien", "pm", "direktur"], d.projectId)) {
+        throw new GalatApi(403, "Anda bukan pihak pada proyek ini.", "tanpa_hak");
+      }
+      const { data: pr } = await ctx.admin.from("projects").select("klien").eq("id", d.projectId).single();
+      const { data: t, error } = await ctx.admin
+        .from("service_tickets")
+        .insert({
+          project_id: d.projectId,
+          klien: (pr?.klien as string) ?? ctx.pegawai.nama,
+          judul: d.judul,
+          batas_respons: new Date(Date.now() + 4 * 3600_000).toISOString(),
+          dibuat_oleh: ctx.pegawai.id,
+        })
+        .select("id, batas_respons")
+        .single();
+      if (error || !t) galatDb(error, "Tiket gagal dibuat.");
+      return { id: t.id, batasRespons: t.batas_respons };
+    }
+
+    case "ncr_tutup": {
+      wajibInternal(ctx);
+      const d = data as D<"ncr_tutup">;
+      const { data: r, error } = await ctx.sb.from("quality_findings").update({ status: "selesai" }).eq("id", d.id).select("id");
+      if (error) galatDb(error, "Temuan gagal ditutup.");
+      if (!r?.length) throw new GalatApi(404, "Temuan tidak ditemukan.", "tidak_ada");
+      return { id: d.id };
+    }
+
+    case "subkon_setujui": {
+      wajibPeran(ctx, ["pm", "direktur"]);
+      const d = data as D<"subkon_setujui">;
+      const { data: r, error } = await ctx.sb
+        .from("subcon_opnames")
+        .update({ status: "disetujui", disetujui_oleh: ctx.pegawai.id })
+        .eq("id", d.id)
+        .eq("status", "menunggu")
+        .select("subkon, nominal_termin");
+      if (error) galatDb(error, "Opname gagal disetujui.");
+      if (!r?.length) throw new GalatApi(409, "Opname sudah diputuskan.", "sudah_diputuskan");
+      const { data: vb } = await ctx.sb
+        .from("vendor_bills")
+        .select("nomor")
+        .eq("vendor", r[0].subkon)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return { vendorBillNomor: vb?.nomor ?? null };
+    }
+
+    case "mutasi_surat_jalan": {
+      wajibInternal(ctx);
+      const d = data as D<"mutasi_surat_jalan">;
+      const { data: m, error } = await ctx.sb
+        .from("stock_mutations")
+        .insert({ tujuan: d.tujuan, isi_barang: d.isi, dibuat_oleh: ctx.pegawai.id })
+        .select("id")
+        .single();
+      if (error || !m) galatDb(error, "Mutasi gagal dicatat.");
+      const { data: sj } = await ctx.sb.from("delivery_notes").select("id, nomor").eq("mutation_id", m.id).maybeSingle();
+      return { id: sj?.id ?? null, nomor: sj?.nomor ?? null };
+    }
+
+    case "surat_jalan_kirim": {
+      wajibInternal(ctx);
+      const d = data as D<"surat_jalan_kirim">;
+      const { error } = await ctx.sb.from("delivery_notes").update({ status: "dikirim" }).eq("id", d.id);
+      if (error) galatDb(error, "Surat jalan gagal diperbarui.");
+      return { id: d.id };
+    }
+
+    case "po_buat": {
+      const d = data as D<"po_buat">;
+      wajibPeran(ctx, ["pm", "finance", "direktur"], d.projectId);
+      const perluDirektur = d.nominal > 200_000_000;
+      const { data: no } = await ctx.admin.rpc("nomor_dokumen", { p_awalan: "PO" });
+      const { data: po, error } = await ctx.sb
+        .from("purchase_orders")
+        .insert({
+          nomor: no,
+          vendor: d.vendor,
+          project_id: d.projectId,
+          uraian: d.uraian,
+          nominal: d.nominal,
+          status: perluDirektur ? "menunggu_direktur" : "menunggu",
+          dibuat_oleh: ctx.pegawai.id,
+        })
+        .select("id, nomor")
+        .single();
+      if (error || !po) galatDb(error, "PO gagal dibuat.");
+      return { id: po.id, nomor: po.nomor, perluDirektur };
+    }
+
+    case "sewa_alat": {
+      wajibPeran(ctx, ["pm", "finance", "direktur"]);
+      const d = data as D<"sewa_alat">;
+      const selesai = new Date(Date.parse(d.mulai) + (d.hari - 1) * 86_400_000).toISOString().slice(0, 10);
+      const { data: r, error } = await ctx.sb
+        .from("equipment_rentals")
+        .insert({ asset_id: d.assetId, penyewa: d.penyewa, mulai: d.mulai, selesai, tarif_harian: d.tarifHarian, status: "aktif" })
+        .select("id")
+        .single();
+      if (error || !r) galatDb(error, "Sewa alat gagal dicatat.");
+      return { id: r.id };
+    }
+
+    case "payroll_rekap": {
+      wajibPeran(ctx, ["hr", "finance", "direktur"]);
+      const d = data as D<"payroll_rekap">;
+      const { data: n, error } = await ctx.sb.rpc("rekap_payroll", { p_bulan: d.bulan });
+      if (error) galatDb(error, "Rekap payroll gagal.");
+      return { jumlahKaryawan: n };
+    }
+
+    case "payroll_kunci": {
+      wajibPeran(ctx, ["hr", "finance", "direktur"]);
+      const d = data as D<"payroll_kunci">;
+      const { data: r, error } = await ctx.sb
+        .from("payroll_periods")
+        .update({ status: "dikunci", dikunci_oleh: ctx.pegawai.id, dikunci_at: new Date().toISOString() })
+        .eq("bulan", d.bulan)
+        .eq("status", "direkap")
+        .select("id");
+      if (error) galatDb(error, "Payroll gagal dikunci.");
+      if (!r?.length) throw new GalatApi(409, "Rekap periode ini dulu sebelum dikunci, atau periode sudah terkunci.", "belum_direkap");
+      return { bulan: d.bulan };
+    }
   }
 }
+
+/** POST /api/db/mutasi — tindakan Panel Kantor & Portal Klien, divalidasi & dicek peran. */
+export const POST = tangani(async (req: Request) => {
+  const ctx = await bacaKonteks(req);
+  const body = (await req.json().catch(() => null)) as { aksi?: string; payload?: unknown } | null;
+  const aksi = body?.aksi as Aksi | undefined;
+  if (!aksi || !(aksi in SKEMA)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
+  const parsed = SKEMA[aksi].safeParse(body?.payload);
+  if (!parsed.success) {
+    const isu = parsed.error.issues[0];
+    throw new GalatApi(422, `Isian belum lengkap: ${isu.path.join(".") || "data"}.`, "data_tidak_valid");
+  }
+  const hasil = await jalankan(ctx, aksi, parsed.data);
+  return NextResponse.json({ ok: true, ...hasil });
+});

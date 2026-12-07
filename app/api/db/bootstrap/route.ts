@@ -1,15 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { buatClientServer } from "@/lib/supabase/server";
+import { bacaKonteks, PERAN_KANTOR, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
 
-function buatAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 function fmtTanggalSingkat(iso?: string | null): string {
   if (!iso) return "-";
@@ -41,19 +32,14 @@ function fmtRpRingkas(n: number): string {
  * di Supabase (bukan data dummy lokal) untuk menghidrasi Aplikasi HP, Web Kantor,
  * dan Portal Klien secara terpadu.
  */
-export async function GET() {
-  const admin = buatAdmin();
-  if (!admin) {
-    return NextResponse.json({ ok: false, galat: "Supabase belum dikonfigurasi." }, { status: 200 });
-  }
-
-  const sb = await buatClientServer();
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, galat: "Autentikasi diperlukan." }, { status: 401 });
-  }
+export const GET = tangani(async (req: Request) => {
+  const ctx = await bacaKonteks(req);
+  wajibInternal(ctx);
+  wajibPeran(ctx, PERAN_KANTOR);
+  // Semua bacaan memakai client ber-JWT pengguna: Row Level Security membatasi
+  // data per peran (gaji & keuangan hanya HR/Finance/Direktur, proyek per PM).
+  const sb = ctx.sb;
+  const user = ctx.user;
 
   const [
     empRes,
@@ -85,34 +71,34 @@ export async function GET() {
     notifRes,
     sosRes,
   ] = await Promise.all([
-    admin.from("employees").select("*").eq("jenis", "internal").order("nik", { ascending: true }),
-    admin.from("certificates").select("*").order("berlaku_sampai", { ascending: true }),
-    admin.from("assignments").select("employee_id, site_id, shift"),
-    admin.from("sites").select("id, nama, project_id"),
-    admin.from("attendance").select("*").order("waktu_server", { ascending: false }).limit(50),
-    admin.from("daily_reports").select("*").order("created_at", { ascending: false }).limit(30),
-    admin.from("requests").select("*").order("created_at", { ascending: false }).limit(30),
-    admin.from("work_permits").select("*").order("mulai", { ascending: false }).limit(20),
-    admin.from("audit_log").select("id, aksi, tabel, waktu").order("id", { ascending: false }).limit(15),
-    admin.from("test_templates").select("*").order("created_at", { ascending: false }),
-    admin.from("test_records").select("*").order("tanggal", { ascending: false }).limit(25),
-    admin.from("invoices").select("*").order("jatuh_tempo", { ascending: true }),
-    admin.from("vendor_bills").select("*").order("jatuh_tempo", { ascending: true }),
-    admin.from("purchase_orders").select("*").order("created_at", { ascending: false }),
-    admin.from("subcon_opnames").select("*").order("created_at", { ascending: false }),
-    admin.from("quotations").select("*").order("created_at", { ascending: false }),
-    admin.from("equipment_assets").select("*").order("kode_aset", { ascending: true }),
-    admin.from("delivery_notes").select("*").order("created_at", { ascending: false }),
-    admin.from("company_documents").select("*").order("berlaku_sampai", { ascending: true }),
-    admin.from("quality_findings").select("*").order("created_at", { ascending: false }),
-    admin.from("service_tickets").select("*").order("created_at", { ascending: false }),
-    admin.from("bank_transactions").select("*").order("tanggal", { ascending: false }),
-    admin.from("daily_worker_applications").select("*").order("created_at", { ascending: false }),
-    admin.from("plts_monthly_reports").select("*").order("bulan", { ascending: true }),
-    admin.from("equipment_rentals").select("*").order("mulai", { ascending: false }),
-    admin.from("payroll_periods").select("*").order("bulan", { ascending: false }).limit(3),
-    admin.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
-    admin.from("sos_events").select("*").order("created_at", { ascending: false }).limit(10),
+    sb.from("employees").select("*").eq("jenis", "internal").order("nik", { ascending: true }),
+    sb.from("certificates").select("*").order("berlaku_sampai", { ascending: true }),
+    sb.from("assignments").select("employee_id, site_id, shift"),
+    sb.from("sites").select("id, nama, project_id"),
+    sb.from("attendance").select("*").order("waktu_server", { ascending: false }).limit(50),
+    sb.from("daily_reports").select("*").order("created_at", { ascending: false }).limit(30),
+    sb.from("requests").select("*").order("created_at", { ascending: false }).limit(30),
+    sb.from("work_permits").select("*").order("mulai", { ascending: false }).limit(20),
+    sb.from("audit_log").select("id, aksi, tabel, waktu").order("id", { ascending: false }).limit(15),
+    sb.from("test_templates").select("*").order("created_at", { ascending: false }),
+    sb.from("test_records").select("*").order("tanggal", { ascending: false }).limit(25),
+    sb.from("invoices").select("*").order("jatuh_tempo", { ascending: true }),
+    sb.from("vendor_bills").select("*").order("jatuh_tempo", { ascending: true }),
+    sb.from("purchase_orders").select("*").order("created_at", { ascending: false }),
+    sb.from("subcon_opnames").select("*").order("created_at", { ascending: false }),
+    sb.from("quotations").select("*").order("created_at", { ascending: false }),
+    sb.from("equipment_assets").select("*").order("kode_aset", { ascending: true }),
+    sb.from("delivery_notes").select("*").order("created_at", { ascending: false }),
+    sb.from("company_documents").select("*").order("berlaku_sampai", { ascending: true }),
+    sb.from("quality_findings").select("*").order("created_at", { ascending: false }),
+    sb.from("service_tickets").select("*").order("created_at", { ascending: false }),
+    sb.from("bank_transactions").select("*").order("tanggal", { ascending: false }),
+    sb.from("daily_worker_applications").select("*").order("created_at", { ascending: false }),
+    sb.from("plts_monthly_reports").select("*").order("bulan", { ascending: true }),
+    sb.from("equipment_rentals").select("*").order("mulai", { ascending: false }),
+    sb.from("payroll_periods").select("*").order("bulan", { ascending: false }).limit(3),
+    sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
+    sb.from("sos_events").select("*").order("created_at", { ascending: false }).limit(10),
   ]);
 
   const empMap = new Map<string, Record<string, unknown>>();
@@ -644,4 +630,4 @@ export async function GET() {
     },
     fase23,
   });
-}
+});

@@ -4,7 +4,6 @@ import { hitungJarakMeter, evaluasiLokasi } from "../lib/lokasi.ts";
 import { parseMutasiCsv, cocokkanMutasi } from "../lib/rekonsiliasi.ts";
 import { normalisasiHp, validasiHpIndonesia, samarkanRekening, hashPin } from "../lib/keamanan.ts";
 import { formatRupiah } from "../lib/format.ts";
-import { buatVektorSimulasi, kemiripanWajah } from "../lib/wajah.ts";
 
 const SITE = { lat: -5.3794, lng: 105.2953, radiusM: 200 };
 
@@ -85,10 +84,3 @@ test("normalisasi nomor HP, format Rupiah tanpa desimal, dan hash PIN PBKDF2", a
   assert.equal(h1.length, 64);
 });
 
-test("pencocokan vektor wajah membedakan identitas yang sama vs berbeda", () => {
-  const a1 = buatVektorSimulasi("depan", "andi");
-  const a2 = buatVektorSimulasi("depan", "andi");
-  const b1 = buatVektorSimulasi("depan", "orang-lain");
-  assert.ok(kemiripanWajah(a1, a2) > 0.99);
-  assert.ok(kemiripanWajah(a1, b1) < 0.75);
-});

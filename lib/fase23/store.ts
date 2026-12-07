@@ -260,19 +260,9 @@ export function bacaState23(): StateFase23 {
   }
 }
 
-let timerSync23: ReturnType<typeof setTimeout> | null = null;
 
-function jadwalkanPush23(data: StateFase23) {
-  if (typeof window === "undefined" || !navigator.onLine) return;
-  if (timerSync23) clearTimeout(timerSync23);
-  timerSync23 = setTimeout(() => {
-    fetch("/api/state/fase23", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data }),
-      keepalive: true,
-    }).catch(() => {});
-  }, 250);
+function jadwalkanPush23(_data: unknown) {
+  // Data kantor kini hanya ditulis lewat /api/db/mutasi (tervalidasi & tercatat audit).
 }
 
 /** Tarik data relasional nyata Fase 2-4 langsung dari server (/api/db/bootstrap). */

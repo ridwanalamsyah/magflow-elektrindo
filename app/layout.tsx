@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { SinkronOffline } from "@/components/sinkron-offline";
+import { BersihkanPwaLama } from "@/components/bersihkan-pwa-lama";
 import { PenyediaBahasa } from "@/lib/bahasa";
 import "./globals.css";
 
@@ -42,7 +42,7 @@ export default function RootLayout({
     <html lang="id">
       <body className={`${inter.variable} font-sans antialiased`}>
         <PenyediaBahasa>{children}</PenyediaBahasa>
-        <SinkronOffline />
+        <BersihkanPwaLama />
       </body>
     </html>
   );

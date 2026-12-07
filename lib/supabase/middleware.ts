@@ -1,61 +1,40 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const RUTE_TERLINDUNGI_HP = [
-  "/beranda",
-  "/akun",
-  "/absen",
-  "/laporan",
-  "/k3",
-  "/menu",
-  "/periksa",
-  "/pengajuan",
-  "/persetujuan",
-  "/notifikasi",
-  "/uji",
-  "/bast",
-  "/timesheet",
-  "/padam",
-  "/reimburse",
-  "/jadwal",
-  "/temuan",
-  "/survei",
-  "/alat",
-  "/bantuan",
-  "/absen-tim",
-  "/mode-lapangan",
+/** Rute aplikasi lapangan versi web lama: kini hanya lewat Aplikasi Android. */
+const RUTE_HP_LAMA = [
+  "/masuk", "/beranda", "/akun", "/absen", "/absen-tim", "/laporan", "/k3", "/menu", "/periksa",
+  "/pengajuan", "/persetujuan", "/notifikasi", "/uji", "/bast", "/timesheet", "/padam", "/reimburse",
+  "/jadwal", "/temuan", "/survei", "/alat", "/bantuan", "/mode-lapangan", "/offline",
 ];
 
-function butuhMasukHp(pathname: string): boolean {
-  return RUTE_TERLINDUNGI_HP.some((r) => pathname === r || pathname.startsWith(`${r}/`));
-}
-
-function butuhMasukKantor(pathname: string): boolean {
-  return pathname === "/kantor" || pathname.startsWith("/kantor/");
-}
-
-function butuhMasukPortal(pathname: string): boolean {
-  return pathname === "/portal" || pathname.startsWith("/portal/");
-}
+const cocok = (pathname: string, akar: string) => pathname === akar || pathname.startsWith(`${akar}/`);
 
 /**
- * Menyegarkan sesi Supabase di setiap permintaan dan menegakkan batas akses 3 zona:
- * 1) Aplikasi HP teknisi (/beranda, /absen, dll.) -> /masuk
- * 2) Web Kantor (/kantor/*) -> /portal-masuk?tab=karyawan (klien dilarang masuk kantor)
- * 3) Portal Klien (/portal) -> /portal-masuk?tab=klien
+ * Menyegarkan sesi dan menegakkan batas akses:
+ * - /kantor/* hanya untuk akun karyawan internal (dicek dari tabel employees, bukan cookie).
+ * - /portal/* hanya untuk akun yang masuk; isi dibatasi ke proyek klien di server.
  */
 export async function perbaruiSesi(request: NextRequest) {
-  let response = NextResponse.next({ request });
   const { pathname } = request.nextUrl;
+
+  if (RUTE_HP_LAMA.some((r) => cocok(pathname, r))) {
+    const tujuan = request.nextUrl.clone();
+    tujuan.pathname = pathname === "/masuk" ? "/portal-masuk" : "/aplikasi";
+    tujuan.search = "";
+    return NextResponse.redirect(tujuan);
+  }
+
+  let response = NextResponse.next({ request });
+  const butuhKantor = cocok(pathname, "/kantor");
+  const butuhPortal = cocok(pathname, "/portal");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  // Mode uji lokal (.env.local belum diisi)
-  if (!url || !key || url.includes("xxxxxxxxxxxx")) {
-    if (butuhMasukHp(pathname) && !request.cookies.get("magflow_demo_session")) {
+  if (!url || !key) {
+    if (butuhKantor || butuhPortal) {
       const tujuan = request.nextUrl.clone();
-      tujuan.pathname = "/masuk";
+      tujuan.pathname = "/portal-masuk";
       return NextResponse.redirect(tujuan);
     }
     return response;
@@ -79,41 +58,36 @@ export async function perbaruiSesi(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const jenisPortal = request.cookies.get("magflow_portal_jenis")?.value;
+  if (!butuhKantor && !butuhPortal) return response;
 
-  if (butuhMasukHp(pathname)) {
-    if (!user) {
-      const tujuan = request.nextUrl.clone();
-      tujuan.pathname = "/masuk";
-      return NextResponse.redirect(tujuan);
-    }
-    if (jenisPortal === "klien") {
-      const tujuan = request.nextUrl.clone();
-      tujuan.pathname = "/portal";
-      return NextResponse.redirect(tujuan);
-    }
-  }
-
-  if (butuhMasukKantor(pathname)) {
-    if (!user) {
-      const tujuan = request.nextUrl.clone();
-      tujuan.pathname = "/portal-masuk";
-      tujuan.searchParams.set("tab", "karyawan");
-      return NextResponse.redirect(tujuan);
-    }
-    if (jenisPortal === "klien") {
-      const tujuan = request.nextUrl.clone();
-      tujuan.pathname = "/portal";
-      return NextResponse.redirect(tujuan);
-    }
-  }
-
-  if (butuhMasukPortal(pathname) && !user) {
+  const keMasuk = (tab: "karyawan" | "klien") => {
     const tujuan = request.nextUrl.clone();
     tujuan.pathname = "/portal-masuk";
-    tujuan.searchParams.set("tab", "klien");
+    tujuan.search = `?tab=${tab}`;
     return NextResponse.redirect(tujuan);
-  }
+  };
+  if (!user) return keMasuk(butuhKantor ? "karyawan" : "klien");
 
+  // RLS employees_select mengizinkan membaca baris diri sendiri.
+  const { data: emp } = await supabase
+    .from("employees")
+    .select("jenis, aktif")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+  if (!emp?.aktif) return keMasuk(butuhKantor ? "karyawan" : "klien");
+
+  if (butuhKantor) {
+    const ke = (path: string) => {
+      const tujuan = request.nextUrl.clone();
+      tujuan.pathname = path;
+      tujuan.search = "";
+      return NextResponse.redirect(tujuan);
+    };
+    if (emp.jenis !== "internal") return ke("/portal");
+    // Teknisi tanpa peran kantor bekerja lewat Aplikasi Android.
+    const { data: peran } = await supabase.from("user_roles").select("role").eq("employee_id", (await supabase.rpc("me")).data);
+    const kantor = (peran ?? []).some((p) => ["hse", "pm", "finance", "hr", "direktur"].includes(p.role as string));
+    if (!kantor) return ke("/aplikasi");
+  }
   return response;
 }

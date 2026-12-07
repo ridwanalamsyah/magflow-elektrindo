@@ -9,7 +9,7 @@ export default function HalamanKalkulator() {
 
  return (
  <ShellSitus>
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-24 pb-9 lg:px-8">
+ <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-9 lg:px-8">
  <div className="mx-auto max-w-6xl">
  <p className="text-xs font-semibold text-[#15499A]">
  {isEn ? "Interactive 3D Solar Sizing" : "Simulasi PLTS 3D Interaktif"}

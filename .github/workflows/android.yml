@@ -87,8 +87,8 @@ jobs:
           echo "$OUT" | grep -q "v2 scheme (APK Signature Scheme v2): true"
           echo "$OUT" | grep -q "v3 scheme (APK Signature Scheme v3): true"
           if echo "$OUT" | grep -qi "WARNING"; then echo "::error::apksigner memberi peringatan"; exit 1; fi
-          # Blok tanda tangan v1 (JAR) tetap disertakan untuk alat pemeriksa lama.
-          "$BT/apksigner" verify --min-sdk-version 21 --verbose "$APK" 2>&1 | grep -q "v1 scheme (JAR signing): true"
+          # Tanpa skema v1: HP Android 8+ tidak memakainya, dan v1 tidak melindungi isi META-INF.
+          echo "$OUT" | grep -q "v1 scheme (JAR signing): false"
           # Penyelarasan zip 16 KB dan segmen LOAD pustaka native 64-bit (wajib HP halaman 16 KB).
           "$BT/zipalign" -c -P 16 4 "$APK"
           rm -rf "$RUNNER_TEMP/so" && mkdir "$RUNNER_TEMP/so"

@@ -37,7 +37,7 @@ android {
                 storePassword = kunci("storePassword", "MAGFLOW_KEYSTORE_PASSWORD")
                 keyAlias = kunci("keyAlias", "MAGFLOW_KEY_ALIAS")
                 keyPassword = kunci("keyPassword", "MAGFLOW_KEY_PASSWORD")
-                enableV1Signing = true
+                enableV1Signing = false // minSdk 26 hanya memakai skema v2/v3
                 enableV2Signing = true
                 enableV3Signing = true
             }

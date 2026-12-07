@@ -1,16 +1,22 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { NavKantor } from "@/components/nav-kantor";
-import { SinkronCloudOtomatis } from "@/components/sinkron-cloud";
+import { jumlahAntrean } from "@/lib/server/antrean";
+import { konteksKantor, menuUntuk } from "@/lib/server/kantor";
 
-/** Kerangka web kantor (HR, finance, PM, HSE, direktur) sesuai kanvas hal-10 s.d. hal-41. */
-export default function LayoutKantor({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Panel Kantor — PT. Magflow Elektrindo Persada", robots: { index: false } };
+
+export default async function LayoutKantor({ children }: { children: React.ReactNode }) {
+  const ctx = await konteksKantor();
+  const antrean = await jumlahAntrean(ctx);
+  const menu = menuUntuk(ctx).map(({ id, label, href, sub }) => ({ id, label, href, sub: sub?.map(({ label, href }) => ({ label, href })) }));
   return (
     <div className="min-h-dvh bg-latar">
-      <SinkronCloudOtomatis />
-      <Suspense fallback={<div className="h-24 border-b border-garis bg-kartu" />}>
-        <NavKantor />
+      <Suspense fallback={<div className="h-[105px] border-b border-garis bg-kartu" />}>
+        <NavKantor menu={menu} nama={ctx.pegawai.nama} jabatan={ctx.pegawai.jabatan} antrean={antrean} />
       </Suspense>
-      <div className="mx-auto max-w-6xl px-5 py-6">{children}</div>
+      <main className="mx-auto max-w-6xl px-5 py-6 sm:py-8">{children}</main>
     </div>
   );
 }

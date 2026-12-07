@@ -1,0 +1,603 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { ProgresMiring } from "@/components/ui-moments";
+import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { punyaPeran } from "@/lib/server/konteks";
+import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+
+export const dynamic = "force-dynamic";
+
+const TAB = ["ringkasan", "tim", "laporan", "mutu", "keuangan"] as const;
+type TabId = (typeof TAB)[number];
+
+const LABEL_LAPORAN = { dikirim: ["Menunggu diperiksa", "peringatan"], diterima: ["Diterima", "baik"], dikembalikan: ["Dikembalikan", "bahaya"] } as const;
+const LABEL_ITP = { belum: ["Belum", "netral"], menunggu_saksi: ["Menunggu saksi", "peringatan"], lulus: ["Lulus", "baik"], gagal: ["Gagal", "bahaya"] } as const;
+const LABEL_TEMUAN: Record<string, string> = { ncr: "NCR", pengajuan: "Pengajuan", rfi: "RFI", punch_list: "Punch list", hambatan: "Hambatan" };
+const LABEL_INV = { draf: ["Draf", "netral"], terkirim: ["Terkirim", "aksen"], lunas: ["Lunas", "baik"], lewat_tempo: ["Lewat tempo", "bahaya"] } as const;
+const LABEL_PO = { menunggu: ["Menunggu finance", "peringatan"], menunggu_direktur: ["Menunggu direktur", "peringatan"], disetujui: ["Disetujui", "baik"], ditolak: ["Ditolak", "bahaya"] } as const;
+
+type R = Record<string, unknown>;
+const L = <T extends Record<string, readonly [string, string]>>(m: T, k: unknown) =>
+  (m[k as keyof T] ?? [String(k), "netral"]) as readonly [string, "netral" | "baik" | "peringatan" | "bahaya" | "aksen"];
+
+export default async function DetailProyek({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ id }, { tab: tabQ }] = await Promise.all([params, searchParams]);
+  const ctx = await konteksKantor();
+  if (!punya(ctx, ["hse", "pm", "finance", "direktur"])) return <TanpaAkses />;
+  const ids = proyekSaya(ctx);
+  if (ids && !ids.includes(id)) return <TanpaAkses />;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const { data: p } = await ctx.sb.from("projects").select("id, kode, nama, klien, nilai_kontrak, mulai, selesai, status").eq("id", id).maybeSingle();
+  if (!p) notFound();
+  const tab: TabId = (TAB as readonly string[]).includes(tabQ ?? "") ? (tabQ as TabId) : "ringkasan";
+  const kelola = punyaPeran(ctx, ["pm", "direktur"], id);
+  const bolehBast = punyaPeran(ctx, ["pm", "site_lead", "direktur"], id);
+  const lihatUang = punya(ctx, ["pm", "finance", "direktur"]);
+
+  const { data: sitesData } = await ctx.sb.from("sites").select("id, nama, lat, lng, radius_m, zona_waktu, jam_masuk, jam_pulang, project_id").eq("project_id", id).order("nama");
+  const sites = (sitesData ?? []) as R[];
+  const siteIds = sites.map((s) => s.id as string);
+  const namaSite = new Map(sites.map((s) => [s.id as string, s.nama as string]));
+  const { proyek: prog, site: progSite } = await progresProyek(ctx.sb, sites as { id: string; project_id: string }[]);
+  const { data: emp } = await ctx.admin.from("employees").select("id, nama, jabatan, jenis, aktif").order("nama");
+  const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
+  const tanpaSite = siteIds.length ? siteIds : ["00000000-0000-0000-0000-000000000000"];
+
+  const [ncr, bast] = await Promise.all([
+    ctx.sb.from("quality_findings").select("id", { count: "exact", head: true }).eq("project_id", id).eq("status", "terbuka"),
+    ctx.sb.from("bast_handovers").select("id, nomor, judul, termin_persen, nilai_termin, status, penandatangan, ditandatangani_at, diajukan_at").eq("project_id", id).order("diajukan_at", { ascending: false }),
+  ]);
+  const terminTerpakai = (bast.data ?? []).reduce((n, b) => n + Number(b.termin_persen), 0);
+
+  const tabItem = [
+    { id: "ringkasan", label: "Ringkasan", href: `/kantor/proyek/${id}` },
+    { id: "tim", label: "Tim dan site", href: `/kantor/proyek/${id}?tab=tim` },
+    { id: "laporan", label: "Laporan harian", href: `/kantor/proyek/${id}?tab=laporan` },
+    { id: "mutu", label: "Mutu dan uji", href: `/kantor/proyek/${id}?tab=mutu`, jumlah: ncr.count ?? 0 },
+    ...(lihatUang || bolehBast ? [{ id: "keuangan", label: "BAST dan biaya", href: `/kantor/proyek/${id}?tab=keuangan` }] : []),
+  ];
+
+  return (
+    <>
+      <p className="mb-2 text-label">
+        <Link href="/kantor/proyek" className="text-teks-2 hover:text-teks">
+          Proyek
+        </Link>
+        <span className="text-samar"> / {p.kode as string}</span>
+      </p>
+      <Kepala
+        judul={p.nama as string}
+        keterangan={[
+          p.klien,
+          LABEL_STATUS_PROYEK[p.status as string],
+          lihatUang && p.nilai_kontrak ? `Kontrak ${formatRupiah(Number(p.nilai_kontrak))}` : null,
+          p.mulai ? `Mulai ${formatTanggalPendek(p.mulai as string)}` : null,
+          p.selesai ? `Target ${formatTanggalPendek(p.selesai as string)}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        aksi={
+          kelola ? (
+            <>
+              {p.status !== "berjalan" && p.status !== "selesai" && <TombolAksi aksi="proyek_status" payload={{ id, status: "berjalan" }} label="Mulai berjalan" />}
+              {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "ditunda" }} label="Tunda" />}
+              {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "selesai" }} label="Tandai selesai" tahan />}
+            </>
+          ) : null
+        }
+      />
+      <Tab item={tabItem} aktif={tab} />
+
+      {tab === "ringkasan" && <Ringkasan ctx={ctx} id={id} sites={sites} prog={prog.get(id)} progSite={progSite} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
+      {tab === "tim" && <Tim ctx={ctx} id={id} sites={sites} siteIds={tanpaSite} emp={(emp ?? []) as R[]} kelola={kelola} />}
+      {tab === "laporan" && <Laporan ctx={ctx} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
+      {tab === "mutu" && <Mutu ctx={ctx} id={id} kelola={bolehBast} namaEmp={namaEmp} />}
+      {tab === "keuangan" && (
+        <Keuangan ctx={ctx} id={id} bast={(bast.data ?? []) as R[]} terminTerpakai={terminTerpakai} bolehBast={bolehBast} lihatUang={lihatUang} nilaiKontrak={Number(p.nilai_kontrak ?? 0)} />
+      )}
+    </>
+  );
+}
+
+type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
+
+async function Ringkasan({
+  ctx,
+  id,
+  sites,
+  prog,
+  progSite,
+  siteIds,
+  namaSite,
+  namaEmp,
+}: {
+  ctx: Ctx;
+  id: string;
+  sites: R[];
+  prog: number | undefined;
+  progSite: Map<string, number>;
+  siteIds: string[];
+  namaSite: Map<string, string>;
+  namaEmp: Map<string, string>;
+}) {
+  const [{ data: laporan }, { data: temuan }, { data: itp }] = await Promise.all([
+    ctx.sb.from("daily_reports").select("id, employee_id, site_id, tanggal, progres_persen, uraian, status").in("site_id", siteIds).order("tanggal", { ascending: false }).limit(5),
+    ctx.sb.from("quality_findings").select("id, nomor, judul, kategori, batas_waktu").eq("project_id", id).eq("status", "terbuka").order("batas_waktu").limit(5),
+    ctx.sb.from("itp_items").select("id, butir, titik, status, saksi_jadwal").eq("project_id", id).in("status", ["menunggu_saksi", "belum"]).order("saksi_jadwal").limit(5),
+  ]);
+  return (
+    <div className="grid gap-5 lg:grid-cols-5">
+      <div className="space-y-5 lg:col-span-3">
+        <Bagian judul="Progres" keterangan="Dari laporan harian yang sudah diterima.">
+          <div className="flex items-center gap-4">
+            <ProgresMiring persen={prog ?? 0} className="flex-1" />
+            <span className="text-[26px] leading-none font-semibold text-teks tabular-nums">{prog === undefined ? "—" : `${prog}%`}</span>
+          </div>
+          {sites.length > 0 && (
+            <ul className="mt-4 divide-y divide-garis">
+              {sites.map((s) => (
+                <li key={s.id as string} className="flex items-center justify-between py-2 text-label">
+                  <span className="text-teks-2">{s.nama as string}</span>
+                  <span className="font-medium text-teks tabular-nums">{progSite.has(s.id as string) ? `${progSite.get(s.id as string)}%` : "Belum ada laporan"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bagian>
+        <Bagian judul="Laporan terbaru" aksi={<Link href={`/kantor/proyek/${id}?tab=laporan`} className="text-label font-medium text-aksen hover:underline">Semua laporan</Link>}>
+          {(laporan ?? []).length === 0 ? (
+            <Kosong>Belum ada laporan harian dari lapangan.</Kosong>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {(laporan ?? []).map((l) => {
+                const [t, n] = L(LABEL_LAPORAN, l.status);
+                return (
+                  <li key={l.id as string} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-label text-teks">{l.uraian as string}</p>
+                      <Lencana nada={n}>{t}</Lencana>
+                    </div>
+                    <p className="text-[12px] text-samar">
+                      {formatTanggalPendek(l.tanggal as string, false)} · {namaSite.get(l.site_id as string)} · {namaEmp.get(l.employee_id as string)} · {l.progres_persen as number}%
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Bagian>
+      </div>
+      <div className="space-y-5 lg:col-span-2">
+        <Bagian judul="Temuan terbuka">
+          {(temuan ?? []).length === 0 ? (
+            <Kosong>Tidak ada temuan terbuka.</Kosong>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {(temuan ?? []).map((t) => (
+                <li key={t.id as string} className="py-2.5 first:pt-0 last:pb-0">
+                  <p className="text-label text-teks">{t.judul as string}</p>
+                  <p className="text-[12px] text-samar">
+                    {t.nomor as string} · {LABEL_TEMUAN[t.kategori as string]}
+                    {t.batas_waktu ? ` · batas ${formatTanggalPendek(t.batas_waktu as string, false)}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bagian>
+        <Bagian judul="Titik uji berikutnya">
+          {(itp ?? []).length === 0 ? (
+            <Kosong>Semua butir ITP sudah diuji.</Kosong>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {(itp ?? []).map((t) => (
+                <li key={t.id as string} className="py-2.5 first:pt-0 last:pb-0">
+                  <p className="text-label text-teks">{t.butir as string}</p>
+                  <p className="text-[12px] text-samar">
+                    {t.titik === "H" ? "Hold point" : "Witness point"} · {L(LABEL_ITP, t.status)[0]}
+                    {t.saksi_jadwal ? ` · ${formatTanggalPendek(t.saksi_jadwal as string, false)}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bagian>
+      </div>
+    </div>
+  );
+}
+
+async function Tim({ ctx, id, sites, siteIds, emp, kelola }: { ctx: Ctx; id: string; sites: R[]; siteIds: string[]; emp: R[]; kelola: boolean }) {
+  const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const [{ data: tugas }, { data: hadir }] = await Promise.all([
+    ctx.sb.from("assignments").select("id, employee_id, site_id, tanggal_mulai, shift").in("site_id", siteIds).is("tanggal_selesai", null).order("tanggal_mulai"),
+    ctx.sb.from("attendance").select("employee_id, site_id, jenis, waktu_server").in("site_id", siteIds).gte("waktu_server", `${hariIni}T00:00:00+07:00`),
+  ]);
+  const empMap = new Map(emp.map((e) => [e.id as string, e]));
+  const hadirSet = new Set((hadir ?? []).filter((h) => h.jenis === "masuk").map((h) => `${h.employee_id}|${h.site_id}`));
+  const internal = emp.filter((e) => e.jenis === "internal" && e.aktif);
+  return (
+    <div className="space-y-5">
+      {sites.length === 0 && <Kosong>Proyek ini belum punya site. Tambahkan site agar tim bisa absen dari aplikasi.</Kosong>}
+      {sites.map((s) => {
+        const tim = (tugas ?? []).filter((t) => t.site_id === s.id);
+        return (
+          <Bagian
+            key={s.id as string}
+            judul={s.nama as string}
+            keterangan={`Radius absen ${s.radius_m} m · jam kerja ${String(s.jam_masuk).slice(0, 5)}–${String(s.jam_pulang).slice(0, 5)} · ${(s.zona_waktu as string).replace("Asia/", "")} · ${Number(s.lat).toFixed(5)}, ${Number(s.lng).toFixed(5)}`}
+            rapat
+          >
+            {tim.length === 0 ? (
+              <div className="px-5 pb-5">
+                <Kosong>Belum ada yang ditugaskan di site ini.</Kosong>
+              </div>
+            ) : (
+              <ul className="divide-y divide-garis border-t border-garis">
+                {tim.map((t) => {
+                  const e = empMap.get(t.employee_id as string);
+                  const h = hadirSet.has(`${t.employee_id}|${t.site_id}`);
+                  return (
+                    <li key={t.id as string} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                      <div>
+                        <p className="text-label font-medium text-teks">{(e?.nama as string) ?? "Karyawan"}</p>
+                        <p className="text-[12px] text-samar">
+                          {(e?.jabatan as string) ?? ""} · sejak {formatTanggalPendek(t.tanggal_mulai as string)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Lencana nada={h ? "baik" : "netral"}>{h ? "Hadir hari ini" : "Belum absen"}</Lencana>
+                        {kelola && <TombolAksi aksi="penugasan_akhiri" payload={{ id: t.id }} label="Akhiri tugas" />}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Bagian>
+        );
+      })}
+      {kelola && sites.length > 0 && (
+        <Bagian judul="Tugaskan karyawan">
+          <FormAksi
+            aksi="penugasan_tambah"
+            tombol="Tugaskan"
+            berhasil="Penugasan tersimpan, karyawan menerima kabar di aplikasi"
+            isian={[
+              { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, opsi: internal.map((e) => ({ nilai: e.id as string, label: `${e.nama}${e.jabatan ? ` · ${e.jabatan}` : ""}` })) },
+              { nama: "siteId", label: "Site", tipe: "pilih", wajib: true, opsi: sites.map((s) => ({ nilai: s.id as string, label: s.nama as string })) },
+              { nama: "mulai", label: "Mulai", tipe: "tanggal", wajib: true, bawaan: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()) },
+            ]}
+          />
+        </Bagian>
+      )}
+      {kelola && (
+        <Bagian judul="Site baru" keterangan="Titik koordinat dan radius dipakai aplikasi untuk memeriksa lokasi absen.">
+          <FormAksi
+            aksi="site_buat"
+            tetap={{ projectId: id }}
+            bisaTutup="Tambah site"
+            tombol="Simpan site"
+            berhasil="Site tersimpan"
+            isian={[
+              { nama: "nama", label: "Nama site", wajib: true, lebar: "penuh" },
+              { nama: "lat", label: "Lintang", wajib: true, petunjuk: "Contoh: -6.30512" },
+              { nama: "lng", label: "Bujur", wajib: true, petunjuk: "Contoh: 107.15240" },
+              { nama: "radius", label: "Radius absen (meter)", tipe: "angka", wajib: true, bawaan: "150" },
+              {
+                nama: "zona",
+                label: "Zona waktu",
+                tipe: "pilih",
+                wajib: true,
+                bawaan: "Asia/Jakarta",
+                opsi: [
+                  { nilai: "Asia/Jakarta", label: "WIB" },
+                  { nilai: "Asia/Makassar", label: "WITA" },
+                  { nilai: "Asia/Jayapura", label: "WIT" },
+                ],
+              },
+              { nama: "jamMasuk", label: "Jam masuk", bawaan: "07:30", petunjuk: "Format 07:30" },
+              { nama: "jamPulang", label: "Jam pulang", bawaan: "16:30", petunjuk: "Format 16:30" },
+            ]}
+          />
+        </Bagian>
+      )}
+    </div>
+  );
+}
+
+async function Laporan({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteIds: string[]; namaSite: Map<string, string>; namaEmp: Map<string, string> }) {
+  const { data } = await ctx.sb
+    .from("daily_reports")
+    .select("id, employee_id, site_id, tanggal, progres_persen, uraian, status, alasan, foto_sebelum, foto_progres, foto_sesudah")
+    .in("site_id", siteIds)
+    .order("tanggal", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(60);
+  const daftar = data ?? [];
+  if (!daftar.length) return <Kosong>Belum ada laporan harian dari lapangan.</Kosong>;
+  return (
+    <Bagian rapat>
+      <ul className="divide-y divide-garis">
+        {daftar.map((l) => {
+          const [t, n] = L(LABEL_LAPORAN, l.status);
+          const foto = [...((l.foto_sebelum as string[]) ?? []), ...((l.foto_progres as string[]) ?? []), ...((l.foto_sesudah as string[]) ?? [])];
+          return (
+            <li key={l.id as string} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-start md:justify-between">
+              <div className="min-w-0 space-y-1">
+                <p className="text-isi text-teks">{l.uraian as string}</p>
+                <p className="text-[12px] text-samar">
+                  {formatTanggalPendek(l.tanggal as string)} · {namaSite.get(l.site_id as string)} · {namaEmp.get(l.employee_id as string)} · progres {l.progres_persen as number}%
+                  {foto.length ? " · " : ""}
+                  {foto.map((f, i) => (
+                    <span key={f}>
+                      {i > 0 ? ", " : ""}
+                      <a href={`/api/kantor/berkas?path=${encodeURIComponent(f)}`} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                        foto {i + 1}
+                      </a>
+                    </span>
+                  ))}
+                </p>
+                {l.status === "dikembalikan" && l.alasan ? <p className="text-[12px] text-bahaya">Perlu diperbaiki: {l.alasan as string}</p> : null}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-start gap-2">
+                <Lencana nada={n}>{t}</Lencana>
+                {l.status === "dikirim" && (
+                  <>
+                    <TombolAksi aksi="laporan_periksa" payload={{ id: l.id, keputusan: "diterima" }} label="Terima" varian="utama" />
+                    <TombolAksi aksi="laporan_periksa" payload={{ id: l.id, keputusan: "dikembalikan" }} label="Kembalikan" alasan={{ label: "Yang perlu diperbaiki", wajib: true }} />
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Bagian>
+  );
+}
+
+async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola: boolean; namaEmp: Map<string, string> }) {
+  const [{ data: itp }, { data: temuan }, { data: uji }] = await Promise.all([
+    ctx.sb.from("itp_items").select("id, butir, standar, titik, kriteria, status, saksi_jadwal").eq("project_id", id).order("saksi_jadwal"),
+    ctx.sb.from("quality_findings").select("id, nomor, kategori, judul, lokasi_bay, penanggung_jawab, batas_waktu, status").eq("project_id", id).order("status").order("batas_waktu"),
+    ctx.sb.from("test_records").select("id, kode_verif, judul, alat_ukur, lulus, teknisi_id, saksi_klien, tanggal").eq("project_id", id).order("tanggal", { ascending: false }),
+  ]);
+  return (
+    <div className="space-y-5">
+      <Bagian judul="Rencana inspeksi dan uji (ITP)">
+        {(itp ?? []).length === 0 ? (
+          <Kosong>Belum ada butir ITP untuk proyek ini.</Kosong>
+        ) : (
+          <Tabel kepala={["Butir", "Titik", "Kriteria", "Status", ""]}>
+            {(itp ?? []).map((t) => {
+              const [lb, n] = L(LABEL_ITP, t.status);
+              return (
+                <tr key={t.id as string}>
+                  <Sel>
+                    {t.butir as string}
+                    <Sub>{(t.standar as string) ?? ""}</Sub>
+                  </Sel>
+                  <Sel>{t.titik === "H" ? "Hold" : "Witness"}</Sel>
+                  <Sel>{t.kriteria as string}</Sel>
+                  <Sel>
+                    <Lencana nada={n}>{lb}</Lencana>
+                  </Sel>
+                  <Sel kanan>
+                    {kelola && t.status !== "lulus" && (
+                      <span className="inline-flex gap-2">
+                        {t.status === "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "menunggu_saksi" }} label="Jadwalkan saksi" />}
+                        {t.status !== "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "lulus" }} label="Lulus" tahan />}
+                        {t.status === "menunggu_saksi" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "gagal" }} label="Gagal" varian="bahaya" />}
+                      </span>
+                    )}
+                  </Sel>
+                </tr>
+              );
+            })}
+          </Tabel>
+        )}
+      </Bagian>
+      <Bagian judul="Temuan mutu">
+        {(temuan ?? []).length === 0 ? (
+          <Kosong>Belum ada temuan untuk proyek ini.</Kosong>
+        ) : (
+          <Tabel kepala={["Temuan", "Lokasi", "Penanggung jawab", "Batas", ""]}>
+            {(temuan ?? []).map((t) => (
+              <tr key={t.id as string}>
+                <Sel>
+                  {t.judul as string}
+                  <Sub>
+                    {t.nomor as string} · {LABEL_TEMUAN[t.kategori as string]}
+                  </Sub>
+                </Sel>
+                <Sel>{(t.lokasi_bay as string) ?? "—"}</Sel>
+                <Sel>{(t.penanggung_jawab as string) ?? "—"}</Sel>
+                <Sel>{t.batas_waktu ? formatTanggalPendek(t.batas_waktu as string) : "—"}</Sel>
+                <Sel kanan>
+                  {t.status === "selesai" ? <Lencana nada="baik">Selesai</Lencana> : kelola ? <TombolAksi aksi="ncr_tutup" payload={{ id: t.id }} label="Tutup temuan" tahan /> : <Lencana nada="peringatan">Terbuka</Lencana>}
+                </Sel>
+              </tr>
+            ))}
+          </Tabel>
+        )}
+      </Bagian>
+      <Bagian judul="Laporan uji" keterangan="Diisi teknisi dari aplikasi. Setiap laporan punya kode verifikasi publik.">
+        {(uji ?? []).length === 0 ? (
+          <Kosong>Belum ada laporan uji.</Kosong>
+        ) : (
+          <Tabel kepala={["Laporan", "Alat ukur", "Teknisi", "Hasil", ""]}>
+            {(uji ?? []).map((u) => (
+              <tr key={u.id as string}>
+                <Sel>
+                  {u.judul as string}
+                  <Sub>
+                    {u.kode_verif as string} · {formatTanggalPendek(u.tanggal as string)}
+                  </Sub>
+                </Sel>
+                <Sel>{u.alat_ukur as string}</Sel>
+                <Sel>
+                  {namaEmp.get(u.teknisi_id as string) ?? "—"}
+                  {u.saksi_klien ? <Sub>Saksi: {u.saksi_klien as string}</Sub> : null}
+                </Sel>
+                <Sel>
+                  <Lencana nada={u.lulus ? "baik" : "bahaya"}>{u.lulus ? "Lulus" : "Tidak lulus"}</Lencana>
+                </Sel>
+                <Sel kanan>
+                  <Link href={`/verifikasi/${encodeURIComponent(u.kode_verif as string)}`} className="font-medium text-aksen hover:underline">
+                    Buka
+                  </Link>
+                </Sel>
+              </tr>
+            ))}
+          </Tabel>
+        )}
+      </Bagian>
+    </div>
+  );
+}
+
+async function Keuangan({
+  ctx,
+  id,
+  bast,
+  terminTerpakai,
+  bolehBast,
+  lihatUang,
+  nilaiKontrak,
+}: {
+  ctx: Ctx;
+  id: string;
+  bast: R[];
+  terminTerpakai: number;
+  bolehBast: boolean;
+  lihatUang: boolean;
+  nilaiKontrak: number;
+}) {
+  const [{ data: inv }, { data: po }] = await Promise.all([
+    lihatUang ? ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    lihatUang ? ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+  ]);
+  const sisa = 100 - terminTerpakai;
+  return (
+    <div className="space-y-5">
+      <Bagian judul="Berita acara serah terima (BAST)" keterangan={`Termin terpakai ${terminTerpakai}% dari kontrak ${formatRupiahRingkas(nilaiKontrak)}. Tagihan terbit otomatis setelah klien menandatangani.`}>
+        {bast.length === 0 ? (
+          <Kosong>Belum ada BAST untuk proyek ini.</Kosong>
+        ) : (
+          <Tabel kepala={["BAST", "Termin", "Nilai", "Status"]} kanan={[1, 2]}>
+            {bast.map((b) => (
+              <tr key={b.id as string}>
+                <Sel>
+                  {b.judul as string}
+                  <Sub>{b.nomor as string}</Sub>
+                </Sel>
+                <Sel kanan>{b.termin_persen as number}%</Sel>
+                <Sel kanan>{formatRupiah(Number(b.nilai_termin))}</Sel>
+                <Sel>
+                  {b.status === "ditandatangani" ? (
+                    <>
+                      <Lencana nada="baik">Ditandatangani</Lencana>
+                      <Sub>
+                        {b.penandatangan as string}
+                        {b.ditandatangani_at ? ` · ${formatTanggalPendek(b.ditandatangani_at as string)}` : ""}
+                      </Sub>
+                    </>
+                  ) : (
+                    <>
+                      <Lencana nada="peringatan">Menunggu klien</Lencana>
+                      <Sub>Diajukan {formatTanggalPendek(b.diajukan_at as string)}</Sub>
+                    </>
+                  )}
+                </Sel>
+              </tr>
+            ))}
+          </Tabel>
+        )}
+        {bolehBast && sisa > 0 && (
+          <div className="mt-5 border-t border-garis pt-5">
+            <FormAksi
+              aksi="bast_ajukan"
+              tetap={{ projectId: id }}
+              bisaTutup="Ajukan BAST ke klien"
+              tombol="Tahan untuk mengajukan"
+              tahan
+              berhasil="BAST diajukan. Klien menerima kabar di Portal Klien"
+              isian={[
+                { nama: "judul", label: "Judul BAST", wajib: true, lebar: "penuh", petunjuk: "Contoh: BAST Termin 2, pengujian sekunder bay trafo" },
+                { nama: "terminPersen", label: "Termin (%)", tipe: "angka", wajib: true, petunjuk: `Sisa termin ${sisa}%` },
+              ]}
+            />
+          </div>
+        )}
+      </Bagian>
+      {lihatUang && (
+        <>
+          <Bagian judul="Tagihan proyek">
+            {(inv ?? []).length === 0 ? (
+              <Kosong>Belum ada tagihan.</Kosong>
+            ) : (
+              <Tabel kepala={["Tagihan", "Nominal", "Jatuh tempo", "Status"]} kanan={[1]}>
+                {(inv ?? []).map((i) => {
+                  const [t, n] = L(LABEL_INV, i.status);
+                  return (
+                    <tr key={i.id as string}>
+                      <Sel>
+                        {i.nomor as string}
+                        <Sub>{i.keterangan as string}</Sub>
+                      </Sel>
+                      <Sel kanan>{formatRupiah(Number(i.nominal))}</Sel>
+                      <Sel>{formatTanggalPendek(i.jatuh_tempo as string)}</Sel>
+                      <Sel>
+                        <Lencana nada={n}>{t}</Lencana>
+                      </Sel>
+                    </tr>
+                  );
+                })}
+              </Tabel>
+            )}
+          </Bagian>
+          <Bagian judul="Purchase order proyek">
+            {(po ?? []).length > 0 && (
+              <Tabel kepala={["PO", "Nominal", "Status"]} kanan={[1]}>
+                {(po ?? []).map((o) => {
+                  const [t, n] = L(LABEL_PO, o.status);
+                  return (
+                    <tr key={o.id as string}>
+                      <Sel>
+                        {o.nomor as string} · {o.vendor as string}
+                        <Sub>{(o.uraian as string) ?? ""}</Sub>
+                      </Sel>
+                      <Sel kanan>{formatRupiah(Number(o.nominal))}</Sel>
+                      <Sel>
+                        <Lencana nada={n}>{t}</Lencana>
+                      </Sel>
+                    </tr>
+                  );
+                })}
+              </Tabel>
+            )}
+            <div className={(po ?? []).length ? "mt-5 border-t border-garis pt-5" : ""}>
+              <FormAksi
+                aksi="po_buat"
+                tetap={{ projectId: id }}
+                bisaTutup="Buat purchase order"
+                tombol="Kirim untuk persetujuan"
+                berhasil="PO dibuat dan menunggu persetujuan"
+                isian={[
+                  { nama: "vendor", label: "Vendor", wajib: true },
+                  { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true, petunjuk: "Di atas Rp200 juta perlu persetujuan direktur." },
+                  { nama: "uraian", label: "Uraian barang atau jasa", tipe: "panjang", wajib: true },
+                ]}
+              />
+            </div>
+          </Bagian>
+        </>
+      )}
+    </div>
+  );
+}

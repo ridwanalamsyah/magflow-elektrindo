@@ -95,3 +95,11 @@ create trigger bast_bu_kunci before insert or update on bast_handovers
   for each row execute function public.bast_kunci();
 
 create index if not exists bast_project_status_idx on bast_handovers (project_id, status);
+
+-- Satu BAST hanya boleh punya satu tagihan. Data awal sempat membuat draf ganda
+-- (trigger + baris invoice yang diisi manual): hapus draf yang tertimpa tagihan resmi.
+delete from invoices i
+where i.status = 'draf'
+  and i.bast_id is not null
+  and exists (select 1 from invoices j where j.bast_id = i.bast_id and j.id <> i.id and j.status <> 'draf');
+create unique index if not exists invoices_satu_per_bast on invoices (bast_id) where bast_id is not null;

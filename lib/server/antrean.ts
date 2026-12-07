@@ -1,0 +1,221 @@
+import { cache } from "react";
+import type { Konteks } from "@/lib/server/konteks";
+import { punya, punyaGlobal } from "@/lib/server/kantor";
+
+/** Antrean keputusan Panel Kantor per peran. Dibaca dengan JWT pengguna (RLS berlaku). */
+
+export interface ButirAntrean {
+  id: string;
+  judul: string;
+  rincian: string;
+  waktu: string;
+  tautan?: { href: string; label: string };
+}
+
+export interface GrupAntrean {
+  id:
+    | "pengajuan"
+    | "absen"
+    | "reimburse"
+    | "laporan"
+    | "perangkat"
+    | "po"
+    | "opname"
+    | "penawaran"
+    | "sos"
+    | "insiden"
+    | "tiket";
+  judul: string;
+  butir: ButirAntrean[];
+}
+
+const LABEL_PENGAJUAN: Record<string, string> = { cuti: "Cuti", izin: "Izin", sppd: "Perjalanan dinas", lembur: "Lembur" };
+const rp = (n: number) => `Rp${Number(n).toLocaleString("id-ID")}`;
+const tgl = (s: string) =>
+  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(
+    new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T12:00:00+07:00` : s),
+  );
+const jam = (s: string) =>
+  new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(s));
+
+export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> => {
+  const sb = ctx.sb;
+  const hrDir = punyaGlobal(ctx, ["hr", "direktur"]);
+  const finDir = punyaGlobal(ctx, ["finance", "direktur"]);
+  const pm = punya(ctx, ["pm"]);
+  const dir = punyaGlobal(ctx, ["direktur"]);
+  const hse = punya(ctx, ["hse"]);
+
+  const kosong = Promise.resolve({ data: [] as Record<string, unknown>[] });
+  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk, emp, st] = await Promise.all([
+    hrDir || pm ? sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, created_at").eq("status", "menunggu").order("created_at") : kosong,
+    hrDir || pm
+      ? sb.from("attendance").select("id, employee_id, site_id, jenis, waktu_server, jarak_m, alasan_luar_area, skor_wajah, wajah_cocok").eq("status", "menunggu").order("waktu_server")
+      : kosong,
+    finDir || pm ? sb.from("reimbursements").select("id, employee_id, kategori, tanggal, nominal, keterangan, struk_url, created_at").eq("status", "menunggu").order("created_at") : kosong,
+    pm || dir ? sb.from("daily_reports").select("id, employee_id, site_id, tanggal, progres_persen, uraian, created_at").eq("status", "dikirim").order("created_at") : kosong,
+    hrDir ? sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, didaftarkan").eq("status", "menunggu").order("didaftarkan") : kosong,
+    dir || finDir
+      ? sb
+          .from("purchase_orders")
+          .select("id, nomor, vendor, nominal, uraian, status, created_at")
+          .in("status", dir ? ["menunggu", "menunggu_direktur"] : ["menunggu"])
+          .order("created_at")
+      : kosong,
+    pm || dir ? sb.from("subcon_opnames").select("id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, created_at").eq("status", "menunggu").order("created_at") : kosong,
+    dir ? sb.from("quotations").select("id, nomor, klien, judul, total, margin_persen, created_at").eq("status", "menunggu_direktur").order("created_at") : kosong,
+    hse || pm || dir ? sb.from("sos_events").select("id, employee_id, site_id, jenis, waktu, status").in("status", ["terkirim", "ditangani"]).order("waktu", { ascending: false }) : kosong,
+    hse || dir ? sb.from("incidents").select("id, site_id, jenis, cedera, kronologi, status, created_at").in("status", ["dilaporkan", "diselidiki"]).order("created_at") : kosong,
+    pm || dir ? sb.from("service_tickets").select("id, klien, judul, batas_respons, status, created_at").eq("status", "terbuka").order("batas_respons") : kosong,
+    ctx.admin.from("employees").select("id, nama"),
+    ctx.admin.from("sites").select("id, nama"),
+  ]);
+
+  const nama = new Map((emp.data ?? []).map((e) => [e.id as string, e.nama as string]));
+  const site = new Map((st.data ?? []).map((s) => [s.id as string, s.nama as string]));
+  const n = (id: unknown) => nama.get(id as string) ?? "Karyawan";
+  const s = (id: unknown) => site.get(id as string) ?? "site";
+  const D = <T,>(r: { data: unknown }) => (r.data ?? []) as T[];
+
+  type R = Record<string, unknown>;
+  // Pemohon tidak memutuskan pengajuannya sendiri.
+  const bukanSaya = (r: R) => r.employee_id !== ctx.pegawai.id;
+
+  const grup: GrupAntrean[] = [
+    {
+      id: "sos",
+      judul: "SOS darurat",
+      butir: D<R>(sos).map((r) => ({
+        id: r.id as string,
+        judul: `${n(r.employee_id)} · ${r.site_id ? s(r.site_id) : "lokasi HP"}`,
+        rincian: `${r.status === "ditangani" ? "Sedang ditangani" : "Belum ditangani"} · ${r.jenis ?? "darurat"}`,
+        waktu: `${tgl(r.waktu as string)}, ${jam(r.waktu as string)}`,
+      })),
+    },
+    {
+      id: "pengajuan",
+      judul: "Pengajuan karyawan",
+      butir: D<R>(rq).filter(bukanSaya).map((r) => ({
+        id: r.id as string,
+        judul: `${n(r.employee_id)} · ${LABEL_PENGAJUAN[r.jenis as string] ?? r.jenis}`,
+        rincian: [
+          r.selesai && tgl(r.selesai as string) !== tgl(r.mulai as string)
+            ? `${tgl(r.mulai as string)} sampai ${tgl(r.selesai as string)}`
+            : tgl(r.mulai as string),
+          r.jam ? `${r.jam} jam` : null,
+          r.alasan,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        waktu: tgl(r.created_at as string),
+      })),
+    },
+    {
+      id: "absen",
+      judul: "Absen perlu diperiksa",
+      butir: D<R>(at).filter(bukanSaya).map((r) => ({
+        id: r.id as string,
+        judul: `${n(r.employee_id)} · absen ${r.jenis} di ${s(r.site_id)}`,
+        rincian: [
+          r.jarak_m != null ? `${Math.round(Number(r.jarak_m))} m dari titik site` : null,
+          r.wajah_cocok === false ? `wajah tidak cocok${r.skor_wajah != null ? ` (${Math.round(Number(r.skor_wajah) * 100)}%)` : ""}` : null,
+          r.alasan_luar_area,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        waktu: `${tgl(r.waktu_server as string)}, ${jam(r.waktu_server as string)}`,
+      })),
+    },
+    {
+      id: "laporan",
+      judul: "Laporan harian menunggu diperiksa",
+      butir: D<R>(dr).map((r) => ({
+        id: r.id as string,
+        judul: `${s(r.site_id)} · progres ${r.progres_persen}%`,
+        rincian: `${n(r.employee_id)}: ${r.uraian}`,
+        waktu: tgl(r.tanggal as string),
+      })),
+    },
+    {
+      id: "reimburse",
+      judul: "Reimburse",
+      butir: D<R>(rb).filter(bukanSaya).map((r) => ({
+        id: r.id as string,
+        judul: `${n(r.employee_id)} · ${rp(r.nominal as number)}`,
+        rincian: `${r.kategori} · ${r.keterangan}`,
+        waktu: tgl(r.tanggal as string),
+        tautan: { href: `/api/kantor/berkas?path=${encodeURIComponent(r.struk_url as string)}`, label: "Lihat struk" },
+      })),
+    },
+    {
+      id: "perangkat",
+      judul: "Permintaan pindah HP",
+      butir: D<R>(dv).map((r) => ({
+        id: r.id as string,
+        judul: `${n(r.employee_id)} · ${r.nama_perangkat ?? "HP baru"}`,
+        rincian: (r.alasan_pindah as string) ?? "Tanpa alasan",
+        waktu: tgl(r.didaftarkan as string),
+      })),
+    },
+    {
+      id: "po",
+      judul: "Purchase order",
+      butir: D<R>(po).map((r) => ({
+        id: r.id as string,
+        judul: `${r.nomor} · ${r.vendor} · ${rp(r.nominal as number)}`,
+        rincian: [r.status === "menunggu_direktur" ? "Di atas Rp200 juta, perlu direktur" : null, r.uraian].filter(Boolean).join(" · "),
+        waktu: tgl(r.created_at as string),
+      })),
+    },
+    {
+      id: "opname",
+      judul: "Opname subkon",
+      butir: D<R>(op).map((r) => ({
+        id: r.id as string,
+        judul: `${r.subkon} · ${r.persen_opname}% · ${rp(r.nominal_termin as number)}`,
+        rincian: `${r.pekerjaan} · ${r.proyek_nama}`,
+        waktu: tgl(r.created_at as string),
+      })),
+    },
+    {
+      id: "penawaran",
+      judul: "Penawaran perlu persetujuan",
+      butir: D<R>(qt).map((r) => ({
+        id: r.id as string,
+        judul: `${r.nomor} · ${r.klien} · ${rp(r.total as number)}`,
+        rincian: `${r.judul} · margin ${Number(r.margin_persen).toLocaleString("id-ID")}%`,
+        waktu: tgl(r.created_at as string),
+      })),
+    },
+    {
+      id: "insiden",
+      judul: "Insiden K3 terbuka",
+      butir: D<R>(ins).map((r) => ({
+        id: r.id as string,
+        judul: `${s(r.site_id)} · ${r.jenis}${r.cedera ? " · ada cedera" : ""}`,
+        rincian: `${r.status === "diselidiki" ? "Sedang diselidiki" : "Baru dilaporkan"}${r.kronologi ? ` · ${r.kronologi}` : ""}`,
+        waktu: tgl(r.created_at as string),
+      })),
+    },
+    {
+      id: "tiket",
+      judul: "Tiket klien belum ditangani",
+      butir: D<R>(tk).map((r) => {
+        const lewat = Date.parse(r.batas_respons as string) < Date.now();
+        return {
+          id: r.id as string,
+          judul: `${r.klien} · ${r.judul}`,
+          rincian: lewat ? "Batas respons terlewati" : `Batas respons ${jam(r.batas_respons as string)} WIB`,
+          waktu: tgl(r.created_at as string),
+          tautan: { href: "/kantor/layanan", label: "Tangani" },
+        };
+      }),
+    },
+  ];
+  return grup.filter((g) => g.butir.length > 0);
+});
+
+export async function jumlahAntrean(ctx: Konteks): Promise<number> {
+  const g = await muatAntrean(ctx);
+  return g.reduce((n, x) => n + x.butir.length, 0);
+}

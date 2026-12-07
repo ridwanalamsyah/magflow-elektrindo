@@ -14,6 +14,7 @@ export function TombolTahan({
   sibuk = false,
   durasiMs = 900,
   varian = "utama",
+  kecil = false,
   className = "",
 }: {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export function TombolTahan({
   sibuk?: boolean;
   durasiMs?: number;
   varian?: "utama" | "bahaya";
+  kecil?: boolean;
   className?: string;
 }) {
   const [persen, setPersen] = useState(0);
@@ -89,7 +91,7 @@ export function TombolTahan({
       }}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={typeof children === "string" ? `${children} (tekan dan tahan)` : undefined}
-      className={`tombol relative w-full touch-none overflow-hidden select-none ${warna} text-white ${className}`}
+      className={`tombol relative ${kecil ? "!min-h-9 !px-3.5 text-label" : "w-full"} touch-none overflow-hidden select-none ${warna} text-white ${className}`}
     >
       <span
         aria-hidden

@@ -1,213 +1,155 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  bacaStateFase1,
-  ubahStateFase1,
-  type AntreanKantorItem,
-  type StateFase1,
-} from "@/lib/fase1/store";
-import { kirimMutasiDb } from "@/lib/db-mutasi";
+import { TombolAksi } from "@/components/kantor/aksi";
+import { Angka, Bagian, Kepala } from "@/components/kantor/ui";
+import { formatRupiahRingkas } from "@/lib/format";
+import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
+import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 
-/** Layar A-Admin (Hari ini — antrean tindakan kantor) mengikuti kanvas hal-10. */
-export default function HariIniKantor() {
-  const [state, setState] = useState<StateFase1 | null>(null);
-  const [waktuTeks, setWaktuTeks] = useState("");
+export const dynamic = "force-dynamic";
 
-  useEffect(() => {
-    const muat = () => setState(bacaStateFase1());
-    muat();
-    const perbaruiJam = () => {
-      const now = new Date();
-      const tgl = new Intl.DateTimeFormat("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        timeZone: "Asia/Jakarta",
-      }).format(now);
-      const jam = new Intl.DateTimeFormat("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Jakarta",
-      }).format(now);
-      setWaktuTeks(`${tgl}, ${jam} WIB`);
-    };
-    perbaruiJam();
-    const t = setInterval(perbaruiJam, 30_000);
-    window.addEventListener("magflow-sync-fase1", muat);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener("magflow-sync-fase1", muat);
-    };
-  }, []);
-
-  if (!state) return null;
-
-  const aktif = state.antreanKantor.filter((a) => !a.selesai);
-  const selesai = state.antreanKantor.filter((a) => a.selesai);
-  const sites = state.sitesRingkas ?? [];
-  const namaAktor = state.profilAktif?.nama ?? "Staf Kantor";
-
-  function selesaikan(item: AntreanKantorItem, labelAksi: string) {
-    const baru = ubahStateFase1((s) => ({
-      ...s,
-      antreanKantor: s.antreanKantor.map((a) =>
-        a.id === item.id ? { ...a, selesai: true, hasil: labelAksi } : a,
-      ),
-      riwayatAudit: [
-        {
-          id: `au-${Date.now()}`,
-          judul: `${namaAktor} (${labelAksi}): ${item.judul}`,
-          waktu: "Baru saja",
-        },
-        ...s.riwayatAudit,
-      ],
-    }));
-    setState(baru);
-    if (item.jenis === "luar_area" || item.jenis === "kasbon") {
-      void kirimMutasiDb("pengajuan_putuskan", {
-        id: item.id,
-        objek: item.jenis === "luar_area" ? "attendance" : "requests",
-        keputusan: labelAksi.toLowerCase().includes("tolak") ? "ditolak" : "disetujui",
-        catatan: labelAksi,
-      });
-    }
+function Tindakan({ grup, id }: { grup: GrupAntrean["id"]; id: string }) {
+  const putuskan = (objek: string) => (
+    <>
+      <TombolAksi aksi="pengajuan_putuskan" payload={{ objek, id, keputusan: "disetujui" }} label="Setujui" tahan />
+      <TombolAksi
+        aksi="pengajuan_putuskan"
+        payload={{ objek, id, keputusan: "ditolak" }}
+        label="Tolak"
+        varian="bahaya"
+        alasan={{ label: "Alasan penolakan", wajib: true }}
+        kunciAlasan="catatan"
+      />
+    </>
+  );
+  switch (grup) {
+    case "pengajuan":
+      return putuskan("requests");
+    case "absen":
+      return putuskan("attendance");
+    case "reimburse":
+      return putuskan("reimbursements");
+    case "perangkat":
+      return putuskan("devices");
+    case "laporan":
+      return (
+        <>
+          <TombolAksi aksi="laporan_periksa" payload={{ id, keputusan: "diterima" }} label="Terima" varian="utama" />
+          <TombolAksi aksi="laporan_periksa" payload={{ id, keputusan: "dikembalikan" }} label="Kembalikan" alasan={{ label: "Yang perlu diperbaiki", wajib: true }} />
+        </>
+      );
+    case "po":
+      return (
+        <>
+          <TombolAksi aksi="po_putuskan" payload={{ id, keputusan: "disetujui" }} label="Setujui" tahan />
+          <TombolAksi aksi="po_putuskan" payload={{ id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" />
+        </>
+      );
+    case "opname":
+      return <TombolAksi aksi="subkon_setujui" payload={{ id }} label="Setujui opname" tahan />;
+    case "penawaran":
+      return (
+        <>
+          <TombolAksi aksi="penawaran_status" payload={{ id, status: "dikirim" }} label="Setujui dan kirim" tahan />
+          <TombolAksi aksi="penawaran_status" payload={{ id, status: "draf" }} label="Kembalikan" />
+        </>
+      );
+    case "sos":
+      return (
+        <>
+          <TombolAksi aksi="sos_status" payload={{ id, status: "ditangani" }} label="Saya tangani" varian="utama" />
+          <TombolAksi aksi="sos_status" payload={{ id, status: "selesai" }} label="Selesai" />
+        </>
+      );
+    case "insiden":
+      return (
+        <>
+          <TombolAksi aksi="insiden_status" payload={{ id, status: "diselidiki" }} label="Mulai selidiki" />
+          <TombolAksi aksi="insiden_status" payload={{ id, status: "ditutup" }} label="Tutup" alasan={{ label: "Tindakan perbaikan", wajib: true }} kunciAlasan="tindakan" />
+        </>
+      );
+    default:
+      return null;
   }
+}
+
+export default async function HariIni() {
+  const ctx = await konteksKantor();
+  const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
+  const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+
+  const [antrean, hadir, ditugaskan, proyek, tempo] = await Promise.all([
+    muatAntrean(ctx),
+    ctx.sb.from("attendance").select("employee_id").eq("jenis", "masuk").gte("waktu_server", `${hariIni}T00:00:00+07:00`),
+    ctx.sb.from("assignments").select("employee_id").is("tanggal_selesai", null),
+    ctx.sb.from("projects").select("id", { count: "exact", head: true }).eq("status", "berjalan"),
+    lihatUang
+      ? ctx.sb.from("invoices").select("nominal").in("status", ["terkirim", "lewat_tempo"]).lte("jatuh_tempo", tujuhHari)
+      : Promise.resolve({ data: null }),
+  ]);
+  const jumlahHadir = new Set((hadir.data ?? []).map((r) => r.employee_id)).size;
+  const jumlahTugas = new Set((ditugaskan.data ?? []).map((r) => r.employee_id)).size;
+  const total = antrean.reduce((n, g) => n + g.butir.length, 0);
+  const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date());
 
   return (
-    <main className="grid gap-6 lg:grid-cols-12">
-      {/* Kolom kiri: Antrean tindakan hari ini */}
-      <section className="space-y-4 lg:col-span-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-judul font-semibold text-teks">
-            Perlu tindakan, {aktif.length} hal
-          </h1>
-          <span className="text-label text-samar">{waktuTeks}</span>
-        </div>
-
-        {aktif.length === 0 ? (
-          <div className="kartu p-8 text-center">
-            <p className="text-isi-lg font-semibold text-baik">Semua antrean hari ini selesai</p>
-            <p className="mt-1 text-label text-samar">
-              Seluruh keputusan telah tercatat di riwayat persetujuan dan audit log.
-            </p>
-          </div>
+    <>
+      <Kepala judul={`Selamat bekerja, ${ctx.pegawai.nama.split(" ")[0]}`} keterangan={tanggal} />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Angka label="Menunggu keputusan Anda" nilai={total} nada={total ? "peringatan" : undefined} />
+        <Angka label="Hadir hari ini" nilai={jumlahHadir} ket={jumlahTugas ? `dari ${jumlahTugas} orang bertugas di site` : undefined} />
+        <Angka label="Proyek berjalan" nilai={proyek.count ?? 0} />
+        {lihatUang && tempo.data ? (
+          <Angka
+            label="Tagihan jatuh tempo 7 hari"
+            nilai={formatRupiahRingkas(tempo.data.reduce((n, r) => n + Number(r.nominal), 0))}
+            ket={`${tempo.data.length} tagihan`}
+            nada={tempo.data.length ? "peringatan" : undefined}
+          />
         ) : (
-          <div className="space-y-3">
-            {aktif.map((item) => {
-              const sos = item.jenis === "sos";
-              return (
-                <article
-                  key={item.id}
-                  className={`kartu flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center ${
-                    sos ? "border-bahaya/60 ring-1 ring-bahaya/20" : ""
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span
-                      className={`mt-0.5 inline-flex min-w-[78px] shrink-0 items-center justify-center rounded-tombol px-2.5 py-1.5 text-[12px] font-semibold ${
-                        sos ? "bg-bahaya text-white" : "bg-latar text-teks-2"
-                      }`}
-                    >
-                      {item.tag}
-                    </span>
-                    <div>
-                      <h2 className="text-isi font-semibold text-teks">{item.judul}</h2>
-                      <p className="mt-0.5 text-label text-teks-2">{item.deskripsi}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => selesaikan(item, item.aksiUtama)}
-                      className={`inline-flex min-h-[40px] items-center justify-center rounded-tombol px-4 text-label font-medium text-white ${
-                        sos ? "bg-bahaya" : "bg-aksen"
-                      }`}
-                    >
-                      {item.aksiUtama}
-                    </button>
-                    {item.aksiKedua && (
-                      <button
-                        type="button"
-                        onClick={() => selesaikan(item, item.aksiKedua!)}
-                        className="inline-flex min-h-[40px] items-center justify-center rounded-tombol px-3 text-label font-medium text-teks-2 hover:bg-latar"
-                      >
-                        {item.aksiKedua}
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <Angka label="Tanggal" nilai={new Intl.DateTimeFormat("id-ID", { day: "numeric", timeZone: "Asia/Jakarta" }).format(new Date())} ket={tanggal.split(",")[0]} />
         )}
+      </div>
 
-        {selesai.length > 0 && (
-          <section className="space-y-2 pt-2">
-            <h2 className="text-label text-samar">Sudah ditangani hari ini ({selesai.length})</h2>
-            <div className="daftar">
-              {selesai.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 text-label"
-                >
-                  <span className="text-teks-2">{item.judul}</span>
-                  <span className="font-medium text-baik">{item.hasil}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </section>
-
-      {/* Kolom kanan: Site hari ini & pintasan payroll */}
-      <aside className="space-y-4 lg:col-span-4">
-        <div className="kartu space-y-4 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-isi font-semibold text-teks">Site hari ini</h2>
-            <Link href="/kantor/tim" className="text-label font-medium text-aksen hover:underline">
-              Tim & sertifikat
-            </Link>
+      {antrean.length === 0 ? (
+        <Bagian>
+          <div className="py-6 text-center">
+            <p className="text-isi font-medium text-teks">Tidak ada yang menunggu keputusan Anda</p>
+            <p className="mt-1 text-label text-teks-2">Pengajuan, laporan, dan persetujuan baru akan muncul di sini.</p>
           </div>
-
-          <div className="space-y-3.5">
-            {sites.length === 0 ? (
-              <p className="text-label text-samar">Memuat ringkasan kehadiran site...</p>
-            ) : (
-              sites.map((site) => {
-                const warna =
-                  site.tingkat === "bahaya"
-                    ? "text-bahaya"
-                    : site.tingkat === "baik"
-                      ? "text-baik"
-                      : "text-peringatan";
-                const bar = site.tingkat === "baik" ? "bg-baik" : "bg-aksen";
-                const pct = site.total > 0 ? Math.min(100, (site.hadir / site.total) * 100) : 0;
-                return (
-                  <div key={site.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-isi font-medium text-teks">{site.nama}</p>
-                      <span className={`text-[12px] font-medium ${warna}`}>{site.status}</span>
+        </Bagian>
+      ) : (
+        <div className="space-y-5">
+          {antrean.map((g) => (
+            <Bagian key={g.id} judul={g.judul} keterangan={`${g.butir.length} menunggu`} rapat>
+              <ul className="divide-y divide-garis border-t border-garis">
+                {g.butir.map((b) => (
+                  <li key={b.id} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-isi font-medium text-teks">{b.judul}</p>
+                      {b.rincian && <p className="text-label break-words text-teks-2">{b.rincian}</p>}
+                      <p className="text-[12px] text-samar">
+                        {b.waktu}
+                        {b.tautan && (
+                          <>
+                            {" · "}
+                            <Link href={b.tautan.href} target={b.tautan.href.startsWith("/api/") ? "_blank" : undefined} className="font-medium text-aksen hover:underline">
+                              {b.tautan.label}
+                            </Link>
+                          </>
+                        )}
+                      </p>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-latar">
-                      <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
+                    <div className="flex shrink-0 flex-wrap items-start gap-2">
+                      <Tindakan grup={g.id} id={b.id} />
                     </div>
-                    <p className="text-[12px] text-samar">
-                      {site.hadir} dari {site.total} masuk
-                    </p>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <Link href="/kantor/payroll" className="tombol tombol-kedua w-full text-label">
-            Rekap payroll bulan ini
-          </Link>
+                  </li>
+                ))}
+              </ul>
+            </Bagian>
+          ))}
         </div>
-      </aside>
-    </main>
+      )}
+    </>
   );
 }

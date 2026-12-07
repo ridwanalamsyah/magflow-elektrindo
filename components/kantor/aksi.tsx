@@ -1,0 +1,279 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { TombolTahan } from "@/components/web/tombol-tahan";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
+
+type Payload = Record<string, unknown>;
+
+function usePengirim() {
+  const router = useRouter();
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+  async function kirim(aksi: string, payload: Payload): Promise<Payload | null> {
+    setSibuk(true);
+    setGalat(null);
+    const h = await kirimMutasiDb<Payload>(aksi, payload);
+    setSibuk(false);
+    if (!h.ok) {
+      setGalat(h.galat ?? "Tindakan gagal. Coba lagi.");
+      return null;
+    }
+    router.refresh();
+    return h.data ?? {};
+  }
+  return { kirim, sibuk, galat, setGalat };
+}
+
+const KELAS_VARIAN = {
+  utama: "tombol tombol-utama",
+  kedua: "tombol tombol-kedua",
+  bahaya: "tombol border border-bahaya/30 bg-kartu text-bahaya hover:bg-[#FDECEC]",
+} as const;
+
+/**
+ * Tombol satu tindakan ke server. `tahan` = tekan dan tahan untuk tindakan mengikat.
+ * `alasan` membuka isian singkat sebelum mengirim (mis. alasan penolakan).
+ */
+export function TombolAksi({
+  aksi,
+  payload,
+  label,
+  varian = "kedua",
+  tahan = false,
+  alasan,
+  kunciAlasan = "alasan",
+}: {
+  aksi: string;
+  payload: Payload;
+  label: string;
+  varian?: keyof typeof KELAS_VARIAN;
+  tahan?: boolean;
+  alasan?: { label: string; wajib?: boolean };
+  kunciAlasan?: string;
+}) {
+  const { kirim, sibuk, galat } = usePengirim();
+  const [buka, setBuka] = useState(false);
+  const [teks, setTeks] = useState("");
+
+  const jalankan = (tambahan: Payload = {}) => kirim(aksi, { ...payload, ...tambahan }).then((r) => r && setBuka(false));
+
+  if (alasan && buka) {
+    return (
+      <form
+        className="w-full min-w-[220px] space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (alasan.wajib && !teks.trim()) return;
+          void jalankan(teks.trim() ? { [kunciAlasan]: teks.trim() } : {});
+        }}
+      >
+        <textarea
+          autoFocus
+          rows={2}
+          maxLength={300}
+          value={teks}
+          onChange={(e) => setTeks(e.target.value)}
+          placeholder={alasan.label}
+          aria-label={alasan.label}
+          className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-label focus:border-aksen focus:outline-none"
+        />
+        {galat && <p className="text-[12px] text-bahaya">{galat}</p>}
+        <div className="flex gap-2">
+          <button type="submit" disabled={sibuk || (alasan.wajib && !teks.trim())} className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label`}>
+            {sibuk ? "Mengirim…" : label}
+          </button>
+          <button type="button" onClick={() => setBuka(false)} className="px-2 text-label text-teks-2 hover:text-teks">
+            Batal
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      {tahan && !alasan ? (
+        <TombolTahan kecil sibuk={sibuk} onKonfirmasi={() => void jalankan()} varian={varian === "bahaya" ? "bahaya" : "utama"}>
+          {label}
+        </TombolTahan>
+      ) : (
+        <button
+          type="button"
+          disabled={sibuk}
+          onClick={() => (alasan ? setBuka(true) : void jalankan())}
+          className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label`}
+        >
+          {sibuk ? "Mengirim…" : label}
+        </button>
+      )}
+      {galat && !buka && <span className="max-w-[260px] text-[12px] text-bahaya">{galat}</span>}
+    </span>
+  );
+}
+
+export interface IsianForm {
+  nama: string;
+  label: string;
+  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang";
+  opsi?: { nilai: string; label: string }[];
+  wajib?: boolean;
+  bawaan?: string;
+  petunjuk?: string;
+  /** Nilai kosong dikirim sebagai null (untuk pilihan opsional). */
+  kosongNull?: boolean;
+  lebar?: "penuh" | "setengah";
+}
+
+/** Form generik: nama isian = kunci payload. Angka/rupiah dikirim sebagai number. */
+export function FormAksi({
+  aksi,
+  isian,
+  tombol,
+  tetap = {},
+  berhasil,
+  tahan = false,
+  bisaTutup,
+}: {
+  aksi: string;
+  isian: IsianForm[];
+  tombol: string;
+  tetap?: Payload;
+  berhasil?: string;
+  tahan?: boolean;
+  bisaTutup?: string;
+}) {
+  const { kirim, sibuk, galat } = usePengirim();
+  const awal = () => Object.fromEntries(isian.map((i) => [i.nama, i.bawaan ?? (i.tipe === "centang" ? "" : "")]));
+  const [nilai, setNilai] = useState<Record<string, string>>(awal);
+  const [sukses, setSukses] = useState<string | null>(null);
+  const [buka, setBuka] = useState(!bisaTutup);
+
+  const lengkap = isian.every((i) => !i.wajib || (nilai[i.nama] ?? "").trim() !== "");
+
+  async function kirimForm() {
+    if (!lengkap || sibuk) return;
+    const payload: Payload = { ...tetap };
+    for (const i of isian) {
+      const v = (nilai[i.nama] ?? "").trim();
+      if (i.tipe === "centang") payload[i.nama] = v === "ya";
+      else if (v === "") {
+        if (i.kosongNull) payload[i.nama] = null;
+      } else if (i.tipe === "angka" || i.tipe === "rupiah") payload[i.nama] = Number(v.replace(/\D/g, ""));
+      else if (i.tipe === "bulan") payload[i.nama] = `${v}-01`;
+      else payload[i.nama] = v;
+    }
+    const r = await kirim(aksi, payload);
+    if (r) {
+      setNilai(awal());
+      const nomor = (r.nomor ?? r.bastNomor) as string | undefined;
+      setSukses(berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.");
+      if (bisaTutup) setBuka(false);
+    }
+  }
+
+  if (!buka) {
+    return (
+      <div className="space-y-2">
+        {sukses && (
+          <p role="status" className="text-label text-baik">
+            {sukses}
+          </p>
+        )}
+        <button type="button" onClick={() => { setBuka(true); setSukses(null); }} className="tombol tombol-kedua !min-h-10 text-label">
+          {bisaTutup}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!tahan) void kirimForm();
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        {isian.map((i) => (
+          <label key={i.nama} className={`block space-y-1 ${i.lebar === "setengah" ? "" : i.tipe === "panjang" || i.lebar === "penuh" ? "sm:col-span-2" : ""}`}>
+            <span className="text-label text-teks-2">
+              {i.label}
+              {!i.wajib && i.tipe !== "centang" && <span className="text-samar"> (opsional)</span>}
+            </span>
+            {i.tipe === "pilih" ? (
+              <select
+                value={nilai[i.nama]}
+                onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
+                className="h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
+              >
+                {!i.bawaan && <option value="">Pilih…</option>}
+                {i.opsi?.map((o) => (
+                  <option key={o.nilai} value={o.nilai}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            ) : i.tipe === "panjang" ? (
+              <textarea
+                rows={3}
+                value={nilai[i.nama]}
+                onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
+                className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none"
+              />
+            ) : i.tipe === "centang" ? (
+              <span className="flex h-10 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={nilai[i.nama] === "ya"}
+                  onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.checked ? "ya" : "" }))}
+                  className="size-4 accent-[#15499A]"
+                />
+                <span className="text-label text-teks">{i.petunjuk ?? "Ya"}</span>
+              </span>
+            ) : (
+              <input
+                type={i.tipe === "tanggal" ? "date" : i.tipe === "bulan" ? "month" : i.tipe === "email" ? "email" : i.tipe === "hp" ? "tel" : "text"}
+                inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : undefined}
+                value={i.tipe === "rupiah" && nilai[i.nama] ? Number(nilai[i.nama].replace(/\D/g, "") || 0).toLocaleString("id-ID") : nilai[i.nama]}
+                onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: i.tipe === "rupiah" ? e.target.value.replace(/\D/g, "") : e.target.value }))}
+                className="h-10 w-full rounded-lg border border-garis px-3 text-isi tabular-nums focus:border-aksen focus:outline-none"
+              />
+            )}
+            {i.petunjuk && i.tipe !== "centang" && <span className="block text-[12px] text-samar">{i.petunjuk}</span>}
+          </label>
+        ))}
+      </div>
+      {galat && (
+        <p role="alert" className="text-label text-bahaya">
+          {galat}
+        </p>
+      )}
+      {sukses && (
+        <p role="status" className="text-label text-baik">
+          {sukses}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {tahan ? (
+          <div className="w-full sm:w-64">
+            <TombolTahan onKonfirmasi={() => void kirimForm()} disabled={!lengkap} sibuk={sibuk}>
+              {tombol}
+            </TombolTahan>
+          </div>
+        ) : (
+          <button type="submit" disabled={!lengkap || sibuk} className="tombol tombol-utama !min-h-10 text-label">
+            {sibuk ? "Menyimpan…" : tombol}
+          </button>
+        )}
+        {bisaTutup && (
+          <button type="button" onClick={() => setBuka(false)} className="text-label text-teks-2 hover:text-teks">
+            Batal
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

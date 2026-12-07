@@ -37,9 +37,11 @@ export function TandaTanganBast({
       setGalat(h.galat ?? "BAST gagal ditandatangani.");
       return;
     }
-    setSelesai(`${bast.nomor} sudah ditandatangani. Salinan tersimpan di riwayat BAST.`);
+    setSelesai(`${bast.nomor} sudah ditandatangani.`);
     setBuka(false);
-    router.refresh();
+    const q = new URLSearchParams(window.location.search);
+    q.set("ttd", bast.id);
+    router.replace(`/portal?${q.toString()}`, { scroll: true });
   }
 
   if (selesai) {

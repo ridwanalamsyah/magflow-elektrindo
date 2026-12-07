@@ -1,0 +1,97 @@
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { bacaKonteks, GalatApi, PERAN_KANTOR, type Konteks } from "@/lib/server/konteks";
+import type { Peran } from "@/lib/peran";
+
+/**
+ * Konteks Panel Kantor untuk Server Component (sesi cookie). Di-cache per request
+ * sehingga layout dan halaman berbagi satu pembacaan sesi.
+ */
+export const konteksKantor = cache(async (): Promise<Konteks> => {
+  let ctx: Konteks;
+  try {
+    ctx = await bacaKonteks(new Request("http://kantor.lokal/"));
+  } catch (e) {
+    if (e instanceof GalatApi && (e.status === 401 || e.status === 403)) redirect("/portal-masuk?tab=karyawan");
+    throw e;
+  }
+  if (ctx.pegawai.jenis !== "internal") redirect("/portal");
+  if (!ctx.peran.some((p) => PERAN_KANTOR.includes(p.role))) redirect("/aplikasi");
+  return ctx;
+});
+
+export function punya(ctx: Konteks, peran: Peran[]): boolean {
+  return ctx.peran.some((p) => peran.includes(p.role));
+}
+
+export function punyaGlobal(ctx: Konteks, peran: Peran[]): boolean {
+  return ctx.peran.some((p) => p.project_id === null && peran.includes(p.role));
+}
+
+/** Proyek yang dipegang: null = semua proyek (peran global direktur/finance/HR). */
+export function proyekSaya(ctx: Konteks): string[] | null {
+  if (punyaGlobal(ctx, ["direktur", "finance", "hr"])) return null;
+  return [...new Set(ctx.peran.filter((p) => p.project_id).map((p) => p.project_id as string))];
+}
+
+export interface MenuKantor {
+  id: string;
+  label: string;
+  href: string;
+  peran: Peran[];
+  sub?: { label: string; href: string; peran?: Peran[] }[];
+}
+
+export const MENU_KANTOR: MenuKantor[] = [
+  { id: "hari-ini", label: "Hari ini", href: "/kantor", peran: ["hse", "pm", "finance", "hr", "direktur"] },
+  { id: "proyek", label: "Proyek", href: "/kantor/proyek", peran: ["hse", "pm", "finance", "direktur"] },
+  {
+    id: "tim",
+    label: "Tim",
+    href: "/kantor/tim",
+    peran: ["pm", "hr", "finance", "direktur"],
+    sub: [
+      { label: "Karyawan", href: "/kantor/tim", peran: ["pm", "hr", "direktur"] },
+      { label: "Absensi", href: "/kantor/tim/absensi", peran: ["pm", "hr", "direktur"] },
+      { label: "Akun dan akses", href: "/kantor/akses", peran: ["hr", "direktur"] },
+      { label: "Payroll", href: "/kantor/payroll", peran: ["hr", "finance", "direktur"] },
+      { label: "Rekrutmen", href: "/kantor/rekrutmen", peran: ["hr", "direktur"] },
+    ],
+  },
+  {
+    id: "keuangan",
+    label: "Keuangan",
+    href: "/kantor/keuangan",
+    peran: ["finance", "direktur", "pm"],
+    sub: [
+      { label: "Tagihan", href: "/kantor/keuangan", peran: ["finance", "direktur"] },
+      { label: "Hutang vendor", href: "/kantor/keuangan?tab=hutang", peran: ["finance", "direktur"] },
+      { label: "Purchase order", href: "/kantor/keuangan?tab=po" },
+      { label: "Mutasi bank", href: "/kantor/keuangan?tab=bank", peran: ["finance", "direktur"] },
+    ],
+  },
+  { id: "penjualan", label: "Penjualan", href: "/kantor/penjualan", peran: ["pm", "finance", "direktur"] },
+  { id: "layanan", label: "Layanan", href: "/kantor/layanan", peran: ["pm", "direktur"] },
+  {
+    id: "gudang",
+    label: "Gudang",
+    href: "/kantor/gudang",
+    peran: ["pm", "finance", "hse", "direktur"],
+    sub: [
+      { label: "Alat ukur", href: "/kantor/gudang" },
+      { label: "Sewa alat", href: "/kantor/gudang?tab=sewa" },
+      { label: "Surat jalan", href: "/kantor/gudang?tab=surat" },
+    ],
+  },
+  { id: "k3", label: "K3", href: "/kantor/k3", peran: ["hse", "pm", "direktur"] },
+  { id: "dokumen", label: "Dokumen", href: "/kantor/dokumen", peran: ["hse", "pm", "finance", "hr", "direktur"] },
+];
+
+/** Daftar menu yang terlihat oleh pengguna ini. */
+export function menuUntuk(ctx: Konteks): MenuKantor[] {
+  return MENU_KANTOR.filter((m) => punya(ctx, m.peran)).map((m) => ({
+    ...m,
+    href: m.sub ? (m.sub.find((s) => !s.peran || punya(ctx, s.peran))?.href ?? m.href) : m.href,
+    sub: m.sub?.filter((s) => !s.peran || punya(ctx, s.peran)),
+  }));
+}

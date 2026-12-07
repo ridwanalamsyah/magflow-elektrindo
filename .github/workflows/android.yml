@@ -1,0 +1,120 @@
+name: Aplikasi Android
+
+# Membangun APK rilis Magflow FieldOps, memverifikasi tanda tangan & penyelarasan 16 KB,
+# lalu menerbitkannya sebagai magflow-fieldops.apk di GitHub Releases (dipakai /aplikasi).
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    env:
+      MAGFLOW_VERSION_CODE: ${{ 300 + github.run_number }}
+      MAGFLOW_VERSION_NAME: 3.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Kunci rilis tetap (dari GitHub Secrets) agar APK baru bisa memperbarui APK lama tanpa copot pasang.
+      # Untuk pull request dari fork, secret tidak tersedia: dibuat kunci sementara dan APK tidak diterbitkan.
+      - name: Siapkan kunci rilis
+        env:
+          KEYSTORE_B64: ${{ secrets.MAGFLOW_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MAGFLOW_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MAGFLOW_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MAGFLOW_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rilis.jks"
+            {
+              echo "MAGFLOW_KEYSTORE=$RUNNER_TEMP/rilis.jks"
+              echo "MAGFLOW_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "MAGFLOW_KEY_ALIAS=$KEY_ALIAS"
+              echo "MAGFLOW_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+              echo "KUNCI_TETAP=1"
+            } >> "$GITHUB_ENV"
+          else
+            if [ "${{ github.event_name }}" = "push" ]; then
+              echo "::error::Secret MAGFLOW_KEYSTORE_BASE64 belum diisi. APK rilis wajib ditandatangani kunci tetap."
+              exit 1
+            fi
+            keytool -genkeypair -keystore "$RUNNER_TEMP/sementara.jks" -storepass sementara -keypass sementara \
+              -alias sementara -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Build Sementara"
+            {
+              echo "MAGFLOW_KEYSTORE=$RUNNER_TEMP/sementara.jks"
+              echo "MAGFLOW_KEYSTORE_PASSWORD=sementara"
+              echo "MAGFLOW_KEY_ALIAS=sementara"
+              echo "MAGFLOW_KEY_PASSWORD=sementara"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Uji aturan & bangun APK rilis (lint, R8, tanda tangan)
+        run: ./gradlew testReleaseUnitTest assembleRelease --no-daemon
+
+      - name: Verifikasi APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=app/build/outputs/apk/release/app-release.apk
+          # Verifikasi untuk HP yang didukung (minSdk 26 → skema v2/v3): wajib 0 peringatan.
+          OUT=$("$BT/apksigner" verify --verbose "$APK" 2>&1)
+          echo "$OUT"
+          echo "$OUT" | grep -q "v2 scheme (APK Signature Scheme v2): true"
+          echo "$OUT" | grep -q "v3 scheme (APK Signature Scheme v3): true"
+          if echo "$OUT" | grep -qi "WARNING"; then echo "::error::apksigner memberi peringatan"; exit 1; fi
+          # Blok tanda tangan v1 (JAR) tetap disertakan untuk alat pemeriksa lama.
+          "$BT/apksigner" verify --min-sdk-version 21 --verbose "$APK" 2>&1 | grep -q "v1 scheme (JAR signing): true"
+          # Penyelarasan zip 16 KB dan segmen LOAD pustaka native 64-bit (wajib HP halaman 16 KB).
+          "$BT/zipalign" -c -P 16 4 "$APK"
+          rm -rf "$RUNNER_TEMP/so" && mkdir "$RUNNER_TEMP/so"
+          unzip -q "$APK" 'lib/arm64-v8a/*' 'lib/x86_64/*' -d "$RUNNER_TEMP/so" || true
+          for f in $(find "$RUNNER_TEMP/so" -name '*.so'); do
+            if readelf -lW "$f" | awk '/LOAD/{print $NF}' | grep -qv '0x4000\|0x10000'; then
+              echo "::error::$f belum selaras 16 KB"; exit 1
+            fi
+          done
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|targetSdkVersion"
+          cp "$APK" "$RUNNER_TEMP/magflow-fieldops.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: magflow-fieldops-${{ env.MAGFLOW_VERSION_NAME }}
+          path: ${{ runner.temp }}/magflow-fieldops.apk
+          retention-days: 14
+
+      - name: Terbitkan di GitHub Releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.KUNCI_TETAP == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fieldops-v${{ env.MAGFLOW_VERSION_NAME }}
+          name: Magflow FieldOps ${{ env.MAGFLOW_VERSION_NAME }}
+          make_latest: true
+          files: ${{ runner.temp }}/magflow-fieldops.apk
+          body: |
+            APK Android untuk teknisi, site lead, dan HSE.
+            Pasang dari https://magflow-elektrindo.vercel.app/aplikasi

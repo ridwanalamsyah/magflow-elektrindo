@@ -51,20 +51,26 @@ Delapan peran. Satu orang bisa memegang lebih dari satu peran, dan hak akses men
 
 ## Teknologi dan arsitektur
 
-Satu codebase web yang dipasang di HP sebagai aplikasi (PWA), karena paling cepat dibangun di Antigravity dan tidak perlu lewat Play Store di Fase 1. Ini saran, bisa diganti kalau tim punya standar sendiri.
+> **Keputusan arsitektur (Desember 2026):** pekerjaan lapangan 100% di aplikasi Android native (`android/`, paket `id.magflow.fieldops`). Tidak ada PWA. Web hanya untuk website, Panel Kantor, dan Portal Klien; `/masuk` di web adalah login email + kata sandi untuk kantor dan klien.
 
-Struktur aplikasi: `/app/(hp)` untuk layar teknisi, `/app/(kantor)` untuk web kantor, `/app/portal` untuk klien, `/app/(situs)` untuk website. Semua akses data lewat Supabase dengan RLS, tanpa API terpisah di Fase 1.
+Dua codebase:
+
+- `android/`: aplikasi Kotlin + Jetpack Compose untuk teknisi, site lead, dan HSE. Dibangun & ditandatangani otomatis oleh GitHub Actions, diterbitkan sebagai `magflow-fieldops.apk` di GitHub Releases dan diunduh dari `/aplikasi`.
+- Next.js: `/app/(situs)` website, `/app/(kantor)` Panel Kantor, `/app/portal` portal klien, `/app/api/hp/*` API untuk aplikasi Android.
+
+Aplikasi Android tidak memakai kunci Supabase. Semua kiriman lewat `POST /api/hp/kirim` dengan kontrak zod di `lib/kontrak/hp.ts`; server memakai token pengguna sehingga RLS tetap berlaku.
 
 | Lapisan | Pilihan | Alasan |
 |---|---|---|
-| Aplikasi | Next.js 15 (App Router), TypeScript, Tailwind CSS | Satu kode untuk HP, web kantor, portal, dan website |
-| Data dan login | Supabase: Postgres, Auth (OTP nomor HP), Storage, Row Level Security | Hak akses per peran di level database, OTP siap pakai |
-| Offline | Service worker plus IndexedDB (Dexie), antrean kirim otomatis | Absen dan laporan tetap tersimpan tanpa sinyal |
-| Lokasi | Geolocation API, geofence radius per site, cek akurasi dan lokasi palsu | Absen hanya sah di area kerja |
-| Wajah | Deteksi dan pencocokan di HP (face-api.js atau MediaPipe), tes kedip | Data wajah tidak perlu dikirim mentah ke server |
+| Aplikasi HP | Android native: Kotlin, Jetpack Compose, CameraX, ML Kit (Play services), Room, WorkManager; minSdk 26, targetSdk 35 | Kamera, GPS, dan antrean offline andal; APK siap halaman 16 KB |
+| Web | Next.js 15 (App Router), TypeScript, Tailwind CSS | Website, Panel Kantor, portal klien, API HP |
+| Data dan login | Supabase: Postgres, Auth (nomor HP/email + kata sandi dari HR), Storage privat, Row Level Security | Hak akses per peran di level database; PIN 6 angka & sidik jari di HP |
+| Offline | Antrean Room + WorkManager, `idKlien` UUID agar kiriman ulang tidak ganda | Absen dan laporan tetap tersimpan tanpa sinyal |
+| Lokasi | Fused Location, geofence radius per site, tolak akurasi > 100 m, lokasi palsu, dan loncatan > 150 km/jam | Absen hanya sah di area kerja |
+| Wajah | ML Kit di HP: ciri kontur 3 sudut + tes kedip; foto wajah tidak disimpan | Data wajah tidak dikirim mentah ke server |
 | Foto | Kompres di HP sebelum unggah, watermark jam server dan koordinat | Hemat kuota, bukti sah |
 | PDF | Dibuat di server (react-pdf), dengan QR keaslian | Laporan uji, slip, invoice, serah terima |
-| Pesan | WhatsApp Business API lewat penyedia resmi | OTP, pengingat, ringkasan harian 18.00 |
+| Pesan | WhatsApp Business API lewat penyedia resmi | Pengingat dan ringkasan harian 18.00 (Fase 2) |
 | Hosting | Vercel untuk aplikasi, Supabase region Singapura | Dekat dengan Indonesia |
 
 ## Panduan desain
@@ -132,13 +138,13 @@ Target: uji coba di satu site, GI 150 kV Sukarame, dengan sekitar 14 orang. Fase
 
 Layar: M-Masuk, M-Akun.
 
-- Sebagai teknisi, saya masuk dengan nomor HP dan kode OTP lewat WhatsApp, lalu membuat PIN 6 angka.
+- Sebagai teknisi, saya masuk dengan nomor HP dan kata sandi dari HR, lalu membuat PIN 6 angka.
 - Pertama kali masuk, saya menyetujui pemakaian data wajah (UU PDP), lalu mendaftarkan wajah dari 3 sudut.
 
 Kriteria selesai:
 
 - Satu akun hanya aktif di satu HP. Masuk dari HP lain membuat permintaan ke HR, HP lama keluar otomatis setelah disetujui.
-- Lupa PIN dipulihkan lewat OTP WhatsApp.
+- Lupa PIN dipulihkan dengan masuk ulang memakai kata sandi; lupa kata sandi diatur ulang oleh HR.
 - Kartu identitas QR menampilkan nama, sertifikat aktif, dan proyek hari ini.
 
 ### 1.2 Absen masuk dan pulang
@@ -209,7 +215,7 @@ Layar: A-Admin, W-Tim, W-Karyawan, W-Payroll, W-Akses.
 
 ### 1.8 Pondasi
 
-- PWA bisa dipasang di layar HP, update otomatis.
+- APK dipasang dari halaman `/aplikasi`; versi baru dibangun otomatis dan bisa menimpa versi lama karena kunci tanda tangan tetap.
 - Cadangan database harian, disimpan 30 hari.
 - Panduan singkat berupa video 1 menit untuk absen, laporan, dan pindah HP.
 
@@ -290,8 +296,8 @@ Mulai setelah Fase 1 dipakai stabil. Data absen dan laporan dari Fase 1 menjadi 
 
 Kerjakan Fase 1 dalam enam langkah. Setiap langkah ditutup dengan uji coba di HP sungguhan sebelum lanjut. Simpan dokumen ini di root proyek sebagai PRD.md, lalu minta agen membacanya di awal setiap langkah.
 
-1. **Pondasi:** proyek Next.js, Tailwind dengan token warna dan huruf dari Panduan desain, Supabase, tabel Model data inti, RLS per peran, PWA, audit_log lewat trigger.
-2. **Masuk dan akun:** OTP WhatsApp, PIN, satu HP per akun, persetujuan UU PDP, pendaftaran wajah 3 sudut.
+1. **Pondasi:** proyek Next.js, Tailwind dengan token warna dan huruf dari Panduan desain, Supabase, tabel Model data inti, RLS per peran, aplikasi Android native, audit_log lewat trigger.
+2. **Masuk dan akun:** kata sandi dari HR, PIN, satu HP per akun, persetujuan UU PDP, pendaftaran wajah 3 sudut.
 3. **Absen:** geofence, deteksi lokasi palsu, cek APD, scan wajah dengan tes kedip, antrean offline, layar sukses dengan gelombang logo, absen pulang.
 4. **Beranda dan K3 harian:** jam, cuaca, peta site, fit to work, rapat pagi, izin kerja, SOS, insiden.
 5. **Laporan dan persetujuan:** laporan harian dengan foto berwatermark, pemeriksaan site lead, pengajuan, kartu persetujuan geser, notifikasi.
@@ -303,7 +309,7 @@ Kerjakan Fase 1 dalam enam langkah. Setiap langkah ditutup dengan uji coba di HP
 > Buat proyek Next.js 15 (App Router, TypeScript, Tailwind) dengan Supabase.
 > Terapkan token warna dan huruf dari bagian Panduan desain sebagai tema Tailwind.
 > Buat migrasi SQL untuk semua tabel di Model data inti, lengkap dengan Row Level Security per peran dari tabel user_roles, dan trigger audit_log.
-> Siapkan PWA (manifest, service worker) dan struktur folder (hp), (kantor), portal, (situs).
+> Siapkan struktur folder (kantor), portal, (situs), api/hp, dan proyek Android di android/.
 > Jangan membuat layar fitur dulu. Akhiri dengan daftar file yang dibuat dan cara menjalankannya.
 
 Untuk langkah berikutnya, ganti nomor dan nama langkahnya, lalu sebutkan nama layar dari kanvas yang harus ditiru, misalnya "tiru layar M-Absen dan Main". Lampirkan tangkapan layar dari kanvas bila agen perlu melihat tampilannya.

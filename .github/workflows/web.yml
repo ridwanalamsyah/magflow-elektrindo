@@ -1,0 +1,23 @@
+name: Situs & API
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["android/**"]
+  pull_request:
+    paths-ignore: ["android/**"]
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test

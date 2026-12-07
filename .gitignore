@@ -54,3 +54,6 @@ next-env.d.ts
 *.keystore
 *.idsig
 /magflow-fieldops.apk
+/android/.kotlin
+/android/*.jks
+/android/app/release

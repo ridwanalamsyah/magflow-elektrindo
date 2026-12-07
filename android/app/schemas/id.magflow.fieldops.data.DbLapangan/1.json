@@ -1,0 +1,106 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "b92675cd61ef0ee09a043fbca7825de3",
+    "entities": [
+      {
+        "tableName": "antrean",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`idKlien` TEXT NOT NULL, `aksi` TEXT NOT NULL, `judul` TEXT NOT NULL, `dataJson` TEXT NOT NULL, `fotoJson` TEXT NOT NULL, `folderFoto` TEXT NOT NULL, `unggahanJson` TEXT NOT NULL, `status` TEXT NOT NULL, `percobaan` INTEGER NOT NULL, `galat` TEXT, `hasilJson` TEXT, `dibuat` INTEGER NOT NULL, `terkirim` INTEGER, PRIMARY KEY(`idKlien`))",
+        "fields": [
+          {
+            "fieldPath": "idKlien",
+            "columnName": "idKlien",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aksi",
+            "columnName": "aksi",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "judul",
+            "columnName": "judul",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataJson",
+            "columnName": "dataJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fotoJson",
+            "columnName": "fotoJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "folderFoto",
+            "columnName": "folderFoto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unggahanJson",
+            "columnName": "unggahanJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "percobaan",
+            "columnName": "percobaan",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "galat",
+            "columnName": "galat",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hasilJson",
+            "columnName": "hasilJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dibuat",
+            "columnName": "dibuat",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "terkirim",
+            "columnName": "terkirim",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "idKlien"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b92675cd61ef0ee09a043fbca7825de3')"
+    ]
+  }
+}

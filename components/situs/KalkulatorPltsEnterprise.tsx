@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ubahState23 } from "@/lib/fase23/store";
+import { FormProspek } from "@/components/situs/FormProspek";
 import { OdometerAngka, PilSegmenSpring } from "@/components/ui-moments";
 import { PanelSurya3D } from "./Panggung3D";
 import { type Lang, WA_NUMBER, WILAYAH_PSH } from "./data";
@@ -47,9 +46,6 @@ export function KalkulatorPltsEnterprise({
  const [hargaKwpJuta, setHargaKwpJuta] = useState(15);
  const [eskalasiPct, setEskalasiPct] = useState(5);
  const [hoveredYear, setHoveredYear] = useState<number | null>(null);
- const [prospekTerkirim, setProspekTerkirim] = useState(false);
- const [nomorPenawaran, setNomorPenawaran] = useState<string | null>(null);
- const [mengirimProspek, setMengirimProspek] = useState(false);
 
  const tarif = tarifMode === "custom" ? Math.max(tarifCustom, 1) : Number(tarifMode);
  const wp = wpMode === "custom" ? Math.max(wpCustom, 1) : Number(wpMode);
@@ -121,7 +117,6 @@ export function KalkulatorPltsEnterprise({
  function ubahSistem(type: SystemType) {
  setSysType(type);
  setHargaKwpJuta(DEFAULT_PRICES[type]);
- setProspekTerkirim(false);
  }
 
  function ubahTagihan(raw: string) {
@@ -130,7 +125,6 @@ export function KalkulatorPltsEnterprise({
  if (Number.isFinite(val) && val > 0) {
  const kwh = Math.round((val / Math.max(tarif, 1) / 30) * 10) / 10;
  setKwhHari(kwh);
- setProspekTerkirim(false);
  }
  }
 
@@ -148,53 +142,24 @@ export function KalkulatorPltsEnterprise({
  setBufferPct(25);
  setHargaKwpJuta(15);
  setEskalasiPct(5);
- setProspekTerkirim(false);
  }
 
- async function kirimKePipelineKantor() {
- setMengirimProspek(true);
  const namaWilayah = WILAYAH_PSH.find((w) => w.psh === psh)?.labelId ?? `PSH ${psh}`;
- const peluang = `PLTS ${sysType.toUpperCase()} ${hasil.kwpActual.toFixed(1)} kWp (${namaWilayah})`;
- const nilai = Math.round(hasil.biayaInvestasi);
- const nilaiTeks = formatRpCompact(hasil.biayaInvestasi);
- const catatan = `Dari Kalkulator PLTS Website: ${kwhHari} kWh/hari, ${hasil.nPanel} panel ${wp} Wp, ROI ${
- hasil.roi ? `${hasil.roi.toFixed(1)} thn` : "N/A"
- }.`;
-
- let nomor: string | null = null;
- try {
- const res = await fetch("/api/publik/prospek", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({ peluang, nilai, nilaiTeks, catatan }),
- });
- if (res.ok) {
- const body = (await res.json()) as { nomor?: string };
- if (body.nomor) nomor = body.nomor;
- }
- } catch {
- // Tetap simpan ke cache lokal bila offline
- }
-
- ubahState23((s) => ({
- ...s,
- pipeline: [
- {
- id: nomor ? `pl-${nomor}` : `pl-web-${Date.now()}`,
- peluang,
- nilai,
- nilaiTeks,
- tahap: "Prospek",
- status: "Baru",
- catatan: nomor ? `[${nomor}] ${catatan}` : catatan,
+ const dataProspek = {
+ sumber: "kalkulator_plts" as const,
+ layanan: "PLTS",
+ ringkasan: `PLTS ${sysType.toUpperCase()} ${hasil.kwpActual.toLocaleString("id-ID", { maximumFractionDigits: 1 })} kWp, ${namaWilayah}`,
+ estimasiNilai: Math.round(hasil.biayaInvestasi),
+ detail: {
+ konsumsi_kwh_hari: kwhHari,
+ sistem: sysType,
+ kapasitas_kwp: Number(hasil.kwpActual.toFixed(2)),
+ panel: hasil.nPanel,
+ watt_panel: wp,
+ wilayah: namaWilayah,
+ balik_modal_tahun: hasil.roi ? Number(hasil.roi.toFixed(1)) : "belum tercapai",
  },
- ...s.pipeline,
- ],
- }));
- setNomorPenawaran(nomor);
- setProspekTerkirim(true);
- setMengirimProspek(false);
- }
+ };
 
  const maxBar = Math.max(...hasil.hematPerTahun, 1);
  const breakYear = hasil.breakeven ? Math.ceil(hasil.breakeven) : -1;
@@ -286,7 +251,6 @@ export function KalkulatorPltsEnterprise({
  value={kwhHari}
  onChange={(e) => {
  setKwhHari(Math.max(0, Number(e.target.value)));
- setProspekTerkirim(false);
  }}
  className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-900 tabular-nums outline-none transition focus:border-[#15499A]"
  />
@@ -589,24 +553,11 @@ export function KalkulatorPltsEnterprise({
 
  {/* Aksi Pipeline & WhatsApp */}
  <div className="flex flex-wrap items-center gap-3">
- <button
- type="button"
- disabled={mengirimProspek}
- onClick={() => void kirimKePipelineKantor()}
- className="inline-flex h-11 items-center justify-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
- >
- {mengirimProspek
- ? isEn
- ? "Saving proposal..."
- : "Menyimpan penawaran..."
- : prospekTerkirim
- ? isEn
- ? "Saved to Office Pipeline ✓"
- : "Tercatat di Pipeline Kantor ✓"
- : isEn
- ? "Request Formal Proposal"
- : "Ajukan Penawaran Resmi"}
- </button>
+ <FormProspek
+ data={dataProspek}
+ isEn={isEn}
+ labelTombol={isEn ? "Request a formal proposal" : "Minta penawaran resmi"}
+ />
 
  <a
  href={`https://wa.me/${WA_NUMBER}?text=${waQuery}`}
@@ -617,14 +568,6 @@ export function KalkulatorPltsEnterprise({
  {isEn ? "Discuss via WhatsApp →" : "Diskusi via WhatsApp →"}
  </a>
 
- {prospekTerkirim && (
- <Link
- href="/portal-masuk"
- className="text-xs font-medium text-[#15499A] underline underline-offset-4"
- >
- {nomorPenawaran ? `Ref ${nomorPenawaran} tersimpan` : "Lihat di Panel Kantor"}
- </Link>
- )}
  </div>
  </div>
  </div>

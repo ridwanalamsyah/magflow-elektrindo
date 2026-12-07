@@ -42,7 +42,7 @@ const Terbit = z.object({
     .regex(/\d/, "Kata sandi harus memuat angka"),
 });
 
-/** POST — terbitkan / atur ulang kata sandi aplikasi seorang karyawan (HR/Direktur). */
+/** POST — terbitkan / atur ulang kata sandi karyawan (aplikasi & Panel Kantor) atau klien (portal). HR/Direktur. */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
   wajibPeran(ctx, ["hr", "direktur"]);
@@ -55,7 +55,8 @@ export const POST = tangani(async (req: Request) => {
     .select("id, nama, email, no_hp, auth_user_id, jenis, aktif")
     .eq("id", employeeId)
     .maybeSingle();
-  if (!e || e.jenis !== "internal" || !e.aktif) throw new GalatApi(404, "Karyawan aktif tidak ditemukan.", "tidak_ada");
+  if (!e || !e.aktif) throw new GalatApi(404, "Akun aktif tidak ditemukan.", "tidak_ada");
+  if (e.jenis === "klien" && !e.email) throw new GalatApi(422, "Akun klien perlu email untuk masuk portal.", "isian_tidak_lengkap");
 
   if (e.auth_user_id) {
     const { error } = await ctx.admin.auth.admin.updateUserById(e.auth_user_id, { password: sandi });

@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { formatJam, type ZonaWaktu } from "@/lib/format";
+import { konteksKantor, punya } from "@/lib/server/kantor";
+
+export const dynamic = "force-dynamic";
+
+const TZ: Record<string, string> = { "Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
+const STATUS = { menunggu: ["Perlu diperiksa", "peringatan"], disetujui: ["Sah", "baik"], ditolak: ["Ditolak", "bahaya"], dibatalkan: ["Dibatalkan", "netral"] } as const;
+
+export default async function Absensi({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
+  const ctx = await konteksKantor();
+  if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
+  const { tanggal: t } = await searchParams;
+  const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const tanggal = t && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : hariIni;
+  const geser = (n: number) => new Date(Date.parse(`${tanggal}T12:00:00+07:00`) + n * 86_400_000).toISOString().slice(0, 10);
+
+  const [{ data: absen }, { data: tugas }, { data: emp }, { data: sites }] = await Promise.all([
+    ctx.sb
+      .from("attendance")
+      .select("id, employee_id, site_id, jenis, waktu_server, jarak_m, dalam_area, wajah_cocok, skor_wajah, apd_ok, offline, status, foto_url")
+      .gte("waktu_server", `${tanggal}T00:00:00+07:00`)
+      .lt("waktu_server", `${geser(1)}T00:00:00+07:00`)
+      .order("waktu_server"),
+    ctx.sb.from("assignments").select("employee_id, site_id").lte("tanggal_mulai", tanggal).or(`tanggal_selesai.is.null,tanggal_selesai.gte.${tanggal}`),
+    ctx.admin.from("employees").select("id, nama, jabatan"),
+    ctx.sb.from("sites").select("id, nama, zona_waktu"),
+  ]);
+  const nama = new Map((emp ?? []).map((e) => [e.id as string, e]));
+  const site = new Map((sites ?? []).map((s) => [s.id as string, s]));
+  type Baris = { employee_id: string; site_id: string; masuk?: Record<string, unknown>; pulang?: Record<string, unknown> };
+  const baris = new Map<string, Baris>();
+  for (const a of absen ?? []) {
+    const k = `${a.employee_id}|${a.site_id}`;
+    const b = baris.get(k) ?? { employee_id: a.employee_id as string, site_id: a.site_id as string };
+    if (a.jenis === "masuk" && !b.masuk) b.masuk = a;
+    if (a.jenis === "pulang") b.pulang = a;
+    baris.set(k, b);
+  }
+  const belum = (tugas ?? []).filter((x) => ![...baris.values()].some((b) => b.employee_id === x.employee_id && b.masuk));
+  const tglLabel = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${tanggal}T12:00:00+07:00`));
+
+  const sel = (a: Record<string, unknown> | undefined) => {
+    if (!a) return <span className="text-samar">—</span>;
+    const zona = ((site.get(a.site_id as string)?.zona_waktu as string) ?? "Asia/Jakarta") as ZonaWaktu;
+    const catatan = [
+      a.dalam_area === false ? `${Math.round(Number(a.jarak_m ?? 0))} m di luar area` : null,
+      a.wajah_cocok === false ? "wajah tidak cocok" : null,
+      a.apd_ok === false ? "APD belum lengkap" : null,
+      a.offline ? "dikirim saat sinyal kembali" : null,
+    ].filter(Boolean);
+    const [lb, nd] = STATUS[a.status as keyof typeof STATUS] ?? ["", "netral"];
+    return (
+      <>
+        <span className="tabular-nums">
+          {formatJam(a.waktu_server as string, zona)} {TZ[zona]}
+        </span>
+        {a.foto_url ? (
+          <a href={`/api/kantor/berkas?path=${encodeURIComponent(a.foto_url as string)}`} target="_blank" rel="noreferrer" className="ml-2 text-[12px] text-aksen hover:underline">
+            foto
+          </a>
+        ) : null}
+        {catatan.length > 0 && <Sub>{catatan.join(" · ")}</Sub>}
+        {a.status !== "disetujui" && (
+          <span className="mt-1 block">
+            <Lencana nada={nd}>{lb}</Lencana>
+          </span>
+        )}
+      </>
+    );
+  };
+
+  return (
+    <>
+      <Kepala
+        judul="Absensi"
+        keterangan={tglLabel}
+        aksi={
+          <div className="flex items-center gap-2">
+            <Link href={`/kantor/tim/absensi?tanggal=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+              Hari sebelumnya
+            </Link>
+            {tanggal !== hariIni && (
+              <Link href={`/kantor/tim/absensi?tanggal=${geser(1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+                Hari berikutnya
+              </Link>
+            )}
+          </div>
+        }
+      />
+      <div className="space-y-5">
+        <Bagian judul="Tercatat" keterangan="Waktu dari server, ditampilkan sesuai zona waktu site." rapat>
+          {baris.size === 0 ? (
+            <div className="px-5 pb-5">
+              <Kosong>Belum ada absen pada tanggal ini.</Kosong>
+            </div>
+          ) : (
+            <div className="px-5">
+              <Tabel kepala={["Karyawan", "Site", "Masuk", "Pulang"]}>
+                {[...baris.values()].map((b) => (
+                  <tr key={`${b.employee_id}${b.site_id}`}>
+                    <Sel>
+                      {(nama.get(b.employee_id)?.nama as string) ?? "Karyawan"}
+                      <Sub>{(nama.get(b.employee_id)?.jabatan as string) ?? ""}</Sub>
+                    </Sel>
+                    <Sel>{(site.get(b.site_id)?.nama as string) ?? "—"}</Sel>
+                    <Sel>{sel(b.masuk)}</Sel>
+                    <Sel>{sel(b.pulang)}</Sel>
+                  </tr>
+                ))}
+              </Tabel>
+            </div>
+          )}
+        </Bagian>
+        <Bagian judul="Belum absen masuk" keterangan="Karyawan yang bertugas di site pada tanggal ini.">
+          {belum.length === 0 ? (
+            <Kosong>Semua yang bertugas sudah absen.</Kosong>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {belum.map((x) => (
+                <li key={`${x.employee_id}${x.site_id}`} className="flex justify-between gap-3 py-2.5 text-label first:pt-0 last:pb-0">
+                  <span className="text-teks">{(nama.get(x.employee_id as string)?.nama as string) ?? "Karyawan"}</span>
+                  <span className="text-samar">{(site.get(x.site_id as string)?.nama as string) ?? ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bagian>
+      </div>
+    </>
+  );
+}

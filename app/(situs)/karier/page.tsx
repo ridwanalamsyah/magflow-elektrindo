@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { Kartu3D } from "@/components/situs/Panggung3D";
-import { ubahState23 } from "@/lib/fase23/store";
 
 interface LowonganItem {
  id: string;
@@ -27,6 +26,8 @@ export default function HalamanKarier() {
  const [punyaAk3, setPunyaAk3] = useState(true);
  const [terkirim, setTerkirim] = useState(false);
  const [mengirim, setMengirim] = useState(false);
+ const [galat, setGalat] = useState<string | null>(null);
+ const [lowonganId, setLowonganId] = useState<string | null>(null);
 
  useEffect(() => {
  fetch("/api/publik/lamaran", { cache: "no-store" })
@@ -34,7 +35,10 @@ export default function HalamanKarier() {
  .then((d: { lowongan?: LowonganItem[] }) => {
  const list = d.lowongan ?? [];
  setLowongan(list);
- if (list[0]) setPosisi(list[0].judul);
+ if (list[0]) {
+ setPosisi(list[0].judul);
+ setLowonganId(list[0].id);
+ }
  })
  .catch(() => {})
  .finally(() => setMemuatDaftar(false));
@@ -42,54 +46,38 @@ export default function HalamanKarier() {
 
  async function kirimLamaran(e: React.FormEvent) {
  e.preventDefault();
- if (!nama.trim() || !noHp.trim()) return;
+ if (mengirim || !nama.trim() || !noHp.trim() || !domisili.trim()) return;
  setMengirim(true);
- const posisiKirim = posisi || "Teknisi / Tenaga Harian Proyek";
- let serverId: string | null = null;
+ setGalat(null);
  try {
  const res = await fetch("/api/publik/lamaran", {
  method: "POST",
  headers: { "Content-Type": "application/json" },
  body: JSON.stringify({
- posisi: posisiKirim,
+ openingId: lowonganId ?? undefined,
+ posisi: posisi || "Lamaran umum tim lapangan",
  nama: nama.trim(),
  noHp: noHp.trim(),
- domisili: domisili.trim() || "Indonesia",
- pengalaman: pengalaman.trim() || "Siap ditempatkan di proyek",
+ domisili: domisili.trim(),
+ pengalaman: pengalaman.trim() || undefined,
  punyaAk3,
  }),
  });
- if (res.ok) {
- const body = (await res.json()) as { id?: string };
- if (body.id) serverId = body.id;
+ const body = (await res.json().catch(() => ({}))) as { ok?: boolean; galat?: string };
+ if (!res.ok || !body.ok) {
+ setGalat(body.galat ?? "Lamaran belum terkirim. Coba lagi beberapa saat lagi.");
+ return;
  }
- } catch {
- // Tetap lanjut simpan lokal saat offline
- }
-
- ubahState23((s) => ({
- ...s,
- lamaranHarian: [
- {
- id: serverId ?? `lam-${Date.now()}`,
- posisi: posisiKirim,
- nama: nama.trim(),
- noHp: noHp.trim(),
- domisili: domisili.trim() || "Indonesia",
- pengalaman: pengalaman.trim() || "Siap ditempatkan di proyek",
- punyaAk3,
- status: "Baru",
- tanggal: "Hari ini",
- },
- ...s.lamaranHarian,
- ],
- }));
  setTerkirim(true);
- setMengirim(false);
  setNama("");
  setNoHp("");
  setDomisili("");
  setPengalaman("");
+ } catch {
+ setGalat("Koneksi terputus. Periksa internet Anda lalu kirim ulang.");
+ } finally {
+ setMengirim(false);
+ }
  }
 
  return (
@@ -129,6 +117,7 @@ export default function HalamanKarier() {
  key={l.id}
  onClick={() => {
  setPosisi(l.judul);
+ setLowonganId(l.id);
  setTerkirim(false);
  }}
  className={`cursor-pointer rounded-2xl border p-5 transition ${
@@ -163,13 +152,13 @@ export default function HalamanKarier() {
  {isEn ? "Apply for this role" : "Lamar posisi ini"}
  </h2>
  <p className="mt-0.5 text-xs font-medium text-[#15499A]">
- {posisi || "Lamaran Umum Tim Lapangan"}
+ {posisi || "Lamaran umum tim lapangan"}
  </p>
  </div>
 
  {terkirim && (
  <div role="status" className="rounded-xl bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
- Lamaran Anda telah diterima dan langsung masuk ke daftar seleksi HR PT. Magflow Elektrindo Persada.
+ Lamaran Anda sudah kami terima. Tim HR akan menghubungi lewat WhatsApp bila profil Anda sesuai.
  </div>
  )}
 
@@ -196,9 +185,10 @@ export default function HalamanKarier() {
  />
  </div>
  <div>
- <label className="mb-1 block font-medium text-zinc-700">Domisili</label>
+ <label className="mb-1 block font-medium text-zinc-700">Domisili *</label>
  <input
  type="text"
+ required
  value={domisili}
  onChange={(e) => setDomisili(e.target.value)}
  placeholder="mis. Bandung / Lampung / Tangerang"
@@ -225,6 +215,12 @@ export default function HalamanKarier() {
  <span className="text-zinc-800">Saya memiliki sertifikat AK3 / K3 aktif</span>
  </label>
  </div>
+
+ {galat && (
+ <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
+ {galat}
+ </p>
+ )}
 
  <button
  type="submit"

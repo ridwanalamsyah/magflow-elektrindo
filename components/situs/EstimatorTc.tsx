@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { FormProspek } from "@/components/situs/FormProspek";
 import { OdometerAngka, PilSegmenSpring } from "@/components/ui-moments";
 import { WA_NUMBER } from "./data";
 
@@ -85,14 +86,11 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  const [bayKopel, setBayKopel] = useState(1);
  const [scopes, setScopes] = useState<ScopeKey[]>(["primary", "secondary", "saksi"]);
  const [lokasi, setLokasi] = useState("Jawa Barat / Jabodetabek");
- const [mengirim, setMengirim] = useState(false);
- const [terkirimNomor, setTerkirimNomor] = useState<string | null>(null);
 
  function toggleScope(k: ScopeKey) {
  setScopes((prev) =>
  prev.includes(k) ? (prev.length > 1 ? prev.filter((x) => x !== k) : prev) : [...prev, k],
  );
- setTerkirimNomor(null);
  }
 
  const hasil = useMemo(() => {
@@ -114,32 +112,21 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  };
  }, [tegangan, bayTrafo, bayLine, bayKopel, scopes]);
 
- async function ajukanPenawaran() {
- setMengirim(true);
- const peluang = `T&C ${hasil.cfg.label} (${hasil.totalBay} Bay) — ${lokasi}`;
- const catatan = `Estimator T&C Website: ${bayTrafo} Bay Trafo, ${bayLine} Bay Line, ${bayKopel} Bay Kopel. Lingkup: ${scopes.join(", ")}. Estimasi ${hasil.durasiHari} hari kerja, tim ${hasil.timJumlah} orang.`;
- let nomor = "TERCATAT";
- try {
- const res = await fetch("/api/publik/prospek", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({
- peluang,
- nilai: 0,
- nilaiTeks: `${hasil.durasiHari} hari · ${hasil.totalBay} bay`,
- catatan,
- }),
- });
- if (res.ok) {
- const j = (await res.json()) as { nomor?: string };
- if (j.nomor) nomor = j.nomor;
- }
- } catch {
- // Tetap lanjutkan
- }
- setTerkirimNomor(nomor);
- setMengirim(false);
- }
+ const dataProspek = {
+ sumber: "estimator_tc" as const,
+ layanan: "Testing & Commissioning",
+ ringkasan: `T&C ${hasil.cfg.label}, ${hasil.totalBay} bay, ${lokasi}`,
+ detail: {
+ tegangan: hasil.cfg.label,
+ bay_trafo: bayTrafo,
+ bay_line: bayLine,
+ bay_kopel: bayKopel,
+ lingkup: scopes.join(", "),
+ lokasi,
+ estimasi_hari_kerja: hasil.durasiHari,
+ tim_orang: hasil.timJumlah,
+ },
+ };
 
  const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
  `Halo PT. Magflow Elektrindo Persada, saya ingin meminta penawaran Testing & Commissioning untuk ${hasil.cfg.label} (${bayTrafo} Bay Trafo, ${bayLine} Bay Line, ${bayKopel} Bay Kopel) di ${lokasi}. Estimasi durasi ${hasil.durasiHari} hari kerja dengan lingkup: ${scopes.join(", ")}.`,
@@ -157,7 +144,6 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  nilai={tegangan}
  onUbah={(v) => {
  setTegangan(v);
- setTerkirimNomor(null);
  }}
  opsi={[
  { id: "20kv", label: "20 kV" },
@@ -323,24 +309,11 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  </div>
 
  <div className="flex flex-wrap items-center gap-3">
- <button
- type="button"
- disabled={mengirim}
- onClick={() => void ajukanPenawaran()}
- className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
- >
- {mengirim
- ? isEn
- ? "Submitting scope..."
- : "Mengirim permintaan..."
- : terkirimNomor
- ? isEn
- ? `Proposal logged (${terkirimNomor}) ✓`
- : `Permintaan tercatat (${terkirimNomor}) ✓`
- : isEn
- ? "Request Formal T&C Proposal"
- : "Ajukan Penawaran Resmi T&C"}
- </button>
+ <FormProspek
+ data={dataProspek}
+ isEn={isEn}
+ labelTombol={isEn ? "Request a formal T&C proposal" : "Minta penawaran resmi T&C"}
+ />
  <a
  href={waUrl}
  target="_blank"

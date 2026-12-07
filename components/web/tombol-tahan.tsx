@@ -66,7 +66,8 @@ export function TombolTahan({
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
   }, []);
 
-  const warna = varian === "bahaya" ? "bg-bahaya" : "bg-aksen";
+  const garis = kecil && varian === "bahaya";
+  const warna = garis ? "border border-bahaya/30 bg-kartu !text-bahaya hover:bg-[#FDECEC]" : varian === "bahaya" ? "bg-bahaya" : "bg-aksen";
   return (
     <button
       type="button"
@@ -91,14 +92,16 @@ export function TombolTahan({
       }}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={typeof children === "string" ? `${children} (tekan dan tahan)` : undefined}
-      className={`tombol relative ${kecil ? "!min-h-9 !px-3.5 text-label" : "w-full"} touch-none overflow-hidden select-none ${warna} text-white ${className}`}
+      className={`tombol relative ${kecil ? "!min-h-9 !px-3.5 text-label whitespace-nowrap" : "w-full"} touch-none overflow-hidden select-none ${warna} text-white ${className}`}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 bg-white/20"
+        className={`pointer-events-none absolute inset-y-0 left-0 ${garis ? "bg-bahaya/10" : "bg-white/20"}`}
         style={{
           width: `${persen * 100}%`,
-          backgroundImage: "repeating-linear-gradient(-59deg, rgba(255,255,255,0.28) 0 6px, transparent 6px 12px)",
+          backgroundImage: garis
+            ? "repeating-linear-gradient(-59deg, rgba(185,28,28,0.18) 0 6px, transparent 6px 12px)"
+            : "repeating-linear-gradient(-59deg, rgba(255,255,255,0.28) 0 6px, transparent 6px 12px)",
         }}
       />
       <span className="relative">{sibuk ? "Mengirim…" : children}</span>

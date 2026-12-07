@@ -81,7 +81,7 @@ export function TombolAksi({
         />
         {galat && <p className="text-[12px] text-bahaya">{galat}</p>}
         <div className="flex gap-2">
-          <button type="submit" disabled={sibuk || (alasan.wajib && !teks.trim())} className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label`}>
+          <button type="submit" disabled={sibuk || (alasan.wajib && !teks.trim())} className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label whitespace-nowrap`}>
             {sibuk ? "Mengirim…" : label}
           </button>
           <button type="button" onClick={() => setBuka(false)} className="px-2 text-label text-teks-2 hover:text-teks">
@@ -103,7 +103,7 @@ export function TombolAksi({
           type="button"
           disabled={sibuk}
           onClick={() => (alasan ? setBuka(true) : void jalankan())}
-          className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label`}
+          className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label whitespace-nowrap`}
         >
           {sibuk ? "Mengirim…" : label}
         </button>
@@ -116,7 +116,7 @@ export function TombolAksi({
 export interface IsianForm {
   nama: string;
   label: string;
-  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang";
+  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas";
   opsi?: { nilai: string; label: string }[];
   wajib?: boolean;
   bawaan?: string;
@@ -222,6 +222,17 @@ export function FormAksi({
                 value={nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
                 className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none"
+              />
+            ) : i.tipe === "berkas" ? (
+              <input
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  const teks = f ? await f.text() : "";
+                  setNilai((n) => ({ ...n, [i.nama]: teks }));
+                }}
+                className="block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
               />
             ) : i.tipe === "centang" ? (
               <span className="flex h-10 items-center gap-2">

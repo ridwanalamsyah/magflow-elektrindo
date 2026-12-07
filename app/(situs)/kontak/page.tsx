@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { WA_NUMBER } from "@/components/situs/data";
+import { kirimProspek } from "@/components/situs/FormProspek";
 
 export default function HalamanKontak() {
  const { isEn } = useBahasa();
@@ -15,7 +16,8 @@ export default function HalamanKontak() {
  const [fsel, setFsel] = useState("");
  const [fmsg, setFmsg] = useState("");
  const [formErr, setFormErr] = useState<string | null>(null);
- const [formOk, setFormOk] = useState(false);
+ const [formOk, setFormOk] = useState<string | null>(null);
+ const [mengirim, setMengirim] = useState(false);
 
  async function handleSubmit(e: React.FormEvent) {
  e.preventDefault();
@@ -33,25 +35,27 @@ export default function HalamanKontak() {
  );
  return;
  }
+ if (mengirim) return;
  setFormErr(null);
-
- void fetch("/api/publik/prospek", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({
- peluang: `${fsel || "Konsultasi Proyek"} — ${fc.trim() || nama}`,
- nilai: 0,
- nilaiTeks: "Estimasi menyusul",
- catatan: `Kontak Website: ${nama} (${wa}). ${fmsg.trim() || "Permintaan konsultasi proyek."}`,
- }),
- }).catch(() => {});
+ setMengirim(true);
+ const galat = await kirimProspek({
+ sumber: "kontak",
+ nama,
+ noHp: wa,
+ perusahaan: fc.trim() || undefined,
+ layanan: fsel || undefined,
+ ringkasan: (fmsg.trim() || `Konsultasi ${fsel || "proyek"}`).slice(0, 300),
+ });
+ setMengirim(false);
+ if (galat) {
+ setFormErr(galat);
+ return;
+ }
 
  const text = isEn
- ? `Hello PT. Magflow Elektrindo Persada,\n\n*Name:* ${nama}\n*WhatsApp:* ${wa}\n*Company:* ${fc.trim() || "-"}\n*Service:* ${fsel || "-"}\n*Details:*\n${fmsg.trim() || "-"}`
- : `Halo PT. Magflow Elektrindo Persada,\n\n*Nama:* ${nama}\n*WhatsApp:* ${wa}\n*Perusahaan:* ${fc.trim() || "-"}\n*Layanan:* ${fsel || "-"}\n*Detail Proyek:*\n${fmsg.trim() || "-"}`;
-
- window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
- setFormOk(true);
+ ? `Hello PT. Magflow Elektrindo Persada, I'm ${nama}${fc.trim() ? ` from ${fc.trim()}` : ""}. I just sent a ${fsel || "project"} inquiry through your website.`
+ : `Halo PT. Magflow Elektrindo Persada, saya ${nama}${fc.trim() ? ` dari ${fc.trim()}` : ""}. Saya baru mengirim permintaan ${fsel || "konsultasi proyek"} lewat website.`;
+ setFormOk(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`);
  setFn("");
  setFw("");
  setFc("");
@@ -145,8 +149,8 @@ export default function HalamanKontak() {
  </h2>
  <p className="mt-1 text-xs text-zinc-500">
  {isEn
- ? "Recorded into our project pipeline and routed directly to our engineering WhatsApp."
- : "Tercatat otomatis pada daftar permintaan proyek kami dan langsung terhubung ke WhatsApp tim teknik."}
+ ? "Our engineering team replies on WhatsApp within one working day."
+ : "Tim teknik kami membalas lewat WhatsApp dalam satu hari kerja."}
  </p>
 
  <div className="mt-6 space-y-4">
@@ -226,24 +230,26 @@ export default function HalamanKontak() {
  </div>
 
  {formErr && (
- <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+ <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
  {formErr}
  </p>
  )}
  {formOk && (
- <p className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
- {isEn
- ? "Inquiry logged and WhatsApp opened."
- : "Permintaan telah tercatat dan WhatsApp dibuka."}
+ <p role="status" className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+ {isEn ? "Thank you, your inquiry has been received. " : "Terima kasih, permintaan Anda sudah kami terima. "}
+ <a href={formOk} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+ {isEn ? "Chat on WhatsApp now" : "Lanjut chat di WhatsApp"}
+ </a>
  </p>
  )}
 
  <div className="flex justify-end pt-1">
  <button
  type="submit"
- className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#15499A] px-6 text-sm font-medium text-white transition hover:bg-[#0F3A7D]"
+ disabled={mengirim}
+ className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#15499A] px-6 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
  >
- <span>{isEn ? "Send via WhatsApp →" : "Kirim via WhatsApp →"}</span>
+ <span>{mengirim ? (isEn ? "Sending…" : "Mengirim…") : isEn ? "Send inquiry" : "Kirim permintaan"}</span>
  </button>
  </div>
  </div>

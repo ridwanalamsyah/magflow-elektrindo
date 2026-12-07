@@ -1,237 +1,131 @@
-"use client";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { formatTanggalPendek } from "@/lib/format";
+import { LABEL_PERAN, type Peran } from "@/lib/peran";
+import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 
-import { useEffect, useState } from "react";
-import {
-  bacaStateFase1,
-  ubahStateFase1,
-  type StateFase1,
-  type TimSertifikatItem,
-} from "@/lib/fase1/store";
+export const dynamic = "force-dynamic";
 
-const SITE_PILIHAN = [
-  { nama: "GI 150 kV Sukarame", syarat: "Wajib AK3 listrik" },
-  { nama: "PLTS atap", syarat: "Wajib AK3 listrik, kerja di ketinggian" },
-  { nama: "GITET 275 kV", syarat: "Wajib AK3 listrik" },
-  { nama: "Panel room", syarat: "Wajib AK3 listrik" },
-];
+const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: "Harian", eksternal: "Eksternal" };
 
-/**
- * Layar W-Tim (Tim dan sertifikat) mengikuti kanvas hal-25:
- * - Sertifikat AK3 kedaluwarsa MEMBLOKIR penugasan ke site (PRD 1.7).
- */
-export default function HalamanTimKantor() {
-  const [state, setState] = useState<StateFase1 | null>(null);
-  const [filter, setFilter] = useState<"semua" | "perpanjang" | "siap">("semua");
-  const [terpilihId, setTerpilihId] = useState<string>("t-2"); // default Rudi Hartono seperti hal-25
-  const [pesan, setPesan] = useState<string | null>(null);
+export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string }> }) {
+  const ctx = await konteksKantor();
+  if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
+  const { q, nonaktif } = await searchParams;
+  const hr = punyaGlobal(ctx, ["hr", "direktur"]);
+  const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
-  useEffect(() => {
-    const muat = () => setState(bacaStateFase1());
-    muat();
-    window.addEventListener("magflow-sync-fase1", muat);
-    return () => window.removeEventListener("magflow-sync-fase1", muat);
-  }, []);
-
-  if (!state) return null;
-
-  const tampil = state.tim.filter((t) => {
-    if (filter === "perpanjang") {
-      return t.ak3Habis || t.sertifikat.some((c) => c.status !== "baik");
-    }
-    if (filter === "siap") return !t.ak3Habis;
-    return true;
-  });
-
-  const terpilih: TimSertifikatItem =
-    state.tim.find((t) => t.id === terpilihId) ?? state.tim[0];
-
-  function tugaskan(siteNama: string) {
-    if (terpilih.ak3Habis) {
-      setPesan(
-        `Diblokir: ${terpilih.nama} belum bisa ditugaskan ke ${siteNama} karena sertifikat AK3 kedaluwarsa.`,
-      );
-      return;
-    }
-    const baru = ubahStateFase1((s) => ({
-      ...s,
-      tim: s.tim.map((t) => (t.id === terpilih.id ? { ...t, siteSekarang: siteNama } : t)),
-      riwayatAudit: [
-        {
-          id: `au-${Date.now()}`,
-          judul: `Rina menugaskan ${terpilih.nama} ke ${siteNama}`,
-          waktu: "Baru saja",
-        },
-        ...s.riwayatAudit,
-      ],
-    }));
-    setState(baru);
-    setPesan(`${terpilih.nama} berhasil ditugaskan ke ${siteNama}.`);
-  }
-
-  function mulaiPerpanjangan() {
-    const baru = ubahStateFase1((s) => ({
-      ...s,
-      riwayatAudit: [
-        {
-          id: `au-${Date.now()}`,
-          judul: `Rina memulai perpanjangan AK3 listrik untuk ${terpilih.nama}`,
-          waktu: "Baru saja",
-        },
-        ...s.riwayatAudit,
-      ],
-    }));
-    setState(baru);
-    setPesan(`Permintaan perpanjangan AK3 listrik untuk ${terpilih.nama} masuk antrean HR.`);
-  }
+  let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif").eq("jenis", "internal").order("nama");
+  if (!nonaktif) qe = qe.eq("aktif", true);
+  if (q) qe = qe.or(`nama.ilike.%${q.replace(/[%,()]/g, "")}%,nik.ilike.%${q.replace(/[%,()]/g, "")}%,jabatan.ilike.%${q.replace(/[%,()]/g, "")}%`);
+  const [{ data: emp }, { data: sert }, { data: tugas }, { data: hadir }, { data: peran }] = await Promise.all([
+    qe,
+    ctx.sb.from("certificates").select("employee_id, jenis, berlaku_sampai").lte("berlaku_sampai", batas),
+    ctx.sb.from("assignments").select("employee_id, sites(nama)").is("tanggal_selesai", null),
+    ctx.sb.from("attendance").select("employee_id").eq("jenis", "masuk").gte("waktu_server", `${hariIni}T00:00:00+07:00`),
+    hr ? ctx.sb.from("user_roles").select("employee_id, role") : Promise.resolve({ data: [] as { employee_id: string; role: string }[] }),
+  ]);
+  const hadirSet = new Set((hadir ?? []).map((h) => h.employee_id));
+  const daftar = emp ?? [];
 
   return (
-    <main className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-judul font-semibold text-teks">Tim dan sertifikat</h1>
-          <p className="text-label text-samar">
-            Siapa bertugas di mana, dan apakah sertifikatnya masih berlaku.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          {(
-            [
-              ["semua", "Semua"],
-              ["perpanjang", "Perlu perpanjang"],
-              ["siap", "Siap ditugaskan"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFilter(id)}
-              className={`min-h-[38px] rounded-tombol px-3.5 text-label font-medium ${
-                filter === id ? "bg-aksen text-white" : "border border-garis bg-kartu text-teks-2"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {pesan && (
-        <div role="status" className="rounded-daftar border border-garis bg-kartu px-4 py-3 text-label text-teks">
-          {pesan}
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Tabel tim */}
-        <section className="kartu overflow-x-auto lg:col-span-8">
-          <table className="w-full text-left text-label">
-            <thead className="border-b border-garis text-samar">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Bertugas di</th>
-                <th className="px-4 py-3 font-medium">Sertifikat</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-garis">
-              {tampil.map((t) => {
-                const aktif = t.id === terpilih.id;
+    <>
+      <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai.`} />
+      <form className="mb-5 flex flex-wrap items-center gap-3" role="search">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Cari nama, NIK, atau jabatan"
+          aria-label="Cari karyawan"
+          className="h-10 w-full max-w-xs rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
+        />
+        <label className="flex items-center gap-2 text-label text-teks-2">
+          <input type="checkbox" name="nonaktif" value="1" defaultChecked={Boolean(nonaktif)} className="size-4 accent-[#15499A]" />
+          Tampilkan yang nonaktif
+        </label>
+        <button className="tombol tombol-kedua !min-h-10 text-label">Terapkan</button>
+      </form>
+      <Bagian rapat>
+        {daftar.length === 0 ? (
+          <div className="p-5">
+            <Kosong>Tidak ada karyawan yang cocok.</Kosong>
+          </div>
+        ) : (
+          <div className="px-5 pt-2">
+            <Tabel kepala={["Karyawan", "Kontrak", "Penugasan", "Sertifikat", hr ? "Peran" : "Cuti", ""]}>
+              {daftar.map((e) => {
+                const s = (sert ?? []).filter((c) => c.employee_id === e.id);
+                const t = (tugas ?? []).filter((a) => a.employee_id === e.id).map((a) => (a.sites as unknown as { nama: string } | null)?.nama).filter(Boolean);
+                const pr = (peran ?? []).filter((r) => r.employee_id === e.id).map((r) => LABEL_PERAN[r.role as Peran]);
                 return (
-                  <tr
-                    key={t.id}
-                    onClick={() => {
-                      setTerpilihId(t.id);
-                      setPesan(null);
-                    }}
-                    className={`cursor-pointer transition-colors ${
-                      aktif ? "bg-aksen/6" : "hover:bg-latar/60"
-                    } ${t.ak3Habis ? "border-b-2 border-b-bahaya/50" : ""}`}
-                  >
-                    <td className="px-4 py-3.5">
-                      <p className="text-isi font-semibold text-teks">{t.nama}</p>
-                      <p className="text-[12px] text-samar">{t.jabatan}</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-teks-2">{t.siteSekarang}</td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap gap-1.5">
-                        {t.sertifikat.length === 0 ? (
-                          <span className="text-samar">-</span>
-                        ) : (
-                          t.sertifikat.map((c) => (
-                            <span
-                              key={c.nama}
-                              className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${
-                                c.status === "habis"
-                                  ? "bg-[#FEE2E2] text-bahaya"
-                                  : c.status === "peringatan"
-                                    ? "bg-[#FEF3C7] text-peringatan"
-                                    : "bg-[#E8F5EC] text-baik"
-                              }`}
-                            >
-                              {c.nama}
-                            </span>
-                          ))
-                        )}
-                      </div>
-                    </td>
+                  <tr key={e.id as string} className={e.aktif ? "" : "opacity-60"}>
+                    <Sel>
+                      <span className="font-medium">{e.nama as string}</span>
+                      <Sub>{[e.nik, e.jabatan, e.no_hp].filter(Boolean).join(" · ")}</Sub>
+                    </Sel>
+                    <Sel>
+                      {KONTRAK[e.status_kontrak as string] ?? "—"}
+                      {e.kontrak_sampai ? <Sub>sampai {formatTanggalPendek(e.kontrak_sampai as string)}</Sub> : null}
+                    </Sel>
+                    <Sel>
+                      {t.length ? t.join(", ") : <span className="text-samar">Kantor</span>}
+                      {t.length > 0 && <Sub>{hadirSet.has(e.id) ? "Hadir hari ini" : "Belum absen hari ini"}</Sub>}
+                    </Sel>
+                    <Sel>
+                      {s.length === 0 ? (
+                        <span className="text-samar">Aman</span>
+                      ) : (
+                        <span className="flex flex-col items-start gap-1">
+                          {s.map((c) => (
+                            <Lencana key={c.jenis as string} nada={(c.berlaku_sampai as string) < hariIni ? "bahaya" : "peringatan"}>
+                              {c.jenis as string} {(c.berlaku_sampai as string) < hariIni ? "habis" : `s.d. ${formatTanggalPendek(c.berlaku_sampai as string, false)}`}
+                            </Lencana>
+                          ))}
+                        </span>
+                      )}
+                    </Sel>
+                    <Sel>{hr ? (pr.length ? pr.join(", ") : <span className="text-samar">Belum ada</span>) : `${e.sisa_cuti ?? 0} hari`}</Sel>
+                    <Sel kanan>
+                      {hr && e.id !== ctx.pegawai.id && (
+                        <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
+                      )}
+                    </Sel>
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </section>
-
-        {/* Panel kanan: Tugaskan ke site (blokir jika AK3 habis) */}
-        <aside className="kartu h-fit space-y-4 p-5 lg:col-span-4">
-          <div>
-            <p className="text-label text-samar">Tugaskan ke site</p>
-            <h2 className="text-[20px] font-semibold text-teks">{terpilih.nama}</h2>
+            </Tabel>
           </div>
-
-          <div className="space-y-2">
-            {SITE_PILIHAN.map((site) => {
-              const sedangDiSini = terpilih.siteSekarang === site.nama;
-              return (
-                <button
-                  key={site.nama}
-                  type="button"
-                  disabled={terpilih.ak3Habis}
-                  onClick={() => tugaskan(site.nama)}
-                  className={`w-full rounded-daftar border p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                    sedangDiSini
-                      ? "border-aksen bg-aksen/6"
-                      : "border-garis bg-kartu hover:bg-latar"
-                  }`}
-                >
-                  <p className="text-isi font-semibold text-teks">{site.nama}</p>
-                  <p className="text-[12px] text-samar">{site.syarat}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          {terpilih.ak3Habis ? (
-            <div className="space-y-3">
-              <div role="alert" className="rounded-daftar bg-[#FEF2F2] p-3.5 text-label text-bahaya">
-                {terpilih.pesanBlokirAk3 ??
-                  `${terpilih.nama} belum bisa ditugaskan karena sertifikat AK3 kedaluwarsa.`}
-              </div>
-              <button
-                type="button"
-                onClick={mulaiPerpanjangan}
-                className="tombol w-full bg-peringatan text-white"
-              >
-                Mulai perpanjangan AK3
-              </button>
-            </div>
-          ) : (
-            <p className="text-label text-samar">
-              Sertifikat aktif. Ketuk salah satu site di atas untuk memindahkan penugasan{" "}
-              {terpilih.nama}.
-            </p>
-          )}
-        </aside>
-      </div>
-    </main>
+        )}
+      </Bagian>
+      {hr && (
+        <div className="mt-5">
+          <Bagian judul="Karyawan baru" keterangan="Setelah tersimpan, beri peran dan kata sandi aplikasi di Akun dan akses.">
+            <FormAksi
+              aksi="karyawan_tambah"
+              tetap={{ jenis: "internal" }}
+              bisaTutup="Tambah karyawan"
+              tombol="Simpan karyawan"
+              berhasil="Karyawan tersimpan"
+              isian={[
+                { nama: "nama", label: "Nama lengkap", wajib: true },
+                { nama: "nik", label: "NIK karyawan" },
+                { nama: "noHp", label: "Nomor HP", tipe: "hp", wajib: true, petunjuk: "Dipakai untuk masuk aplikasi, contoh 0812xxxx" },
+                { nama: "email", label: "Email kantor", tipe: "email" },
+                { nama: "jabatan", label: "Jabatan" },
+                {
+                  nama: "statusKontrak",
+                  label: "Status kontrak",
+                  tipe: "pilih",
+                  wajib: true,
+                  bawaan: "pkwt",
+                  opsi: Object.entries(KONTRAK).filter(([k]) => k !== "eksternal").map(([nilai, label]) => ({ nilai, label })),
+                },
+              ]}
+            />
+          </Bagian>
+        </div>
+      )}
+    </>
   );
 }

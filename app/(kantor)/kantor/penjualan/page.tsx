@@ -1,167 +1,174 @@
-"use client";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { bacaState23, ubahState23, type StateFase23 } from "@/lib/fase23/store";
+export const dynamic = "force-dynamic";
 
-/** Layar W-Jual (Pipeline, tender, kontrak rutin) mengikuti kanvas hal-20. */
-export default function HalamanPenjualanKantor() {
-  const [state, setState] = useState<StateFase23 | null>(null);
-  const [tab, setTab] = useState<"pipeline" | "tender" | "kontrak">("pipeline");
-  const [terpilihId, setTerpilihId] = useState("pl-1");
+const SUMBER: Record<string, string> = { kontak: "Formulir kontak", kalkulator_plts: "Kalkulator PLTS", estimator_tc: "Estimator T&C" };
+const PROSPEK = { baru: ["Baru", "aksen"], dihubungi: ["Sudah dihubungi", "peringatan"], penawaran: ["Jadi penawaran", "baik"], batal: ["Batal", "netral"] } as const;
+const QT = { draf: ["Draf", "netral"], menunggu_direktur: ["Menunggu direktur", "peringatan"], dikirim: ["Terkirim ke klien", "aksen"], menang: ["Menang", "baik"], kalah: ["Kalah", "netral"] } as const;
+type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
+const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
-  useEffect(() => {
-    const muat = () => setState(bacaState23());
-    muat();
-    window.addEventListener("magflow-sync-fase23", muat);
-    return () => window.removeEventListener("magflow-sync-fase23", muat);
-  }, []);
-
-  if (!state) return null;
-
-  const terpilih = state.pipeline.find((p) => p.id === terpilihId) ?? state.pipeline[0];
-
-  function tandaiMenang(id: string) {
-    setState(
-      ubahState23((s) => ({
-        ...s,
-        pipeline: s.pipeline.map((p) =>
-          p.id === id ? { ...p, tahap: "Menang", status: "Menang" } : p,
-        ),
-      })),
-    );
-  }
+export default async function Penjualan({ searchParams }: { searchParams: Promise<{ tab?: string; dari?: string }> }) {
+  const ctx = await konteksKantor();
+  if (!punya(ctx, ["pm", "finance", "direktur"])) return <TanpaAkses />;
+  const { tab: t, dari } = await searchParams;
+  const tab = t === "penawaran" ? "penawaran" : "prospek";
+  const dir = punyaGlobal(ctx, ["direktur"]);
+  const [{ data: prospek }, { data: qt }] = await Promise.all([
+    ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at").order("created_at", { ascending: false }).limit(200),
+    ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at").order("created_at", { ascending: false }).limit(200),
+  ]);
+  const p = prospek ?? [];
+  const q = qt ?? [];
+  const dariProspek = dari ? p.find((x) => x.id === dari) : undefined;
+  const wa = (n: string) => `https://wa.me/${n.replace(/\D/g, "").replace(/^0/, "62")}`;
+  const menang = q.filter((x) => x.status === "menang");
+  const tertutup = q.filter((x) => x.status === "menang" || x.status === "kalah");
 
   return (
-    <main className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-judul font-semibold text-teks">Penjualan</h1>
-          <p className="text-label text-samar">
-            Prospek (termasuk otomatis dari kalkulator PLTS website), tender, dan kontrak rutin.
-          </p>
-        </div>
-        <Link href="/kantor/penjualan/penawaran" className="tombol tombol-utama">
-          Buat penawaran & RAB
-        </Link>
+    <>
+      <Kepala judul="Penjualan" keterangan="Prospek dari website dan penawaran yang sedang berjalan." />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
+        <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
+        <Angka label="Nilai menang" nilai={formatRupiahRingkas(menang.reduce((n, x) => n + Number(x.total), 0))} />
+        <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "—"} ket={`${tertutup.length} penawaran selesai`} />
       </div>
-
-      <div className="inline-flex rounded-tombol bg-[#E4E4E7]/80 p-1">
-        {(
-          [
-            ["pipeline", "Pipeline"],
-            ["tender", "Tender"],
-            ["kontrak", "Kontrak rutin"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`min-h-[36px] rounded-[7px] px-4 text-label font-medium ${
-              tab === id ? "bg-kartu text-teks shadow-xs" : "text-teks-2"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="kartu grid grid-cols-3 divide-x divide-garis">
-        <div className="p-4">
-          <p className="text-[12px] text-samar">Nilai pipeline</p>
-          <p className="mt-1 text-[26px] font-semibold text-teks">Rp38,4 M</p>
-        </div>
-        <div className="p-4">
-          <p className="text-[12px] text-samar">Peluang</p>
-          <p className="mt-1 text-[26px] font-semibold text-teks">{state.pipeline.length}</p>
-        </div>
-        <div className="p-4">
-          <p className="text-[12px] text-samar">Menang 12 bulan</p>
-          <p className="mt-1 text-[26px] font-semibold text-teks">42%</p>
-        </div>
-      </div>
-
-      {tab === "pipeline" ? (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <section className="kartu overflow-x-auto lg:col-span-8">
-            <table className="w-full text-left text-label">
-              <thead className="border-b border-garis text-samar">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Peluang</th>
-                  <th className="px-4 py-3 font-medium">Nilai</th>
-                  <th className="px-4 py-3 font-medium">Tahap</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
-                {state.pipeline.map((p) => (
-                  <tr
-                    key={p.id}
-                    onClick={() => setTerpilihId(p.id)}
-                    className={`cursor-pointer ${p.id === terpilih.id ? "bg-aksen/6" : "hover:bg-latar/60"}`}
-                  >
-                    <td className="px-4 py-3.5 text-isi font-semibold text-teks">{p.peluang}</td>
-                    <td className="px-4 py-3.5 text-teks">{p.nilaiTeks}</td>
-                    <td className="px-4 py-3.5 text-teks-2">{p.tahap}</td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`font-medium ${
-                          p.status === "Menang"
-                            ? "text-baik"
-                            : p.status === "Kalah"
-                              ? "text-bahaya"
-                              : "text-peringatan"
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <aside className="kartu h-fit space-y-4 p-5 lg:col-span-4">
-            <div>
-              <p className="text-label text-samar">Peluang</p>
-              <h2 className="text-[20px] font-semibold text-teks">{terpilih.peluang}</h2>
+      <Tab
+        aktif={tab}
+        item={[
+          { id: "prospek", label: "Prospek", href: "/kantor/penjualan", jumlah: p.filter((x) => x.status === "baru").length },
+          { id: "penawaran", label: "Penawaran", href: "/kantor/penjualan?tab=penawaran" },
+        ]}
+      />
+      {tab === "prospek" ? (
+        <Bagian rapat>
+          {p.length === 0 ? (
+            <div className="p-5">
+              <Kosong>Belum ada prospek dari website.</Kosong>
             </div>
-            <div className="space-y-1.5 text-label">
-              <div className="flex justify-between"><span className="text-samar">Nilai</span><span className="font-semibold text-teks">{terpilih.nilaiTeks}</span></div>
-              <div className="flex justify-between"><span className="text-samar">Tahap</span><span className="text-teks">{terpilih.tahap}</span></div>
-              <div className="flex justify-between"><span className="text-samar">Status</span><span className="font-medium text-peringatan">{terpilih.status}</span></div>
-            </div>
-            <p className="text-label text-teks-2">{terpilih.catatan}</p>
-            <button
-              type="button"
-              onClick={() => tandaiMenang(terpilih.id)}
-              className="tombol tombol-utama w-full"
-            >
-              Tandai menang
-            </button>
-          </aside>
-        </div>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {p.map((x) => {
+                const [l, n] = lb(PROSPEK, x.status);
+                const punyaHp = x.no_hp && x.no_hp !== "-";
+                return (
+                  <li key={x.id as string} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-isi font-medium text-teks">
+                        {x.nama as string}
+                        {x.perusahaan ? <span className="font-normal text-teks-2"> · {x.perusahaan as string}</span> : null}
+                      </p>
+                      <p className="text-label text-teks-2">
+                        {x.ringkasan as string}
+                        {x.estimasi_nilai ? ` · estimasi ${formatRupiahRingkas(Number(x.estimasi_nilai))}` : ""}
+                      </p>
+                      <p className="text-[12px] text-samar">
+                        {SUMBER[x.sumber as string]} · {formatTanggalPendek(x.created_at as string)}
+                        {punyaHp ? (
+                          <>
+                            {" · "}
+                            <a href={wa(x.no_hp as string)} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                              {String(x.no_hp).replace(/^\+62/, "0")}
+                            </a>
+                          </>
+                        ) : (
+                          " · tanpa kontak"
+                        )}
+                        {x.email ? (
+                          <>
+                            {" · "}
+                            <a href={`mailto:${x.email}`} className="text-aksen hover:underline">
+                              {x.email as string}
+                            </a>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-start gap-2">
+                      <Lencana nada={n}>{l}</Lencana>
+                      {(x.status === "baru" || x.status === "dihubungi") && (
+                        <>
+                          {x.status === "baru" && <TombolAksi aksi="prospek_status" payload={{ id: x.id, status: "dihubungi" }} label="Sudah dihubungi" />}
+                          <a href={`/kantor/penjualan?tab=penawaran&dari=${x.id}#penawaran-baru`} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+                            Buat penawaran
+                          </a>
+                          <TombolAksi aksi="prospek_status" payload={{ id: x.id, status: "batal" }} label="Batal" varian="bahaya" />
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Bagian>
       ) : (
-        <section className="kartu divide-y divide-garis text-label">
-          {(tab === "tender"
-            ? [
-                { n: "Tender GITET 275 kV Lampung — PLN UIP", k: "Pemasukan dokumen 9 Des · SBU EL004 & kalibrasi CPC 100 terlampir" },
-                { n: "Tender pemeliharaan 8 GI Jawa Barat", k: "Evaluasi teknis · nilai Rp4,1 M" },
-              ]
-            : [
-                { n: "Pemeliharaan GI 150/20 kV Bekaert Karawang (5 tahun)", k: "Tagihan rutin triwulanan · aktif s.d. 2027" },
-                { n: "Pemeliharaan GI Cengkareng (tahunan)", k: "Perpanjangan 2027 sedang dalam penawaran" },
-              ]
-          ).map((r) => (
-            <div key={r.n} className="p-4">
-              <p className="text-isi font-semibold text-teks">{r.n}</p>
-              <p className="text-teks-2">{r.k}</p>
-            </div>
-          ))}
-        </section>
+        <div className="space-y-5">
+          <Bagian rapat>
+            {q.length === 0 ? (
+              <div className="p-5">
+                <Kosong>Belum ada penawaran.</Kosong>
+              </div>
+            ) : (
+              <div className="px-5 pt-2">
+                <Tabel kepala={["Penawaran", "Total (termasuk PPN)", "Margin", "Status", ""]} kanan={[1, 2]}>
+                  {q.map((x) => {
+                    const [l, n] = lb(QT, x.status);
+                    return (
+                      <tr key={x.id as string}>
+                        <Sel>
+                          {x.klien as string}
+                          <Sub>
+                            {x.nomor as string} · {x.judul as string}
+                          </Sub>
+                        </Sel>
+                        <Sel kanan>{formatRupiah(Number(x.total))}</Sel>
+                        <Sel kanan>
+                          <span className={Number(x.margin_persen) < 15 ? "text-peringatan" : ""}>{Number(x.margin_persen).toLocaleString("id-ID")}%</span>
+                        </Sel>
+                        <Sel>
+                          <Lencana nada={n}>{l}</Lencana>
+                        </Sel>
+                        <Sel kanan>
+                          <span className="inline-flex flex-wrap justify-end gap-2">
+                            {x.status === "draf" && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: x.perlu_direktur ? "menunggu_direktur" : "dikirim" }} label={x.perlu_direktur ? "Ajukan ke direktur" : "Tandai terkirim"} />}
+                            {x.status === "menunggu_direktur" && dir && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "dikirim" }} label="Setujui dan kirim" tahan />}
+                            {x.status === "dikirim" && (
+                              <>
+                                <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "menang" }} label="Menang" varian="utama" />
+                                <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" />
+                              </>
+                            )}
+                          </span>
+                        </Sel>
+                      </tr>
+                    );
+                  })}
+                </Tabel>
+              </div>
+            )}
+          </Bagian>
+          <Bagian id="penawaran-baru" judul="Penawaran baru" keterangan="PPN 11% dihitung otomatis. Margin di bawah 15% atau total di atas Rp1 miliar perlu persetujuan direktur.">
+            <FormAksi
+              key={dariProspek?.id as string | undefined}
+              aksi="penawaran_buat"
+              tombol="Simpan penawaran"
+              berhasil="Penawaran tersimpan"
+              tetap={dariProspek ? { prospectId: dariProspek.id } : {}}
+              isian={[
+                { nama: "klien", label: "Klien", wajib: true, bawaan: (dariProspek?.perusahaan as string) ?? (dariProspek?.nama as string) ?? "" },
+                { nama: "judul", label: "Lingkup pekerjaan", wajib: true, bawaan: (dariProspek?.ringkasan as string) ?? "" },
+                { nama: "subtotal", label: "Nilai sebelum PPN (Rp)", tipe: "rupiah", wajib: true, bawaan: dariProspek?.estimasi_nilai ? String(dariProspek.estimasi_nilai) : "" },
+                { nama: "hpp", label: "Perkiraan HPP (Rp)", tipe: "rupiah", wajib: true },
+              ]}
+            />
+          </Bagian>
+        </div>
       )}
-    </main>
+    </>
   );
 }

@@ -1,253 +1,205 @@
-"use client";
+import Link from "next/link";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
+import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 
-import { useEffect, useState } from "react";
-import * as XLSX from "xlsx";
-import {
-  bacaStateFase1,
-  ubahStateFase1,
-  type BarisPayroll,
-  type StateFase1,
-} from "@/lib/fase1/store";
-import { formatRupiah } from "@/lib/format";
-import { kirimMutasiDb } from "@/lib/db-mutasi";
+export const dynamic = "force-dynamic";
 
-/**
- * Layar W-Payroll (Rekap payroll bulanan & ekspor Excel) mengikuti kanvas hal-27:
- * - Ekspor rekap ke Excel (.xlsx) menggunakan SheetJS.
- * - Periode yang dikunci tidak bisa diubah (PRD 1.7).
- */
-export default function HalamanPayrollKantor() {
-  const [state, setState] = useState<StateFase1 | null>(null);
-  const [terpilih, setTerpilih] = useState<BarisPayroll | null>(null);
-  const [pesan, setPesan] = useState<string | null>(null);
+const STATUS = { draf: ["Draf", "netral"], direkap: ["Sudah direkap", "aksen"], dikunci: ["Dikunci", "baik"] } as const;
 
-  useEffect(() => {
-    const muat = () => setState(bacaStateFase1());
-    muat();
-    window.addEventListener("magflow-sync-fase1", muat);
-    return () => window.removeEventListener("magflow-sync-fase1", muat);
-  }, []);
+export default async function Payroll({ searchParams }: { searchParams: Promise<{ bulan?: string; tab?: string }> }) {
+  const ctx = await konteksKantor();
+  if (!punyaGlobal(ctx, ["hr", "finance", "direktur"])) return <TanpaAkses />;
+  const { bulan: b, tab: t } = await searchParams;
+  const tab = t === "komponen" ? "komponen" : "periode";
+  const kini = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()).slice(0, 7);
+  const bulan = b && /^\d{4}-\d{2}$/.test(b) ? b : kini;
+  const aturGaji = punyaGlobal(ctx, ["hr", "direktur"]);
+  const label = (m: string) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${m}-15T12:00:00+07:00`));
+  const geser = (n: number) => {
+    const [y, m] = bulan.split("-").map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + n, 15));
+    return d.toISOString().slice(0, 7);
+  };
 
-  if (!state) return null;
-
-  const p = state.payroll;
-  const sisaChecklist = [
-    !p.checklist.lemburDisetujui,
-    !p.checklist.absenLuarDiputuskan,
-    !p.checklist.kasbonDiingatkan,
-  ].filter(Boolean).length;
-
-  function selesaikanChecklist(kunci: keyof StateFase1["payroll"]["checklist"], catatan: string) {
-    if (p.dikunci) return;
-    const baru = ubahStateFase1((s) => ({
-      ...s,
-      payroll: {
-        ...s.payroll,
-        checklist: { ...s.payroll.checklist, [kunci]: true },
-      },
-      riwayatAudit: [
-        { id: `au-${Date.now()}`, judul: `Payroll ${s.payroll.bulanLabel}: ${catatan}`, waktu: "Baru saja" },
-        ...s.riwayatAudit,
-      ],
-    }));
-    setState(baru);
-    setPesan(catatan);
-  }
-
-  function kunciPeriode() {
-    if (p.dikunci) return;
-    const baru = ubahStateFase1((s) => ({
-      ...s,
-      payroll: { ...s.payroll, dikunci: true },
-      riwayatAudit: [
-        {
-          id: `au-${Date.now()}`,
-          judul: `Rina mengunci periode payroll ${s.payroll.bulanLabel}`,
-          waktu: "Baru saja",
-        },
-        ...s.riwayatAudit,
-      ],
-    }));
-    setState(baru);
-    void kirimMutasiDb("payroll_kunci", { bulan: "2026-11-01" });
-    setPesan(`Periode ${p.bulanLabel} dikunci. Data rekap tidak dapat diubah lagi.`);
-  }
-
-  function unduhExcel() {
-    const rows = p.baris.map((b) => ({
-      Karyawan: b.nama,
-      Jabatan: b.jabatan,
-      "Hari masuk": b.hariMasuk,
-      "Lembur (jam)": b.lemburJam,
-      "Hari di site": b.diSite,
-      SPPD: b.sppd,
-      "Potong kasbon (Rp)": b.potongKasbon,
-      "Perkiraan gaji (Rp)": b.gajiPerkiraan,
-    }));
-    const sheet = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, "Rekap Payroll");
-    XLSX.writeFile(wb, `Rekap-Payroll-${p.bulanLabel.replace(/\s+/g, "-")}.xlsx`);
-    setPesan(`Berkas Rekap-Payroll-${p.bulanLabel.replace(/\s+/g, "-")}.xlsx berhasil diunduh.`);
-  }
+  const [{ data: periode }, { data: semua }, { data: emp }, { data: komp }] = await Promise.all([
+    ctx.sb.from("payroll_periods").select("id, bulan, status, dikunci_at, dikunci_oleh").eq("bulan", `${bulan}-01`).maybeSingle(),
+    ctx.sb.from("payroll_periods").select("bulan, status").order("bulan", { ascending: false }).limit(12),
+    ctx.sb.from("employees").select("id, nik, nama, jabatan").eq("jenis", "internal").eq("aktif", true).order("nama"),
+    ctx.sb.from("salary_components").select("*"),
+  ]);
+  const { data: baris } = periode
+    ? await ctx.sb
+        .from("payroll_lines")
+        .select("id, employee_id, hari_masuk, hari_di_site, lembur_jam, hari_sppd, gaji_pokok, tunjangan, lembur, sppd, potongan_bpjs, pph21, potongan_lain, bersih")
+        .eq("period_id", periode.id)
+    : { data: [] };
+  const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e]));
+  const kompMap = new Map((komp ?? []).map((k) => [k.employee_id as string, k]));
+  const tanpaKomp = (emp ?? []).filter((e) => !kompMap.has(e.id as string) || !Number(kompMap.get(e.id as string)?.gaji_pokok));
+  const total = (k: string) => (baris ?? []).reduce((n, r) => n + Number((r as Record<string, unknown>)[k] ?? 0), 0);
+  const [stLabel, stNada] = periode ? STATUS[periode.status as keyof typeof STATUS] : (["Belum direkap", "netral"] as const);
 
   return (
-    <main className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-judul font-semibold text-teks">Rekap payroll {p.bulanLabel}</h1>
-            {p.dikunci && (
-              <span className="rounded-md bg-[#E8F5EC] px-2.5 py-1 text-[12px] font-medium text-baik">
-                Periode dikunci
-              </span>
-            )}
-          </div>
-          <p className="text-label text-samar">{p.rentangLabel}</p>
-        </div>
+    <>
+      <Kepala
+        judul="Payroll"
+        keterangan="Dihitung dari absen yang sah, lembur dan perjalanan dinas yang disetujui, serta komponen gaji tiap karyawan."
+      />
+      <Tab
+        aktif={tab}
+        item={[
+          { id: "periode", label: "Periode", href: `/kantor/payroll?bulan=${bulan}` },
+          { id: "komponen", label: "Komponen gaji", href: `/kantor/payroll?tab=komponen&bulan=${bulan}`, jumlah: tanpaKomp.length },
+        ]}
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!p.dikunci && (
-            <button type="button" onClick={kunciPeriode} className="tombol tombol-kedua">
-              Kunci periode
-            </button>
+      {tab === "periode" ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Link href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
+                ‹
+              </Link>
+              <p className="min-w-40 text-center text-isi-lg font-semibold text-teks">{label(bulan)}</p>
+              <Link href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
+                ›
+              </Link>
+              <Lencana nada={stNada}>{stLabel}</Lencana>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {periode?.status !== "dikunci" && (
+                <TombolAksi aksi="payroll_rekap" payload={{ bulan: `${bulan}-01` }} label={periode?.status === "direkap" ? "Rekap ulang" : "Rekap sekarang"} varian={periode?.status === "direkap" ? "kedua" : "utama"} />
+              )}
+              {periode?.status === "direkap" && <TombolAksi aksi="payroll_kunci" payload={{ bulan: `${bulan}-01` }} label="Kunci periode" tahan />}
+              {periode && (baris ?? []).length > 0 && (
+                <a href={`/api/kantor/payroll?bulan=${bulan}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                  Unduh CSV
+                </a>
+              )}
+            </div>
+          </div>
+
+          {tanpaKomp.length > 0 && periode?.status !== "dikunci" && (
+            <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
+              {tanpaKomp.length} karyawan belum punya gaji pokok, sehingga gajinya terhitung nol.{" "}
+              <Link href={`/kantor/payroll?tab=komponen&bulan=${bulan}`} className="font-medium underline">
+                Lengkapi komponen gaji
+              </Link>
+            </p>
           )}
-          <button type="button" onClick={unduhExcel} className="tombol tombol-utama">
-            Unduh Excel untuk payroll
-          </button>
-        </div>
-      </div>
 
-      {pesan && (
-        <div role="status" className="rounded-daftar border border-baik/25 bg-[#E8F5EC] px-4 py-2.5 text-label text-baik">
-          {pesan}
+          {(baris ?? []).length > 0 && (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Angka label="Karyawan" nilai={(baris ?? []).length} />
+              <Angka label="Total bruto" nilai={formatRupiahRingkas(total("gaji_pokok") + total("tunjangan") + total("lembur") + total("sppd"))} />
+              <Angka label="Potongan" nilai={formatRupiahRingkas(total("potongan_bpjs") + total("pph21") + total("potongan_lain"))} />
+              <Angka label="Total ditransfer" nilai={formatRupiahRingkas(total("bersih"))} />
+            </div>
+          )}
+
+          <Bagian rapat>
+            {(baris ?? []).length === 0 ? (
+              <div className="p-5">
+                <Kosong>{periode ? "Periode ini belum punya baris gaji. Jalankan rekap." : "Periode ini belum direkap."}</Kosong>
+              </div>
+            ) : (
+              <div className="px-5 pt-2">
+                <Tabel kepala={["Karyawan", "Kehadiran", "Gaji pokok", "Tunjangan", "Lembur & SPPD", "Potongan", "Bersih"]} kanan={[2, 3, 4, 5, 6]}>
+                  {(baris ?? [])
+                    .sort((a, b) => String(namaEmp.get(a.employee_id as string)?.nama).localeCompare(String(namaEmp.get(b.employee_id as string)?.nama)))
+                    .map((r) => (
+                      <tr key={r.id as string}>
+                        <Sel>
+                          {(namaEmp.get(r.employee_id as string)?.nama as string) ?? "Karyawan"}
+                          <Sub>{(namaEmp.get(r.employee_id as string)?.jabatan as string) ?? ""}</Sub>
+                        </Sel>
+                        <Sel>
+                          {r.hari_masuk as number} hari
+                          <Sub>
+                            {r.hari_di_site as number} di site · {Number(r.lembur_jam)} jam lembur · {r.hari_sppd as number} hari dinas
+                          </Sub>
+                        </Sel>
+                        <Sel kanan>{formatRupiah(Number(r.gaji_pokok))}</Sel>
+                        <Sel kanan>{formatRupiah(Number(r.tunjangan))}</Sel>
+                        <Sel kanan>{formatRupiah(Number(r.lembur) + Number(r.sppd))}</Sel>
+                        <Sel kanan>{formatRupiah(Number(r.potongan_bpjs) + Number(r.pph21) + Number(r.potongan_lain))}</Sel>
+                        <Sel kanan>
+                          <span className="font-medium">{formatRupiah(Number(r.bersih))}</span>
+                        </Sel>
+                      </tr>
+                    ))}
+                </Tabel>
+              </div>
+            )}
+          </Bagian>
+
+          {(semua ?? []).length > 0 && (
+            <p className="text-label text-samar">
+              Periode tercatat:{" "}
+              {(semua ?? []).map((p, i) => (
+                <span key={p.bulan as string}>
+                  {i > 0 ? ", " : ""}
+                  <Link href={`/kantor/payroll?bulan=${String(p.bulan).slice(0, 7)}`} className="text-aksen hover:underline">
+                    {label(String(p.bulan).slice(0, 7))}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <Bagian rapat>
+            <div className="px-5 pt-2">
+              <Tabel kepala={["Karyawan", "Gaji pokok", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "SPPD / hari"]} kanan={[1, 2, 3, 4, 5]}>
+                {(emp ?? []).map((e) => {
+                  const k = kompMap.get(e.id as string);
+                  return (
+                    <tr key={e.id as string}>
+                      <Sel>
+                        {e.nama as string}
+                        <Sub>{(e.jabatan as string) ?? ""}</Sub>
+                      </Sel>
+                      {k && Number(k.gaji_pokok) ? (
+                        <>
+                          <Sel kanan>{formatRupiah(Number(k.gaji_pokok))}</Sel>
+                          <Sel kanan>{formatRupiah(Number(k.tunjangan_jabatan))}</Sel>
+                          <Sel kanan>{formatRupiah(Number(k.tunjangan_site_harian))}</Sel>
+                          <Sel kanan>{formatRupiah(Number(k.tarif_lembur_jam))}</Sel>
+                          <Sel kanan>{formatRupiah(Number(k.uang_sppd_harian))}</Sel>
+                        </>
+                      ) : (
+                        <td colSpan={5} className="px-5 py-3 text-right text-label text-peringatan">
+                          Belum diisi
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </Tabel>
+            </div>
+          </Bagian>
+          {aturGaji && (
+            <Bagian judul="Atur komponen gaji" keterangan="Berlaku untuk rekap berikutnya. Periode yang sudah dikunci tidak berubah.">
+              <FormAksi
+                aksi="gaji_atur"
+                tombol="Simpan komponen"
+                berhasil="Komponen gaji tersimpan"
+                isian={[
+                  { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: (emp ?? []).map((e) => ({ nilai: e.id as string, label: `${e.nama}${e.jabatan ? ` · ${e.jabatan}` : ""}` })) },
+                  { nama: "gajiPokok", label: "Gaji pokok per bulan", tipe: "rupiah", wajib: true },
+                  { nama: "tunjanganJabatan", label: "Tunjangan jabatan per bulan", tipe: "rupiah" },
+                  { nama: "tunjanganSiteHarian", label: "Tunjangan site per hari", tipe: "rupiah" },
+                  { nama: "tarifLemburJam", label: "Upah lembur per jam", tipe: "rupiah" },
+                  { nama: "uangSppdHarian", label: "Uang perjalanan dinas per hari", tipe: "rupiah" },
+                ]}
+              />
+            </Bagian>
+          )}
         </div>
       )}
-
-      {/* Checklist sebelum diunduh (hal-27) */}
-      <section className="kartu space-y-3 p-5">
-        <p className="text-label font-semibold text-teks">
-          {p.dikunci
-            ? "Periode sudah dikunci — data tidak dapat diubah."
-            : sisaChecklist > 0
-              ? `Sebelum diunduh, selesaikan ${sisaChecklist} hal:`
-              : "Semua pemeriksaan sebelum payroll sudah selesai."}
-        </p>
-
-        <div className="divide-y divide-garis text-isi">
-          <div className="flex items-center justify-between gap-3 py-2.5">
-            <span className={p.checklist.lemburDisetujui ? "text-samar line-through" : "text-teks"}>
-              2 lembur belum disetujui PM
-            </span>
-            <button
-              type="button"
-              disabled={p.dikunci || p.checklist.lemburDisetujui}
-              onClick={() => selesaikanChecklist("lemburDisetujui", "2 lembur disetujui semua.")}
-              className="text-label font-medium text-aksen disabled:text-samar"
-            >
-              {p.checklist.lemburDisetujui ? "Selesai" : "Setujui semua"}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 py-2.5">
-            <span className={p.checklist.absenLuarDiputuskan ? "text-samar line-through" : "text-teks"}>
-              1 absen luar area belum diputuskan
-            </span>
-            <button
-              type="button"
-              disabled={p.dikunci || p.checklist.absenLuarDiputuskan}
-              onClick={() =>
-                selesaikanChecklist("absenLuarDiputuskan", "1 absen luar area disetujui.")
-              }
-              className="text-label font-medium text-aksen disabled:text-samar"
-            >
-              {p.checklist.absenLuarDiputuskan ? "Selesai" : "Setujui"}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 py-2.5">
-            <span className={p.checklist.kasbonDiingatkan ? "text-samar line-through" : "text-teks"}>
-              4 kasbon belum dipertanggungjawabkan
-            </span>
-            <button
-              type="button"
-              disabled={p.dikunci || p.checklist.kasbonDiingatkan}
-              onClick={() =>
-                selesaikanChecklist(
-                  "kasbonDiingatkan",
-                  "Pengingat kasbon dikirim lewat WhatsApp ke 4 karyawan.",
-                )
-              }
-              className="text-label font-medium text-aksen disabled:text-samar"
-            >
-              {p.checklist.kasbonDiingatkan ? "Diingatkan" : "Kirim pengingat"}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Tabel rekap payroll */}
-      <section className="kartu overflow-x-auto">
-        <table className="w-full text-left text-label">
-          <thead className="border-b border-garis text-samar">
-            <tr>
-              <th className="px-4 py-3 font-medium">Karyawan</th>
-              <th className="px-4 py-3 text-right font-medium">Hari masuk</th>
-              <th className="px-4 py-3 text-right font-medium">Lembur</th>
-              <th className="px-4 py-3 text-right font-medium">Di site</th>
-              <th className="px-4 py-3 text-right font-medium">SPPD</th>
-              <th className="px-4 py-3 text-right font-medium">Potong kasbon</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-garis">
-            {p.baris.map((b) => (
-              <tr
-                key={b.id}
-                onClick={() => setTerpilih(b)}
-                className="cursor-pointer hover:bg-latar/60"
-              >
-                <td className="px-4 py-3.5">
-                  <p className="text-isi font-semibold text-teks">{b.nama}</p>
-                  <p className="text-[12px] text-samar">{b.jabatan}</p>
-                </td>
-                <td className="px-4 py-3.5 text-right text-isi tabular-nums">{b.hariMasuk}</td>
-                <td className="px-4 py-3.5 text-right text-isi tabular-nums">{b.lemburJam} jam</td>
-                <td className="px-4 py-3.5 text-right text-isi tabular-nums">{b.diSite}</td>
-                <td className="px-4 py-3.5 text-right text-isi tabular-nums">{b.sppd}</td>
-                <td className="px-4 py-3.5 text-right text-isi tabular-nums">
-                  {formatRupiah(b.potongKasbon)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="border-t border-garis px-4 py-3 text-[12px] text-samar">
-          Menampilkan {p.baris.length} karyawan aktif. Klik baris untuk melihat ringkasan kehadiran.
-        </p>
-      </section>
-
-      {terpilih && (
-        <div className="kartu flex flex-wrap items-center justify-between gap-4 p-4">
-          <div>
-            <p className="text-label text-samar">Rincian kehadiran {p.bulanLabel}</p>
-            <p className="text-isi font-semibold text-teks">
-              {terpilih.nama} ({terpilih.jabatan})
-            </p>
-            <p className="text-label text-teks-2">
-              {terpilih.hariMasuk} hari masuk ({terpilih.diSite} hari di site), {terpilih.lemburJam}{" "}
-              jam lembur server, potongan kasbon {formatRupiah(terpilih.potongKasbon)}, perkiraan
-              terima bersih {formatRupiah(terpilih.gajiPerkiraan)}.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setTerpilih(null)}
-            className="text-label font-medium text-aksen"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
-    </main>
+    </>
   );
 }

@@ -23,36 +23,8 @@ interface KartuPublik {
   } | null;
 }
 
-const DEMO_KARTU: Record<string, KartuPublik> = {
-  "MEP-0142": {
-    nik: "MEP-0142",
-    nama: "Andi Saputra",
-    jabatan: "Teknisi T&C",
-    aktif: true,
-    sertifikat: [
-      {
-        jenis: "AK3 Listrik",
-        nomor: "AK3-0002",
-        berlaku_sampai: "2027-03-31",
-        berlaku: true,
-      },
-    ],
-    proyek_hari_ini: {
-      proyek: "Testing dan commissioning GI 150 kV Sukarame",
-      kode: "MEP-2026-014",
-      klien: "PT PLN (Persero) UIP",
-      site: "GI 150 kV Sukarame",
-      shift: "pagi",
-    },
-  },
-};
-
 async function ambilKartu(nik: string): Promise<KartuPublik | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key || url.includes("xxxxxxxxxxxx")) {
-    return DEMO_KARTU[nik] ?? DEMO_KARTU["MEP-0142"];
-  }
+  if (!/^[A-Za-z0-9-]{3,32}$/.test(nik)) return null;
   const supabase = await buatClientServer();
   const { data } = await supabase.rpc("kartu_identitas_publik", { p_nik: nik });
   return (data as KartuPublik | null) ?? null;
@@ -62,6 +34,8 @@ async function ambilKartu(nik: string): Promise<KartuPublik | null> {
  * Halaman verifikasi QR kartu identitas teknisi untuk petugas gardu / klien.
  * Hanya menampilkan nama, sertifikat aktif, dan proyek hari ini (tanpa data pribadi).
  */
+export const dynamic = "force-dynamic";
+
 export default async function HalamanKartuIdentitas({
   params,
 }: {
@@ -77,7 +51,7 @@ export default async function HalamanKartuIdentitas({
         <span className="text-label text-samar">Verifikasi kartu</span>
       </div>
 
-      {!kartu ? (
+      {!kartu || !kartu.aktif ? (
         <section className="kartu p-5">
           <h1 className="text-isi-lg font-semibold text-teks">Kartu tidak ditemukan</h1>
           <p className="mt-1 text-label text-teks-2">
@@ -154,9 +128,13 @@ export default async function HalamanKartuIdentitas({
         </>
       )}
 
-      <Link href="/akun" className="mt-auto text-center text-label text-aksen">
-        Kembali ke aplikasi
-      </Link>
+      <p className="mt-auto text-center text-label text-samar">
+        Ragu dengan kartu ini? Hubungi kantor PT. Magflow Elektrindo Persada lewat{" "}
+        <Link href="/kontak" className="text-aksen">
+          halaman kontak
+        </Link>
+        .
+      </p>
     </main>
   );
 }

@@ -1,332 +1,337 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { KanvasTtd } from "@/components/kanvas-ttd";
-import { OdometerAngka, ProgresMiring } from "@/components/ui-moments";
-import { bacaState23, sinkronDariServer23, ubahState23, type StateFase23 } from "@/lib/fase23/store";
+import { redirect } from "next/navigation";
+import { FormTiket } from "@/components/portal/form-tiket";
+import { TandaTanganBast } from "@/components/portal/tanda-tangan-bast";
+import { ProgresMiring } from "@/components/ui-moments";
+import { TombolKeluar } from "@/components/web/tombol-keluar";
+import { formatJam, formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { GalatApi } from "@/lib/server/konteks";
+import { muatPortal, type DataPortal } from "@/lib/server/portal";
 
-/** Layar W-Klien (Portal klien: progres, tanda tangan BAST, dokumen QR, tiket gangguan) — hal-24. */
-export default function PortalKlien() {
-  const router = useRouter();
-  const [state, setState] = useState<StateFase23 | null>(null);
-  const [namaKlien, setNamaKlien] = useState("PT Garmen Cikarang · Bu Lestari");
-  const [stafInternal, setStafInternal] = useState(false);
-  const [bukaBast, setBukaBast] = useState(false);
-  const [ttd, setTtd] = useState<string | null>(null);
-  const [bukaTiket, setBukaTiket] = useState(false);
-  const [judulTiket, setJudulTiket] = useState("");
-  const [pesan, setPesan] = useState<string | null>(null);
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Portal Klien — PT. Magflow Elektrindo Persada", robots: { index: false } };
 
-  useEffect(() => {
-    const muat = () => setState(bacaState23());
-    muat();
-    void sinkronDariServer23().then((s) => setState(s));
-    window.addEventListener("magflow-sync-fase23", muat);
-    fetch("/api/auth/portal", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d: { masuk?: boolean; profil?: { nama?: string; jenis?: string } }) => {
-        if (d.masuk && d.profil?.nama) {
-          setNamaKlien(d.profil.nama);
-          setStafInternal(d.profil.jenis === "internal");
-        }
-      })
-      .catch(() => {});
-    return () => window.removeEventListener("magflow-sync-fase23", muat);
-  }, []);
+const LABEL_INVOICE: Record<string, { teks: string; kelas: string }> = {
+  terkirim: { teks: "Menunggu pembayaran", kelas: "text-peringatan" },
+  lunas: { teks: "Lunas", kelas: "text-baik" },
+  lewat_tempo: { teks: "Lewat jatuh tempo", kelas: "text-bahaya" },
+};
+const LABEL_TIKET: Record<string, string> = { terbuka: "Terbuka", ditangani: "Sedang ditangani", selesai: "Selesai" };
 
-  async function keluarPortal() {
-    await fetch("/api/auth/portal", { method: "DELETE" }).catch(() => {});
-    router.push("/portal-masuk");
-    router.refresh();
-  }
+function Bagian({ judul, keterangan, children, aksi }: { judul: string; keterangan?: string; children: React.ReactNode; aksi?: React.ReactNode }) {
+  return (
+    <section className="kartu p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-isi-lg font-semibold text-teks">{judul}</h2>
+          {keterangan && <p className="mt-0.5 text-label text-samar">{keterangan}</p>}
+        </div>
+        {aksi}
+      </div>
+      {children}
+    </section>
+  );
+}
 
-  if (!state) return null;
+function Kosong({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-daftar bg-latar px-4 py-3 text-label text-teks-2">{children}</p>;
+}
 
-  async function simpanBastKlien() {
-    if (!ttd) return;
-    let infoInv = "";
-    try {
-      const res = await fetch("/api/db/mutasi", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aksi: "bast_ttd",
-          payload: {
-            judul: "BAST Material On Site — PLTS Atap 500 kWp (910 modul + 5 inverter)",
-            terminPersen: 30,
-            nilaiTermin: 1920000000,
-            penandatangan: namaKlien,
-          },
-        }),
-      });
-      if (res.ok) {
-        const d = (await res.json()) as { bastNomor?: string; invoiceNomor?: string };
-        if (d.bastNomor) {
-          infoInv = ` (${d.bastNomor}${d.invoiceNomor ? ` · Draf invoice ${d.invoiceNomor} dibuat otomatis` : ""})`;
-        }
-      }
-    } catch {
-      // Tetap lanjut sinkron lokal saat offline
-    }
-    setState(ubahState23((s) => ({ ...s, bastKlienPortalSelesai: true })));
-    setBukaBast(false);
-    setPesan(`BAST material on site telah ditandatangani${infoInv}.`);
-  }
-
-  async function kirimTiket(e: React.FormEvent) {
-    e.preventDefault();
-    if (!judulTiket.trim()) return;
-    const judulBersih = judulTiket.trim();
-    let serverId: string | null = null;
-    try {
-      const res = await fetch("/api/db/mutasi", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aksi: "tiket_buat",
-          payload: { klien: namaKlien, judul: judulBersih },
-        }),
-      });
-      if (res.ok) {
-        const d = (await res.json()) as { id?: string };
-        if (d.id) serverId = d.id;
-      }
-    } catch {
-      // Fallback lokal saat offline
-    }
-    setState(
-      ubahState23((s) => ({
-        ...s,
-        tiket: [
-          {
-            id: serverId ?? `tk-${Date.now()}`,
-            judul: judulBersih,
-            klien: namaKlien,
-            batasRespons: "Sisa 4 jam",
-            status: "Terbuka",
-            catatan: "Dilaporkan langsung melalui Portal Klien.",
-          },
-          ...s.tiket,
-        ],
-      })),
-    );
-    setJudulTiket("");
-    setBukaTiket(false);
-    setPesan("Tiket gangguan berhasil dikirim. Batas respons maksimal 4 jam (otomatis naik ke PM bila terlewat).");
+export default async function PortalKlien({ searchParams }: { searchParams: Promise<{ proyek?: string }> }) {
+  const { proyek } = await searchParams;
+  let d: DataPortal;
+  try {
+    d = await muatPortal(proyek);
+  } catch (e) {
+    if (e instanceof GalatApi && (e.status === 401 || e.status === 403)) redirect("/portal-masuk?tab=klien");
+    throw e;
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-5 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-label">
-        <span className="text-samar">Portal klien · {namaKlien}</span>
-        <div className="flex items-center gap-3">
-          {stafInternal && (
-            <Link href="/kantor/proyek" className="text-aksen underline">
-              Kembali ke Web Kantor
+    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-label text-samar">Portal Klien</p>
+          <p className="truncate text-isi font-medium text-teks">{d.nama}</p>
+        </div>
+        <div className="flex items-center gap-4">
+          {d.internal && (
+            <Link href="/kantor" className="text-label font-medium text-aksen hover:underline">
+              Panel Kantor
             </Link>
           )}
-          <Link href="/" className="text-teks-2 hover:underline">
-            Website utama
-          </Link>
-          <button
-            type="button"
-            onClick={keluarPortal}
-            className="rounded-md border border-garis px-3 py-1 text-[12px] font-medium text-bahaya hover:bg-[#FEF2F2]"
-          >
-            Keluar
-          </button>
+          <TombolKeluar />
         </div>
       </div>
 
-      {pesan && (
-        <div role="status" className="rounded-daftar border border-baik/25 bg-[#E8F5EC] px-4 py-3 text-label text-baik">
-          {pesan}
-        </div>
+      {d.proyekDaftar.length > 1 && (
+        <nav aria-label="Pilih proyek" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="flex w-max gap-2">
+            {d.proyekDaftar.map((p) => {
+              const aktif = p.id === d.proyek?.id;
+              return (
+                <Link
+                  key={p.id}
+                  href={`/portal?proyek=${p.id}`}
+                  aria-current={aktif ? "page" : undefined}
+                  className={`rounded-tombol border px-3.5 py-2 text-label transition-colors ${
+                    aktif ? "border-aksen bg-aksen text-white" : "border-garis bg-kartu text-teks-2 hover:border-zinc-300"
+                  }`}
+                >
+                  {p.nama}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       )}
 
-      {/* Hero gelap progres proyek (hal-24) */}
-      <section className="rounded-kartu bg-pita p-6 text-white sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-lg space-y-2">
-            <h1 className="text-[28px] font-semibold">PLTS atap 500 kWp</h1>
-            <p className="text-label text-white/80">
-              Panel di atap gedung B sudah terpasang. Berikutnya penarikan kabel ke panel utama,
-              mulai 3 Desember.
+      {!d.proyek ? (
+        <section className="kartu space-y-2 p-6">
+          <h1 className="text-isi-lg font-semibold text-teks">Belum ada proyek yang tertaut ke akun ini</h1>
+          <p className="text-label text-teks-2">
+            Hubungi project manager Magflow yang menangani pekerjaan Anda agar akun ini ditautkan ke proyek.
+          </p>
+        </section>
+      ) : (
+        <IsiProyek d={d} />
+      )}
+    </main>
+  );
+}
+
+function IsiProyek({ d }: { d: DataPortal }) {
+  const p = d.proyek!;
+  const menunggu = d.bast.filter((b) => b.status === "menunggu_ttd");
+  const riwayatBast = d.bast.filter((b) => b.status === "ditandatangani");
+  const totalProduksi = d.produksi.reduce((n, r) => n + r.produksi, 0);
+  const totalTarget = d.produksi.reduce((n, r) => n + r.target, 0);
+  const maksBatang = Math.max(1, ...d.produksi.map((r) => Math.max(r.produksi, r.target)));
+
+  return (
+    <>
+      <section className="overflow-hidden rounded-kartu bg-pita text-white">
+        <div className="flex flex-wrap items-end justify-between gap-6 p-6 sm:p-8">
+          <div className="max-w-xl space-y-2">
+            <p className="text-label text-white/60">
+              {p.kode} · {p.klien}
             </p>
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.01em] sm:text-judul">{p.nama}</h1>
+            {(p.mulai || p.selesai) && (
+              <p className="text-label text-white/70">
+                {p.mulai ? formatTanggalPendek(p.mulai) : "—"} sampai {p.selesai ? formatTanggalPendek(p.selesai) : "—"}
+              </p>
+            )}
           </div>
-          <div className="w-48 text-right">
-            <p className="text-[40px] leading-none font-semibold">
-              <OdometerAngka nilai={64} format={(n) => `${Math.round(n)}%`} />
-            </p>
-            <ProgresMiring persen={64} className="mt-2 bg-white/15" />
-            <p className="mt-1.5 text-[11px] text-white/70">progres, diperbarui hari ini 16.10</p>
+          <div className="w-full sm:w-56">
+            {d.progres === null ? (
+              <p className="text-label text-white/70">Progres tampil setelah laporan harian pertama diperiksa.</p>
+            ) : (
+              <>
+                <p className="text-[40px] leading-none font-semibold tabular-nums sm:text-right">{d.progres}%</p>
+                <ProgresMiring persen={d.progres} className="mt-3 bg-white/15" />
+                {d.progresDiperbarui && (
+                  <p className="mt-2 text-[12px] text-white/60 sm:text-right">
+                    Diperbarui {formatTanggalPendek(d.progresDiperbarui, false)}, {formatJam(d.progresDiperbarui)} WIB
+                  </p>
+                )}
+              </>
+            )}
           </div>
         </div>
-      </section>
-
-      {/* 3 Kartu utama portal klien */}
-      <div className="grid gap-5 md:grid-cols-3">
-        {/* Menunggu tanda tangan */}
-        <section className="kartu flex flex-col justify-between space-y-4 border-aksen/50 p-5">
-          <div className="space-y-1.5">
-            <h2 className="text-isi font-semibold text-teks">
-              {state.bastKlienPortalSelesai ? "BAST sudah ditandatangani" : "Menunggu tanda tangan Anda"}
-            </h2>
-            <p className="text-label text-teks-2">
-              BAST material on site: 910 modul surya dan 5 inverter sudah tiba dan diperiksa bersama.
-            </p>
-          </div>
-          {state.bastKlienPortalSelesai ? (
-            <span className="inline-block rounded-tombol bg-[#E8F5EC] py-2.5 text-center text-label font-medium text-baik">
-              Ditandatangani
-            </span>
-          ) : (
-            <button type="button" onClick={() => setBukaBast(true)} className="tombol tombol-utama w-full">
-              Baca dan tanda tangani
-            </button>
-          )}
-        </section>
-
-        {/* Dokumen PDF ber-QR */}
-        <section className="kartu space-y-3 p-5">
-          <h2 className="text-isi font-semibold text-teks">Dokumen</h2>
-          <div className="divide-y divide-garis text-label">
-            {[
-              { n: "Laporan uji inverter 1 sampai 5", href: "/verifikasi/UJI-2026-079" },
-              { n: "Laporan mingguan 48", href: "/verifikasi/UJI-2026-081" },
-              { n: "Invoice material on site", href: "/verifikasi/UJI-2026-082" },
-            ].map((d) => (
-              <div key={d.n} className="flex items-center justify-between gap-2 py-2.5">
-                <span className="text-teks">{d.n}</span>
-                <Link href={d.href} className="font-medium text-aksen hover:underline">
-                  PDF / QR
-                </Link>
+        {d.sites.length > 1 && (
+          <div className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+            {d.sites.map((s) => (
+              <div key={s.id} className="bg-pita px-6 py-3.5">
+                <div className="flex items-baseline justify-between gap-3 text-label">
+                  <span className="truncate text-white/80">{s.nama}</span>
+                  <span className="font-medium tabular-nums">{s.progres === null ? "—" : `${s.progres}%`}</span>
+                </div>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-samar">
-            Setiap PDF punya kode QR untuk memeriksa keasliannya.
-          </p>
-        </section>
-
-        {/* Kabar dari lapangan & tiket */}
-        <section className="kartu flex flex-col justify-between space-y-4 p-5">
-          <div className="space-y-3">
-            <h2 className="text-isi font-semibold text-teks">Kabar dari lapangan</h2>
-            <div className="space-y-2.5 text-label">
-              <div>
-                <p className="font-semibold text-teks">Panel gedung B selesai</p>
-                <p className="text-[12px] text-samar">Hari ini, laporan harian Hendra</p>
-              </div>
-              <div>
-                <p className="font-semibold text-teks">Survei ruang panel utama</p>
-                <p className="text-[12px] text-samar">28 Nov · 6 foto berwatermark</p>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setBukaTiket(true)}
-              className="tombol tombol-kedua w-full text-label"
-            >
-              Laporkan gangguan (tiket SLA)
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {/* Laporan produksi PLTS bulanan untuk klien (Fase 4) */}
-      <section className="kartu space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-isi font-semibold text-teks">Produksi PLTS bulanan (estimasi)</h2>
-            <p className="text-[12px] text-samar">
-              Total 6 bulan: {state.produksiPlts.reduce((a, b) => a + b.aktualKwh, 0).toLocaleString("id-ID")} kWh · Hemat ~Rp496,6 jt · 292,9 ton CO₂
-            </p>
-          </div>
-          <span className="rounded-md bg-[#E8F5EC] px-2.5 py-1 text-[12px] font-medium text-baik">
-            104% di atas target
-          </span>
-        </div>
-        <div className="grid h-36 grid-cols-6 items-end gap-3 pt-1">
-          {state.produksiPlts.map((b) => (
-            <div key={b.bulan} className="flex h-full flex-col items-center justify-end gap-1">
-              <span className="text-[11px] font-medium text-teks tabular-nums">
-                {(b.aktualKwh / 1000).toFixed(1)}k
-              </span>
-              <div
-                className="w-6 rounded-t bg-aksen"
-                style={{ height: `${Math.round((b.aktualKwh / 65000) * 90)}px` }}
-              />
-              <span className="text-[11px] text-samar">{b.bulan}</span>
-            </div>
-          ))}
-        </div>
+        )}
       </section>
 
-      {/* Modal Tanda tangan BAST */}
-      {bukaBast && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-          onClick={() => setBukaBast(false)}
-        >
-          <div className="kartu w-full max-w-md space-y-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-isi-lg font-semibold text-teks">Tanda tangan BAST material on site</h2>
-            <p className="text-label text-teks-2">
-              Menyatakan 910 modul surya 550 Wp dan 5 inverter 100 kW telah diterima dalam kondisi
-              baik di PT Garmen Cikarang.
-            </p>
-            <KanvasTtd onUbah={setTtd} />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setBukaBast(false)} className="tombol tombol-kedua">
-                Batal
-              </button>
-              <button type="button" disabled={!ttd} onClick={simpanBastKlien} className="tombol tombol-utama">
-                Sah &amp; tanda tangani
-              </button>
+      {menunggu.length > 0 && (
+        <Bagian judul="Menunggu tanda tangan Anda" keterangan="Berita acara serah terima yang diajukan tim proyek.">
+          <ul className="space-y-3">
+            {menunggu.map((b) => (
+              <li key={b.id} className="flex flex-col gap-3 rounded-daftar border border-aksen/25 bg-[#F3F6FB] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-isi font-medium text-teks">{b.judul}</p>
+                  <p className="text-label text-teks-2">
+                    {b.nomor} · termin {b.terminPersen}% · {formatRupiah(b.nilaiTermin)}
+                  </p>
+                </div>
+                {d.bolehTandaTangan ? (
+                  <TandaTanganBast bast={b} namaAwal={d.internal ? "" : d.nama.split("·")[0].trim()} />
+                ) : (
+                  <span className="text-label text-samar">Ditandatangani oleh perwakilan klien</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Bagian>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <Bagian judul="Kabar dari lapangan" keterangan="Laporan harian yang sudah diperiksa tim proyek.">
+            {d.kabar.length === 0 ? (
+              <Kosong>Belum ada laporan harian yang diperiksa untuk proyek ini.</Kosong>
+            ) : (
+              <ul className="divide-y divide-garis">
+                {d.kabar.map((k) => (
+                  <li key={k.id} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
+                    {k.foto ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={k.foto} alt={`Foto lapangan ${k.site}`} loading="lazy" className="h-16 w-20 shrink-0 rounded-lg bg-latar object-cover" />
+                    ) : null}
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-isi text-teks">{k.uraian}</p>
+                      <p className="text-[12px] text-samar">
+                        {formatTanggalPendek(k.tanggal, false)} · {k.site}
+                        {k.pelapor ? ` · ${k.pelapor}` : ""} · progres {k.progres}%
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bagian>
+        </div>
+
+        <div className="space-y-5 lg:col-span-2">
+          <Bagian judul="Dokumen uji" keterangan="Setiap dokumen dapat diperiksa keasliannya lewat kode QR.">
+            {d.dokumenUji.length === 0 ? (
+              <Kosong>Belum ada laporan uji untuk proyek ini.</Kosong>
+            ) : (
+              <ul className="divide-y divide-garis">
+                {d.dokumenUji.map((u) => (
+                  <li key={u.kode} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-label font-medium text-teks">{u.judul}</p>
+                      <p className="text-[12px] text-samar">
+                        {u.kode} · {formatTanggalPendek(u.tanggal)} · {u.lulus ? "Lulus" : "Tidak lulus"}
+                      </p>
+                    </div>
+                    <Link href={`/verifikasi/${encodeURIComponent(u.kode)}`} className="shrink-0 text-label font-medium text-aksen hover:underline">
+                      Buka
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bagian>
+
+          <Bagian judul="Layanan & gangguan" keterangan="Tim merespons paling lambat 4 jam.">
+            <div className="space-y-4">
+              {d.tiket.length > 0 && (
+                <ul className="divide-y divide-garis">
+                  {d.tiket.slice(0, 5).map((t) => (
+                    <li key={t.id} className="py-2.5 first:pt-0">
+                      <p className="text-label text-teks">{t.judul}</p>
+                      <p className="text-[12px] text-samar">
+                        {formatTanggalPendek(t.dibuat, false)} · {LABEL_TIKET[t.status] ?? t.status}
+                        {t.teknisi ? ` · ${t.teknisi}` : ""}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <FormTiket projectId={p.id} />
             </div>
-          </div>
+          </Bagian>
+        </div>
+      </div>
+
+      {(riwayatBast.length > 0 || d.invoice.length > 0) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Bagian judul="Riwayat serah terima">
+            {riwayatBast.length === 0 ? (
+              <Kosong>Belum ada BAST yang ditandatangani.</Kosong>
+            ) : (
+              <ul className="divide-y divide-garis">
+                {riwayatBast.map((b) => (
+                  <li key={b.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate text-label font-medium text-teks">{b.judul}</p>
+                      <span className="shrink-0 text-label text-teks tabular-nums">{b.terminPersen}%</span>
+                    </div>
+                    <p className="text-[12px] text-samar">
+                      {b.nomor}
+                      {b.ditandatanganiAt ? ` · ${formatTanggalPendek(b.ditandatanganiAt)}` : ""}
+                      {b.penandatangan ? ` · ${b.penandatangan}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bagian>
+          <Bagian judul="Tagihan">
+            {d.invoice.length === 0 ? (
+              <Kosong>Belum ada tagihan yang diterbitkan.</Kosong>
+            ) : (
+              <ul className="divide-y divide-garis">
+                {d.invoice.map((i) => {
+                  const s = LABEL_INVOICE[i.status] ?? { teks: i.status, kelas: "text-teks-2" };
+                  return (
+                    <li key={i.nomor} className="py-2.5 first:pt-0 last:pb-0">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="min-w-0 truncate text-label font-medium text-teks">{i.nomor}</p>
+                        <span className="shrink-0 text-label text-teks tabular-nums">{formatRupiah(i.nominal)}</span>
+                      </div>
+                      <p className="text-[12px] text-samar">
+                        Jatuh tempo {formatTanggalPendek(i.jatuhTempo)} · <span className={s.kelas}>{s.teks}</span>
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Bagian>
         </div>
       )}
 
-      {/* Modal Tiket Gangguan */}
-      {bukaTiket && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-          onClick={() => setBukaTiket(false)}
+      {d.produksi.length > 0 && (
+        <Bagian
+          judul="Produksi listrik surya"
+          keterangan={`${d.produksi.length} bulan terakhir · ${totalProduksi.toLocaleString("id-ID")} kWh · hemat ${formatRupiahRingkas(
+            d.produksi.reduce((n, r) => n + r.hemat, 0),
+          )} · ${d.produksi.reduce((n, r) => n + r.co2, 0).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton CO₂`}
+          aksi={
+            totalTarget > 0 ? (
+              <span className={`text-label font-medium ${totalProduksi >= totalTarget ? "text-baik" : "text-peringatan"}`}>
+                {Math.round((totalProduksi / totalTarget) * 100)}% dari target
+              </span>
+            ) : null
+          }
         >
-          <form
-            onSubmit={kirimTiket}
-            onClick={(e) => e.stopPropagation()}
-            className="kartu w-full max-w-md space-y-4 p-6"
-          >
-            <h2 className="text-isi-lg font-semibold text-teks">Laporkan gangguan instalasi</h2>
-            <input
-              type="text"
-              required
-              value={judulTiket}
-              onChange={(e) => setJudulTiket(e.target.value)}
-              placeholder="mis. Inverter 2 menampilkan alarm tegangan AC"
-              className="h-11 w-full rounded-tombol border border-garis px-3.5 text-isi"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setBukaTiket(false)} className="tombol tombol-kedua">
-                Batal
-              </button>
-              <button type="submit" className="tombol tombol-utama">
-                Kirim tiket
-              </button>
-            </div>
-          </form>
-        </div>
+          <div className="flex h-40 items-end gap-2 sm:gap-3" role="img" aria-label="Grafik produksi bulanan">
+            {d.produksi.map((r) => (
+              <div key={r.bulan} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                <span className="text-[11px] text-teks-2 tabular-nums">{(r.produksi / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}k</span>
+                <div className="relative w-full max-w-9 flex-1">
+                  <div
+                    className="absolute inset-x-0 bottom-0 rounded-t bg-aksen"
+                    style={{ height: `${(r.produksi / maksBatang) * 100}%` }}
+                    title={`${r.produksi.toLocaleString("id-ID")} kWh`}
+                  />
+                  {r.target > 0 && (
+                    <div className="absolute inset-x-0 border-t border-dashed border-teks/40" style={{ bottom: `${(r.target / maksBatang) * 100}%` }} />
+                  )}
+                </div>
+                <span className="text-[11px] text-samar">
+                  {new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "Asia/Jakarta" }).format(new Date(`${r.bulan}T12:00:00+07:00`))}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[12px] text-samar">Garis putus-putus menandai target bulanan.</p>
+        </Bagian>
       )}
-    </main>
+    </>
   );
 }

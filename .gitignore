@@ -57,3 +57,4 @@ next-env.d.ts
 /android/.kotlin
 /android/*.jks
 /android/app/release
+supabase/.temp/

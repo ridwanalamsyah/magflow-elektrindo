@@ -1,5 +1,5 @@
 -- =====================================================================
--- PT. Magflow Elektrindo Persada Â· FieldOps
+-- PT. Magflow Elektrindo Persada · FieldOps
 -- Migrasi 0008: Populasi Data Operasional Relasional Nyata (Seluruh 30+ Tabel)
 -- =====================================================================
 
@@ -55,7 +55,7 @@ on conflict do nothing;
 insert into daily_reports (id, employee_id, site_id, tanggal, progres_persen, uraian, status) values
   ('00000000-0000-0000-0000-000000000601', '00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000201', current_date, 72, 'Pengujian rasio belitan trafo 60 MVA fasa R-S-T selesai (deviasi < 0,18%). Dilanjutkan uji tahanan isolasi bushing HV.', 'dikirim'),
   ('00000000-0000-0000-0000-000000000602', '00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000201', current_date, 68, 'Terminasi kabel kontrol proteksi diferensial 87T pada panel marshalling kiosk bay trafo 2.', 'diterima'),
-  ('00000000-0000-0000-0000-000000000603', '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000202', current_date, 64, 'Pemasangan 910 modul surya atap gedung B selesai. Persiapan penarikan kabel DC string ke inverter 1â€“5.', 'diterima')
+  ('00000000-0000-0000-0000-000000000603', '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000202', current_date, 64, 'Pemasangan 910 modul surya atap gedung B selesai. Persiapan penarikan kabel DC string ke inverter 1–5.', 'diterima')
 on conflict do nothing;
 
 insert into requests (id, employee_id, jenis, mulai, selesai, jam, alasan, status) values
@@ -90,15 +90,15 @@ insert into test_templates (id, nama, deskripsi, batas_galat, kolom, status, dip
 on conflict do nothing;
 
 insert into test_records (id, kode_verif, template_id, project_id, site_id, judul, alat_ukur, hasil_json, lulus, teknisi_id, saksi_klien, tanggal) values
-  ('00000000-0000-0000-0000-000000000911', 'UJI-2026-081', '00000000-0000-0000-0000-000000000902', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'Laporan uji trafo 60 MVA â€” GI 150 kV Sukarame', 'Omicron CPC 100 (MEP-AU-007 Â· Kalibrasi s.d. 14 Mar 2027)', '{"galat_maks":0.18,"pi_ratio":2.4}'::jsonb, true, '00000000-0000-0000-0000-000000000005', 'Ir. Bayu Setiawan (PLN UPT)', '2026-11-30'),
-  ('00000000-0000-0000-0000-000000000912', 'UJI-2026-082', '00000000-0000-0000-0000-000000000901', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'Uji rasio VT bay trafo 2 â€” GI 150 kV Sukarame', 'Omicron CPC 100 (MEP-AU-007)', '{"fasa_r":0.12,"fasa_s":0.15,"fasa_t":0.14}'::jsonb, true, '00000000-0000-0000-0000-000000000005', 'Ir. Bayu Setiawan (PLN UPT)', '2026-12-01'),
-  ('00000000-0000-0000-0000-000000000913', 'UJI-2026-079', '00000000-0000-0000-0000-000000000903', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000202', 'Laporan uji inverter 1 sampai 5 â€” PLTS 500 kWp', 'Fluke 87V (MEP-AU-031)', '{"voc_v":942,"efisiensi":98.4}'::jsonb, true, '00000000-0000-0000-0000-000000000003', 'Bu Lestari (PT Garmen Cikarang)', '2026-11-28')
+  ('00000000-0000-0000-0000-000000000911', 'UJI-2026-081', '00000000-0000-0000-0000-000000000902', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'Laporan uji trafo 60 MVA — GI 150 kV Sukarame', 'Omicron CPC 100 (MEP-AU-007 · Kalibrasi s.d. 14 Mar 2027)', '{"galat_maks":0.18,"pi_ratio":2.4}'::jsonb, true, '00000000-0000-0000-0000-000000000005', 'Ir. Bayu Setiawan (PLN UPT)', '2026-11-30'),
+  ('00000000-0000-0000-0000-000000000912', 'UJI-2026-082', '00000000-0000-0000-0000-000000000901', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'Uji rasio VT bay trafo 2 — GI 150 kV Sukarame', 'Omicron CPC 100 (MEP-AU-007)', '{"fasa_r":0.12,"fasa_s":0.15,"fasa_t":0.14}'::jsonb, true, '00000000-0000-0000-0000-000000000005', 'Ir. Bayu Setiawan (PLN UPT)', '2026-12-01'),
+  ('00000000-0000-0000-0000-000000000913', 'UJI-2026-079', '00000000-0000-0000-0000-000000000903', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000202', 'Laporan uji inverter 1 sampai 5 — PLTS 500 kWp', 'Fluke 87V (MEP-AU-031)', '{"voc_v":942,"efisiensi":98.4}'::jsonb, true, '00000000-0000-0000-0000-000000000003', 'Bu Lestari (PT Garmen Cikarang)', '2026-11-28')
 on conflict do nothing;
 
 insert into itp_items (id, project_id, butir, standar, titik, kriteria, status) values
-  ('00000000-0000-0000-0000-000000000921', '00000000-0000-0000-0000-000000000101', 'Uji Tahanan Isolasi Bushing 150 kV', 'IEC 60076 / SPLN', 'H', 'Min. 1000 MÎ© @ 5 kV DC, PI â‰¥ 2.0', 'lulus'),
+  ('00000000-0000-0000-0000-000000000921', '00000000-0000-0000-0000-000000000101', 'Uji Tahanan Isolasi Bushing 150 kV', 'IEC 60076 / SPLN', 'H', 'Min. 1000 MΩ @ 5 kV DC, PI ≥ 2.0', 'lulus'),
   ('00000000-0000-0000-0000-000000000922', '00000000-0000-0000-0000-000000000101', 'Uji Timing Buka/Tutup PMT 150 kV', 'IEC 62271-100', 'W', 'Selisih antar fasa â‰¤ 2,0 ms', 'menunggu_saksi'),
-  ('00000000-0000-0000-0000-000000000923', '00000000-0000-0000-0000-000000000102', 'Uji IV-Curve & Isolasi String DC 1000V', 'IEC 62446', 'W', 'Deviasi Voc â‰¤ 3%, Riso > 1 MÎ©', 'lulus')
+  ('00000000-0000-0000-0000-000000000923', '00000000-0000-0000-0000-000000000102', 'Uji IV-Curve & Isolasi String DC 1000V', 'IEC 62446', 'W', 'Deviasi Voc ≤ 3%, Riso > 1 MΩ', 'lulus')
 on conflict do nothing;
 
 insert into quality_findings (id, project_id, nomor, kategori, judul, lokasi_bay, penanggung_jawab, batas_waktu, status) values
@@ -108,7 +108,7 @@ on conflict do nothing;
 
 -- 6. BAST, Invoices, Vendor Bills, Purchase Orders, Subcon Opnames, Quotations, Bank Transactions
 insert into bast_handovers (id, project_id, nomor, judul, termin_persen, nilai_termin, penandatangan, dibuat_oleh) values
-  ('00000000-0000-0000-0000-000000001001', '00000000-0000-0000-0000-000000000101', 'BAST-2026-031', 'BAST Termin 1 â€” Pengujian Primer GI 150 kV Sukarame', 30, 1455000000, 'Ir. Bayu Setiawan (PLN UIP)', '00000000-0000-0000-0000-000000000006')
+  ('00000000-0000-0000-0000-000000001001', '00000000-0000-0000-0000-000000000101', 'BAST-2026-031', 'BAST Termin 1 — Pengujian Primer GI 150 kV Sukarame', 30, 1455000000, 'Ir. Bayu Setiawan (PLN UIP)', '00000000-0000-0000-0000-000000000006')
 on conflict do nothing;
 
 insert into invoices (id, nomor, project_id, bast_id, keterangan, nominal, jatuh_tempo, status) values
@@ -144,10 +144,10 @@ on conflict do nothing;
 
 -- 7. Alat Uji, Surat Jalan, Sewa Alat, Dokumen Perusahaan, Layanan Klien, PLTS Bulanan, & Karier
 insert into equipment_assets (id, kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status) values
-  ('00000000-0000-0000-0000-000000001101', 'MEP-AU-007', 'Omicron CPC 100 â€” Primary Injection', '2027-03-14', '00000000-0000-0000-0000-000000000005', 'GI 150 kV Sukarame', 'dipinjam'),
-  ('00000000-0000-0000-0000-000000001102', 'MEP-AU-003', 'Omicron CMC 356 â€” Relay Tester', '2027-05-20', null, 'Gudang Bandung', 'tersedia'),
-  ('00000000-0000-0000-0000-000000001103', 'MEP-AU-005', 'Kocos ACTAS P260 â€” CB Analyzer', '2027-04-10', null, 'Gudang Bandung', 'tersedia'),
-  ('00000000-0000-0000-0000-000000001104', 'MEP-AU-012', 'Megger DLRO 200 â€” Micro Ohm Meter', '2026-11-15', null, 'Gudang Bandung', 'kalibrasi')
+  ('00000000-0000-0000-0000-000000001101', 'MEP-AU-007', 'Omicron CPC 100 — Primary Injection', '2027-03-14', '00000000-0000-0000-0000-000000000005', 'GI 150 kV Sukarame', 'dipinjam'),
+  ('00000000-0000-0000-0000-000000001102', 'MEP-AU-003', 'Omicron CMC 356 — Relay Tester', '2027-05-20', null, 'Gudang Bandung', 'tersedia'),
+  ('00000000-0000-0000-0000-000000001103', 'MEP-AU-005', 'Kocos ACTAS P260 — CB Analyzer', '2027-04-10', null, 'Gudang Bandung', 'tersedia'),
+  ('00000000-0000-0000-0000-000000001104', 'MEP-AU-012', 'Megger DLRO 200 — Micro Ohm Meter', '2026-11-15', null, 'Gudang Bandung', 'kalibrasi')
 on conflict do nothing;
 
 insert into delivery_notes (id, nomor, tujuan, isi, status) values

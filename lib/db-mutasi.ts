@@ -8,15 +8,15 @@ export interface HasilMutasiDb<T = Record<string, unknown>> {
 }
 
 /**
- * Helper terpadu untuk mengirim mutasi relasional nyata ke PostgreSQL Supabase
- * melalui endpoint terautentikasi POST /api/db/mutasi.
+ * Mengirim tindakan Panel Kantor & Portal Klien ke POST /api/db/mutasi dan
+ * mengembalikan hasil nyata dari server (bukan optimistis).
  */
 export async function kirimMutasiDb<T = Record<string, unknown>>(
   aksi: string,
   payload: Record<string, unknown> = {},
 ): Promise<HasilMutasiDb<T>> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return { ok: false, status: 0, galat: "Perangkat sedang offline." };
+    return { ok: false, status: 0, galat: "Tidak ada koneksi internet. Coba lagi setelah tersambung." };
   }
   try {
     const res = await fetch("/api/db/mutasi", {
@@ -32,6 +32,6 @@ export async function kirimMutasiDb<T = Record<string, unknown>>(
       galat: json.galat,
     };
   } catch {
-    return { ok: false, status: 0, galat: "Gagal menghubungi server database." };
+    return { ok: false, status: 0, galat: "Server tidak dapat dihubungi. Coba lagi sebentar." };
   }
 }

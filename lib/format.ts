@@ -34,3 +34,22 @@ export function formatTanggal(
 export function singkatanZona(zona: ZonaWaktu): string {
   return SINGKATAN[zona];
 }
+
+/** Tanggal pendek, mis. "3 Des 2026". Kolom `date` (YYYY-MM-DD) dibaca sebagai tanggal kalender. */
+export function formatTanggalPendek(waktu: string, denganTahun = true): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(waktu) ? new Date(`${waktu}T12:00:00+07:00`) : new Date(waktu);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    ...(denganTahun ? { year: "numeric" } : {}),
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+}
+
+/** Rupiah ringkas untuk angka besar, mis. "Rp1,92 M" atau "Rp496,6 jt". */
+export function formatRupiahRingkas(nilai: number): string {
+  const a = Math.abs(nilai);
+  if (a >= 1e9) return `Rp${(nilai / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M`;
+  if (a >= 1e6) return `Rp${(nilai / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+  return formatRupiah(nilai);
+}

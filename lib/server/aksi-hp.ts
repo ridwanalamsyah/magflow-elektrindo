@@ -29,14 +29,14 @@ async function siteSaya(ctx: Konteks, siteId: string) {
   return data as { id: string; nama: string; project_id: string; zona_waktu: string };
 }
 
-async function penerimaProyek(admin: SupabaseClient, projectId: string | null, peran: Peran[]): Promise<string[]> {
+export async function penerimaProyek(admin: SupabaseClient, projectId: string | null, peran: Peran[]): Promise<string[]> {
   let q = admin.from("user_roles").select("employee_id, project_id").in("role", peran);
   q = projectId ? q.or(`project_id.is.null,project_id.eq.${projectId}`) : q.is("project_id", null);
   const { data } = await q;
   return [...new Set((data ?? []).map((r) => r.employee_id as string))];
 }
 
-async function kabari(
+export async function kabari(
   ctx: Konteks,
   ke: string[],
   kategori: "persetujuan" | "k3" | "tugas" | "sistem",

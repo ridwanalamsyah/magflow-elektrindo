@@ -61,15 +61,12 @@ export default function HalamanKontak() {
 
  return (
  <ShellSitus>
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-10 lg:px-8">
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
  <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Contact & Office" : "Hubungi Kami"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
- {isEn ? "Let’s discuss your next project." : "Diskusikan kebutuhan proyek Anda."}
+ <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+ {isEn ? "Discuss your substation or solar project" : "Diskusikan kebutuhan teknis proyek Anda"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
+ <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">
  {isEn
  ? "Fast 1×24 hour response from our engineering team for tenders, substation commissioning, solar PV surveys, or equipment mobilization."
  : "Respons cepat 1×24 jam dari tim engineering kami untuk tender, Testing & Commissioning gardu induk, survei PLTS, maupun mobilisasi alat uji."}
@@ -244,7 +241,7 @@ export default function HalamanKontak() {
  <div className="flex justify-end pt-1">
  <button
  type="submit"
- className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#15499A] px-6 text-sm font-medium text-white transition hover:bg-[#15499A]"
+ className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#15499A] px-6 text-sm font-medium text-white transition hover:bg-[#0F3A7D]"
  >
  <span>{isEn ? "Send via WhatsApp →" : "Kirim via WhatsApp →"}</span>
  </button>

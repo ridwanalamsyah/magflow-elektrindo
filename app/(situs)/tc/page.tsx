@@ -10,7 +10,7 @@ import {
  MatriksStandarItp,
  VerifikasiLaporanPublik,
 } from "@/components/situs/FiturTc";
-import { Kartu3D } from "@/components/situs/Panggung3D";
+import { Gardu3DInteraktif, Kartu3D } from "@/components/situs/Panggung3D";
 import { PilSegmenSpring } from "@/components/ui-moments";
 
 const STUDI_KASUS_TC = [
@@ -68,24 +68,22 @@ export default function HalamanTc() {
 
  return (
  <ShellSitus>
- {/* Header Halaman Khusus T&C */}
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-9 lg:px-8">
- <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Core Specialty · 20 kV – 500 kV" : "Spesialisasi Utama · 20 kV – 500 kV"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+ {/* Header Arsitektural T&C + Panggung 3D Relay & Gardu */}
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
+ <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12">
+ <div className="lg:col-span-6">
+ <h1 className="text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
  {isEn
- ? "Testing & Commissioning Hub"
+ ? "Testing & Commissioning Hub (20–500 kV)"
  : "Pusat Testing & Commissioning Gardu Induk"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-sm leading-[1.5] text-zinc-600 sm:text-[15px]">
+ <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-[15px]">
  {isEn
  ? "Estimate substation commissioning scope, inspect IEC/SPLN test matrices, verify QR test certificates, or book calibrated Omicron & Kocos dispatch."
- : "Hitung estimasi durasi & kebutuhan tim T&C, pelajari matriks uji standar IEC/SPLN, cek keaslian QR laporan uji, hingga pesan mobilisasi alat uji terkalibrasi."}
+ : "Hitung estimasi durasi & tim T&C, pelajari matriks uji standar IEC/SPLN, verifikasi QR sertifikat hasil uji, hingga mobilisasi alat uji terkalibrasi."}
  </p>
 
- <div className="mt-6 max-w-2xl">
+ <div className="mt-7">
  <PilSegmenSpring<"estimator" | "standar" | "sewa" | "kasus">
  nilai={tab}
  onUbah={setTab}
@@ -96,6 +94,11 @@ export default function HalamanTc() {
  { id: "kasus", label: isEn ? "Case Studies" : "Studi Kasus" },
  ]}
  />
+ </div>
+ </div>
+
+ <div className="lg:col-span-6">
+ <Gardu3DInteraktif isEn={isEn} modeAwal="relay" />
  </div>
  </div>
  </section>

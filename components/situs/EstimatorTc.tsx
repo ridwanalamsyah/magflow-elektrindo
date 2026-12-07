@@ -256,7 +256,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
  <OdometerAngka nilai={hasil.durasiHari} akhiran={isEn ? " working days" : " hari kerja"} />
  </p>
- <p className="mt-1 text-xs text-sky-400">
+ <p className="mt-1 text-xs text-white/75">
  {isEn
  ? `Estimated outage window: ${hasil.jendelaPadam} days · ${hasil.totalBay} bays total`
  : `Perkiraan jendela padam: ${hasil.jendelaPadam} hari · total ${hasil.totalBay} bay`}
@@ -279,7 +279,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  <ul className="mt-2 space-y-1.5 text-xs text-white/70">
  {hasil.cfg.alatUtama.map((al) => (
  <li key={al} className="flex items-center gap-2">
- <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+ <span className="h-1.5 w-1.5 rounded-full bg-[#15499A]" />
  <span>{al}</span>
  </li>
  ))}
@@ -327,7 +327,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
  type="button"
  disabled={mengirim}
  onClick={() => void ajukanPenawaran()}
- className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#15499A] disabled:opacity-60"
+ className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
  >
  {mengirim
  ? isEn

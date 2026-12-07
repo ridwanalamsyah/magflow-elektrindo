@@ -16,20 +16,17 @@ export default function HalamanTentang() {
  return (
  <ShellSitus>
  {/* Header Halaman */}
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-10 lg:px-8">
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
  <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "About Company" : "Tentang Perusahaan"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+ <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
  {isEn
- ? "Built on engineering discipline and proven field reliability."
- : "Dibangun di atas disiplin teknik dan keandalan lapangan."}
+ ? "Built on engineering discipline and proven field reliability"
+ : "Profil perusahaan, sertifikasi ISO, dan apresiasi mitra"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
+ <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">
  {isEn
  ? "Founded in 2020 in Bandung, West Java, PT. Magflow Elektrindo Persada is a certified electrical contractor specializing in 70–500 kV substations, Testing & Commissioning, solar PV, and preventive maintenance across Indonesia."
- : "Berdiri sejak 2020 di Bandung, Jawa Barat, PT. Magflow Elektrindo Persada merupakan kontraktor kelistrikan tersertifikasi yang berfokus pada gardu induk 70–500 kV, Testing & Commissioning, energi surya PLTS, dan pemeliharaan preventif di seluruh Indonesia."}
+ : "Berdiri sejak 2020 di Bandung, Jawa Barat, PT. Magflow Elektrindo Persada berfokus pada gardu induk 70–500 kV, Testing & Commissioning, energi surya PLTS, dan pemeliharaan preventif di seluruh Indonesia."}
  </p>
  </div>
  </section>
@@ -131,7 +128,7 @@ export default function HalamanTentang() {
  <a
  href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
  download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
- className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-xs font-semibold text-white transition hover:bg-[#15499A]"
+ className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-xs font-semibold text-white transition hover:bg-[#0F3A7D]"
  >
  ↓ Download Company Profile 2026 (PDF)
  </a>
@@ -147,25 +144,21 @@ export default function HalamanTentang() {
  </section>
 
  {/* Sektor Industri */}
- <section className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-12 lg:px-8 lg:py-14">
+ <section className="border-t border-zinc-200 bg-[#F4F4F5] px-6 py-14 lg:px-8 lg:py-16">
  <div className="mx-auto max-w-6xl">
- <div className="mb-7 max-w-xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Target Industries" : "Sektor yang Kami Layani"}
- </p>
- <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950">
- {isEn ? "Powering critical national infrastructure" : "Mendukung infrastruktur energi strategis"}
+ <div className="mb-8 max-w-xl">
+ <h2 className="text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-[#18181B]">
+ {isEn ? "Powering critical national infrastructure" : "Sektor infrastruktur energi yang kami layani"}
  </h2>
  </div>
 
  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
- {SEKTOR_LIST.map((s, idx) => {
+ {SEKTOR_LIST.map((s) => {
  const txt = isEn ? s.en : s.id;
  return (
- <Kartu3D key={txt.title} className="rounded-2xl border border-zinc-200 bg-white p-5">
- <span className="text-xs font-semibold text-[#15499A]">0{idx + 1}</span>
- <h3 className="mt-2 text-sm font-semibold text-zinc-950">{txt.title}</h3>
- <p className="mt-1.5 text-xs leading-[1.45] text-zinc-600">{txt.desc}</p>
+ <Kartu3D key={txt.title} className="rounded-[14px] border border-[#E4E4E7] bg-white p-5">
+ <h3 className="text-sm font-semibold text-[#18181B]">{txt.title}</h3>
+ <p className="mt-2 text-xs leading-relaxed text-[#52525B]">{txt.desc}</p>
  </Kartu3D>
  );
  })}
@@ -174,61 +167,58 @@ export default function HalamanTentang() {
  </section>
 
  {/* Surat Penghargaan Resmi Mitra */}
- <section className="border-t border-zinc-200 bg-white px-6 py-12 lg:px-8 lg:py-14">
+ <section className="border-t border-[#E4E4E7] bg-white px-6 py-14 lg:px-8 lg:py-16">
  <div className="mx-auto max-w-6xl">
- <div className="mb-7 max-w-2xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Partner Appreciation" : "Apresiasi Resmi Mitra"}
- </p>
- <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-zinc-950">
+ <div className="mb-8 max-w-2xl">
+ <h2 className="text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-[#18181B]">
  {isEn ? "Official signed letters of recognition" : "Surat penghargaan bertanda tangan dari mitra strategis"}
  </h2>
  </div>
 
  <div className="grid gap-6 md:grid-cols-2">
- <Kartu3D className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
+ <Kartu3D className="flex flex-col justify-between rounded-[14px] border border-[#E4E4E7] bg-[#F4F4F5]/60 p-7">
  <div>
  <div className="flex items-center justify-between gap-2">
- <span className="text-base font-semibold text-zinc-950">SIEMENS</span>
- <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-600">
+ <span className="text-base font-semibold text-[#18181B]">PT. Siemens Indonesia</span>
+ <span className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
  20 Sep 2018 · Proyek KDL HSM#2
  </span>
  </div>
- <blockquote className="mt-5 text-sm leading-[1.5] text-zinc-700">
+ <blockquote className="mt-5 text-sm leading-relaxed text-[#52525B]">
  &ldquo;Through this letter, we express our appreciation for the success in completing the KDL
  HSM#2 project. We hereby give appreciation to PT. Magflow Elektrindo Persada, for achieving
  the project on time and well received.&rdquo;
  </blockquote>
  </div>
- <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4">
+ <div className="mt-6 flex items-center justify-between border-t border-[#E4E4E7] pt-4">
  <div>
- <p className="text-sm font-semibold text-zinc-950">Gelar Caesar</p>
- <p className="text-xs text-zinc-500">Project Manager — PT. Siemens Indonesia</p>
+ <p className="text-sm font-semibold text-[#18181B]">Gelar Caesar</p>
+ <p className="text-xs text-[#71717A]">Project Manager — PT. Siemens Indonesia</p>
  </div>
- <span className="text-xs font-medium text-emerald-700">On-Time Delivery</span>
+ <span className="text-xs font-medium text-[#15803D]">On-Time Delivery</span>
  </div>
  </Kartu3D>
 
- <Kartu3D className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
+ <Kartu3D className="flex flex-col justify-between rounded-[14px] border border-[#E4E4E7] bg-[#F4F4F5]/60 p-7">
  <div>
  <div className="flex items-center justify-between gap-2">
- <span className="text-base font-semibold tracking-tight text-zinc-950">MULTIFAB</span>
- <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-600">
+ <span className="text-base font-semibold text-[#18181B]">PT. Multi Fabrindo Gemilang</span>
+ <span className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-[11px] font-medium text-[#52525B]">
  22 Jan 2024 · GI 150 kV Kentungan II
  </span>
  </div>
- <blockquote className="mt-5 text-sm leading-[1.5] text-zinc-700">
+ <blockquote className="mt-5 text-sm leading-relaxed text-[#52525B]">
  &ldquo;Through this letter we express our appreciation for the successful completion of the
  GI 150 kV Kentungan II (Kalasan) project. We hereby give our appreciation to PT. Magflow
  Elektrindo Persada, for achieving the project on time and being well received.&rdquo;
  </blockquote>
  </div>
- <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4">
+ <div className="mt-6 flex items-center justify-between border-t border-[#E4E4E7] pt-4">
  <div>
- <p className="text-sm font-semibold text-zinc-950">Widyanto Puji Raharjo</p>
- <p className="text-xs text-zinc-500">Project Manager — PT. Multi Fabrindo Gemilang</p>
+ <p className="text-sm font-semibold text-[#18181B]">Widyanto Puji Raharjo</p>
+ <p className="text-xs text-[#71717A]">Project Manager — PT. Multi Fabrindo Gemilang</p>
  </div>
- <span className="text-xs font-medium text-emerald-700">GI 150 kV Verified</span>
+ <span className="text-xs font-medium text-[#15803D]">GI 150 kV Verified</span>
  </div>
  </Kartu3D>
  </div>

@@ -169,7 +169,7 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
  />
  <button
  type="submit"
- className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#15499A]"
+ className="inline-flex h-11 items-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D]"
  >
  {isEn ? "Verify Report →" : "Cek Keaslian →"}
  </button>
@@ -311,7 +311,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
  href={waHref}
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex h-10 items-center rounded-xl bg-[#15499A] px-4 text-xs font-semibold text-white transition hover:bg-[#15499A]"
+ className="inline-flex h-10 items-center rounded-xl bg-[#15499A] px-4 text-xs font-semibold text-white transition hover:bg-[#0F3A7D]"
  >
  {isEn ? "Book Dispatch →" : "Pesan Mobilisasi →"}
  </a>

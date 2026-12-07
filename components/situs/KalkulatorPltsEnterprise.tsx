@@ -561,7 +561,7 @@ export function KalkulatorPltsEnterprise({
  isBreak
  ? "bg-[#15499A]"
  : idx + 1 > breakYear && breakYear > 0
- ? "bg-[#15499A] group-hover:bg-[#15499A]"
+ ? "bg-[#15499A] group-hover:bg-[#0F3A7D]"
  : "bg-zinc-200 group-hover:bg-zinc-300"
  }`}
  />
@@ -593,7 +593,7 @@ export function KalkulatorPltsEnterprise({
  type="button"
  disabled={mengirimProspek}
  onClick={() => void kirimKePipelineKantor()}
- className="inline-flex h-11 items-center justify-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#15499A] disabled:opacity-60"
+ className="inline-flex h-11 items-center justify-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
  >
  {mengirimProspek
  ? isEn

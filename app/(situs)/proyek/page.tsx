@@ -34,19 +34,16 @@ export default function HalamanProyek() {
 
  return (
  <ShellSitus>
- {/* Header */}
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-10 lg:px-8">
+ {/* Header Arsitektural Proyek */}
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
  <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Project Portfolio" : "Rekam Jejak Proyek"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
- {isEn ? "65+ completed projects across Indonesia." : "65+ proyek terselesaikan di seluruh Indonesia."}
+ <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+ {isEn ? "65+ completed projects across Indonesia" : "Rekam jejak 65+ proyek gardu induk & PLTS"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
+ <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">
  {isEn
  ? "Explore documented high-voltage substations, floating & rooftop solar PV installations, relay maintenance, and SCADA upgrades. Click any card for full details."
- : "Telusuri dokumentasi proyek gardu induk 150–500 kV, PLTS terapung dan atap, pemeliharaan proteksi, hingga upgrade SCADA. Klik kartu proyek untuk detail lengkap."}
+ : "Dokumentasi proyek gardu induk 150–500 kV, PLTS terapung dan atap industri, pemeliharaan proteksi, hingga integrasi SCADA. Klik kartu proyek untuk rincian teknis."}
  </p>
 
  {/* Filter & Pencarian Interaktif */}
@@ -55,21 +52,21 @@ export default function HalamanProyek() {
  {(
  [
  { k: "all", id: "Semua", en: "All" },
- { k: "hv", id: "High Voltage", en: "High Voltage" },
- { k: "solar", id: "Solar PV", en: "Solar PV" },
- { k: "maint", id: "Maintenance", en: "Maintenance" },
+ { k: "hv", id: "Tegangan Tinggi", en: "High Voltage" },
+ { k: "solar", id: "PLTS", en: "Solar PV" },
+ { k: "maint", id: "Pemeliharaan", en: "Maintenance" },
  { k: "install", id: "Instalasi", en: "Installation" },
- { k: "ongoing", id: "Ongoing", en: "Ongoing" },
+ { k: "ongoing", id: "Berjalan", en: "Ongoing" },
  ] as const
  ).map((f) => (
  <button
  key={f.k}
  type="button"
  onClick={() => setFilter(f.k)}
- className={`rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+ className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
  filter === f.k
- ? "bg-zinc-950 text-white"
- : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
+ ? "bg-[#15499A] text-white"
+ : "border border-white/20 bg-white/8 text-white/80 hover:bg-white/15 hover:text-white"
  }`}
  >
  {isEn ? f.en : f.id}
@@ -82,7 +79,7 @@ export default function HalamanProyek() {
  value={cari}
  onChange={(e) => setCari(e.target.value)}
  placeholder={isEn ? "Search client, city, or voltage..." : "Cari klien, lokasi, atau tegangan..."}
- className="h-10 w-full max-w-xs rounded-xl border border-zinc-200 bg-white px-3.5 text-sm outline-none transition focus:border-[#15499A]"
+ className="h-10 w-full max-w-xs rounded-[10px] border border-white/20 bg-white px-3.5 text-sm text-[#18181B] placeholder:text-[#71717A] outline-none focus:border-[#15499A]"
  />
  </div>
  </div>

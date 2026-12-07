@@ -94,15 +94,12 @@ export default function HalamanKarier() {
 
  return (
  <ShellSitus>
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-10 lg:px-8">
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
  <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Careers & Project Crew" : "Karier & Tenaga Harian Proyek"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
- {isEn ? "Join our field engineering team." : "Bergabung bersama tim lapangan kami."}
+ <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+ {isEn ? "Join our field engineering team" : "Karier & rekrutmen tim proyek lapangan"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.52] text-zinc-600">
+ <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">
  {isEn
  ? "We recruit permanent T&C engineers, HSE officers, and project-based field crews for 70–500 kV substations and industrial solar PV."
  : "Kami membuka rekrutmen teknisi T&C, HSE officer, dan tenaga harian per proyek untuk gardu induk 70–500 kV serta PLTS industri."}
@@ -232,7 +229,7 @@ export default function HalamanKarier() {
  <button
  type="submit"
  disabled={mengirim}
- className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#15499A] text-sm font-medium text-white transition hover:bg-[#15499A] disabled:opacity-60"
+ className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#15499A] text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
  >
  {mengirim ? "Mengirim lamaran..." : "Kirim lamaran ke HR"}
  </button>

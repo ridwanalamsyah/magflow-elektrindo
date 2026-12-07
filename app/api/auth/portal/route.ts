@@ -11,11 +11,11 @@ function buatAdmin() {
   });
 }
 
-/** GET: kembalikan profil pengguna yang sedang masuk (Web Kantor / Portal Klien). */
+/** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
 export async function GET() {
   const admin = buatAdmin();
   if (!admin) {
-    return NextResponse.json({ masuk: false, modeDemo: true });
+    return NextResponse.json({ masuk: false });
   }
 
   try {
@@ -37,7 +37,7 @@ export async function GET() {
         profil: {
           nama: user.user_metadata?.nama ?? user.email ?? "Pengguna",
           email: user.email ?? "",
-          jabatan: "Staf",
+          jabatan: "Staf Kantor",
           jenis: "internal",
           roles: [] as string[],
         },
@@ -66,24 +66,24 @@ export async function GET() {
 }
 
 /**
- * POST: alur login 2 langkah (email + 2FA OTP) untuk Panel Kantor & Portal Klien.
- * - aksi: "kirim_kode" -> validasi email + jenis panel terhadap tabel public.employees
- * - aksi: "verifikasi" -> verifikasi 2FA OTP & terbitkan sesi Supabase Auth resmi (@supabase/ssr)
+ * POST: Login langsung menggunakan Email + Kata Sandi resmi untuk Panel Kantor & Portal Klien.
+ * Otomatis mengarahkan akun internal ke /kantor dan akun klien ke /portal.
  */
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
-      aksi?: "kirim_kode" | "verifikasi";
-      peran?: "karyawan" | "klien";
       email?: string;
-      kode?: string;
+      sandi?: string;
     };
 
-    const aksi = body.aksi ?? "kirim_kode";
     const email = (body.email ?? "").trim().toLowerCase();
+    const sandi = body.sandi ?? "";
 
     if (!email || !email.includes("@")) {
       return NextResponse.json({ ok: false, galat: "Masukkan alamat email yang valid." }, { status: 400 });
+    }
+    if (!sandi || sandi.length < 6) {
+      return NextResponse.json({ ok: false, galat: "Masukkan kata sandi akun Anda." }, { status: 400 });
     }
 
     const admin = buatAdmin();
@@ -103,97 +103,26 @@ export async function POST(request: Request) {
 
     if (empErr || !emp) {
       return NextResponse.json(
-        { ok: false, galat: "Email belum terdaftar aktif. Hubungi HR (Rina) untuk aktivasi akun." },
+        { ok: false, galat: "Email belum terdaftar aktif. Hubungi HR untuk aktivasi akun." },
         { status: 404 },
       );
     }
 
-    if (aksi === "kirim_kode") {
-      return NextResponse.json({
-        ok: true,
-        nama: emp.nama,
-        jabatan: emp.jabatan,
-        jenis: emp.jenis,
-      });
-    }
+    const serverClient = await buatClientServer();
+    const { data: authData, error: signErr } = await serverClient.auth.signInWithPassword({
+      email: emp.email ?? email,
+      password: sandi,
+    });
 
-    // Tahap verifikasi kode masuk 6 angka
-    const kode = (body.kode ?? "").trim();
-    if (!/^\d{6}$/.test(kode)) {
-      return NextResponse.json({ ok: false, galat: "Kode verifikasi harus 6 angka." }, { status: 400 });
-    }
-
-    const whatsappAktif = Boolean(process.env.WHATSAPP_API_URL && process.env.WHATSAPP_API_TOKEN);
-    if (!whatsappAktif && kode !== "123456") {
+    if (signErr || !authData.user) {
       return NextResponse.json(
-        { ok: false, galat: "Kode verifikasi tidak sesuai. Periksa kembali kode yang dikirim." },
+        { ok: false, galat: "Email atau kata sandi tidak sesuai. Silakan periksa kembali." },
         { status: 401 },
       );
     }
 
-    // Pastikan auth.users ada dan tertaut ke employees.auth_user_id
-    const authEmail = emp.email ?? email;
-    let authUserId: string | null = emp.auth_user_id;
-
-    if (!authUserId) {
-      const { data: created, error: createErr } = await admin.auth.admin.createUser({
-        email: authEmail,
-        phone: emp.no_hp ?? undefined,
-        email_confirm: true,
-        phone_confirm: true,
-        user_metadata: { nama: emp.nama, employee_id: emp.id, jenis: emp.jenis },
-      });
-
-      if (created?.user?.id) {
-        authUserId = created.user.id;
-      } else if (createErr) {
-        const { data: listed } = await admin.auth.admin.listUsers({ perPage: 200 });
-        const cocok = listed?.users?.find(
-          (u) =>
-            u.email?.toLowerCase() === authEmail.toLowerCase() ||
-            (emp.no_hp && (u.phone === emp.no_hp || u.phone === emp.no_hp.replace(/\D/g, ""))),
-        );
-        if (cocok) {
-          authUserId = cocok.id;
-        } else {
-          return NextResponse.json(
-            { ok: false, galat: `Gagal menyiapkan akun Auth: ${createErr.message}` },
-            { status: 500 },
-          );
-        }
-      }
-
-      if (authUserId) {
-        await admin.from("employees").update({ auth_user_id: authUserId }).eq("id", emp.id);
-      }
-    }
-
-    // Ambil email aktual di auth.users agar generateLink selalu cocok
-    const { data: authUserRes } = await admin.auth.admin.getUserById(authUserId!);
-    const targetEmail = authUserRes?.user?.email ?? authEmail;
-
-    const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
-      type: "magiclink",
-      email: targetEmail,
-    });
-    const tokenHash = linkData?.properties?.hashed_token;
-    if (linkErr || !tokenHash) {
-      return NextResponse.json(
-        { ok: false, galat: "Gagal mengaktifkan sesi masuk. Silakan coba lagi." },
-        { status: 500 },
-      );
-    }
-
-    const serverClient = await buatClientServer();
-    const { error: verErr } = await serverClient.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: "magiclink",
-    });
-    if (verErr) {
-      return NextResponse.json(
-        { ok: false, galat: `Gagal mengaktifkan sesi: ${verErr.message}` },
-        { status: 500 },
-      );
+    if (!emp.auth_user_id || emp.auth_user_id !== authData.user.id) {
+      await admin.from("employees").update({ auth_user_id: authData.user.id }).eq("id", emp.id);
     }
 
     const roles = Array.isArray(emp.user_roles)

@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
-import { Kartu3D } from "@/components/situs/Panggung3D";
+import { Gardu3DInteraktif, Kartu3D } from "@/components/situs/Panggung3D";
 import { FloatingSolarCanvas, RelayTestingCanvas } from "@/components/situs/CanvasSimulasi";
 import { LAYANAN_LIST, PERALATAN_LIST, TC_SCOPE, TC_STEPS, WA_NUMBER } from "@/components/situs/data";
 import { PilSegmenSpring } from "@/components/ui-moments";
@@ -17,27 +17,29 @@ export default function HalamanLayanan() {
 
  return (
  <ShellSitus>
- {/* Header */}
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-10 lg:px-8">
- <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Services & Calibrated Fleet" : "Layanan & Peralatan Uji"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+ {/* Header Arsitektural Layanan + Visual 3D */}
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
+ <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12">
+ <div className="lg:col-span-6">
+ <h1 className="text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
  {isEn
- ? "End-to-end electrical engineering, T&C, and solar execution."
- : "Solusi terpadu dari instalasi, pengujian, hingga pemeliharaan."}
+ ? "End-to-end electrical engineering, T&C, and solar execution"
+ : "Layanan instalasi gardu, komisioning, dan armada alat uji"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.55] text-zinc-600">
+ <p className="mt-3 text-[15px] leading-relaxed text-white/75">
  {isEn
  ? "Every scope is executed by certified field engineers backed by Omicron, Kocos, and Megger calibration-verified instrumentation."
- : "Setiap pekerjaan ditangani insinyur lapangan bersertifikat dengan peralatan uji Omicron, Kocos, dan Megger terkalibrasi."}
+ : "Setiap pekerjaan ditangani langsung oleh insinyur lapangan bersertifikat dengan dukungan peralatan uji Omicron, Kocos, dan Megger terkalibrasi."}
  </p>
+ </div>
+ <div className="lg:col-span-6">
+ <Gardu3DInteraktif isEn={isEn} modeAwal="plts" />
+ </div>
  </div>
  </section>
 
- {/* 6 Layanan Utama dengan Kartu 3D */}
- <section className="bg-white px-6 py-12 lg:px-8 lg:py-14">
+ {/* 6 Layanan Utama */}
+ <section className="bg-white px-6 py-14 lg:px-8 lg:py-16">
  <div className="mx-auto max-w-6xl">
  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {LAYANAN_LIST.map((item) => {
@@ -51,22 +53,19 @@ export default function HalamanLayanan() {
  return (
  <Kartu3D
  key={item.no}
- className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white"
+ className="group flex flex-col overflow-hidden rounded-[14px] border border-[#E4E4E7] bg-white"
  >
- <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100">
+ <div className="aspect-[16/10] overflow-hidden bg-[#F4F4F5]">
  <img
  src={item.img}
  alt={txt.judul}
  loading="lazy"
- className="h-full w-full object-cover"
+ className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
  />
- <span className="absolute top-3 left-3 rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 ">
- {item.no}
- </span>
  </div>
  <div className="flex flex-1 flex-col p-5">
- <h2 className="text-base font-semibold text-zinc-950">{txt.judul}</h2>
- <p className="mt-2 flex-1 text-sm leading-[1.5] text-zinc-600">{txt.deskripsi}</p>
+ <h2 className="text-base font-semibold text-[#18181B]">{txt.judul}</h2>
+ <p className="mt-2 flex-1 text-sm leading-relaxed text-[#52525B]">{txt.deskripsi}</p>
  <Link
  href={targetHref}
  className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#15499A] hover:underline"
@@ -86,7 +85,7 @@ export default function HalamanLayanan() {
  <section id="tc-section" className="bg-[#0E1A33] px-6 py-14 text-white lg:px-8 lg:py-16">
  <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-12">
  <div className="lg:col-span-6">
- <p className="text-xs font-semibold text-sky-400">
+ <p className="text-xs font-semibold text-white/75">
  Testing &amp; Commissioning · LV – EHV 500 kV
  </p>
  <h2 className="mt-1.5 text-2xl leading-[1.16] font-semibold tracking-[-0.025em] text-white sm:text-3xl">
@@ -140,7 +139,7 @@ export default function HalamanLayanan() {
  <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
  {TC_SCOPE.map((item) => (
  <li key={item} className="flex items-start gap-2 text-xs text-white/75">
- <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+ <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#15499A]" />
  <span>{item}</span>
  </li>
  ))}
@@ -168,7 +167,7 @@ export default function HalamanLayanan() {
  <div className="flex flex-wrap gap-3 pt-1">
  <Link
  href="/kalkulator"
- className="inline-flex h-10 items-center rounded-xl bg-[#15499A] px-4 text-xs font-semibold text-white transition hover:bg-[#15499A]"
+ className="inline-flex h-10 items-center rounded-xl bg-[#15499A] px-4 text-xs font-semibold text-white transition hover:bg-[#0F3A7D]"
  >
  {isEn ? "Estimate Your Solar PV →" : "Hitung Estimasi PLTS Anda →"}
  </Link>

@@ -56,10 +56,16 @@ export type Mode3D = "gardu" | "plts" | "relay";
  * Gardu3DInteraktif: Panggung 3D perspektif nyata 60fps yang dapat diputar dengan mouse/sentuhan.
  * Menampilkan 3 skenario teknik: Gardu Induk 500 kV, PLTS Terapung 145 MWac, & Proteksi Relay IEC 61850.
  */
-export function Gardu3DInteraktif({ isEn = false }: { isEn?: boolean }) {
+export function Gardu3DInteraktif({
+ isEn = false,
+ modeAwal = "gardu",
+}: {
+ isEn?: boolean;
+ modeAwal?: Mode3D;
+}) {
  const canvasRef = useRef<HTMLCanvasElement | null>(null);
- const [mode, setMode] = useState<Mode3D>("gardu");
- const modeRef = useRef<Mode3D>("gardu");
+ const [mode, setMode] = useState<Mode3D>(modeAwal);
+ const modeRef = useRef<Mode3D>(modeAwal);
  const targetRot = useRef({ y: -0.58, x: 0.36 });
  const curRot = useRef({ y: -0.58, x: 0.36 });
  const dragRef = useRef<{ active: boolean; lx: number; ly: number }>({ active: false, lx: 0, ly: 0 });
@@ -349,7 +355,7 @@ export function Gardu3DInteraktif({ isEn = false }: { isEn?: boolean }) {
  </div>
  <div>
  <p className="text-[10px] text-white/45">{isEn ? "Active Mode" : "Model Aktif"}</p>
- <p className="text-xs font-semibold text-sky-400">
+ <p className="text-xs font-semibold text-white/75">
  {mode === "gardu" ? "Trafo 60 MVA" : mode === "plts" ? "Cirata Offshore" : "CMC 356"}
  </p>
  </div>
@@ -501,7 +507,7 @@ export function PanelSurya3D({
  <div className="rounded-2xl bg-[#0E1A33] p-5 text-white">
  <div className="flex flex-wrap items-center justify-between gap-2">
  <div>
- <p className="text-xs font-medium text-sky-400">
+ <p className="text-xs font-medium text-white/75">
  {isEn ? "Interactive 3D Rooftop Preview" : "Pratinjau 3D Susunan Panel Atap"}
  </p>
  <p className="text-xs text-white/60">

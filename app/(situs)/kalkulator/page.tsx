@@ -9,20 +9,17 @@ export default function HalamanKalkulator() {
 
  return (
  <ShellSitus>
- <section className="border-b border-zinc-200 bg-zinc-50/70 px-6 pt-12 pb-9 lg:px-8">
+ <section className="border-b border-[#E4E4E7] bg-[#0E1A33] px-6 py-12 text-white lg:px-8 lg:py-14">
  <div className="mx-auto max-w-6xl">
- <p className="text-xs font-semibold text-[#15499A]">
- {isEn ? "Interactive 3D Solar Sizing" : "Simulasi PLTS 3D Interaktif"}
- </p>
- <h1 className="mt-1.5 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl">
+ <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
  {isEn
- ? "Solar PV calculator & live 3D rooftop preview."
- : "Kalkulator PLTS & visualisasi 3D susunan panel atap."}
+ ? "Solar PV calculator & live 3D rooftop preview"
+ : "Kalkulator PLTS & simulasi 3D susunan panel atap"}
  </h1>
- <p className="mt-2.5 max-w-2xl text-sm leading-[1.5] text-zinc-600 sm:text-[15px]">
+ <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-[15px]">
  {isEn
  ? "Adjust daily consumption, roof area, and sun elevation angle to inspect live 3D panel layout, investment cost, and 10-year payback."
- : "Ubah konsumsi listrik harian, luas atap, dan posisi matahari untuk melihat susunan panel 3D secara langsung beserta proyeksi penghematan 10 tahun."}
+ : "Ubah konsumsi listrik harian, luas atap, dan sudut matahari (07.00–17.00) untuk memutar visual 3D susunan panel beserta proyeksi balik modal 10 tahun."}
  </p>
  </div>
  </section>

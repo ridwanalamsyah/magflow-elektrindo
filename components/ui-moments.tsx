@@ -156,7 +156,7 @@ export function PilSegmenSpring<T extends string>({
           key={o.id}
           type="button"
           onClick={() => onUbah(o.id)}
-          className={`relative z-10 min-h-[38px] rounded-[9px] text-label font-medium transition-colors duration-200 ${
+          className={`relative z-10 min-h-[38px] rounded-[9px] px-1 whitespace-nowrap text-label font-medium transition-colors duration-200 ${
             o.id === nilai ? "text-teks" : "text-teks-2 hover:text-teks"
           }`}
         >

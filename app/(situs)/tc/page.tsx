@@ -88,10 +88,10 @@ export default function HalamanTc() {
  nilai={tab}
  onUbah={setTab}
  opsi={[
- { id: "estimator", label: isEn ? "Scope Estimator" : "Estimator T&C" },
- { id: "standar", label: isEn ? "IEC/SPLN Matrix" : "Standar ITP" },
- { id: "sewa", label: isEn ? "QR & Tool Rental" : "Cek QR & Sewa" },
- { id: "kasus", label: isEn ? "Case Studies" : "Studi Kasus" },
+ { id: "estimator", label: isEn ? "Estimator" : "Estimator" },
+ { id: "standar", label: isEn ? "Standards" : "Standar uji" },
+ { id: "sewa", label: isEn ? "QR & rental" : "QR & sewa" },
+ { id: "kasus", label: isEn ? "Case Studies" : "Studi kasus" },
  ]}
  />
  </div>

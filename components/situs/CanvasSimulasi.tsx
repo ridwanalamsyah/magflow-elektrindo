@@ -387,7 +387,7 @@ export function RelayTestingCanvas() {
  }
  ctx.stroke();
  ctx.fillStyle = "rgba(255,255,255,.5)";
- ctx.font = '700 9px "Barlow Condensed", sans-serif';
+ ctx.font = '700 9px Inter, system-ui, sans-serif';
  ctx.textAlign = "left";
  ctx.textBaseline = "top";
  ctx.fillText(lbl, x + 6, y + 4);
@@ -500,21 +500,21 @@ export function RelayTestingCanvas() {
 
  ctx.save();
  ctx.fillStyle = "rgba(255,255,255,.4)";
- ctx.font = '700 8px "Barlow Condensed", sans-serif';
+ ctx.font = '700 8px Inter, system-ui, sans-serif';
  ctx.textAlign = "left";
  ctx.textBaseline = "top";
  ctx.fillText("TEST SEQUENCE", PX + 10, PY + 8);
  ctx.fillStyle = test.col;
- ctx.font = '700 12px "Barlow Condensed", sans-serif';
+ ctx.font = `600 ${PW < 380 ? 10 : 12}px Inter, system-ui, sans-serif`;
  ctx.fillText(test.name, PX + 10, PY + 19);
  ctx.restore();
 
- lb("I-SET", PX + PW * 0.36, PY + 13, 8.5, "rgba(255,255,255,.4)");
- lb(test.I, PX + PW * 0.36, PY + 26, 11, "#fb923c", true);
- lb("t-OP", PX + PW * 0.52, PY + 13, 8.5, "rgba(255,255,255,.4)");
- lb(test.t, PX + PW * 0.52, PY + 26, 11, "#facc15", true);
- lb("ANSI FN", PX + PW * 0.67, PY + 13, 8.5, "rgba(255,255,255,.4)");
- lb(test.fn, PX + PW * 0.67, PY + 26, 11, "#c4b5fd", true);
+ lb("I-SET", PX + PW * (PW < 380 ? 0.44 : 0.36), PY + 13, 8.5, "rgba(255,255,255,.4)");
+ lb(test.I, PX + PW * (PW < 380 ? 0.44 : 0.36), PY + 26, 11, "#fb923c", true);
+ lb("t-OP", PX + PW * (PW < 380 ? 0.6 : 0.52), PY + 13, 8.5, "rgba(255,255,255,.4)");
+ lb(test.t, PX + PW * (PW < 380 ? 0.6 : 0.52), PY + 26, 11, "#facc15", true);
+ lb("ANSI FN", PX + PW * (PW < 380 ? 0.76 : 0.67), PY + 13, 8.5, "rgba(255,255,255,.4)");
+ lb(test.fn, PX + PW * (PW < 380 ? 0.76 : 0.67), PY + 26, 11, "#c4b5fd", true);
 
  const PHL = ["READY", "INJECTING", "PICKUP", "TRIP SIGNAL", "CB OPENED", "✓ PASS", "RESETTING"];
  const PHC = ["#94a3b8", "#38bdf8", "#facc15", "#fb923c", "#f87171", "#4ade80", "#94a3b8"];
@@ -524,7 +524,7 @@ export function RelayTestingCanvas() {
  ctx.shadowBlur = 10;
  ctx.shadowColor = "#4ade80";
  }
- ctx.font = '700 11px "Barlow Condensed", sans-serif';
+ ctx.font = '700 11px Inter, system-ui, sans-serif';
  ctx.textAlign = "right";
  ctx.textBaseline = "top";
  ctx.fillText(PHL[phase], PX + PW - 10, PY + 10);
@@ -643,7 +643,7 @@ export function RelayTestingCanvas() {
  return (
  <div className="space-y-2.5">
  <div className="overflow-hidden rounded-lg border border-white/15 bg-[#030916] shadow-2xl">
- <canvas ref={ref} className="block w-full" aria-label="Simulasi Pengujian Relay Proteksi Omicron CMC 356" />
+ <canvas ref={ref} className="block w-full" aria-label="Animasi pengujian relay Proteksi Omicron CMC 356" />
  </div>
  <div className="flex flex-wrap items-center gap-1.5">
  <button
@@ -879,7 +879,7 @@ export function FloatingSolarCanvas() {
  ctx.stroke();
  ctx.shadowBlur = 0;
  ctx.fillStyle = "#fff";
- ctx.font = '700 11px "Barlow Condensed", sans-serif';
+ ctx.font = '700 11px Inter, system-ui, sans-serif';
  ctx.textAlign = "center";
  ctx.fillText("GRID-TIE INVERTER", midX, BY + 17);
  ctx.fillStyle = "rgba(0,201,167,.85)";
@@ -897,7 +897,7 @@ export function FloatingSolarCanvas() {
  ctx.fill();
  ctx.stroke();
  ctx.fillStyle = "#fbbf24";
- ctx.font = '700 13px "Barlow Condensed", sans-serif';
+ ctx.font = '700 13px Inter, system-ui, sans-serif';
  ctx.textAlign = "left";
  ctx.fillText(`⚡ ${mwh} MWh`, W - 116, H - 32);
  ctx.fillStyle = "rgba(240,165,0,.55)";
@@ -935,7 +935,7 @@ export function FloatingSolarCanvas() {
 
  return (
  <div className="overflow-hidden rounded-lg border border-white/15 bg-[#060e1a] shadow-2xl">
- <canvas ref={ref} className="block w-full" aria-label="Simulasi PLTS Terapung Cirata 145 MWac" />
+ <canvas ref={ref} className="block w-full" aria-label="Animasi PLTS terapung Cirata 145 MWac" />
  </div>
  );
 }

@@ -14,11 +14,16 @@ const DEFAULT_PRICES: Record<SystemType, number> = {
  offgrid: 18,
 };
 
+/** Angka desimal gaya Indonesia: 19,8 bukan 19.8. */
+function des(n: number, d = 1): string {
+ return (Number.isFinite(n) ? n : 0).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
 function formatRpCompact(n: number): string {
  const num = Number.isFinite(n) ? Math.round(n) : 0;
  const abs = Math.abs(num);
- if (abs >= 1e9) return `Rp ${(num / 1e9).toFixed(1)} M`;
- if (abs >= 1e6) return `Rp ${(num / 1e6).toFixed(1)} jt`;
+ if (abs >= 1e9) return `Rp ${des(num / 1e9)} M`;
+ if (abs >= 1e6) return `Rp ${des(num / 1e6)} jt`;
  return `Rp ${num.toLocaleString("id-ID")}`;
 }
 
@@ -167,7 +172,7 @@ export function KalkulatorPltsEnterprise({
  const waQuery = encodeURIComponent(
  isEn
  ? `Hello PT. Magflow Elektrindo Persada, I calculated a ${hasil.kwpActual.toFixed(2)} kWp (${sysType.toUpperCase()}, ${hasil.nPanel} panels × ${wp} Wp) solar PV estimate with ${formatRpCompact(hasil.biayaInvestasi)} budget. Could we schedule a consultation?`
- : `Halo PT. Magflow Elektrindo Persada, saya menghitung estimasi PLTS ${hasil.kwpActual.toFixed(2)} kWp (${sysType.toUpperCase()}, ${hasil.nPanel} panel × ${wp} Wp) dengan estimasi investasi ${formatRpCompact(hasil.biayaInvestasi)}. Mohon bantu konsultasi & survei lokasi.`,
+ : `Halo PT. Magflow Elektrindo Persada, saya menghitung estimasi PLTS ${des(hasil.kwpActual, 2)} kWp (${sysType.toUpperCase()}, ${hasil.nPanel} panel × ${wp} Wp) dengan estimasi investasi ${formatRpCompact(hasil.biayaInvestasi)}. Mohon bantu konsultasi & survei lokasi.`,
  );
 
  return (
@@ -185,7 +190,7 @@ export function KalkulatorPltsEnterprise({
  <p className="mt-2 text-sm leading-[1.5] text-zinc-600">
  {isEn
  ? "Model daily kWh consumption, regional irradiance, and tariff escalation for a transparent 10-year financial projection."
- : "Simulasikan konsumsi harian, radiasi surya wilayah, dan tipe sistem untuk melihat kapasitas panel, biaya investasi, serta proyeksi 10 tahun."}
+ : "Masukkan konsumsi harian, wilayah, dan tipe sistem untuk melihat kapasitas panel, biaya investasi, serta proyeksi 10 tahun."}
  </p>
  </div>
  <button
@@ -438,7 +443,7 @@ export function KalkulatorPltsEnterprise({
  </div>
  <p className="mt-1.5 text-xs text-white/65">
  <OdometerAngka nilai={hasil.nPanel} className="font-medium text-white" /> panel ×{" "}
- {wp} Wp · {hasil.produksiBersih.toFixed(1)} kWh/hari ({hasil.coveragePct}%{" "}
+ {wp} Wp · {des(hasil.produksiBersih)} kWh/hari ({hasil.coveragePct}%{" "}
  {isEn ? "load coverage" : "kebutuhan terpenuhi"})
  </p>
  </div>
@@ -452,7 +457,7 @@ export function KalkulatorPltsEnterprise({
  </p>
  <p className="mt-1 text-xs text-emerald-400">
  {isEn ? "Payback" : "Balik modal"}:{" "}
- {hasil.roi ? `${hasil.roi.toFixed(1)} ${isEn ? "years" : "tahun"}` : "—"}
+ {hasil.roi ? `${des(hasil.roi)} ${isEn ? "years" : "tahun"}` : "—"}
  </p>
  </div>
  </div>

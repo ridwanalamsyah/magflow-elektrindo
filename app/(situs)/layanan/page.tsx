@@ -182,7 +182,7 @@ export default function HalamanLayanan() {
  onUbah={setCirataMode}
  opsi={[
  { id: "foto", label: isEn ? "Site Photo" : "Foto Lapangan" },
- { id: "simulasi", label: isEn ? "Live Simulation" : "Simulasi Live" },
+ { id: "simulasi", label: isEn ? "Animated view" : "Tampilan animasi" },
  ]}
  />
  </div>

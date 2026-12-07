@@ -1,14 +1,6 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { BahasaProvider } from "@/components/situs/BahasaContext";
 import "./situs.css";
-
-const plusJakarta = Plus_Jakarta_Sans({
- variable: "--font-situs",
- subsets: ["latin"],
- weight: ["400", "500", "600", "700"],
- display: "swap",
-});
 
 export const metadata: Metadata = {
  metadataBase: new URL("https://magflow-elektrindo.vercel.app"),
@@ -84,8 +76,8 @@ const JSON_LD = {
 export default function LayoutSitus({ children }: { children: React.ReactNode }) {
  return (
  <div
- className={`${plusJakarta.variable} situs-magflow`}
- style={{ fontFamily: "var(--font-situs), var(--font-inter), system-ui, sans-serif" }}
+ className="situs-magflow"
+ style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
  >
  <script
  type="application/ld+json"

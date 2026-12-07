@@ -14,7 +14,7 @@ export default function HalamanKalkulator() {
  <h1 className="max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.03em] text-white sm:text-4xl">
  {isEn
  ? "Solar PV calculator & live 3D rooftop preview"
- : "Kalkulator PLTS & simulasi 3D susunan panel atap"}
+ : "Kalkulator PLTS dan tampilan 3D panel atap"}
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-[15px]">
  {isEn

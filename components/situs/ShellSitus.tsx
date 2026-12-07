@@ -34,11 +34,12 @@ export function ShellSitus({
     <div className="flex min-h-dvh flex-col bg-white text-[#18181B]">
       {/* Header putih bersih & tenang selaras kanvas hal-42 (P-Beranda) */}
       <header className="sticky top-0 z-50 border-b border-[#E4E4E7] bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 lg:px-8">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <img src="/assets/logo.png" alt="PT. Magflow Elektrindo Persada" className="h-7 w-auto" />
-            <span className="text-[14px] font-semibold tracking-tight text-[#18181B]">
-              PT. Magflow Elektrindo Persada
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <img src="/assets/logo.png" alt="" className="h-7 w-auto shrink-0" />
+            <span className="truncate text-[14px] font-semibold tracking-tight text-[#18181B]">
+              <span className="sm:hidden">Magflow Elektrindo</span>
+              <span className="hidden sm:inline">PT. Magflow Elektrindo Persada</span>
             </span>
           </Link>
 
@@ -61,7 +62,7 @@ export function ShellSitus({
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link
               href="/masuk"
               className="inline-flex h-9 items-center px-2.5 text-[13px] font-medium text-[#18181B] transition-colors hover:text-[#15499A]"

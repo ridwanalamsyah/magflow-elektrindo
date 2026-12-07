@@ -8,7 +8,6 @@ import { useBahasa } from "./BahasaContext";
 import { Gardu3DInteraktif, Kartu3D } from "./Panggung3D";
 import { VerifikasiLaporanPublik } from "./FiturTc";
 import {
-  APK_DOWNLOAD_URL,
   LAYANAN_LIST,
   MITRA_LIST,
   PROYEK_LIST,
@@ -97,13 +96,13 @@ function DiagramBayTrafo150({ tahap, isEn }: { tahap: TahapKomisioning; isEn: bo
         </text>
         <line x1="16" y1="28" x2="404" y2="28" stroke={stroke("busbar")} strokeWidth={on("busbar") ? 2.5 : 1.5} />
 
-        <line x1="88" y1="28" x2="88" y2="54" stroke="#D4D4D8" strokeWidth="1.4" />
-        <rect x="64" y="54" width="48" height="22" rx="4" fill="#FAFAFA" stroke="#E4E4E7" />
-        <text x="88" y="68" textAnchor="middle" fontSize="9.5" fill="#71717A">Bay Penghantar 1</text>
+        <line x1="72" y1="28" x2="72" y2="54" stroke="#D4D4D8" strokeWidth="1.4" />
+        <rect x="22" y="54" width="100" height="22" rx="4" fill="#FAFAFA" stroke="#E4E4E7" />
+        <text x="72" y="68.5" textAnchor="middle" fontSize="10" fill="#71717A">Bay Penghantar 1</text>
 
-        <line x1="332" y1="28" x2="332" y2="54" stroke="#D4D4D8" strokeWidth="1.4" />
-        <rect x="308" y="54" width="48" height="22" rx="4" fill="#FAFAFA" stroke="#E4E4E7" />
-        <text x="332" y="68" textAnchor="middle" fontSize="9.5" fill="#71717A">Bay Kopel</text>
+        <line x1="372" y1="28" x2="372" y2="54" stroke="#D4D4D8" strokeWidth="1.4" />
+        <rect x="340" y="54" width="64" height="22" rx="4" fill="#FAFAFA" stroke="#E4E4E7" />
+        <text x="372" y="68.5" textAnchor="middle" fontSize="10" fill="#71717A">Bay Kopel</text>
 
         <line x1="210" y1="28" x2="210" y2="52" stroke={stroke("pmt150")} strokeWidth={on("pmt150") ? 2.2 : 1.4} />
         <rect
@@ -278,7 +277,7 @@ export function BerandaUtama() {
               {isEn ? "Certifications & partner letters →" : "Sertifikasi & surat apresiasi mitra →"}
             </Link>
           </div>
-          <div className="mt-6 grid grid-cols-3 items-center gap-x-8 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="mt-6 grid grid-cols-2 items-center gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
             {MITRA_LIST.slice(0, 6).map((m) => (
               <div key={m.name} className="flex h-9 items-center">
                 <img
@@ -286,7 +285,7 @@ export function BerandaUtama() {
                   alt={m.name}
                   title={m.name}
                   loading="lazy"
-                  className="max-h-7 max-w-[112px] object-contain opacity-70 grayscale transition-opacity duration-200 hover:opacity-100 hover:grayscale-0"
+                  className="max-h-8 max-w-[128px] object-contain opacity-70 grayscale transition-opacity duration-200 hover:opacity-100 hover:grayscale-0"
                 />
               </div>
             ))}
@@ -492,7 +491,7 @@ export function BerandaUtama() {
             </div>
 
             <div className="overflow-x-auto rounded-[14px] border border-[#E4E4E7]">
-              <table className="w-full min-w-[620px] text-left text-[14px]">
+              <table className="w-full text-left text-[14px] sm:min-w-[620px]">
                 <tbody className="divide-y divide-[#E4E4E7]">
                   {proyekTabel.map((p) => {
                     const txt = isEn ? p.enText : p.idText;
@@ -502,10 +501,15 @@ export function BerandaUtama() {
                         onClick={() => setSelectedProject(p)}
                         className="cursor-pointer transition-colors hover:bg-[#F4F4F5]/70"
                       >
-                        <td className="w-20 px-5 py-3 text-[13px] text-[#71717A]">{p.year}</td>
-                        <td className="px-5 py-3 font-medium text-[#18181B]">{txt.title}</td>
-                        <td className="px-5 py-3 text-[#52525B]">{p.client}</td>
-                        <td className="px-5 py-3 text-right text-[13px] text-[#71717A]">{p.badge}</td>
+                        <td className="w-16 px-4 py-3 align-top text-[13px] text-[#71717A] sm:w-20 sm:px-5">{p.year}</td>
+                        <td className="px-4 py-3 font-medium text-[#18181B] sm:px-5">
+                          {txt.title}
+                          <span className="mt-0.5 block text-[13px] font-normal text-[#71717A] sm:hidden">
+                            {p.client} · {p.badge}
+                          </span>
+                        </td>
+                        <td className="hidden px-5 py-3 text-[#52525B] sm:table-cell">{p.client}</td>
+                        <td className="hidden px-5 py-3 text-right text-[13px] text-[#71717A] sm:table-cell">{p.badge}</td>
                       </tr>
                     );
                   })}
@@ -529,7 +533,7 @@ export function BerandaUtama() {
               <p className="mt-2 text-[15px] text-[#52525B]">
                 {isEn
                   ? "Every project runs on Magflow FieldOps: native Android app for site engineers, web panel for management, and live handover portal for clients."
-                  : "Seluruh proyek didukung sistem Magflow FieldOps: aplikasi Android native untuk teknisi, panel web untuk manajemen kantor, dan portal progres harian untuk klien."}
+                  : "Setiap proyek berjalan di satu sistem: aplikasi Android untuk teknisi, panel kantor untuk manajemen, dan portal progres untuk klien."}
               </p>
             </div>
             <Link href="/kalkulator" className="text-[14px] font-medium text-[#15499A] hover:underline">
@@ -542,7 +546,7 @@ export function BerandaUtama() {
               <div>
                 <h3 className="text-[16px] font-semibold text-[#18181B]">Panel Admin &amp; Kantor</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-[#52525B]">
-                  Kendali operasional direktur, PM, HR, HSE, dan keuangan: pantau absensi GPS, kurva S, ITP uji, payroll, serta invoice termin.
+                  Untuk direktur, PM, HR, K3, dan keuangan: keputusan harian, progres proyek, absensi, payroll, dan tagihan termin dalam satu tempat.
                 </p>
               </div>
               <Link
@@ -557,7 +561,7 @@ export function BerandaUtama() {
               <div>
                 <h3 className="text-[16px] font-semibold text-[#18181B]">Portal Klien Proyek</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-[#52525B]">
-                  Akses khusus pemilik pekerjaan untuk memantau foto progres harian berwatermark, sertifikat uji PDF ber-QR, dan tanda tangan BAST.
+                  Untuk pemilik pekerjaan: progres dan foto dari lapangan, dokumen uji ber-QR, tagihan, dan tanda tangan BAST langsung dari browser.
                 </p>
               </div>
               <Link
@@ -570,17 +574,17 @@ export function BerandaUtama() {
 
             <div className="flex flex-col justify-between rounded-[14px] bg-[#0E1A33] p-6 text-white">
               <div>
-                <h3 className="text-[16px] font-semibold text-white">Aplikasi Android Native (v2.0)</h3>
+                <h3 className="text-[16px] font-semibold text-white">Aplikasi lapangan Android</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-white/75">
-                  Aplikasi Kotlin + Jetpack Compose dengan deteksi wajah ML Kit, pemindai QR alat uji, GPS anti-mock, dan penyimpanan offline tanpa PWA.
+                  Untuk teknisi di site: absen dengan wajah dan lokasi, laporan harian berfoto, form uji, serah terima alat lewat QR. Tetap bekerja saat sinyal hilang.
                 </p>
               </div>
-              <a
-                href={APK_DOWNLOAD_URL}
+              <Link
+                href="/aplikasi"
                 className="mt-6 inline-flex h-11 w-fit items-center rounded-[10px] bg-white px-5 text-[14px] font-medium text-[#18181B] transition-colors hover:bg-[#F4F4F5]"
               >
-                Unduh APK Native (40 MB)
-              </a>
+                Unduh aplikasi
+              </Link>
             </div>
           </div>
 

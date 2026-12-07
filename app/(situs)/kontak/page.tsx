@@ -131,7 +131,7 @@ export default function HalamanKontak() {
  download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
  className="font-semibold text-[#15499A] hover:underline"
  >
- ↓ Download Company Profile 2026 (PDF)
+ {isEn ? "Download company profile (PDF, 6.5 MB)" : "Unduh profil perusahaan (PDF, 6,5 MB)"}
  </a>
  <Link href="/karier" className="font-medium text-zinc-600 hover:text-zinc-950">
  {isEn ? "Careers →" : "Lowongan Karier →"}

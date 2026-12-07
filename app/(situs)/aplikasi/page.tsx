@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 
 export const metadata: Metadata = {
@@ -8,12 +9,13 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const APK = "https://github.com/ridwanalamsyah/magflow-elektrindo/releases/latest/download/magflow-fieldops.apk";
+const APK = APK_DOWNLOAD_URL;
 
 const LANGKAH = [
   "Unduh berkas APK dari tombol di halaman ini menggunakan HP Android 8 atau lebih baru.",
+  "Masih memakai versi 2.0.0? Copot dulu aplikasi lama itu, cukup sekali. Versi berikutnya terpasang langsung di atasnya.",
   "Buka berkas yang terunduh. Bila diminta, izinkan pemasangan dari peramban yang Anda pakai.",
-  "Masuk dengan nomor HP dan kata sandi yang diberikan HR, lalu buat PIN 6 angka.",
+  "Masuk dengan nomor HP atau email dan kata sandi yang diberikan HR, lalu buat PIN 6 angka.",
   "Setujui pemakaian data lokasi dan wajah, lalu daftarkan wajah dari tiga sudut.",
 ];
 
@@ -36,6 +38,7 @@ export default function HalamanAplikasi() {
             >
               Unduh APK
             </a>
+            <span className="text-[13px] text-white/60">Versi 3.0.0 · 3,4 MB · Android 8 atau lebih baru</span>
             <Link href="/portal-masuk" className="text-[14px] text-white/80 underline-offset-4 hover:underline">
               Staf kantor atau klien? Masuk di sini
             </Link>

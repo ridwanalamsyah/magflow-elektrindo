@@ -34,8 +34,8 @@ export interface MitraItem {
 }
 
 export const WA_NUMBER = "6281210616143";
-export const APK_DOWNLOAD_URL =
- "https://github.com/ridwanalamsyah/magflow-elektrindo/releases/latest/download/magflow-fieldops.apk";
+/** APK aplikasi lapangan, disajikan dari situs ini (versi 3.0.0). */
+export const APK_DOWNLOAD_URL = "/unduh/magflow-fieldops.apk";
 
 export const ISO_CHIPS = [
  { color: "#60a5fa", id: "ISO 9001:2015 Quality Management", en: "ISO 9001:2015 Quality Management" },

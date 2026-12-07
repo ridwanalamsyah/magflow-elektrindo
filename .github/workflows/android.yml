@@ -61,8 +61,7 @@ jobs:
             } >> "$GITHUB_ENV"
           else
             if [ "${{ github.event_name }}" = "push" ]; then
-              echo "::error::Secret MAGFLOW_KEYSTORE_BASE64 belum diisi. APK rilis wajib ditandatangani kunci tetap."
-              exit 1
+              echo "::warning::Secret MAGFLOW_KEYSTORE_BASE64 belum diisi: APK tetap dibangun dan diperiksa, tetapi tidak diterbitkan."
             fi
             keytool -genkeypair -keystore "$RUNNER_TEMP/sementara.jks" -storepass sementara -keypass sementara \
               -alias sementara -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Build Sementara"

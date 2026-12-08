@@ -3,12 +3,12 @@ package id.magflow.fieldops.util
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
+import android.os.Looper
 import id.magflow.fieldops.data.Sesi
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.asin
 import kotlin.math.cos
@@ -29,18 +29,42 @@ object Lokasi {
     const val BATAS_AKURASI_M = 100f
     const val BATAS_KECEPATAN_KMJ = 150.0
 
-    /** Ambil satu titik GPS akurasi tinggi (maks 25 detik). Null bila GPS mati/izin ditolak. */
+    /** Akurasi yang dianggap cukup; begitu tercapai, pencarian berhenti lebih awal. */
+    private const val AKURASI_CUKUP_M = 25f
+
+    /**
+     * Ambil satu titik lokasi (maks 25 detik) langsung dari GPS dan jaringan HP, tanpa Google Play services.
+     * Titik terbaik yang didapat dalam batas waktu dipakai; bila tidak ada sama sekali, pakai titik terakhir
+     * yang diketahui HP. Null bila lokasi mati atau izin ditolak.
+     */
     @SuppressLint("MissingPermission")
     suspend fun ambil(context: Context): Titik? {
-        val klien = LocationServices.getFusedLocationProviderClient(context)
-        val token = CancellationTokenSource()
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val penyedia = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        var terbaik: Location? = null
+        val cukup = CompletableDeferred<Unit>()
+        // Semua metode ditulis: di Android 10 ke bawah tiga metode terakhir belum punya isi bawaan.
+        val pendengar = object : LocationListener {
+            override fun onLocationChanged(l: Location) {
+                val t = terbaik
+                if (t == null || l.accuracy <= t.accuracy || l.time - t.time > 10_000) terbaik = l
+                if (l.hasAccuracy() && l.accuracy <= AKURASI_CUKUP_M) cukup.complete(Unit)
+            }
+            @Deprecated("Wajib di Android 10 ke bawah")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
         val loc: Location? = try {
-            withTimeoutOrNull(25_000) { klien.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token).await() }
-                ?: klien.lastLocation.await()
+            penyedia.forEach { lm.requestLocationUpdates(it, 0L, 0f, pendengar, Looper.getMainLooper()) }
+            if (penyedia.isNotEmpty()) withTimeoutOrNull(25_000) { cukup.await() }
+            terbaik ?: penyedia.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+                .maxByOrNull { it.time }
         } catch (e: SecurityException) {
             null
         } finally {
-            token.cancel()
+            lm.removeUpdates(pendengar)
         }
         loc ?: return null
         val palsu = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider

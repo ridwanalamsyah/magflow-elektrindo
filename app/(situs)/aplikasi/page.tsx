@@ -38,7 +38,7 @@ export default function HalamanAplikasi() {
             >
               Unduh APK
             </a>
-            <span className="text-[13px] text-white/60">Versi 3.2.0 · 3,4 MB · Android 8 atau lebih baru</span>
+            <span className="text-[13px] text-white/60">Versi 3.2.1 · 18 MB · Android 8 ke atas · tidak perlu Google Play services</span>
             <Link href="/portal-masuk" className="text-[14px] text-white/80 underline-offset-4 hover:underline">
               Staf kantor atau klien? Masuk di sini
             </Link>

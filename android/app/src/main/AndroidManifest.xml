@@ -29,11 +29,6 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="35">
 
-        <!-- Model ML Kit (wajah & QR) diunduh Google Play services saat aplikasi dipasang. -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="face,barcode_ui,barcode" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

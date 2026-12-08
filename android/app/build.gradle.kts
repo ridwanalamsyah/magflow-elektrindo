@@ -24,8 +24,8 @@ android {
         applicationId = "id.magflow.fieldops"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("MAGFLOW_VERSION_CODE") ?: "320").toInt()
-        versionName = System.getenv("MAGFLOW_VERSION_NAME") ?: "3.2.0"
+        versionCode = (System.getenv("MAGFLOW_VERSION_CODE") ?: "321").toInt()
+        versionName = System.getenv("MAGFLOW_VERSION_NAME") ?: "3.2.1"
         buildConfigField("String", "API_BASE_URL", "\"https://magflow-elektrindo.vercel.app\"")
         vectorDrawables { useSupportLibrary = true }
     }
@@ -50,6 +50,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             vcsInfo.include = false
+            // Semua HP Android memakai prosesor ARM; pustaka x86 (emulator, Chromebook lama) menambah ~30 MB.
+            ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
             if (adaKunciRilis) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -73,8 +75,9 @@ android {
                 "/META-INF/*.version", "/META-INF/com/android/build/gradle/app-metadata.properties",
             )
         }
-        // Pustaka native tidak dikompres & diselaraskan 16 KB (wajib Android 15+ halaman 16 KB).
-        jniLibs { useLegacyPackaging = false }
+        // Pustaka native (model wajah & QR) dimampatkan di APK agar unduhan kecil dan dibongkar saat dipasang.
+        // Aman untuk HP halaman memori 16 KB (Android 15+): segmen ELF semua pustaka sudah 16 KB (0x4000).
+        jniLibs { useLegacyPackaging = true }
     }
 
     lint {
@@ -111,10 +114,9 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
     // ML Kit lewat Google Play services: model diunduh sistem, APK tanpa pustaka native.
-    implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
-    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
-    implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    // Model ML Kit dibundel di APK: wajah & QR jalan di HP tanpa Google Play services.
+    implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
     val room = "2.6.1"
     implementation("androidx.room:room-runtime:$room")

@@ -1,5 +1,6 @@
 package id.magflow.fieldops.ui.layar
 
+import androidx.compose.ui.unit.sp
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
@@ -261,10 +262,10 @@ fun PapanPin(isi: Int, panjang: Int = 6, onAngka: (Char) -> Unit, onHapus: () ->
 private fun TombolAngka(t: String, onClick: () -> Unit) {
     val sumber = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(width = 88.dp, height = 64.dp).efekTekan(sumber, 0.94f).clip(SudutTombol).background(Color.White).border(1.dp, Warna.Garis, SudutTombol)
-            .clickable(interactionSource = sumber, indication = androidx.compose.material3.ripple(color = Warna.Biru), onClick = onClick),
+        Modifier.size(76.dp).efekTekan(sumber, 0.94f).clip(CircleShape).background(Color.White)
+            .clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(t, style = MaterialTheme.typography.headlineSmall, color = Warna.Navy) }
+    ) { Text(t, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Warna.Teks) }
 }
 
 private val PIN_LEMAH = setOf("123456", "654321", "000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777", "888888", "999999", "121212", "112233")

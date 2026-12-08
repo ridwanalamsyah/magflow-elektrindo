@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -387,7 +386,7 @@ fun LayarNotifikasi() {
             Row(
                 Modifier.fillMaxWidth().animateItem().muncul(i).efekTekan(sumber, 0.985f).clip(SudutKartu).background(latar)
                     .border(1.dp, Warna.Garis, SudutKartu)
-                    .clickable(interactionSource = sumber, indication = ripple(color = Warna.Biru)) {
+                    .clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan) {
                         if (baru) {
                             dibaca[n.id] = true
                             cakupan.launch { w.repo.antre("notif_baca", "Baca kabar", buildJsonObject { put("id", n.id) }) }
@@ -504,7 +503,7 @@ fun LayarKartu() {
     }
     LayarGulir("Kartu karyawan", kembali = nav::kembali) {
         Column(
-            Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, Warna.Garis, SudutKartu),
+            Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White),
         ) {
             Column(Modifier.fillMaxWidth().background(Warna.Navy).padding(20.dp)) {
                 Text("PT. Magflow Elektrindo Persada", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))

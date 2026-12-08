@@ -31,9 +31,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
@@ -123,13 +126,16 @@ import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.ui.tema.LocalModeLapangan
 import id.magflow.fieldops.ui.tema.Warna
 
-val SudutKartu = RoundedCornerShape(12.dp)
-val SudutTombol = RoundedCornerShape(10.dp)
+val SudutKartu = RoundedCornerShape(14.dp)
+val SudutTombol = RoundedCornerShape(12.dp)
 
 @Composable
 fun tinggiTombol(): Dp = if (LocalModeLapangan.current) 60.dp else 52.dp
 
-/** Kerangka satu layar: kepala dengan tombol kembali + isi bergulir. Isi muncul beruntun saat layar dibuka. */
+/**
+ * Kerangka satu layar gaya iOS: judul besar di awal isi, lalu saat digulir judul itu
+ * pindah mengecil ke tengah bilah atas dan garis tipis muncul. Isi muncul beruntun saat layar dibuka.
+ */
 @Composable
 fun Layar(
     judul: String,
@@ -147,8 +153,8 @@ fun Layar(
             LazyColumn(
                 state = daftar,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = isi,
             )
             KakiLayar(bawah)
@@ -162,6 +168,7 @@ fun LayarGulir(
     judul: String,
     kembali: (() -> Unit)?,
     subjudul: String? = null,
+    aksi: @Composable RowScope.() -> Unit = {},
     bawah: (@Composable ColumnScope.() -> Unit)? = null,
     isi: @Composable ColumnScope.() -> Unit,
 ) {
@@ -169,10 +176,11 @@ fun LayarGulir(
     val gulir = rememberScrollState()
     CompositionLocalProvider(LocalMulaiLayar provides mulai) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            KepalaLayar(judul, kembali, subjudul, bergulir = gulir.value > 0)
+            KepalaLayar(judul, kembali, subjudul, aksi, bergulir = gulir.value > 0)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(horizontal = 16.dp, vertical = 12.dp).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)
+                    .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = isi,
             )
             KakiLayar(bawah)
@@ -184,8 +192,8 @@ fun LayarGulir(
 private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?) {
     if (bawah != null) {
         Column(
-            Modifier.fillMaxWidth().background(Color.White).drawBehind { drawLine(Warna.Garis, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
-                .padding(16.dp).navigationBarsPadding().imePadding().animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+            Modifier.fillMaxWidth().background(Color.White).drawBehind { drawLine(Warna.Garis, Offset.Zero, Offset(size.width, 0f), 0.5.dp.toPx()) }
+                .padding(horizontal = 20.dp, vertical = 14.dp).navigationBarsPadding().imePadding().animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = bawah,
         )
@@ -195,8 +203,9 @@ private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?) {
 }
 
 /**
- * Kepala layar sesuai desain: putih, panah kecil, judul 16 sp, konteks di kanan.
- * Garis bawah muncul pelan saat isi digulir, supaya kepala terbaca terpisah dari isi.
+ * Kepala layar ringkas: tombol kembali bulat, judul dan konteks di bawahnya, rata kiri.
+ * Menyatu dengan latar di puncak; saat isi digulir berubah putih dengan garis tipis.
+ * Layar tab (tanpa kembali) memakai judul sedikit lebih besar.
  */
 @Composable
 fun KepalaLayar(
@@ -206,29 +215,45 @@ fun KepalaLayar(
     aksi: @Composable RowScope.() -> Unit = {},
     bergulir: Boolean = true,
 ) {
-    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.CEPAT), label = "garisKepala")
+    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.SEDANG), label = "garisKepala")
+    val latar = MaterialTheme.colorScheme.background
     Row(
-        Modifier.fillMaxWidth().background(Color.White)
-            .drawBehind { drawLine(Warna.Garis.copy(alpha = 0.4f + 0.6f * garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-            .statusBarsPadding().heightIn(min = 56.dp).padding(start = if (kembali != null) 4.dp else 16.dp, end = 12.dp),
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRect(androidx.compose.ui.graphics.lerp(latar, Color.White, garis))
+                drawLine(Warna.Garis.copy(alpha = garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+            }
+            .statusBarsPadding().heightIn(min = 60.dp).padding(start = if (kembali != null) 12.dp else 18.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (kembali != null) {
-            IconButton(onClick = kembali, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, contentDescription = "Kembali", tint = Warna.Navy, modifier = Modifier.size(18.dp))
-            }
+            TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
+            Spacer(Modifier.width(10.dp))
         }
-        Text(
-            judul, style = MaterialTheme.typography.titleMedium, color = Warna.Navy, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (subjudul != null) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
-                subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 170.dp).padding(start = 8.dp),
+                judul, style = if (kembali == null) MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         aksi()
+    }
+}
+
+/** Tombol ikon bulat putih bertepi tipis (kembali, kabar). Mengecil saat ditekan. */
+@Composable
+fun TombolBulat(ikon: ImageVector, label: String, onClick: () -> Unit, ukuranIkon: Dp = 18.dp, geserIkon: Dp = 0.dp, isi: @Composable () -> Unit = {}) {
+    val sumber = remember { MutableInteractionSource() }
+    Box(
+        Modifier.size(44.dp).efekTekan(sumber, 0.9f).clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White).border(1.dp, Warna.Garis, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(ikon, null, tint = Warna.Teks, modifier = Modifier.size(ukuranIkon).offset(x = geserIkon))
+        }
+        isi()
     }
 }
 
@@ -236,7 +261,7 @@ fun KepalaLayar(
 @Composable
 fun JudulBesar(judul: String, keterangan: String? = null, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp).muncul(0)) {
-        Text(judul, style = MaterialTheme.typography.headlineSmall, color = Warna.Teks, modifier = Modifier.semantics { heading() })
+        Text(judul, style = MaterialTheme.typography.titleLarge, color = Warna.Teks, modifier = Modifier.semantics { heading() })
         if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar, modifier = Modifier.padding(top = 2.dp))
     }
 }
@@ -248,7 +273,7 @@ fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
         .then(if (onClick != null) Modifier.efekTekan(sumber, 0.985f) else Modifier)
         .clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu)
     Column(
-        (if (onClick != null) dasar.clickable(interactionSource = sumber, indication = ripple(color = Warna.Biru), onClick = onClick) else dasar)
+        (if (onClick != null) dasar.clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan, onClick = onClick) else dasar)
             .padding(padding).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = isi,
@@ -258,7 +283,7 @@ fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 @Composable
 fun JudulBagian(teks: String, modifier: Modifier = Modifier, aksi: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(teks, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(teks, style = MaterialTheme.typography.labelMedium, color = Warna.TeksSamar, modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
         aksi?.invoke()
     }
 }
@@ -330,6 +355,14 @@ fun Isian(
     rahasia: Boolean = false,
     akhiran: String? = null,
 ) {
+    // Isian salah bergetar kiri-kanan sekali (5 x 50 ms, 9 dp) saat pesan galat muncul atau berganti.
+    val getar = remember { androidx.compose.animation.core.Animatable(0f) }
+    val dikurangi = LocalGerakDikurangi.current
+    androidx.compose.runtime.LaunchedEffect(galat) {
+        if (galat != null && !dikurangi) {
+            for (x in listOf(9f, -9f, 6f, -6f, 0f)) getar.animateTo(x, tween(50))
+        }
+    }
     OutlinedTextField(
         value = nilai,
         onValueChange = ubah,
@@ -349,7 +382,7 @@ fun Isian(
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             focusedBorderColor = Warna.Biru,
         ),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().graphicsLayer { translationX = getar.value * density },
     )
 }
 
@@ -403,7 +436,7 @@ fun <T> IsiSegmen(terpilih: T, urutan: (T) -> Int, isi: @Composable (T) -> Unit)
 /** Pilihan dari daftar panjang sebagai deretan baris. */
 @Composable
 fun <T> DaftarPilih(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, Warna.Garis, SudutKartu)) {
+    Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu)) {
         opsi.forEachIndexed { i, (nilai, label) ->
             if (i > 0) HorizontalDivider(color = Warna.Garis)
             Row(
@@ -538,7 +571,7 @@ fun ChipSinkron(menunggu: Int, mengirim: Int, gagal: Int, onClick: () -> Unit) {
 }
 
 @Composable
-fun Pemisah() = HorizontalDivider(color = Warna.Garis)
+fun Pemisah() = HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = Warna.Garis)
 
 /** Isian tanggal (yyyy-MM-dd) dengan dialog kalender sistem. */
 @Composable

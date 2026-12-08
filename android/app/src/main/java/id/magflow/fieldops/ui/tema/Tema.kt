@@ -54,6 +54,7 @@ private fun tipografi(skala: Float): Typography {
         letterSpacing = rapat.sp,
     )
     return Typography(
+        displayMedium = g(32, FontWeight.SemiBold, 38, -0.8),
         displaySmall = g(30, FontWeight.SemiBold, 36, -0.6),
         headlineSmall = g(22, FontWeight.SemiBold, 28, -0.3),
         titleLarge = g(19, FontWeight.SemiBold, 25, -0.2),
@@ -92,11 +93,19 @@ private fun skema(lapangan: Boolean): ColorScheme = lightColorScheme(
     surfaceContainerHighest = Warna.Latar,
 )
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TemaMagflow(modeLapangan: Boolean, isi: @Composable () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val dikurangi = remember { id.magflow.fieldops.util.Perangkat.gerakDikurangi(ctx) }
-    CompositionLocalProvider(LocalModeLapangan provides modeLapangan, LocalGerakDikurangi provides dikurangi) {
-        MaterialTheme(colorScheme = skema(modeLapangan), typography = tipografi(if (modeLapangan) 1.15f else 1f), content = isi)
+    MaterialTheme(colorScheme = skema(modeLapangan), typography = tipografi(if (modeLapangan) 1.15f else 1f)) {
+        // Rasa iOS: tanpa riak Material; komponen bawaan dan klik memakai sorot tekan tipis.
+        CompositionLocalProvider(
+            LocalModeLapangan provides modeLapangan,
+            LocalGerakDikurangi provides dikurangi,
+            androidx.compose.material3.LocalRippleConfiguration provides null,
+            androidx.compose.foundation.LocalIndication provides SorotTekan,
+            content = isi,
+        )
     }
 }

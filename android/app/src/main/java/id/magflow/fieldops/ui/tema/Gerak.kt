@@ -45,13 +45,17 @@ object Gerak {
     const val CEPAT = 160
     const val SEDANG = 240
     const val LAMBAT = 320
-    const val JEDA_BERUNTUN = 40
-    const val MAKS_BERUNTUN = 8
+    /** Dorong/kembali antar-layar, setara transisi navigasi iOS. */
+    const val DORONG = 300
+    const val JEDA_BERUNTUN = 25
+    const val MAKS_BERUNTUN = 6
 
     /** Masuk: melambat di akhir (emphasized decelerate). */
     val Masuk = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     /** Keluar: dipercepat di akhir. */
     val Keluar = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    /** Kurva navigasi iOS: cepat di awal, mendarat sangat halus. */
+    val Ios = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     /** Standar untuk perubahan di tempat. */
     val Standar = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -81,7 +85,7 @@ fun Modifier.efekTekan(sumber: InteractionSource, skala: Float = 0.97f): Modifie
 }
 
 /**
- * Muncul beruntun saat layar dibuka: pudar + naik 12 dp, jeda 40 ms per butir (maks 8 butir, total < 500 ms).
+ * Muncul beruntun saat layar dibuka: pudar + naik 10 dp dalam 260 ms, jeda 25 ms per butir (maks 6 butir).
  * Butir yang tergulir masuk belakangan tidak dianimasikan, supaya isi yang sedang dibaca tidak bergerak.
  */
 fun Modifier.muncul(urutan: Int = 0): Modifier = composed {
@@ -94,9 +98,9 @@ fun Modifier.muncul(urutan: Int = 0): Modifier = composed {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay((urutan * Gerak.JEDA_BERUNTUN).toLong())
-        p.animateTo(1f, tween(Gerak.LAMBAT, easing = Gerak.Masuk))
+        p.animateTo(1f, tween(260, easing = Gerak.Masuk))
     }
-    val geser = with(LocalDensity.current) { 12.dp.toPx() }
+    val geser = with(LocalDensity.current) { 10.dp.toPx() }
     graphicsLayer {
         alpha = p.value
         translationY = (1f - p.value) * geser

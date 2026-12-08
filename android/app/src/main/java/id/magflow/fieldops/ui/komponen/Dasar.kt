@@ -1,6 +1,59 @@
 package id.magflow.fieldops.ui.komponen
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.style.TextAlign
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.LocalGerakDikurangi
+import id.magflow.fieldops.ui.tema.LocalMulaiLayar
+import id.magflow.fieldops.ui.tema.TeksGulir
+import id.magflow.fieldops.ui.tema.efekTekan
+import id.magflow.fieldops.ui.tema.isiBerjalan
+import id.magflow.fieldops.ui.tema.muncul
+import id.magflow.fieldops.ui.tema.rememberMulaiLayar
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +129,7 @@ val SudutTombol = RoundedCornerShape(10.dp)
 @Composable
 fun tinggiTombol(): Dp = if (LocalModeLapangan.current) 60.dp else 52.dp
 
-/** Kerangka satu layar: kepala dengan tombol kembali + isi bergulir. */
+/** Kerangka satu layar: kepala dengan tombol kembali + isi bergulir. Isi muncul beruntun saat layar dibuka. */
 @Composable
 fun Layar(
     judul: String,
@@ -86,24 +139,19 @@ fun Layar(
     bawah: (@Composable ColumnScope.() -> Unit)? = null,
     isi: LazyListScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        KepalaLayar(judul, kembali, subjudul, aksi)
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = isi,
-        )
-        if (bawah != null) {
-            Surface(color = Color.White, shadowElevation = 0.dp) {
-                Column(
-                    Modifier.fillMaxWidth().border(BorderStroke(1.dp, Warna.Garis)).padding(16.dp).navigationBarsPadding().imePadding(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = bawah,
-                )
-            }
-        } else {
-            Spacer(Modifier.navigationBarsPadding())
+    val mulai = rememberMulaiLayar()
+    val daftar = rememberLazyListState()
+    CompositionLocalProvider(LocalMulaiLayar provides mulai) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            KepalaLayar(judul, kembali, subjudul, aksi, bergulir = daftar.canScrollBackward)
+            LazyColumn(
+                state = daftar,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = isi,
+            )
+            KakiLayar(bawah)
         }
     }
 }
@@ -117,49 +165,91 @@ fun LayarGulir(
     bawah: (@Composable ColumnScope.() -> Unit)? = null,
     isi: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        KepalaLayar(judul, kembali, subjudul) {}
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = isi,
-        )
-        if (bawah != null) {
+    val mulai = rememberMulaiLayar()
+    val gulir = rememberScrollState()
+    CompositionLocalProvider(LocalMulaiLayar provides mulai) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            KepalaLayar(judul, kembali, subjudul, bergulir = gulir.value > 0)
             Column(
-                Modifier.fillMaxWidth().background(Color.White).border(BorderStroke(1.dp, Warna.Garis)).padding(16.dp).navigationBarsPadding().imePadding(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = bawah,
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(horizontal = 16.dp, vertical = 12.dp).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = isi,
             )
-        } else {
-            Spacer(Modifier.navigationBarsPadding())
+            KakiLayar(bawah)
         }
     }
 }
 
 @Composable
-fun KepalaLayar(judul: String, kembali: (() -> Unit)?, subjudul: String? = null, aksi: @Composable RowScope.() -> Unit = {}) {
+private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?) {
+    if (bawah != null) {
+        Column(
+            Modifier.fillMaxWidth().background(Color.White).drawBehind { drawLine(Warna.Garis, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                .padding(16.dp).navigationBarsPadding().imePadding().animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = bawah,
+        )
+    } else {
+        Spacer(Modifier.navigationBarsPadding())
+    }
+}
+
+/**
+ * Kepala layar sesuai desain: putih, panah kecil, judul 16 sp, konteks di kanan.
+ * Garis bawah muncul pelan saat isi digulir, supaya kepala terbaca terpisah dari isi.
+ */
+@Composable
+fun KepalaLayar(
+    judul: String,
+    kembali: (() -> Unit)?,
+    subjudul: String? = null,
+    aksi: @Composable RowScope.() -> Unit = {},
+    bergulir: Boolean = true,
+) {
+    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.CEPAT), label = "garisKepala")
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(start = if (kembali != null) 4.dp else 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().background(Color.White)
+            .drawBehind { drawLine(Warna.Garis.copy(alpha = 0.4f + 0.6f * garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .statusBarsPadding().heightIn(min = 56.dp).padding(start = if (kembali != null) 4.dp else 16.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (kembali != null) {
             IconButton(onClick = kembali, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Kembali", tint = Warna.Navy)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, contentDescription = "Kembali", tint = Warna.Navy, modifier = Modifier.size(18.dp))
             }
         }
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(judul, style = MaterialTheme.typography.titleLarge, color = Warna.Navy, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-            if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            judul, style = MaterialTheme.typography.titleMedium, color = Warna.Navy, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (subjudul != null) {
+            Text(
+                subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 170.dp).padding(start = 8.dp),
+            )
         }
         aksi()
     }
 }
 
+/** Judul besar di dalam isi layar (mis. "Laporan tim"), dengan keterangan opsional. */
+@Composable
+fun JudulBesar(judul: String, keterangan: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp).muncul(0)) {
+        Text(judul, style = MaterialTheme.typography.headlineSmall, color = Warna.Teks, modifier = Modifier.semantics { heading() })
+        if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
 @Composable
 fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, isi: @Composable ColumnScope.() -> Unit) {
-    val dasar = modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu)
+    val sumber = remember { MutableInteractionSource() }
+    val dasar = modifier.fillMaxWidth()
+        .then(if (onClick != null) Modifier.efekTekan(sumber, 0.985f) else Modifier)
+        .clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu)
     Column(
-        (if (onClick != null) dasar.clickable(onClick = onClick) else dasar).padding(padding),
+        (if (onClick != null) dasar.clickable(interactionSource = sumber, indication = ripple(color = Warna.Biru), onClick = onClick) else dasar)
+            .padding(padding).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = isi,
     )
@@ -173,29 +263,57 @@ fun JudulBagian(teks: String, modifier: Modifier = Modifier, aksi: (@Composable 
     }
 }
 
+/**
+ * Tombol utama. Saat memuat, lebar tetap dan label berganti ke [teksMemuat] di tempat
+ * (bukan berubah jadi pemutar tanpa label), lalu diumumkan ke pembaca layar.
+ */
 @Composable
-fun TombolUtama(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktif: Boolean = true, memuat: Boolean = false, warna: Color = Warna.Biru) {
+fun TombolUtama(
+    teks: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    aktif: Boolean = true,
+    memuat: Boolean = false,
+    warna: Color = Warna.Biru,
+    teksMemuat: String = "Menyimpan…",
+) {
+    val sumber = remember { MutableInteractionSource() }
+    val latar by animateColorAsState(if (aktif || memuat) warna else Warna.Garis, tween(Gerak.CEPAT), label = "tombol")
     Button(
         onClick = onClick,
         enabled = aktif && !memuat,
-        modifier = modifier.fillMaxWidth().height(tinggiTombol()),
+        interactionSource = sumber,
+        modifier = modifier.fillMaxWidth().height(tinggiTombol()).efekTekan(sumber),
         shape = SudutTombol,
-        colors = ButtonDefaults.buttonColors(containerColor = warna, disabledContainerColor = Warna.Garis, disabledContentColor = Warna.TeksSamar),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = latar, disabledContainerColor = latar,
+            disabledContentColor = if (memuat) Color.White else Warna.TeksSamar,
+        ),
     ) {
-        if (memuat) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-        else Text(teks, style = MaterialTheme.typography.labelLarge)
+        AnimatedContent(memuat, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "muatTombol") { m ->
+            if (m) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                    Text(teksMemuat, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 10.dp))
+                }
+            } else {
+                Text(teks, style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }
 
 @Composable
 fun TombolKedua(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktif: Boolean = true, warna: Color = Warna.Navy) {
+    val sumber = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = aktif,
-        modifier = modifier.fillMaxWidth().height(tinggiTombol()),
+        interactionSource = sumber,
+        modifier = modifier.fillMaxWidth().height(tinggiTombol()).efekTekan(sumber),
         shape = SudutTombol,
         border = BorderStroke(1.dp, if (aktif) Warna.GarisTegas else Warna.Garis),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = warna),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = warna, containerColor = Color.White),
     ) { Text(teks, style = MaterialTheme.typography.labelLarge) }
 }
 
@@ -235,27 +353,51 @@ fun Isian(
     )
 }
 
-/** Kontrol segmen untuk 2–4 pilihan singkat. */
+/** Kontrol segmen untuk 2–4 pilihan singkat. Penanda putih bergeser dengan pegas ke pilihan baru. */
 @Composable
 fun <T> Segmen(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().clip(SudutTombol).background(Warna.Latar).border(1.dp, Warna.Garis, SudutTombol).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        opsi.forEach { (nilai, label) ->
-            val aktif = nilai == terpilih
+    val indeks = opsi.indexOfFirst { it.first == terpilih }
+    BoxWithConstraints(modifier.fillMaxWidth().clip(SudutTombol).background(Color(0xFFEBEBED)).padding(3.dp)) {
+        val lebar = maxWidth / opsi.size.coerceAtLeast(1)
+        val posisi by animateDpAsState(lebar * indeks.coerceAtLeast(0), Gerak.pegas(), label = "segmen")
+        if (indeks >= 0) {
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (aktif) Color.White else Color.Transparent)
-                    .then(if (aktif) Modifier.border(1.dp, Warna.Garis, RoundedCornerShape(8.dp)) else Modifier)
-                    .clickable(role = Role.RadioButton) { pilih(nilai) }
-                    .padding(horizontal = 6.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = if (aktif) Warna.Navy else Warna.TeksRedup, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Modifier.offset(x = posisi).width(lebar).heightIn(min = 44.dp)
+                    .shadow(1.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color.White),
+            )
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            opsi.forEach { (nilai, label) ->
+                val aktif = nilai == terpilih
+                val warnaTeks by animateColorAsState(if (aktif) Warna.Navy else Warna.TeksRedup, tween(Gerak.CEPAT), label = "teksSegmen")
+                Box(
+                    Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
+                        .selectable(selected = aktif, role = Role.Tab) { pilih(nilai) }
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = warnaTeks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
+}
+
+/**
+ * Isi yang berganti mengikuti segmen: bergeser beberapa dp searah perpindahan penanda sambil memudar.
+ */
+@Composable
+fun <T> IsiSegmen(terpilih: T, urutan: (T) -> Int, isi: @Composable (T) -> Unit) {
+    AnimatedContent(
+        terpilih,
+        transitionSpec = {
+            val arah = if (urutan(targetState) > urutan(initialState)) 1 else -1
+            (fadeIn(tween(Gerak.SEDANG, delayMillis = 40)) + slideInHorizontally(tween(Gerak.SEDANG, easing = Gerak.Masuk)) { arah * it / 12 })
+                .togetherWith(fadeOut(tween(Gerak.CEPAT)) + slideOutHorizontally(tween(Gerak.CEPAT, easing = Gerak.Keluar)) { -arah * it / 16 })
+                .using(SizeTransform(clip = false))
+        },
+        label = "isiSegmen",
+    ) { t -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { isi(t) } }
 }
 
 /** Pilihan dari daftar panjang sebagai deretan baris. */
@@ -361,9 +503,7 @@ fun BarisMenu(ikon: ImageVector, judul: String, keterangan: String? = null, onCl
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(Warna.BiruMuda), contentAlignment = Alignment.Center) {
-            Icon(ikon, contentDescription = null, tint = Warna.Biru, modifier = Modifier.size(20.dp))
-        }
+        UbinIkon(ikon)
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(judul, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
             if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -431,17 +571,73 @@ private fun PemicuDialog(label: String, nilai: String, modifier: Modifier, onCli
     }
 }
 
-/** Penggeser persen dengan label nilai. */
+/** Penggeser persen: angka besar biru yang ikut berubah, bilah biru tanpa titik langkah, kelipatan 5. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GeserPersen(nilai: Int, ubah: (Int) -> Unit, label: String) {
+fun GeserPersen(nilai: Int, ubah: (Int) -> Unit, label: String, sebelumnya: Int? = null) {
+    val sumber = remember { MutableInteractionSource() }
+    val ditekan by sumber.collectIsDraggedAsState()
+    val skalaJempol by animateFloatAsState(if (ditekan) 1.25f else 1f, Gerak.pegas(), label = "jempol")
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
-            Text("$nilai%", style = MaterialTheme.typography.titleMedium, color = Warna.Navy)
+            TeksGulir("$nilai%", MaterialTheme.typography.headlineSmall, Warna.Biru)
         }
-        androidx.compose.material3.Slider(
-            value = nilai.toFloat(), onValueChange = { ubah((it / 5).toInt() * 5) }, valueRange = 0f..100f, steps = 19,
-            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Warna.Biru, activeTrackColor = Warna.Biru),
+        Slider(
+            value = nilai.toFloat(), onValueChange = { ubah(((it / 5f).roundToInt() * 5).coerceIn(0, 100)) }, valueRange = 0f..100f,
+            interactionSource = sumber,
+            thumb = {
+                Box(
+                    Modifier.size(22.dp).graphicsLayer { scaleX = skalaJempol; scaleY = skalaJempol }
+                        .shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).border(5.dp, Warna.Biru, CircleShape),
+                )
+            },
+            track = { st ->
+                SliderDefaults.Track(
+                    sliderState = st, modifier = Modifier.height(6.dp), drawStopIndicator = null, thumbTrackGapSize = 0.dp,
+                    colors = SliderDefaults.colors(activeTrackColor = Warna.Biru, inactiveTrackColor = Warna.Garis),
+                )
+            },
+        )
+        if (sebelumnya != null && nilai != sebelumnya) {
+            val naik = nilai - sebelumnya
+            Text(
+                if (naik > 0) "Naik $naik% dari laporan terakhir ($sebelumnya%)" else "Turun ${-naik}% dari laporan terakhir ($sebelumnya%)",
+                style = MaterialTheme.typography.labelMedium, color = if (naik > 0) Warna.Aman else Warna.Waspada,
+            )
+        }
+    }
+}
+
+/** Ubin ikon biru muda (kotak 36 dp) dipakai di menu, grid fitur, dan aksi cepat. */
+@Composable
+fun UbinIkon(ikon: ImageVector, ukuran: Dp = 36.dp, warna: Color = Warna.Biru, latar: Color = Warna.BiruMuda) {
+    Box(Modifier.size(ukuran).clip(RoundedCornerShape(ukuran / 4)).background(latar), contentAlignment = Alignment.Center) {
+        Icon(ikon, contentDescription = null, tint = warna, modifier = Modifier.size(ukuran * 0.55f))
+    }
+}
+
+/** Bilah progres tipis yang mengisi dari nol saat pertama tampil. */
+@Composable
+fun BilahProgres(nilai: Float, modifier: Modifier = Modifier, warna: Color = Warna.Biru, latar: Color = Warna.Garis, tinggi: Dp = 4.dp) {
+    val isi = isiBerjalan(nilai.coerceIn(0f, 1f))
+    Box(modifier.fillMaxWidth().height(tinggi).clip(RoundedCornerShape(50)).background(latar)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(warna))
+    }
+}
+
+/** Kerangka pemuatan berkilau dengan bentuk isi yang akan datang. */
+fun Modifier.kilau(): Modifier = composed {
+    val dikurangi = LocalGerakDikurangi.current
+    val t = if (dikurangi) 0f else {
+        val tr = rememberInfiniteTransition(label = "kilau")
+        tr.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "kilauX").value
+    }
+    drawWithContent {
+        drawRect(Warna.Garis.copy(alpha = 0.6f))
+        val x = size.width * (t * 1.6f - 0.3f)
+        drawRect(
+            Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent), start = Offset(x - 120f, 0f), end = Offset(x + 120f, size.height)),
         )
     }
 }

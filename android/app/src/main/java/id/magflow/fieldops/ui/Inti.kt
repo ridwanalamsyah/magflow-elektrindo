@@ -90,14 +90,14 @@ fun Kiriman.hasil(): JsonObject? = hasilJson?.let { runCatching { JsonApi.parseT
 @Composable
 fun StatusLangsung(k: Kiriman?) {
     val (teks, warna) = when (k?.status) {
-        StatusKirim.TERKIRIM -> "Terkirim ke kantor" to Color.White
-        StatusKirim.MENGIRIM -> "Sedang dikirim…" to Color.White.copy(alpha = 0.85f)
-        StatusKirim.GAGAL -> "Belum bisa dikirim: ${k.galat ?: "periksa di Antrean"}" to Color(0xFFFFB4A9)
-        else -> "Tersimpan di HP · terkirim otomatis saat ada sinyal" to Color.White.copy(alpha = 0.85f)
+        StatusKirim.TERKIRIM -> "Terkirim ke kantor ${k.terkirim?.let { id.magflow.fieldops.util.Waktu.jamMs(it) } ?: ""}".trim() to Warna.Aman
+        StatusKirim.MENGIRIM -> "Sedang dikirim…" to Warna.Biru
+        StatusKirim.GAGAL -> "Belum bisa dikirim: ${k.galat ?: "periksa di Antrean"}" to Warna.Bahaya
+        else -> "Tersimpan di HP, terkirim otomatis saat ada sinyal" to Warna.Waspada
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (k?.status == StatusKirim.MENGIRIM) CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
-        Text(teks, style = MaterialTheme.typography.bodyMedium, color = warna)
+        if (k?.status == StatusKirim.MENGIRIM) CircularProgressIndicator(Modifier.size(14.dp), color = Warna.Biru, strokeWidth = 2.dp)
+        Text(teks, style = MaterialTheme.typography.labelMedium, color = warna)
     }
 }
 
@@ -108,13 +108,15 @@ fun SuksesKiriman(
     judul: String,
     keterangan: String,
     onSelesai: () -> Unit,
+    tombol: String = "Selesai",
+    tautan: Pair<String, () -> Unit>? = null,
     rincian: @Composable (hasil: JsonObject?) -> Unit = {},
 ) {
     val w = LocalWadah.current
     val k by w.repo.pantau(idKlien).collectAsState(initial = null)
-    PitaSukses(judul = judul, keterangan = keterangan, onSelesai = onSelesai) {
-        StatusLangsung(k)
+    PitaSukses(judul = judul, keterangan = keterangan, tombol = tombol, onSelesai = onSelesai, tautan = tautan) {
         rincian(if (k?.status == StatusKirim.TERKIRIM) k?.hasil() else null)
+        StatusLangsung(k)
     }
 }
 

@@ -84,14 +84,14 @@ fun LayarLaporan(idKembali: String?) {
     val tanggal = kembali?.tanggal ?: Waktu.tanggalIso(w.sesi.waktuSekarang(), site.zonaWaktu)
     val pengirim = rememberPengirim()
     val kamera = rememberPengambilFoto()
-    var progres by rememberSaveable { mutableIntStateOf(kembali?.progresPersen ?: 0) }
+    var progres by rememberSaveable { mutableIntStateOf(kembali?.progresPersen ?: b.laporanSaya.firstOrNull()?.progresPersen ?: 0) }
     var uraian by rememberSaveable { mutableStateOf(kembali?.uraian ?: "") }
     val sebelum = remember { mutableStateListOf<File>() }
     val proses = remember { mutableStateListOf<File>() }
     val sesudah = remember { mutableStateListOf<File>() }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Laporan tersimpan", "Laporan ${Waktu.tanggal(tanggal)} dikirim ke site lead untuk diperiksa.", onSelesai = nav::keBeranda)
+        SuksesKiriman(id, "Laporan terkirim", "Site lead akan memeriksa laporan ${Waktu.tanggal(tanggal)}. Progres proyek di web kantor ikut diperbarui.", onSelesai = nav::keBeranda, tombol = "Kembali ke beranda")
         return
     }
     if (lapisanKamera(kamera)) return
@@ -121,7 +121,8 @@ fun LayarLaporan(idKembali: String?) {
     ) {
         if (sudahAda) Pesan("Laporan hari ini sudah terkirim (${b.laporanHariIni?.status}). Laporan baru bisa dibuat besok.", Nada.INFO)
         if (kembali != null) Pesan("Catatan site lead: ${kembali.alasan ?: "-"}", Nada.WASPADA, judul = "Dikembalikan")
-        GeserPersen(progres, { progres = it }, "Progres pekerjaan")
+        val terakhir = b.laporanSaya.firstOrNull { it.id != kembali?.id }?.progresPersen
+        Kartu { GeserPersen(progres, { progres = it }, "Progres pekerjaan", sebelumnya = terakhir) }
         Isian(uraian, { uraian = it }, "Uraian pekerjaan", petunjuk = "Pekerjaan yang selesai, kendala, rencana besok", baris = 4)
         DeretFoto("Sebelum", sebelum, 3, onTambah = { kamera.buka("Foto kondisi sebelum dikerjakan") { sebelum.add(it) } }, onHapus = { sebelum.remove(it); it.delete() })
         DeretFoto("Proses", proses, 3, onTambah = { kamera.buka("Foto saat pekerjaan berlangsung") { proses.add(it) } }, onHapus = { proses.remove(it); it.delete() })

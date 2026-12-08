@@ -6,6 +6,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -93,7 +94,9 @@ private fun skema(lapangan: Boolean): ColorScheme = lightColorScheme(
 
 @Composable
 fun TemaMagflow(modeLapangan: Boolean, isi: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalModeLapangan provides modeLapangan) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val dikurangi = remember { id.magflow.fieldops.util.Perangkat.gerakDikurangi(ctx) }
+    CompositionLocalProvider(LocalModeLapangan provides modeLapangan, LocalGerakDikurangi provides dikurangi) {
         MaterialTheme(colorScheme = skema(modeLapangan), typography = tipografi(if (modeLapangan) 1.15f else 1f), content = isi)
     }
 }

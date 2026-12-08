@@ -19,6 +19,10 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -272,22 +276,37 @@ fun PindaiWajah(judul: String, petunjukAwal: String, onBatal: () -> Unit, nilai:
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             PratinjauKamera(true, null, analis, Modifier.fillMaxSize())
+            val dikurangi = id.magflow.fieldops.ui.tema.LocalGerakDikurangi.current
+            val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "pindai")
+            val garis by tr.animateFloat(0.15f, 0.85f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1500, easing = id.magflow.fieldops.ui.tema.Gerak.Standar), androidx.compose.animation.core.RepeatMode.Reverse), label = "garis")
+            val putar by tr.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.LinearEasing)), label = "busur")
             Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-                drawRect(Color.Black.copy(alpha = 0.6f))
-                val w = size.width * 0.68f
+                drawRect(id.magflow.fieldops.ui.tema.Warna.Navy.copy(alpha = 0.86f))
+                val w = size.width * 0.62f
                 val h = w * 1.3f
-                val tl = Offset((size.width - w) / 2, size.height * 0.16f)
+                val tl = Offset((size.width - w) / 2, size.height * 0.18f)
                 drawOval(Color.Transparent, tl, Size(w, h), blendMode = BlendMode.Clear)
-                drawOval(Color.White, tl, Size(w, h), style = Stroke(3.dp.toPx()))
+                drawOval(Color.White.copy(alpha = 0.25f), tl, Size(w, h), style = Stroke(2.dp.toPx()))
+                // Busur putih berputar mengelilingi bingkai: tanda kamera sedang mencocokkan.
+                drawArc(Color.White, if (dikurangi) -90f else putar, 250f, false, tl, Size(w, h), style = Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                if (!dikurangi) {
+                    val y = tl.y + h * garis
+                    val setengah = (w / 2f) * kotlin.math.sqrt((1f - ((y - (tl.y + h / 2f)) / (h / 2f)).let { it * it }).coerceAtLeast(0f))
+                    drawLine(Color.White.copy(alpha = 0.7f), Offset(size.width / 2f - setengah * 0.85f, y), Offset(size.width / 2f + setengah * 0.85f, y), 1.5.dp.toPx())
+                }
             }
             TutupKamera(onBatal, Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart))
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(24.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 72.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(judul, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                Text(petunjuk, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Spacer(Modifier.height(24.dp))
+                Text(judul, color = Color.White, style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                androidx.compose.animation.AnimatedContent(petunjuk, transitionSpec = {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                }, label = "petunjuk") { t ->
+                    Text(t, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
             }
         }
     }
@@ -309,13 +328,30 @@ fun DeretFoto(
             Text("${foto.size}/$maks" + if (wajib && foto.isEmpty()) " · wajib" else "", style = MaterialTheme.typography.labelSmall, color = if (wajib && foto.isEmpty()) Warna.Waspada else Warna.TeksSamar)
         }
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            foto.forEach { f -> GambarBerkas(f, onHapus = { onHapus(f) }) }
+            foto.forEach { f ->
+                // Foto baru masuk dengan sedikit pantulan.
+                val skala = remember(f.absolutePath) { androidx.compose.animation.core.Animatable(0.6f) }
+                androidx.compose.runtime.LaunchedEffect(f.absolutePath) { skala.animateTo(1f, id.magflow.fieldops.ui.tema.Gerak.pegasLentur()) }
+                Box(Modifier.graphicsLayer { scaleX = skala.value; scaleY = skala.value; alpha = ((skala.value - 0.6f) / 0.4f).coerceIn(0f, 1f) }) {
+                    GambarBerkas(f, onHapus = { onHapus(f) })
+                }
+            }
             if (foto.size < maks) {
-                Box(
-                    Modifier.size(84.dp).clip(SudutTombol).background(Color.White).border(1.dp, Warna.GarisTegas, SudutTombol)
+                Column(
+                    Modifier.size(84.dp).clip(SudutTombol).background(Warna.BiruMuda.copy(alpha = 0.6f))
+                        .drawBehind {
+                            drawRoundRect(
+                                Warna.Biru, style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                            )
+                        }
                         .clickable(onClick = onTambah).semantics { contentDescription = "Tambah foto $label" },
-                    contentAlignment = Alignment.Center,
-                ) { Text("+ Foto", style = MaterialTheme.typography.labelMedium, color = Warna.Biru) }
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Outlined.PhotoCamera, null, tint = Warna.Biru, modifier = Modifier.size(20.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.Biru)
+                }
             }
         }
     }

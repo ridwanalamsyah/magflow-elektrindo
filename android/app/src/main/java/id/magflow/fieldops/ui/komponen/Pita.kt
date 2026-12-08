@@ -2,7 +2,17 @@ package id.magflow.fieldops.ui.komponen
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.LocalGerakDikurangi
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -50,84 +60,113 @@ import id.magflow.fieldops.ui.tema.Warna
 import id.magflow.fieldops.util.Perangkat
 
 /**
- * Pita sukses navy: gelombang 31° menyapu dari kiri, lalu tanda centang tergambar.
- * Logo dipotong di sudut dengan opasitas 10%. Gerak dikurangi → langsung tampil statis.
+ * Layar sukses sesuai desain: kepala navy dengan pita 31° biru-merah yang menyapu masuk,
+ * lingkaran putih dengan centang hijau yang memantul sekali, lalu isi naik beruntun.
+ * Satu getaran saat centang mendarat. Gerak dikurangi → langsung tampil statis.
  */
 @Composable
-fun PitaSukses(judul: String, keterangan: String, tombol: String = "Selesai", onSelesai: () -> Unit, isi: (@Composable ColumnScope.() -> Unit)? = null) {
+fun PitaSukses(
+    judul: String,
+    keterangan: String,
+    tombol: String = "Selesai",
+    onSelesai: () -> Unit,
+    tautan: Pair<String, () -> Unit>? = null,
+    isi: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val ctx = LocalContext.current
-    val statis = remember { Perangkat.gerakDikurangi(ctx) }
+    val statis = LocalGerakDikurangi.current
     val sapu = remember { Animatable(if (statis) 1f else 0f) }
+    val lingkar = remember { Animatable(if (statis) 1f else 0f) }
     val centang = remember { Animatable(if (statis) 1f else 0f) }
     val teks = remember { Animatable(if (statis) 1f else 0f) }
     BackHandler(onBack = onSelesai)
     LaunchedEffect(Unit) {
-        Perangkat.getarKonfirmasi(ctx)
         if (!statis) {
-            sapu.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-            centang.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
-            teks.animateTo(1f, tween(220))
+            sapu.animateTo(1f, tween(560, easing = Gerak.Masuk))
+            lingkar.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 420f))
+            centang.animateTo(1f, tween(280, easing = Gerak.Standar))
         }
+        Perangkat.getarKonfirmasi(ctx)
+        if (!statis) teks.animateTo(1f, tween(Gerak.LAMBAT, easing = Gerak.Masuk))
     }
-    Box(Modifier.fillMaxSize().background(Warna.Latar)) {
-        Canvas(Modifier.fillMaxSize()) {
-            // Gelombang 31°: tepi depan miring 31° bergerak ke kanan.
-            val miring = size.height * 0.6f // tan(31°) ≈ 0.6
-            val depan = (size.width + miring) * sapu.value
-            val p = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(depan, 0f)
-                lineTo(depan - miring, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(p, Warna.Navy)
-            clipRect { garis31(Color.White.copy(alpha = 0.035f), jarak = 22.dp.toPx(), tebal = 10.dp.toPx()) }
-        }
-        Image(
-            painterResource(R.drawable.logo_magflow),
-            contentDescription = null,
-            modifier = Modifier.align(Alignment.TopEnd).offset(x = 70.dp, y = (-30).dp).size(260.dp).alpha(0.10f * sapu.value),
-        )
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Canvas(Modifier.size(72.dp).clipToBounds()) {
-                drawCircle(Color.White.copy(alpha = 0.12f * centang.value))
-                val jalur = Path().apply {
-                    moveTo(size.width * 0.28f, size.height * 0.52f)
-                    lineTo(size.width * 0.44f, size.height * 0.68f)
-                    lineTo(size.width * 0.74f, size.height * 0.36f)
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Box(Modifier.fillMaxWidth().weight(0.42f).background(Warna.Navy).clipToBounds(), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val miring = size.height * 0.6f
+                val geser = (1f - sapu.value) * size.width
+                // Tiga pita biru di kiri, tiga pita merah di kanan, motif logo Magflow.
+                for (i in 0 until 3) {
+                    val x = -size.width * 0.15f + i * 70.dp.toPx() - geser
+                    val p = Path().apply {
+                        moveTo(x + miring, 0f); lineTo(x + miring + 44.dp.toPx(), 0f)
+                        lineTo(x + 44.dp.toPx(), size.height); lineTo(x, size.height); close()
+                    }
+                    drawPath(p, Warna.Biru.copy(alpha = 0.28f))
                 }
-                val ukur = PathMeasure().apply { setPath(jalur, false) }
-                val potong = Path()
-                ukur.getSegment(0f, ukur.length * centang.value, potong, true)
-                drawPath(potong, Color.White, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                if (centang.value == 0f) drawCircle(Color.Transparent, center = Offset.Zero)
+                for (i in 0 until 3) {
+                    val y = size.height * (0.18f + i * 0.16f)
+                    val x0 = size.width * 0.62f + geser
+                    val p = Path().apply {
+                        moveTo(x0 + 18.dp.toPx(), y); lineTo(size.width + 40.dp.toPx(), y)
+                        lineTo(size.width + 40.dp.toPx() - 12.dp.toPx(), y + 22.dp.toPx()); lineTo(x0, y + 22.dp.toPx()); close()
+                    }
+                    drawPath(p, Color(0xFFD32F2F).copy(alpha = 0.22f))
+                }
             }
-            Spacer(Modifier.height(24.dp))
-            Column(Modifier.alpha(teks.value), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(judul, style = MaterialTheme.typography.displaySmall, color = Color.White)
-                Text(keterangan, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.78f))
-                if (isi != null) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = isi)
+            Box(
+                Modifier.size(84.dp).graphicsLayer { scaleX = lingkar.value; scaleY = lingkar.value }
+                    .shadow(12.dp, CircleShape).background(Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(44.dp)) {
+                    val jalur = Path().apply {
+                        moveTo(size.width * 0.16f, size.height * 0.52f)
+                        lineTo(size.width * 0.40f, size.height * 0.76f)
+                        lineTo(size.width * 0.86f, size.height * 0.26f)
+                    }
+                    val ukur = PathMeasure().apply { setPath(jalur, false) }
+                    val potong = Path()
+                    ukur.getSegment(0f, ukur.length * centang.value, potong, true)
+                    drawPath(potong, Warna.Aman, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(0.58f).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 22.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Column(
+                Modifier.graphicsLayer { alpha = teks.value; translationY = (1f - teks.value) * 16.dp.toPx() },
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(judul, style = MaterialTheme.typography.headlineSmall, color = Warna.Teks)
+                Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+                if (isi != null) {
+                    Column(
+                        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Warna.Latar).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        content = isi,
+                    )
+                }
             }
             Spacer(Modifier.weight(1f))
-            Button(
-                onClick = onSelesai,
-                modifier = Modifier.fillMaxWidth().height(tinggiTombol()).alpha(teks.value),
-                shape = SudutTombol,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Warna.Navy),
-            ) { Text(tombol, style = MaterialTheme.typography.labelLarge) }
+            Column(Modifier.graphicsLayer { alpha = teks.value }, horizontalAlignment = Alignment.CenterHorizontally) {
+                TombolUtama(tombol, onClick = onSelesai)
+                if (tautan != null) {
+                    TextButton(onClick = tautan.second, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(tautan.first, style = MaterialTheme.typography.labelLarge, color = Warna.Biru, textDecoration = TextDecoration.Underline)
+                    }
+                }
+            }
         }
     }
 }
 
-/** Baris ringkas putih di atas pita sukses. */
+/** Baris ringkas di kotak abu layar sukses. */
 @Composable
 fun BarisPita(label: String, nilai: String) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.65f), modifier = Modifier.weight(1f))
-        Text(nilai, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
+        Text(nilai, style = MaterialTheme.typography.bodySmall, color = Warna.Teks, fontWeight = FontWeight.Medium)
     }
 }

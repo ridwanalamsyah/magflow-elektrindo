@@ -1,6 +1,54 @@
 package id.magflow.fieldops.ui.layar
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BackHand
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Engineering
+import androidx.compose.material.icons.outlined.Hiking
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import id.magflow.fieldops.ui.komponen.Lencana
+import id.magflow.fieldops.ui.komponen.PetaAbsen
+import id.magflow.fieldops.ui.komponen.Pemisah
+import id.magflow.fieldops.ui.komponen.SudutTombol
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.LocalMulaiLayar
+import id.magflow.fieldops.ui.tema.TeksGulir
+import id.magflow.fieldops.ui.tema.muncul
+import id.magflow.fieldops.ui.tema.rememberMulaiLayar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,16 +164,20 @@ private fun AlurAbsen(site: Site, jenis: String, sudahFit: Boolean) {
         val masukIso = beranda()?.absenHariIni?.masuk
         SuksesKiriman(
             idKirim,
-            judul = if (jenis == "masuk") "Absen masuk tercatat" else "Absen pulang tercatat",
-            keterangan = "${site.nama} · ${Waktu.jamMs(w.sesi.waktuSekarang(), site.zonaWaktu)} ${Waktu.singkatZona(site.zonaWaktu)}",
+            judul = if (jenis == "masuk") "Kamu sudah masuk" else "Kamu sudah pulang",
+            keterangan = "${Waktu.jamMs(w.sesi.waktuSekarang(), site.zonaWaktu)} ${Waktu.singkatZona(site.zonaWaktu)} menurut jam server, ${site.nama}.",
             onSelesai = { nav.keBeranda(); cakupan.launch { w.repo.segarkan() } },
+            tombol = "Kembali ke beranda",
+            tautan = if (jenis == "masuk") "Isi laporan harian sekarang" to { nav.keBeranda(); nav.buka("laporan") } else null,
         ) { hasil ->
+            if (cocok) BarisHasil("Wajah", "Cocok ${(skor * 100).toInt()}%")
+            BarisHasil("APD", "${apd.size} dari ${BUTIR_APD.size}")
             if (jenis == "pulang" && masukIso != null) {
                 val durasi = runCatching { Duration.between(OffsetDateTime.parse(masukIso), OffsetDateTime.now()).toMinutes() }.getOrNull()
                 if (durasi != null) BarisHasil("Durasi kerja", "${durasi / 60} jam ${durasi % 60} menit")
             }
             hasil?.let { h ->
-                h["jarakM"]?.jsonPrimitive?.content?.let { BarisHasil("Jarak dari titik site", "$it m") }
+                h["jarakM"]?.jsonPrimitive?.content?.toDoubleOrNull()?.let { BarisHasil("Jarak dari titik pusat", jarakTeks(it)) }
                 h["status"]?.jsonPrimitive?.content?.let { if (it == "menunggu") BarisHasil("Status", "Menunggu persetujuan site lead") }
                 h["lemburJam"]?.jsonPrimitive?.content?.toDoubleOrNull()?.let { if (it > 0) BarisHasil("Lembur diajukan otomatis", "$it jam") }
             }
@@ -170,9 +222,9 @@ private fun AlurAbsen(site: Site, jenis: String, sudahFit: Boolean) {
         val terbaik = remember { floatArrayOf(0f) }
         val tuntas = remember { booleanArrayOf(false) }
         PindaiWajah(
-            judul = "Cocokkan wajah · percobaan ${percobaan + 1} dari ${Wajah.MAKS_PERCOBAAN}",
+            judul = "Mencocokkan wajah",
             petunjukAwal = "Kedipkan mata sekali",
-            onBatal = { pindai = false },
+            onBatal = { pindai = false; if (percobaan == 0) tahap = Tahap.APD },
         ) { f ->
             if (tuntas[0]) return@PindaiWajah "Memeriksa…"
             if (!kedip.selesai) {
@@ -189,7 +241,7 @@ private fun AlurAbsen(site: Site, jenis: String, sudahFit: Boolean) {
                     percobaan++
                     skor = maxOf(skor, s)
                     if (s >= Wajah.AMBANG_COCOK) { cocok = true; pindai = false; tahap = Tahap.KONFIRMASI }
-                    else pindai = false
+                    else { pindai = false; tahap = Tahap.WAJAH }
                 }
             }
             "Memeriksa…"
@@ -201,102 +253,211 @@ private fun AlurAbsen(site: Site, jenis: String, sudahFit: Boolean) {
     val jarak = t?.let { Lokasi.jarakM(it.lat, it.lng, site.lat, site.lng) }
     val luarArea = jarak != null && jarak > site.radiusM
 
+    fun kirim() {
+        val tt = titik ?: return
+        pengirim.kirim(
+            "absen", "Absen $jenis ${site.nama}",
+            buildJsonObject {
+                put("jenis", jenis)
+                put("siteId", site.id)
+                put("lat", tt.lat)
+                put("lng", tt.lng)
+                put("akurasi", tt.akurasi.toDouble())
+                put("waktuHp", Waktu.isoMs(System.currentTimeMillis()))
+                put("offline", !adaJaringan(ctx))
+                put("apd", JsonArray(BUTIR_APD.map { a -> buildJsonObject { put("item", a); put("ok", a in apd) } }))
+                put("wajahCocok", cocok)
+                put("skorWajah", (skor * 1000).toInt() / 1000.0)
+                put("percobaanWajah", percobaan.coerceIn(1, 10))
+                if (luarArea) put("alasanLuarArea", alasanLuar.trim())
+            },
+        )
+    }
+    // Wajah cocok → langsung kirim: niat absen sudah dikonfirmasi dengan menahan tombol di awal.
+    LaunchedEffect(tahap) { if (tahap == Tahap.KONFIRMASI) kirim() }
+
+    when (tahap) {
+        Tahap.APD -> {
+            LangkahApd(jenis, apd, onTutup = { tahap = Tahap.LOKASI }, onLanjut = { tahap = Tahap.WAJAH; pindai = percobaan == 0 })
+            return
+        }
+        Tahap.WAJAH -> {
+            LayarGulir("Cocokkan wajah", kembali = { tahap = Tahap.APD }, subjudul = "Langkah 2 dari 2", bawah = {
+                if (percobaan < Wajah.MAKS_PERCOBAAN) TombolUtama("Coba lagi", onClick = { pindai = true })
+                else TombolUtama("Kirim absen, diperiksa HR", onClick = { tahap = Tahap.KONFIRMASI })
+            }) {
+                if (percobaan >= Wajah.MAKS_PERCOBAAN) Pesan("Wajah belum cocok setelah 3 kali. Absen tetap bisa dikirim dan HR akan memeriksanya.", Nada.WASPADA)
+                else Pesan("Wajah belum cocok (percobaan $percobaan dari ${Wajah.MAKS_PERCOBAAN}). Pastikan cahaya cukup dan wajah tidak tertutup masker atau helm.", Nada.WASPADA)
+            }
+            return
+        }
+        Tahap.KONFIRMASI -> {
+            LayarGulir("Mengirim absen", kembali = null) {
+                TeksGalat(pengirim.galat)
+                if (pengirim.galat != null) TombolUtama("Coba simpan lagi", onClick = { kirim() })
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Warna.Biru)
+                    Text("Menyimpan absen…", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            return
+        }
+        Tahap.LOKASI -> Unit
+    }
+
+    val sekarang = jamServer()
     LayarGulir(
-        "Absen $jenis",
+        "Absen",
         kembali = nav::kembali,
         subjudul = site.nama,
         bawah = {
-            when (tahap) {
-                Tahap.LOKASI -> TombolUtama(
-                    "Lanjut",
-                    aktif = t != null && (!luarArea || alasanLuar.trim().length >= 5),
-                    onClick = { tahap = Tahap.APD },
-                )
-                Tahap.APD -> TombolUtama("Lanjut ke pindai wajah", aktif = apd.size == BUTIR_APD.size, onClick = { tahap = Tahap.WAJAH })
-                Tahap.WAJAH -> {
-                    if (percobaan < Wajah.MAKS_PERCOBAAN) TombolUtama(if (percobaan == 0) "Pindai wajah" else "Coba lagi", onClick = { pindai = true })
-                    else TombolUtama("Lanjutkan, diperiksa HR", onClick = { tahap = Tahap.KONFIRMASI })
-                }
-                Tahap.KONFIRMASI -> {
-                    TeksGalat(pengirim.galat)
-                    TombolTahan("Tahan untuk absen $jenis", onSelesai = {
-                        val tt = titik ?: return@TombolTahan
-                        pengirim.kirim(
-                            "absen", "Absen $jenis ${site.nama}",
-                            buildJsonObject {
-                                put("jenis", jenis)
-                                put("siteId", site.id)
-                                put("lat", tt.lat)
-                                put("lng", tt.lng)
-                                put("akurasi", tt.akurasi.toDouble())
-                                put("waktuHp", Waktu.isoMs(System.currentTimeMillis()))
-                                put("offline", !adaJaringan(ctx))
-                                put("apd", JsonArray(BUTIR_APD.map { a -> buildJsonObject { put("item", a); put("ok", a in apd) } }))
-                                put("wajahCocok", cocok)
-                                put("skorWajah", (skor * 1000).toInt() / 1000.0)
-                                put("percobaanWajah", percobaan.coerceIn(1, 10))
-                                if (luarArea) put("alasanLuarArea", alasanLuar.trim())
-                            },
-                        )
-                    })
-                }
-            }
+            TombolTahan(
+                "Tahan untuk absen $jenis",
+                aktif = t != null && (!luarArea || alasanLuar.trim().length >= 5),
+                onSelesai = { tahap = Tahap.APD },
+            )
+            Text(
+                when {
+                    t == null -> "Tunggu lokasi ditemukan dulu."
+                    luarArea && alasanLuar.trim().length < 5 -> "Tulis alasan di luar area dulu (minimal 5 huruf)."
+                    else -> "Ditahan sebentar agar tidak terkirim tanpa sengaja. Setelah ini cek APD dan foto wajah."
+                },
+                style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
         },
     ) {
-        if (jenis == "masuk" && !sudahFit) {
-            Pesan("Anda belum mengisi fit to work hari ini.", Nada.WASPADA)
-            TombolKedua("Isi fit to work", onClick = { nav.buka("fit") })
-        }
-        // 1. Lokasi
-        Kartu {
-            Text("Lokasi", style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup)
-            when {
-                mencari -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = Warna.Biru)
-                    Text("Mencari sinyal GPS…", style = MaterialTheme.typography.bodyMedium)
-                }
-                masalah != null -> {
-                    Pesan(masalah!!, Nada.BAHAYA)
-                    TombolKedua("Ambil ulang lokasi", onClick = { ambilLokasi() })
-                }
-                t != null && jarak != null -> {
-                    BarisInfo("Jarak ke titik site", "${jarak.toInt()} m (batas ${site.radiusM} m)", tebal = true)
-                    BarisInfo("Akurasi GPS", "± ${t.akurasi.toInt()} m")
-                    if (luarArea) {
-                        Pesan("Anda di luar area site. Absen tetap tercatat dan menunggu persetujuan site lead.", Nada.WASPADA)
-                        if (tahap == Tahap.LOKASI) Isian(alasanLuar, { alasanLuar = it }, "Alasan di luar area", petunjuk = "Contoh: belanja material di toko", baris = 2)
-                    } else {
-                        Pesan("Anda di dalam area ${site.nama}.", Nada.AMAN)
-                    }
-                    if (tahap == Tahap.LOKASI) TombolKedua("Ambil ulang lokasi", onClick = { ambilLokasi() })
-                }
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.muncul(0)) {
+            Column(Modifier.weight(1f)) {
+                Text(Waktu.hariIni(sekarang, site.zonaWaktu), style = MaterialTheme.typography.labelMedium, color = Warna.TeksSamar)
+                TeksGulir(Waktu.jamMs(sekarang, site.zonaWaktu), MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-1).sp), Warna.Teks)
+            }
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 6.dp)) {
+                Text("Shift ${site.shift}", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+                Text("${site.jamMasuk.replace(':', '.')} sampai ${site.jamPulang.replace(':', '.')}", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
             }
         }
-        // 2. APD
-        if (tahap.ordinal >= Tahap.APD.ordinal) {
-            Kartu {
-                Text(if (jenis == "masuk") "APD yang Anda pakai" else "APD dalam kondisi baik", style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup)
-                BUTIR_APD.forEach { a ->
-                    BarisCentang(a, a in apd, { c -> if (c) apd.add(a) else apd.remove(a) })
-                }
-                if (apd.size < BUTIR_APD.size) Text("Semua APD wajib lengkap sebelum absen.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-            }
-        }
-        // 3. Wajah
-        if (tahap.ordinal >= Tahap.WAJAH.ordinal) {
-            Kartu {
-                Text("Wajah", style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup)
+        LangkahMasukPulang(jenis, beranda()?.absenHariIni?.masuk?.let { Waktu.jam(it, site.zonaWaktu) }, Modifier.muncul(1))
+        Kartu(Modifier.muncul(2), padding = 0.dp) {
+            PetaAbsen(site, t?.let { it.lat to it.lng }, t?.akurasi)
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when {
-                    cocok -> Pesan("Wajah cocok.", Nada.AMAN)
-                    percobaan >= Wajah.MAKS_PERCOBAAN -> Pesan("Wajah belum cocok setelah 3 kali. Absen tetap bisa disimpan dan HR akan memeriksa.", Nada.WASPADA)
-                    percobaan > 0 -> Pesan("Wajah belum cocok. Pastikan cahaya cukup dan wajah tidak tertutup.", Nada.WASPADA)
-                    else -> Text("Kedipkan mata sekali lalu lihat lurus ke kamera.", style = MaterialTheme.typography.bodyMedium, color = Warna.Teks)
+                    mencari -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Warna.Biru)
+                        Text("Mencari sinyal GPS…", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    masalah != null -> {
+                        Pesan(masalah!!, Nada.BAHAYA)
+                        TombolKedua("Ambil ulang lokasi", onClick = { ambilLokasi() })
+                    }
+                    t != null && jarak != null -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (luarArea) "Di luar area kerja" else "Di dalam area kerja", style = MaterialTheme.typography.titleSmall, color = Warna.Teks, modifier = Modifier.weight(1f))
+                            Lencana(if (luarArea) "Luar area" else "Siap", if (luarArea) Nada.WASPADA else Nada.AMAN)
+                        }
+                        Text(
+                            "${jarakTeks(jarak)} dari titik pusat, batas ${site.radiusM} m. GPS asli, akurasi ${t.akurasi.toInt()} m.",
+                            style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup,
+                        )
+                        Text(
+                            "Ambil ulang lokasi", style = MaterialTheme.typography.labelMedium, color = Warna.Biru,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button) { ambilLokasi() }.padding(vertical = 6.dp),
+                        )
+                    }
                 }
             }
         }
-        if (tahap == Tahap.KONFIRMASI) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Jam absen dicatat dari server saat terkirim. Tanpa sinyal, jam HP dipakai dan ditandai.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+        if (luarArea) {
+            Pesan("Absen tetap tercatat dan menunggu persetujuan site lead.", Nada.WASPADA)
+            Isian(alasanLuar, { alasanLuar = it }, "Alasan di luar area", petunjuk = "Contoh: belanja material di toko", baris = 2)
+        }
+        if (jenis == "masuk" && !sudahFit) {
+            Kartu(onClick = { nav.buka("fit") }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Kamu belum mengisi fit to work hari ini.", style = MaterialTheme.typography.bodyMedium, color = Warna.Waspada, modifier = Modifier.weight(1f))
+                    Text("Isi sekarang", style = MaterialTheme.typography.labelMedium, color = Warna.Biru)
+                }
+            }
+        }
+        beranda()?.ringkasanBulan?.let { r ->
+            Text("${r.hariMasuk} hari masuk bulan ini. Jam absen dicatat dari server saat terkirim.", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+        }
+    }
+}
+
+private fun jarakTeks(m: Double): String = if (m >= 1000) "%.1f km".format(java.util.Locale("id", "ID"), m / 1000) else "${m.toInt()} m"
+
+/** Penanda tahap hari ini: Masuk lalu Pulang. Bukan tombol; mengikuti jam absen yang tercatat. */
+@Composable
+private fun LangkahMasukPulang(jenis: String, jamMasuk: String?, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().clip(SudutTombol).background(Color(0xFFEBEBED)).padding(3.dp)) {
+        listOf("masuk" to (if (jamMasuk != null) "Masuk $jamMasuk" else "Masuk"), "pulang" to "Pulang").forEach { (k, label) ->
+            val aktif = k == jenis
+            Box(
+                Modifier.weight(1f).heightIn(min = 38.dp).clip(RoundedCornerShape(8.dp)).background(if (aktif) Color.White else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (k == "masuk" && jamMasuk != null) Icon(Icons.Outlined.CheckCircle, null, tint = Warna.Aman, modifier = Modifier.size(16.dp).padding(end = 4.dp))
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = if (aktif) Warna.Navy else Warna.TeksSamar)
+                }
+            }
+        }
+    }
+}
+
+private fun ikonApd(a: String): ImageVector = when {
+    a.startsWith("Helm") -> Icons.Outlined.Engineering
+    a.startsWith("Rompi") -> Icons.Outlined.Checkroom
+    a.startsWith("Sepatu") -> Icons.Outlined.Hiking
+    a.startsWith("Sarung") -> Icons.Outlined.BackHand
+    else -> Icons.Outlined.Visibility
+}
+
+/** Langkah 1: cek APD, layar penuh sesuai desain. Centang memantul saat diketuk; bilah ikut terisi. */
+@Composable
+private fun LangkahApd(jenis: String, apd: MutableList<String>, onTutup: () -> Unit, onLanjut: () -> Unit) {
+    BackHandler(onBack = onTutup)
+    val mulai = rememberMulaiLayar()
+    CompositionLocalProvider(LocalMulaiLayar provides mulai) {
+        Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onTutup) { Icon(Icons.Outlined.Close, contentDescription = "Tutup", tint = Warna.Navy) }
+                Spacer(Modifier.weight(1f))
+                Text("Langkah 1 dari 2", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+                Text(if (jenis == "masuk") "APD sudah dipakai?" else "APD masih lengkap?", style = MaterialTheme.typography.headlineSmall, color = Warna.Teks, modifier = Modifier.muncul(0))
+                Text("Ketuk yang sudah kamu pakai.", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp).muncul(0))
+                BUTIR_APD.forEachIndexed { i, a ->
+                    val pakai = a in apd
+                    val skala by animateFloatAsState(if (pakai) 1f else 0f, if (pakai) Gerak.pegasLentur() else tween(Gerak.CEPAT), label = "cek$i")
+                    val warnaTeks by animateColorAsState(if (pakai) Warna.Biru else Warna.Teks, tween(Gerak.CEPAT), label = "teks$i")
+                    if (i > 0) Pemisah()
+                    Row(
+                        Modifier.fillMaxWidth().muncul(i + 1).heightIn(min = 56.dp)
+                            .toggleable(pakai, role = Role.Checkbox) { c -> if (c) apd.add(a) else apd.remove(a) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(ikonApd(a), null, tint = warnaTeks, modifier = Modifier.size(22.dp))
+                        Text(a, style = MaterialTheme.typography.bodyLarge, color = warnaTeks, fontWeight = if (pakai) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f).padding(start = 14.dp))
+                        Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, if (pakai) Warna.Biru else Warna.GarisTegas, CircleShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(26.dp).graphicsLayer { scaleX = skala; scaleY = skala }.clip(CircleShape).background(Warna.Biru), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row {
+                    Text("Semuanya wajib", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.weight(1f))
+                    Text("${apd.size} dari ${BUTIR_APD.size}", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+                }
+                val isi by animateFloatAsState(apd.size / BUTIR_APD.size.toFloat(), Gerak.pegas(), label = "isiApd")
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Warna.Garis)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(Warna.Biru))
+                }
+                TombolUtama("Lanjut ke foto wajah", aktif = apd.size == BUTIR_APD.size, onClick = onLanjut)
             }
         }
     }

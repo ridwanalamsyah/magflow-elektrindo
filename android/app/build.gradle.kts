@@ -24,8 +24,8 @@ android {
         applicationId = "id.magflow.fieldops"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("MAGFLOW_VERSION_CODE") ?: "300").toInt()
-        versionName = System.getenv("MAGFLOW_VERSION_NAME") ?: "3.0.0"
+        versionCode = (System.getenv("MAGFLOW_VERSION_CODE") ?: "310").toInt()
+        versionName = System.getenv("MAGFLOW_VERSION_NAME") ?: "3.1.0"
         buildConfigField("String", "API_BASE_URL", "\"https://magflow-elektrindo.vercel.app\"")
         vectorDrawables { useSupportLibrary = true }
     }

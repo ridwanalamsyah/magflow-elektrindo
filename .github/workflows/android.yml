@@ -25,8 +25,8 @@ jobs:
       run:
         working-directory: android
     env:
-      MAGFLOW_VERSION_CODE: ${{ 300 + github.run_number }}
-      MAGFLOW_VERSION_NAME: 3.0.${{ github.run_number }}
+      MAGFLOW_VERSION_CODE: ${{ 310 + github.run_number }}
+      MAGFLOW_VERSION_NAME: 3.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 

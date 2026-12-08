@@ -1,5 +1,37 @@
 package id.magflow.fieldops.ui.layar
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import id.magflow.fieldops.ui.komponen.SudutTombol
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.LocalGerakDikurangi
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -247,7 +279,8 @@ fun LayarSos() {
     val ctx = LocalContext.current
     val b = beranda()
     val cakupan = rememberCoroutineScope()
-    var jenis by remember { mutableStateOf("lainnya") }
+    // Kosong = tidak dipilih; server mencatatnya sebagai "lainnya".
+    var jenis by remember { mutableStateOf("") }
     var idKirim by remember { mutableStateOf<String?>(null) }
     var hitung by remember { mutableIntStateOf(5) }
     var dibatalkan by remember { mutableStateOf(false) }
@@ -295,26 +328,106 @@ fun LayarSos() {
         return
     }
 
-    LayarGulir("Darurat", kembali = nav::kembali, subjudul = b?.site?.nama) {
-        Text("Pilih jenis kejadian lalu tahan tombol merah 2 detik. Lokasi Anda ikut terkirim.", style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
-        Segmen(JENIS_SOS.take(2), jenis, { jenis = it })
-        Segmen(JENIS_SOS.drop(2), jenis, { jenis = it })
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth()) {
-            TombolTahan("Tahan 2 detik untuk SOS", durasiMs = 2000, warna = Warna.Bahaya, teksTahan = "Terus tahan…", onSelesai = {
-                Perangkat.getarPeringatan(ctx)
-                cakupan.launch {
-                    val t = if (punyaIzin(ctx, Manifest.permission.ACCESS_FINE_LOCATION)) withTimeoutOrNull(6000) { Lokasi.ambil(ctx) } else null
-                    idKirim = w.repo.antre("sos", "SOS ${JENIS_SOS.first { it.first == jenis }.second}", buildJsonObject {
-                        b?.site?.id?.let { put("siteId", it) }
-                        put("jenis", jenis)
-                        t?.let { put("lat", it.lat); put("lng", it.lng) }
-                    })
-                }
+    fun kirimSos() {
+        Perangkat.getarPeringatan(ctx)
+        cakupan.launch {
+            val t = if (punyaIzin(ctx, Manifest.permission.ACCESS_FINE_LOCATION)) withTimeoutOrNull(6000) { Lokasi.ambil(ctx) } else null
+            val j = jenis.ifEmpty { "lainnya" }
+            val label = JENIS_SOS.firstOrNull { it.first == jenis }?.second
+            idKirim = w.repo.antre("sos", if (label != null) "SOS $label" else "SOS", buildJsonObject {
+                b?.site?.id?.let { put("siteId", it) }
+                put("jenis", j)
+                t?.let { put("lat", it.lat); put("lng", it.lng) }
             })
         }
+    }
+    LayarGulir("Darurat", kembali = nav::kembali, subjudul = b?.site?.nama) {
+        Text("Apa yang terjadi?", style = MaterialTheme.typography.headlineSmall, color = Warna.Teks)
+        Text("Boleh dilewati. Lokasimu tetap terkirim.", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar)
+        JENIS_SOS.chunked(2).forEach { pasang ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pasang.forEach { (k, label) ->
+                    val aktif = jenis == k
+                    val tepi by animateColorAsState(if (aktif) Warna.Bahaya else Warna.Garis, tween(Gerak.CEPAT), label = "tepiSos")
+                    val latar by animateColorAsState(if (aktif) Warna.BahayaMuda else Color.White, tween(Gerak.CEPAT), label = "latarSos")
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(SudutTombol).background(latar).border(1.5.dp, tepi, SudutTombol)
+                            .selectable(aktif, role = Role.RadioButton) { jenis = if (aktif) "" else k },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (aktif) Warna.Bahaya else Warna.Teks) }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        TombolSos(onSelesai = { kirimSos() }, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            "Ditahan 2 detik agar tidak terkirim tanpa sengaja di saku. Setelah terkirim, kamu punya 5 detik untuk membatalkan.",
+            style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        )
+        Spacer(Modifier.height(8.dp))
         TombolKedua("Telepon darurat 112", onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112"))) })
-        Pesan("Setelah dikirim, Anda punya 5 detik untuk membatalkan bila tidak sengaja.", Nada.INFO)
+    }
+}
+
+/**
+ * Tombol SOS bulat. Diam: cincin bernapas pelan (gerak dikurangi → diam).
+ * Ditahan: cincin putih terisi searah jarum jam selama 2 detik; dilepas sebelum penuh → kembali.
+ * TalkBack: ketuk dua kali langsung mengirim.
+ */
+@Composable
+private fun TombolSos(onSelesai: () -> Unit, modifier: Modifier = Modifier, durasiMs: Int = 2000) {
+    val ctx = LocalContext.current
+    val selesai by rememberUpdatedState(onSelesai)
+    val progres = remember { Animatable(0f) }
+    val cakupan = rememberCoroutineScope()
+    val dikurangi = LocalGerakDikurangi.current
+    val napas = if (dikurangi) 0f else {
+        val tr = rememberInfiniteTransition(label = "napasSos")
+        tr.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = Gerak.Standar), RepeatMode.Reverse), label = "napas").value
+    }
+    val tekan by animateFloatAsState(if (progres.value > 0f) 0.96f else 1f, Gerak.pegas(), label = "tekanSos")
+    Box(
+        modifier.size(220.dp)
+            .semantics {
+                role = Role.Button
+                contentDescription = "SOS, tahan 2 detik"
+                onClick(label = "Kirim SOS") { selesai(); true }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val jalan = cakupan.launch {
+                        Perangkat.getarKonfirmasi(ctx)
+                        progres.animateTo(1f, tween(((1f - progres.value) * durasiMs).toInt(), easing = LinearEasing))
+                        selesai()
+                        progres.snapTo(0f)
+                    }
+                    tryAwaitRelease()
+                    if (progres.value < 1f) {
+                        jalan.cancel()
+                        cakupan.launch { progres.animateTo(0f, tween(Gerak.SEDANG, easing = Gerak.Standar)) }
+                    }
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            drawCircle(Warna.Bahaya.copy(alpha = 0.10f + 0.06f * napas), radius = r * (0.92f + 0.08f * napas))
+            drawCircle(Warna.Bahaya.copy(alpha = 0.16f), radius = r * 0.82f)
+        }
+        Box(
+            Modifier.size(168.dp).graphicsLayer { scaleX = tekan; scaleY = tekan }.shadow(10.dp, CircleShape).clip(CircleShape).background(Warna.Bahaya),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+                drawCircle(Color.White.copy(alpha = 0.25f), style = Stroke(5.dp.toPx()))
+                if (progres.value > 0f) drawArc(Color.White, -90f, 360f * progres.value, false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("SOS", style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp), color = Color.White)
+                Text(if (progres.value > 0f) "Terus tahan…" else "Tahan 2 detik", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.9f))
+            }
+        }
     }
 }
 

@@ -1,5 +1,30 @@
 package id.magflow.fieldops.ui.layar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import id.magflow.fieldops.ui.komponen.SudutKartu
+import id.magflow.fieldops.ui.komponen.UbinIkon
+import id.magflow.fieldops.ui.komponen.JudulBesar
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.efekTekan
+import id.magflow.fieldops.ui.tema.muncul
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.Image
@@ -263,7 +288,7 @@ fun LayarPersetujuan() {
     }
 
     val daftar = b.persetujuan.filter { it.id !in tertunda && it.id !in diputuskan }
-    Layar("Persetujuan", kembali = nav::kembali, subjudul = "Geser kanan setujui · kiri tolak", bawah = if (tertunda.isEmpty()) null else {
+    Layar("Persetujuan", kembali = nav::kembali, bawah = if (tertunda.isEmpty()) null else {
         {
             val t = tertunda.values.last()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,9 +300,10 @@ fun LayarPersetujuan() {
             }
         }
     }) {
+        if (daftar.isNotEmpty()) item { JudulBesar("${daftar.size} menunggu keputusanmu", "Geser kartu ke kanan untuk setujui, ke kiri untuk tolak. Ada 5 detik untuk mengurungkan.") }
         if (daftar.isEmpty() && tertunda.isEmpty()) item { Kosong("Tidak ada yang menunggu", "Pengajuan tim akan muncul di sini.") }
         items(daftar, key = { it.objek + it.id }) { p ->
-            KartuGeser(onSetuju = { putuskan(p, "disetujui") }, onTolak = { putuskan(p, "ditolak") }) {
+            Box(Modifier.animateItem()) { KartuGeser(onSetuju = { putuskan(p, "disetujui") }, onTolak = { putuskan(p, "ditolak") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.pemohon, style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
                     Text(Waktu.relatifIso(p.waktu, w.sesi.waktuSekarang()), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
@@ -291,7 +317,7 @@ fun LayarPersetujuan() {
                     TombolKedua("Tolak", onClick = { putuskan(p, "ditolak") }, modifier = Modifier.weight(1f), warna = Warna.Bahaya)
                     TombolUtama("Setujui", onClick = { putuskan(p, "disetujui") }, modifier = Modifier.weight(1f))
                 }
-            }
+            } }
         }
         if (diputuskan.isNotEmpty()) item { Text("${diputuskan.size} keputusan tersimpan dan dikirim.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
     }
@@ -324,33 +350,71 @@ fun LayarNotifikasi() {
     val b = beranda() ?: return
     val cakupan = rememberCoroutineScope()
     val dibaca = remember { mutableStateMapOf<String, Boolean>() }
-    val ada = b.notifikasi.any { !it.dibaca && dibaca[it.id] != true }
-    Layar("Kabar", kembali = null, aksi = {
-        if (ada) TextButton(onClick = {
-            b.notifikasi.forEach { dibaca[it.id] = true }
-            cakupan.launch { w.repo.antre("notif_baca", "Tandai kabar dibaca", buildJsonObject { put("semua", true) }) }
-        }) { Text("Tandai dibaca") }
-    }) {
-        if (b.notifikasi.isEmpty()) item { Kosong("Belum ada kabar", "Persetujuan, tugas, dan peringatan K3 muncul di sini.") }
-        items(b.notifikasi, key = { it.id }) { n ->
-            val belum = !n.dibaca && dibaca[n.id] != true
-            Kartu(onClick = {
-                if (belum) {
-                    dibaca[n.id] = true
-                    cakupan.launch { w.repo.antre("notif_baca", "Baca kabar", buildJsonObject { put("id", n.id) }) }
+    var saring by rememberSaveable { mutableStateOf("semua") }
+    val belum = b.notifikasi.count { !it.dibaca && dibaca[it.id] != true }
+    val kelompok = listOf("semua" to "Semua", "persetujuan" to "Persetujuan", "k3" to "K3", "tugas" to "Tugas")
+    fun cocok(k: String) = when (saring) { "semua" -> true; "tugas" -> k !in setOf("persetujuan", "k3"); else -> k == saring }
+    Layar("Notifikasi", kembali = nav::kembali) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                kelompok.forEach { (k, label) ->
+                    val aktif = saring == k
+                    val latar by animateColorAsState(if (aktif) Warna.Biru else Color.White, tween(Gerak.CEPAT), label = "chip")
+                    val teks by animateColorAsState(if (aktif) Color.White else Warna.Teks, tween(Gerak.CEPAT), label = "chipTeks")
+                    Text(
+                        label, style = MaterialTheme.typography.labelMedium, color = teks,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(latar).border(1.dp, if (aktif) Warna.Biru else Warna.Garis, RoundedCornerShape(8.dp))
+                            .selectable(aktif, role = Role.Tab) { saring = k }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
                 }
-                when (n.kategori) {
-                    "persetujuan" -> nav.buka("persetujuan")
-                    "laporan" -> nav.buka(if (b.profil.siteLead) "periksa" else "laporan")
-                    "k3" -> if (n.judul.contains("SOS", true)) Unit else nav.buka("insiden")
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (belum == 0) "Semua sudah dibaca" else "$belum belum dibaca", style = MaterialTheme.typography.labelMedium, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
+                if (belum > 0) TextButton(onClick = {
+                    b.notifikasi.forEach { dibaca[it.id] = true }
+                    cakupan.launch { w.repo.antre("notif_baca", "Tandai kabar dibaca", buildJsonObject { put("semua", true) }) }
+                }) { Text("Tandai semua dibaca", color = Warna.Biru) }
+            }
+        }
+        val tampil = b.notifikasi.filter { cocok(it.kategori) }
+        if (tampil.isEmpty()) item { Kosong("Belum ada kabar di sini", "Persetujuan, tugas, dan peringatan K3 muncul di sini.") }
+        itemsIndexed(tampil, key = { _, n -> n.id }) { i, n ->
+            val baru = !n.dibaca && dibaca[n.id] != true
+            val latar by animateColorAsState(if (baru) Color.White else Warna.Latar, tween(Gerak.SEDANG), label = "notif")
+            val sumber = remember { MutableInteractionSource() }
+            Row(
+                Modifier.fillMaxWidth().animateItem().muncul(i).efekTekan(sumber, 0.985f).clip(SudutKartu).background(latar)
+                    .border(1.dp, Warna.Garis, SudutKartu)
+                    .clickable(interactionSource = sumber, indication = ripple(color = Warna.Biru)) {
+                        if (baru) {
+                            dibaca[n.id] = true
+                            cakupan.launch { w.repo.antre("notif_baca", "Baca kabar", buildJsonObject { put("id", n.id) }) }
+                        }
+                        when (n.kategori) {
+                            "persetujuan" -> nav.buka("persetujuan")
+                            "laporan" -> nav.buka(if (b.profil.siteLead) "periksa" else "laporan")
+                            "k3" -> if (n.judul.contains("SOS", true)) Unit else nav.buka("insiden")
+                        }
+                    }.padding(14.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                val (ikon, warna, muda) = when (n.kategori) {
+                    "k3" -> Triple(Icons.Outlined.WarningAmber, Warna.Bahaya, Warna.BahayaMuda)
+                    "persetujuan" -> Triple(Icons.Outlined.TaskAlt, Warna.Aman, Warna.AmanMuda)
+                    "laporan" -> Triple(Icons.AutoMirrored.Outlined.Assignment, Warna.Biru, Warna.BiruMuda)
+                    else -> Triple(Icons.Outlined.Notifications, Warna.TeksRedup, Warna.Latar)
                 }
-            }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (belum) Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(Warna.Biru))
-                    Text(n.judul, style = MaterialTheme.typography.titleSmall, color = Warna.Navy, modifier = Modifier.weight(1f).padding(start = if (belum) 8.dp else 0.dp))
-                    Text(Waktu.relatifIso(n.dibuat, w.sesi.waktuSekarang()), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+                UbinIkon(ikon, 32.dp, warna, muda)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(n.judul, style = MaterialTheme.typography.titleSmall, color = Warna.Teks, fontWeight = if (baru) FontWeight.SemiBold else FontWeight.Medium)
+                    Text(n.isi, style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup)
+                    Text(Waktu.relatifIso(n.dibuat, w.sesi.waktuSekarang()), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 4.dp))
                 }
-                Text(n.isi, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+                AnimatedVisibility(baru, enter = scaleIn(Gerak.pegasLentur()), exit = scaleOut(tween(Gerak.CEPAT)) + fadeOut()) {
+                    Box(Modifier.padding(top = 4.dp).size(8.dp).clip(CircleShape).background(Warna.Biru))
+                }
             }
         }
     }
@@ -509,7 +573,7 @@ fun LayarBantuan() {
 // ----------------------------------------------------------------------------- Akun
 
 @Composable
-fun LayarAkun() {
+fun LayarAkun(mulaiKeluar: Boolean = false) {
     val w = LocalWadah.current
     val nav = LocalNav.current
     val ctx = LocalContext.current
@@ -518,12 +582,12 @@ fun LayarAkun() {
     val lapangan by w.sesi.modeLapangan.collectAsState()
     var biometrik by remember { mutableStateOf(w.sesi.biometrikAktif) }
     val bisaBiometrik = remember { BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS }
-    var konfirmasiKeluar by remember { mutableStateOf(false) }
+    var konfirmasiKeluar by remember { mutableStateOf(mulaiKeluar) }
     var belumTerkirim by remember { mutableStateOf(false) }
     LaunchedEffect(konfirmasiKeluar) { if (konfirmasiKeluar) belumTerkirim = w.repo.adaBelumTerkirim() }
 
     if (konfirmasiKeluar) {
-        LayarGulir("Keluar dari akun", kembali = { konfirmasiKeluar = false }, bawah = {
+        LayarGulir("Keluar dari akun", kembali = { if (mulaiKeluar) nav.kembali() else konfirmasiKeluar = false }, bawah = {
             TombolTahan("Tahan untuk keluar", warna = Warna.Bahaya, onSelesai = { cakupan.launch { w.repo.keluar() } })
         }) {
             if (belumTerkirim) Pesan("Masih ada data yang belum terkirim. Data tetap disimpan di HP dan terkirim setelah Anda masuk lagi dengan akun yang sama.", Nada.WASPADA)
@@ -532,7 +596,7 @@ fun LayarAkun() {
         return
     }
 
-    Layar("Akun", kembali = null) {
+    Layar("Akun", kembali = nav::kembali) {
         item {
             Kartu {
                 Text(b.profil.nama, style = MaterialTheme.typography.titleLarge, color = Warna.Navy)

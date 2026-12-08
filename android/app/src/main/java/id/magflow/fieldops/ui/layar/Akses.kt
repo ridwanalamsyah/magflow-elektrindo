@@ -5,6 +5,13 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import id.magflow.fieldops.ui.tema.efekTekan
+import id.magflow.fieldops.ui.komponen.kilau
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.graphics.graphicsLayer
+import id.magflow.fieldops.ui.tema.isiBerjalan
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,9 +103,14 @@ fun LayarMasuk() {
         Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
-        Spacer(Modifier.height(40.dp))
-        Image(painterResource(R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.size(52.dp))
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.size(40.dp))
+            Text("PT. Magflow\nElektrindo Persada", style = MaterialTheme.typography.labelMedium, color = Warna.Biru, modifier = Modifier.padding(start = 10.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        LangkahAwal(0)
+        Spacer(Modifier.height(24.dp))
         Text("Masuk ke FieldOps", style = MaterialTheme.typography.headlineSmall, color = Warna.Navy)
         Text(
             "Gunakan nomor HP atau email kantor dan kata sandi dari HR.",
@@ -113,7 +125,7 @@ fun LayarMasuk() {
         Spacer(Modifier.height(12.dp))
         TeksGalat(galat)
         Spacer(Modifier.height(20.dp))
-        TombolUtama("Masuk", aktif = bisa, memuat = memuat, onClick = {
+        TombolUtama("Masuk", aktif = bisa, memuat = memuat, teksMemuat = "Memeriksa akun…", onClick = {
             memuat = true
             cakupan.launch {
                 try {
@@ -132,6 +144,26 @@ fun LayarMasuk() {
             style = MaterialTheme.typography.bodySmall,
             color = Warna.TeksSamar,
         )
+    }
+}
+
+/**
+ * Penanda langkah buka pertama: masuk, PIN, data pribadi, wajah. Bilah aktif mengisi dari kiri
+ * saat layar tampil sehingga terasa maju satu langkah.
+ */
+@Composable
+fun LangkahAwal(aktif: Int, total: Int = 4) {
+    Row(Modifier.fillMaxWidth().semantics { contentDescription = "Langkah ${aktif + 1} dari $total" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(total) { i ->
+            val isi = when {
+                i < aktif -> 1f
+                i == aktif -> isiBerjalan(1f, 600)
+                else -> 0f
+            }
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(Warna.Garis)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(Warna.Biru))
+            }
+        }
     }
 }
 
@@ -196,11 +228,16 @@ fun PapanPin(isi: Int, panjang: Int = 6, onAngka: (Char) -> Unit, onHapus: () ->
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.semantics { contentDescription = "$isi dari $panjang angka" }) {
             repeat(panjang) { i ->
-                Box(
-                    Modifier.size(14.dp).clip(CircleShape)
-                        .background(if (i < isi) Warna.Navy else Color.Transparent)
-                        .border(1.5.dp, if (i < isi) Warna.Navy else Warna.GarisTegas, CircleShape),
+                // Titik terisi memantul kecil saat angka diketik.
+                val terisi = i < isi
+                val skala by androidx.compose.animation.core.animateFloatAsState(
+                    if (terisi) 1f else 0f,
+                    if (terisi) id.magflow.fieldops.ui.tema.Gerak.pegasLentur() else androidx.compose.animation.core.tween(id.magflow.fieldops.ui.tema.Gerak.CEPAT),
+                    label = "pin$i",
                 )
+                Box(Modifier.size(14.dp).border(1.5.dp, if (terisi) Warna.Navy else Warna.GarisTegas, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(14.dp).graphicsLayer { scaleX = skala; scaleY = skala }.clip(CircleShape).background(Warna.Navy))
+                }
             }
         }
         val baris = listOf("123", "456", "789")
@@ -222,8 +259,10 @@ fun PapanPin(isi: Int, panjang: Int = 6, onAngka: (Char) -> Unit, onHapus: () ->
 
 @Composable
 private fun TombolAngka(t: String, onClick: () -> Unit) {
+    val sumber = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(width = 88.dp, height = 64.dp).clip(SudutTombol).background(Color.White).border(1.dp, Warna.Garis, SudutTombol).clickable(onClick = onClick),
+        Modifier.size(width = 88.dp, height = 64.dp).efekTekan(sumber, 0.94f).clip(SudutTombol).background(Color.White).border(1.dp, Warna.Garis, SudutTombol)
+            .clickable(interactionSource = sumber, indication = androidx.compose.material3.ripple(color = Warna.Biru), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(t, style = MaterialTheme.typography.headlineSmall, color = Warna.Navy) }
 }
@@ -254,7 +293,9 @@ fun LayarBuatPin(onSelesai: () -> Unit) {
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+        LangkahAwal(1)
+        Spacer(Modifier.height(24.dp))
         Text(if (pertama == null) "Buat PIN 6 angka" else "Ulangi PIN", style = MaterialTheme.typography.headlineSmall, color = Warna.Navy)
         Text(
             galat ?: "PIN dipakai membuka aplikasi dan slip gaji di HP ini.",
@@ -373,6 +414,7 @@ fun LayarPdp(onSetuju: () -> Unit) {
             }
         })
     }) {
+        LangkahAwal(2)
         Text(
             "Sesuai UU No. 27/2022 tentang Pelindungan Data Pribadi, berikut data yang dipakai aplikasi ini:",
             style = MaterialTheme.typography.bodyLarge, color = Warna.Teks,
@@ -437,6 +479,7 @@ fun LayarDaftarWajah(onSelesai: () -> Unit) {
 
     if (!mulai) {
         LayarGulir("Daftarkan wajah", kembali = null, bawah = { TombolUtama("Mulai", onClick = { mulai = true }) }) {
+            LangkahAwal(3)
             Text("Wajah dipakai untuk memastikan absen dilakukan oleh Anda sendiri.", style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
             Kartu {
                 URUTAN_SUDUT.forEach { (s, p) ->
@@ -482,15 +525,31 @@ fun LayarDaftarWajah(onSelesai: () -> Unit) {
 fun LayarMuatAwal(galat: String?, onCoba: () -> Unit) {
     val w = LocalWadah.current
     val cakupan = rememberCoroutineScope()
+    if (galat == null) {
+        // Kerangka berbentuk beranda supaya tidak ada yang melompat saat data tiba.
+        Column(
+            Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().padding(16.dp)
+                .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite; contentDescription = "Menyiapkan data proyek" },
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            val k = Modifier.clip(RoundedCornerShape(8.dp)).then(Modifier.kilau())
+            Box(k.size(width = 170.dp, height = 22.dp))
+            Box(k.size(width = 120.dp, height = 12.dp))
+            Box(k.size(width = 150.dp, height = 52.dp))
+            Box(k.fillMaxWidth().height(14.dp))
+            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp)).then(Modifier.kilau()))
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { repeat(4) { Box(k.size(52.dp)) } }
+            Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp)).then(Modifier.kilau()))
+            Text("Menyiapkan data proyek…", style = MaterialTheme.typography.labelMedium, color = Warna.TeksSamar)
+        }
+        return
+    }
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (galat == null) {
-            CircularProgressIndicator(color = Warna.Biru)
-            Text("Menyiapkan data proyek…", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, modifier = Modifier.padding(top = 16.dp))
-        } else {
+        run {
             Pesan(galat, Nada.WASPADA, judul = "Data proyek belum termuat")
             Spacer(Modifier.height(16.dp))
             TombolUtama("Coba lagi", onClick = onCoba)

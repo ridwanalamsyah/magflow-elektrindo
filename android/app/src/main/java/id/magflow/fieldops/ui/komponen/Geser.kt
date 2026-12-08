@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -38,6 +39,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun KartuGeser(onSetuju: () -> Unit, onTolak: () -> Unit, isi: @Composable ColumnScope.() -> Unit) {
+  androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
     val setuju by rememberUpdatedState(onSetuju)
     val tolak by rememberUpdatedState(onTolak)
     val geser = remember { Animatable(0f) }
@@ -53,18 +55,21 @@ fun KartuGeser(onSetuju: () -> Unit, onTolak: () -> Unit, isi: @Composable Colum
             },
     ) {
         val kanan = geser.value > 0
+        val kuat = (kotlin.math.abs(geser.value) / (lebar[0] * 0.35f)).coerceIn(0f, 1f)
         Row(
-            Modifier.matchParentSize().background(if (kanan) Warna.Aman else Warna.Bahaya).padding(horizontal = 20.dp),
+            Modifier.matchParentSize().background((if (kanan) Warna.Aman else Warna.Bahaya).copy(alpha = 0.25f + 0.75f * kuat)).padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (kanan) Text("Setujui", color = Color.White, style = MaterialTheme.typography.labelLarge)
+            val label = Modifier.graphicsLayer { val k = 0.8f + 0.2f * kuat; scaleX = k; scaleY = k; alpha = kuat }
+            if (kanan) Text("Setujui", color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = label)
             else {
                 Box(Modifier.weight(1f))
-                Text("Tolak", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Text("Tolak", color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = label)
             }
         }
         Kartu(
             Modifier.offset { IntOffset(geser.value.roundToInt(), 0) }
+                .graphicsLayer { rotationZ = geser.value / lebar[0] * 6f }
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { d -> cakupan.launch { geser.snapTo(geser.value + d) } },
@@ -73,11 +78,16 @@ fun KartuGeser(onSetuju: () -> Unit, onTolak: () -> Unit, isi: @Composable Colum
                         when {
                             geser.value > ambang -> { geser.animateTo(lebar[0]); setuju(); geser.snapTo(0f) }
                             geser.value < -ambang -> { geser.animateTo(-lebar[0]); tolak(); geser.snapTo(0f) }
-                            else -> geser.animateTo(0f)
+                            else -> geser.animateTo(0f, id.magflow.fieldops.ui.tema.Gerak.pegas())
                         }
                     },
                 ),
             isi = isi,
         )
     }
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        TombolKedua("Tolak", onClick = { tolak() }, modifier = Modifier.weight(1f), warna = Warna.Bahaya)
+        TombolUtama("Setujui", onClick = { setuju() }, modifier = Modifier.weight(1f), warna = Warna.Aman)
+    }
+  }
 }

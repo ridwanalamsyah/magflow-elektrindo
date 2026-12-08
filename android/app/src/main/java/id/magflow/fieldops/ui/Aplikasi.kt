@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.ui.draw.drawBehind
+import androidx.navigation.NavBackStackEntry
+import id.magflow.fieldops.ui.tema.Gerak
+import id.magflow.fieldops.ui.tema.LocalGerakDikurangi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -126,10 +132,15 @@ private fun Aktif(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> 
 
 private val TAB = listOf(
     Triple("beranda", "Beranda", Icons.Outlined.Home),
-    Triple("kerja", "Kerja", Icons.Outlined.Widgets),
-    Triple("notifikasi", "Kabar", Icons.Outlined.Notifications),
-    Triple("akun", "Akun", Icons.Outlined.AccountCircle),
+    Triple("laporan_tab", "Laporan", Icons.AutoMirrored.Outlined.Assignment),
+    Triple("k3", "K3", Icons.Outlined.Shield),
+    Triple("lainnya", "Lainnya", Icons.Outlined.Menu),
 )
+private val RUTE_TAB = TAB.map { it.first }.toSet()
+
+/** Pindah tab: pudar-silang dengan sedikit skala; dorong layar: geser masuk dari kanan; kembali: arah sebaliknya. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.antarTab() =
+    initialState.destination.route in RUTE_TAB && targetState.destination.route in RUTE_TAB
 
 @Composable
 private fun Utama(bukaDari: MutableStateFlow<String?>) {
@@ -142,20 +153,42 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
     val entri by nav.currentBackStackEntryAsState()
     val rute = entri?.destination?.route
     val tabAktif = TAB.any { it.first == rute }
-    val belumDibaca = beranda()?.notifikasi?.count { !it.dibaca } ?: 0
 
     CompositionLocalProvider(LocalNav provides navApi) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.weight(1f)) {
+                val dikurangi = LocalGerakDikurangi.current
                 NavHost(
                     nav, startDestination = "beranda",
-                    enterTransition = { fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(120)) },
-                    popEnterTransition = { fadeIn(tween(160)) }, popExitTransition = { fadeOut(tween(120)) },
+                    enterTransition = {
+                        when {
+                            dikurangi -> fadeIn(tween(Gerak.CEPAT))
+                            antarTab() -> fadeIn(tween(Gerak.SEDANG, delayMillis = 60)) + scaleIn(tween(Gerak.SEDANG, easing = Gerak.Masuk), initialScale = 0.98f)
+                            else -> slideInHorizontally(tween(Gerak.LAMBAT, easing = Gerak.Masuk)) { it / 5 } + fadeIn(tween(Gerak.SEDANG))
+                        }
+                    },
+                    exitTransition = {
+                        when {
+                            dikurangi || antarTab() -> fadeOut(tween(Gerak.CEPAT))
+                            else -> slideOutHorizontally(tween(Gerak.LAMBAT, easing = Gerak.Masuk)) { -it / 12 } + fadeOut(tween(Gerak.SEDANG))
+                        }
+                    },
+                    popEnterTransition = {
+                        if (dikurangi) fadeIn(tween(Gerak.CEPAT))
+                        else slideInHorizontally(tween(Gerak.LAMBAT, easing = Gerak.Masuk)) { -it / 12 } + fadeIn(tween(Gerak.SEDANG))
+                    },
+                    popExitTransition = {
+                        if (dikurangi) fadeOut(tween(Gerak.CEPAT))
+                        else slideOutHorizontally(tween(Gerak.SEDANG, easing = Gerak.Keluar)) { it / 5 } + fadeOut(tween(Gerak.CEPAT))
+                    },
                 ) {
                     composable("beranda") { LayarBeranda() }
-                    composable("kerja") { LayarKerja() }
+                    composable("laporan_tab") { LayarTabLaporan() }
+                    composable("k3") { LayarTabK3() }
+                    composable("lainnya") { LayarLainnya() }
                     composable("notifikasi") { LayarNotifikasi() }
                     composable("akun") { LayarAkun() }
+                    composable("keluar") { LayarAkun(mulaiKeluar = true) }
                     composable("absen") { LayarAbsen() }
                     composable("laporan") { LayarLaporan(null) }
                     composable("laporan/{id}") { LayarLaporan(it.arguments?.getString("id")) }
@@ -185,15 +218,12 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                 }
             }
             if (tabAktif) {
-                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp, modifier = Modifier.drawBehind { drawLine(Warna.Garis, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
                     TAB.forEach { (r, label, ikon) ->
                         NavigationBarItem(
                             selected = rute == r,
                             onClick = { navApi.tab(r) },
-                            icon = {
-                                if (r == "notifikasi" && belumDibaca > 0) BadgedBox(badge = { Badge(containerColor = Warna.Bahaya) { Text("$belumDibaca") } }) { Icon(ikon, null) }
-                                else Icon(ikon, null)
-                            },
+                            icon = { Icon(ikon, null) },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Warna.Biru, selectedTextColor = Warna.Biru,

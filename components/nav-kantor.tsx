@@ -34,6 +34,13 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
           <span className="hidden text-label font-medium text-teks sm:inline">Panel Kantor</span>
         </Link>
         <div className="flex min-w-0 items-center gap-4">
+          <span
+            aria-label={`Masuk sebagai ${nama}${jabatan ? `, ${jabatan}` : ""}`}
+            title={jabatan ? `${nama} · ${jabatan}` : nama}
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-aksen/10 text-[12px] font-semibold text-aksen md:hidden"
+          >
+            {nama.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k[0]?.toUpperCase()).join("")}
+          </span>
           <div className="hidden min-w-0 text-right md:block">
             <p className="truncate text-label font-medium text-teks">{nama}</p>
             {jabatan && <p className="truncate text-[12px] text-samar">{jabatan}</p>}

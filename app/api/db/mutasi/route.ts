@@ -373,6 +373,10 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (po.status === "menunggu_direktur") wajibPeran(ctx, ["direktur"]);
       else if (po.status === "menunggu") wajibPeran(ctx, ["finance", "direktur"]);
       else throw new GalatApi(409, "PO ini sudah diputuskan.", "sudah_diputuskan");
+      // Pemisahan tugas: pembuat PO tidak menyetujui PO-nya sendiri (kecuali direktur).
+      if (po.dibuat_oleh === ctx.pegawai.id && !punyaPeran(ctx, ["direktur"])) {
+        throw new GalatApi(403, "PO yang Anda buat disetujui oleh finance lain atau direktur.", "tanpa_hak");
+      }
       await ubahBila(ctx, "purchase_orders", d.id, po.status as string, { status: d.keputusan });
       await catatAudit(ctx, "PO_" + d.keputusan.toUpperCase(), "purchase_orders", { id: d.id, nomor: po.nomor });
       if (po.dibuat_oleh) await kabari(ctx, [po.dibuat_oleh as string], "persetujuan", `PO ${d.keputusan}`, `${po.nomor} ${d.keputusan} oleh ${ctx.pegawai.nama}.`);

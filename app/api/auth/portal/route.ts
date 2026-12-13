@@ -1,3 +1,4 @@
+import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { buatClientServer } from "@/lib/supabase/server";
@@ -78,6 +79,16 @@ export async function POST(request: Request) {
 
     const email = (body.email ?? "").trim().toLowerCase();
     const sandi = body.sandi ?? "";
+    // Satu pesan untuk semua kegagalan: tidak membocorkan email mana yang terdaftar.
+    const gagal = () =>
+      NextResponse.json({ ok: false, galat: "Email atau kata sandi tidak sesuai. Silakan periksa kembali." }, { status: 401 });
+
+    if (!cekBatasLaju(`portal:${ipDari(request)}`, 20) || !cekBatasLaju(`portal:${email}`, 8)) {
+      return NextResponse.json(
+        { ok: false, galat: "Terlalu banyak percobaan masuk. Tunggu 10 menit lalu coba lagi." },
+        { status: 429 },
+      );
+    }
 
     if (!email || !email.includes("@")) {
       return NextResponse.json({ ok: false, galat: "Masukkan alamat email yang valid." }, { status: 400 });
@@ -101,12 +112,9 @@ export async function POST(request: Request) {
       .eq("aktif", true)
       .maybeSingle();
 
-    if (empErr || !emp) {
-      return NextResponse.json(
-        { ok: false, galat: "Email belum terdaftar aktif. Hubungi HR untuk aktivasi akun." },
-        { status: 404 },
-      );
-    }
+    // Akun harus sudah diterbitkan HR (auth_user_id terisi). Jangan pernah menautkan akun auth
+    // lain berdasarkan kecocokan email: akun hasil daftar sendiri bisa mewarisi peran karyawan.
+    if (empErr || !emp || !emp.auth_user_id) return gagal();
 
     const serverClient = await buatClientServer();
     const { data: authData, error: signErr } = await serverClient.auth.signInWithPassword({
@@ -114,15 +122,10 @@ export async function POST(request: Request) {
       password: sandi,
     });
 
-    if (signErr || !authData.user) {
-      return NextResponse.json(
-        { ok: false, galat: "Email atau kata sandi tidak sesuai. Silakan periksa kembali." },
-        { status: 401 },
-      );
-    }
-
-    if (!emp.auth_user_id || emp.auth_user_id !== authData.user.id) {
-      await admin.from("employees").update({ auth_user_id: authData.user.id }).eq("id", emp.id);
+    if (signErr || !authData.user) return gagal();
+    if (emp.auth_user_id !== authData.user.id) {
+      await serverClient.auth.signOut();
+      return gagal();
     }
 
     const roles = Array.isArray(emp.user_roles)

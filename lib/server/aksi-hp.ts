@@ -29,11 +29,28 @@ async function siteSaya(ctx: Konteks, siteId: string) {
   return data as { id: string; nama: string; project_id: string; zona_waktu: string };
 }
 
+/** Empat karakter acak tanpa huruf yang mudah tertukar (0/O, 1/I). */
+function akhiranAcak(): string {
+  const huruf = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const b = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(b, (x) => huruf[x % huruf.length]).join("");
+}
+
 export async function penerimaProyek(admin: SupabaseClient, projectId: string | null, peran: Peran[]): Promise<string[]> {
   let q = admin.from("user_roles").select("employee_id, project_id").in("role", peran);
   q = projectId ? q.or(`project_id.is.null,project_id.eq.${projectId}`) : q.is("project_id", null);
   const { data } = await q;
   return [...new Set((data ?? []).map((r) => r.employee_id as string))];
+}
+
+/**
+ * Penyetuju untuk pengajuan seseorang: tidak termasuk orang itu sendiri. Bila tidak ada
+ * (misalnya site lead yang absen di luar area di proyek tanpa PM), pakai HR dan direktur.
+ */
+export async function penyetujuUntuk(ctx: Konteks, projectId: string | null, peran: Peran[]): Promise<string[]> {
+  const utama = (await penerimaProyek(ctx.admin, projectId, peran)).filter((id) => id !== ctx.pegawai.id);
+  if (utama.length) return utama;
+  return (await penerimaProyek(ctx.admin, null, ["hr", "direktur"])).filter((id) => id !== ctx.pegawai.id);
 }
 
 export async function kabari(
@@ -109,7 +126,7 @@ const absen: Penangan<"absen"> = async (ctx, d) => {
   await ctx.sb.from("apd_checks").insert(d.apd.map((a) => ({ attendance_id: att.id, item: a.item, ok: a.ok })));
 
   if (att.status === "menunggu") {
-    const lead = await penerimaProyek(ctx.admin, site.project_id, ["site_lead", "pm"]);
+    const lead = await penyetujuUntuk(ctx, site.project_id, ["site_lead", "pm"]);
     await kabari(ctx, lead, "persetujuan", "Absen di luar area", `${ctx.pegawai.nama} absen ${d.jenis} ${Math.round(Number(att.jarak_m ?? 0))} m dari ${site.nama}: ${d.alasanLuarArea ?? "-"}`);
   }
   if (!d.wajahCocok) {
@@ -533,7 +550,7 @@ const pengajuan: Penangan<"pengajuan"> = async (ctx, d) => {
     .limit(1)
     .maybeSingle();
   const projectId = ((tugas?.sites as unknown as Baris | null)?.project_id as string) ?? null;
-  const penyetuju = await penerimaProyek(ctx.admin, projectId, d.jenis === "cuti" ? ["hr", "site_lead"] : ["site_lead", "pm"]);
+  const penyetuju = await penyetujuUntuk(ctx, projectId, d.jenis === "cuti" ? ["hr", "site_lead"] : ["site_lead", "pm"]);
   await kabari(ctx, penyetuju, "persetujuan", `Pengajuan ${d.jenis}`, `${ctx.pegawai.nama}: ${d.alasan}${jam ? ` (${jam} jam)` : ""}`);
   return { id: data.id, jam };
 };
@@ -560,6 +577,10 @@ const putuskan: Penangan<"putuskan"> = async (ctx, d) => {
     });
     if (error) galatDb(error, "Keputusan pindah HP gagal disimpan.");
     return { id: d.id };
+  }
+  const { data: milik } = await ctx.admin.from(d.objek).select("employee_id").eq("id", d.id).maybeSingle();
+  if (milik?.employee_id === ctx.pegawai.id) {
+    throw new GalatApi(403, "Pengajuan Anda sendiri diputuskan oleh atasan lain.", "tanpa_hak");
   }
   const kolomPenyetuju = d.objek === "attendance" ? "disetujui_oleh" : "penyetuju_id";
   const { data, error } = await ctx.sb
@@ -633,7 +654,8 @@ const uji: Penangan<"uji"> = async (ctx, d) => {
   const nilai = nilaiUji(kolom, d.nilai);
   if (!nilai.lengkap) throw new GalatApi(422, "Semua butir pengukuran wajib diisi.", "belum_lengkap");
 
-  const kode = (await nomor(ctx, "UJI")).replaceAll("/", "-");
+  // Akhiran acak: kode di QR publik tidak bisa ditebak dengan menaikkan nomor urut.
+  const kode = `${(await nomor(ctx, "UJI")).replaceAll("/", "-")}-${akhiranAcak()}`;
   const { error } = await ctx.sb.from("test_records").insert({
     kode_verif: kode,
     template_id: tpl.id,
@@ -759,7 +781,7 @@ const bast: Penangan<"bast"> = async (ctx, d) => {
     .single();
   if (error || !data) galatDb(error, "BAST gagal disimpan.");
   const { data: inv } = await ctx.admin.from("invoices").select("nomor").eq("bast_id", data.id).maybeSingle();
-  const fin = await penerimaProyek(ctx.admin, null, ["finance"]);
+  const fin = await penyetujuUntuk(ctx, null, ["finance"]);
   await kabari(ctx, fin, "tugas", "Draf invoice dari BAST", `${data.nomor} → ${inv?.nomor ?? "invoice"} Rp${nilaiTermin.toLocaleString("id-ID")}`, "/kantor/keuangan");
   return { nomor: data.nomor, invoice: inv?.nomor ?? null, nilaiTermin };
 };

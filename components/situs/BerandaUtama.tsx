@@ -149,18 +149,21 @@ export function BerandaUtama() {
           <p className="text-center text-[13px] text-[#71717A]">
             {isEn ? "Trusted by utilities, global EPCs, and industrial owners" : "Dipercaya utilitas kelistrikan, EPC global, dan pemilik kawasan industri"}
           </p>
-          <div className="mt-6 grid grid-cols-3 items-center gap-x-8 gap-y-6 sm:grid-cols-6">
-            {MITRA_LIST.slice(0, 6).map((m) => (
-              <div key={m.name} className="flex h-9 items-center justify-center">
+        </div>
+        {/* Logo berjalan ke samping tanpa henti; berhenti saat disentuh/diarahkan kursor. */}
+        <div className="mf-marquee -mx-6 mt-6 overflow-hidden lg:-mx-8" role="region" aria-label={isEn ? "Client logos" : "Logo klien"}>
+          <ul className="mf-partner-track">
+            {[...MITRA_LIST, ...MITRA_LIST].map((m, i) => (
+              <li key={m.name + i} aria-hidden={i >= MITRA_LIST.length} className="flex h-12 w-[148px] shrink-0 items-center justify-center px-5 sm:w-[184px]">
                 <img
                   src={m.img}
-                  alt={m.name}
+                  alt={i >= MITRA_LIST.length ? "" : m.name}
                   loading="lazy"
-                  className="max-h-8 max-w-[120px] object-contain opacity-60 grayscale transition duration-200 hover:opacity-100 hover:grayscale-0"
+                  className="max-h-8 max-w-full object-contain opacity-60 grayscale transition duration-200 hover:opacity-100 hover:grayscale-0"
                 />
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 

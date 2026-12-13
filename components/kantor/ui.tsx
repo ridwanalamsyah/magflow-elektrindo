@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
 
@@ -66,10 +67,26 @@ export function Lencana({ nada = "netral", children }: { nada?: Nada; children: 
   );
 }
 
+/** Sisipkan label kolom ke tiap sel agar di ponsel baris tampil sebagai kartu berlabel. */
+function beriLabel(children: React.ReactNode, kepala: string[]): React.ReactNode {
+  return Children.map(children, (baris) => {
+    if (!isValidElement<{ children?: React.ReactNode }>(baris)) return baris;
+    if (baris.type === Fragment) return cloneElement(baris, {}, beriLabel(baris.props.children, kepala));
+    if (baris.type !== "tr") return baris;
+    let i = 0;
+    const sel = Children.map(baris.props.children, (c) => {
+      if (!isValidElement(c)) return c;
+      const label = kepala[i++] ?? "";
+      return cloneElement(c as React.ReactElement<{ "data-label"?: string }>, { "data-label": label });
+    });
+    return cloneElement(baris, {}, sel);
+  });
+}
+
 export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; children: React.ReactNode; kanan?: number[] }) {
   return (
-    <div className="-mx-5 overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-label">
+    <div className="tabel-tumpuk -mx-5 overflow-x-auto">
+      <table className="w-full border-collapse text-label sm:min-w-[640px]">
         <thead>
           <tr className="border-b border-garis text-left text-[12px] text-samar">
             {kepala.map((k, i) => (
@@ -79,14 +96,28 @@ export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; chil
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-garis">{children}</tbody>
+        <tbody className="divide-y divide-garis">{beriLabel(children, kepala)}</tbody>
       </table>
     </div>
   );
 }
 
-export function Sel({ children, kanan = false, lebar }: { children: React.ReactNode; kanan?: boolean; lebar?: string }) {
-  return <td className={`px-5 py-3 align-top text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>{children}</td>;
+export function Sel({
+  children,
+  kanan = false,
+  lebar,
+  "data-label": label,
+}: {
+  children: React.ReactNode;
+  kanan?: boolean;
+  lebar?: string;
+  "data-label"?: string;
+}) {
+  return (
+    <td data-label={label} className={`px-5 py-3 align-top text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
+      <div className="isi-sel min-w-0">{children}</div>
+    </td>
+  );
 }
 
 export function Sub({ children }: { children: React.ReactNode }) {
@@ -106,7 +137,7 @@ export function Angka({ label, nilai, ket, nada }: { label: string; nilai: React
 
 export function Tab({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
   return (
-    <nav aria-label="Bagian halaman" className="-mx-1 mb-5 overflow-x-auto px-1">
+    <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
       <div className="flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
         {item.map((t) => (
           <Link

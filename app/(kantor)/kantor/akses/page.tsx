@@ -107,7 +107,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
                         ) : (
                           <span className="flex flex-col items-start gap-1.5">
                             {pr.map((r) => (
-                              <span key={r.id as string} className="flex items-center gap-2">
+                              <span key={r.id as string} className="flex flex-wrap items-center gap-2">
                                 <Lencana nada="aksen">
                                   {tab === "klien" ? namaProyek.get(r.project_id as string) : LABEL_PERAN[r.role as Peran]}
                                   {tab !== "klien" && r.project_id ? ` · ${namaProyek.get(r.project_id as string)}` : ""}

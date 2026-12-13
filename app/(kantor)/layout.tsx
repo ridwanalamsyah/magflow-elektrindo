@@ -16,7 +16,7 @@ export default async function LayoutKantor({ children }: { children: React.React
       <Suspense fallback={<div className="h-[105px] border-b border-garis bg-kartu" />}>
         <NavKantor menu={menu} nama={ctx.pegawai.nama} jabatan={ctx.pegawai.jabatan} antrean={antrean} />
       </Suspense>
-      <main className="mx-auto max-w-6xl px-5 py-6 sm:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-8 md:pb-8">{children}</main>
     </div>
   );
 }

@@ -281,3 +281,51 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Panel kantor: ponsel ---------- */
+
+/* Tabel jadi kartu berlabel di layar sempit: tidak perlu geser ke samping. */
+@media (max-width: 639px) {
+  .tabel-tumpuk { overflow: visible; }
+  .tabel-tumpuk thead { display: none; }
+  .tabel-tumpuk tr { display: block; padding: 14px 20px; }
+  .tabel-tumpuk td {
+    display: flex;
+    gap: 12px;
+    padding: 3px 0 !important;
+    text-align: left !important;
+    width: auto !important;
+  }
+  .tabel-tumpuk td > .isi-sel { flex: 1 1 auto; overflow-wrap: anywhere; }
+  .tabel-tumpuk .isi-sel .whitespace-nowrap { white-space: normal; }
+  .tabel-tumpuk td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    flex: 0 0 7.25rem;
+    padding-top: 1px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--color-samar);
+  }
+  /* Kolom pertama = judul kartu */
+  .tabel-tumpuk td:first-child { padding-bottom: 6px !important; font-weight: 500; }
+  .tabel-tumpuk td:first-child::before { content: none !important; }
+  /* Kolom aksi (tanpa judul) penuh selebar kartu */
+  .tabel-tumpuk td[data-label=""]:not(:first-child) { padding-top: 10px !important; }
+  .tabel-tumpuk td:empty, .tabel-tumpuk td:has(> .isi-sel:empty) { display: none; }
+}
+
+/* Deret tab yang bisa digeser: pudar di tepi kanan sebagai tanda masih ada isi. */
+@media (max-width: 767px) {
+  .geser-pudar {
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    scrollbar-width: none;
+  }
+  .geser-pudar::-webkit-scrollbar { display: none; }
+}
+
+/* Lembar bawah menu ponsel */
+@keyframes lembar-naik { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes lembar-pudar { from { opacity: 0; } to { opacity: 1; } }
+.lembar-naik { animation: lembar-naik 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lembar-latar { animation: lembar-pudar 200ms ease-out both; }

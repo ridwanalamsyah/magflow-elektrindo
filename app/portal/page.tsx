@@ -84,16 +84,17 @@ export default async function PortalKlien({
 
   return (
     <>
-      <header className="border-b border-garis bg-kartu">
+      <header className="sticky top-0 z-30 border-b border-garis bg-kartu/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/portal"
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2.5"
             aria-label="Portal Klien"
           >
-            <Logo className="h-6 w-auto" />
-            <span className="hidden text-label font-medium text-teks sm:inline">
-              Portal Klien
+            <Logo className="h-6 w-auto shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block text-label font-medium text-teks">Portal Klien</span>
+              <span className="block truncate text-[12px] text-samar md:hidden">{d.nama}</span>
             </span>
           </Link>
           <div className="flex min-w-0 items-center gap-4">
@@ -116,7 +117,7 @@ export default async function PortalKlien({
         {d.proyekDaftar.length > 1 && (
           <nav
             aria-label="Pilih proyek"
-            className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+            className="geser-pudar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
           >
             <div className="flex w-max gap-2">
               {d.proyekDaftar.map((p) => {
@@ -126,7 +127,7 @@ export default async function PortalKlien({
                     key={p.id}
                     href={`/portal?proyek=${p.id}`}
                     aria-current={aktif ? "page" : undefined}
-                    className={`rounded-tombol border px-3.5 py-2 text-label transition-colors ${
+                    className={`block max-w-[17rem] truncate rounded-tombol border px-3.5 py-2 text-label transition-colors ${
                       aktif
                         ? "border-aksen bg-aksen text-white"
                         : "border-garis bg-kartu text-teks-2 hover:border-zinc-300"

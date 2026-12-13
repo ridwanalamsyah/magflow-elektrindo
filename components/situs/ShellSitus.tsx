@@ -26,9 +26,27 @@ export function ShellSitus({
   const { lang, isEn, toggleLang } = useBahasa();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const [lewatHero, setLewatHero] = useState(false);
+
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  // Bilah kontak ponsel muncul setelah pengunjung melewati layar pertama.
+  useEffect(() => {
+    const cek = () => setLewatHero(window.scrollY > 480);
+    cek();
+    window.addEventListener("scroll", cek, { passive: true });
+    return () => window.removeEventListener("scroll", cek);
+  }, []);
+
+  const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+    isEn
+      ? "Hello PT. Magflow Elektrindo Persada, I would like to consult on a substation, Testing & Commissioning, or solar PV project."
+      : "Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi mengenai proyek gardu induk, Testing & Commissioning, atau PLTS.",
+  )}`;
+  const adaForm = pathname.startsWith("/kontak") || pathname.startsWith("/karier");
+  const bilahKontak = lewatHero && !menuOpen && !adaForm;
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-[#18181B]">
@@ -132,16 +150,25 @@ export function ShellSitus({
           </div>
 
           <div className="space-y-3 border-t border-[#E4E4E7] pt-4">
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#15499A] text-sm font-medium text-white"
+            >
+              <IkonWa />
+              {isEn ? "Consult via WhatsApp" : "Konsultasi via WhatsApp"}
+            </a>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 href="/masuk"
-                className="flex h-12 items-center justify-center rounded-[10px] bg-[#15499A] text-sm font-medium text-white"
+                className="flex h-11 items-center justify-center rounded-[10px] border border-[#E4E4E7] text-[13px] font-medium text-[#18181B]"
               >
                 {isEn ? "Panel Sign In" : "Masuk Panel"}
               </Link>
               <a
                 href={APK_DOWNLOAD_URL}
-                className="flex h-12 items-center justify-center rounded-[10px] border border-[#E4E4E7] text-sm font-medium text-[#18181B]"
+                className="flex h-11 items-center justify-center rounded-[10px] border border-[#E4E4E7] text-[13px] font-medium text-[#18181B]"
               >
                 APK Android
               </a>
@@ -159,8 +186,36 @@ export function ShellSitus({
 
       <div className="flex-1">{children}</div>
 
+      {/* Bilah kontak ponsel: selalu satu ketukan ke WhatsApp atau formulir */}
+      <div
+        aria-hidden={!bilahKontak}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#E4E4E7] bg-white/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-sm transition-transform duration-300 sm:hidden ${
+          bilahKontak ? "translate-y-0" : "pointer-events-none translate-y-full"
+        }`}
+      >
+        <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={bilahKontak ? 0 : -1}
+            className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#15499A] text-[14px] font-medium text-white"
+          >
+            <IkonWa />
+            {isEn ? "WhatsApp us" : "Chat WhatsApp"}
+          </a>
+          <Link
+            href="/kontak"
+            tabIndex={bilahKontak ? 0 : -1}
+            className="flex h-12 items-center justify-center rounded-[10px] border border-[#E4E4E7] text-[14px] font-medium text-[#18181B]"
+          >
+            {isEn ? "Send brief" : "Kirim rincian"}
+          </Link>
+        </div>
+      </div>
+
       {/* Footer ringkas & tenang persis kanvas hal-42 */}
-      <footer className="border-t border-white/10 bg-[#0E1A33] px-6 py-10 text-white/65 lg:px-8">
+      <footer className="border-t border-white/10 bg-[#0E1A33] px-6 pt-10 pb-28 text-white/65 sm:pb-10 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-6 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1">
@@ -195,5 +250,13 @@ export function ShellSitus({
         </div>
       </footer>
     </div>
+  );
+}
+
+function IkonWa() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] fill-current">
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.1.5.2.5.3.1.2.1.8-.1 1.4Z" />
+    </svg>
   );
 }

@@ -650,8 +650,23 @@ fun LayarAntrean() {
     val cakupan = rememberCoroutineScope()
     val daftar by w.repo.antrean.collectAsState(initial = emptyList())
     val menunggu = daftar.count { it.status == StatusKirim.TERSIMPAN || it.status == StatusKirim.MENGIRIM }
-    Layar("Antrean kiriman", kembali = nav::kembali, subjudul = if (menunggu == 0) "Semua data sudah terkirim" else "$menunggu menunggu sinyal", bawah = if (menunggu == 0) null else {
-        { TombolUtama("Kirim sekarang", onClick = { Sinkron.mintaKirim(ctx) }) }
+    var mengirim by remember { mutableStateOf(false) }
+    var belumTembus by remember { mutableStateOf(false) }
+    val sub = when {
+        menunggu == 0 -> "Semua data sudah terkirim"
+        belumTembus -> "$menunggu belum terkirim. Server belum terjangkau, dicoba lagi otomatis"
+        else -> "$menunggu belum terkirim"
+    }
+    Layar("Antrean kiriman", kembali = nav::kembali, subjudul = sub, bawah = if (menunggu == 0) null else {
+        {
+            TombolUtama("Kirim sekarang", memuat = mengirim, teksMemuat = "Mengirim…", onClick = {
+                if (!mengirim) cakupan.launch {
+                    mengirim = true
+                    belumTembus = !Sinkron.kirimLangsung(ctx)
+                    mengirim = false
+                }
+            })
+        }
     }) {
         if (daftar.isEmpty()) item { Kosong("Antrean kosong", "Formulir yang Anda kirim tercatat di sini selama 30 hari.") }
         items(daftar, key = { it.idKlien }) { k -> BarisKiriman(k, onUlang = { cakupan.launch { w.repo.cobaLagi(k.idKlien) } }, onHapus = { cakupan.launch { w.repo.hapusGagal(k.idKlien) } }) }

@@ -48,71 +48,6 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
         }
     }
 
-    private enum class HasilKirim { SELESAI, COBA_LAGI, KOSONG }
-
-    private suspend fun kirimSemua(db: DbLapangan, api: Api): HasilKirim {
-        val dao = db.kiriman()
-        dao.pulihkanMacet()
-        val daftar = dao.belumTerkirim()
-        if (daftar.isEmpty()) return HasilKirim.KOSONG
-        for (k in daftar) {
-            dao.ubahStatus(k.idKlien, StatusKirim.MENGIRIM, null)
-            try {
-                val data = siapkanData(k, api, dao)
-                val hasil = api.kirim(k.aksi, k.idKlien, data)
-                dao.tandaiTerkirim(k.idKlien, hasil.toString(), System.currentTimeMillis())
-                hapusFotoLokal(k)
-            } catch (e: GalatApi) {
-                when {
-                    e.permanen -> dao.ubahStatus(k.idKlien, StatusKirim.GAGAL, e.message, tambah = 1)
-                    else -> {
-                        dao.ubahStatus(k.idKlien, StatusKirim.TERSIMPAN, if (e.jaringan) null else e.message, tambah = 1)
-                        return HasilKirim.COBA_LAGI
-                    }
-                }
-            } catch (e: Exception) {
-                dao.ubahStatus(k.idKlien, StatusKirim.GAGAL, "Data di HP rusak dan tidak bisa dikirim.", tambah = 1)
-            }
-        }
-        dao.bersihkanLama(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30))
-        return HasilKirim.SELESAI
-    }
-
-    private suspend fun siapkanData(k: Kiriman, api: Api, dao: KirimanDao): JsonObject {
-        val data = JsonApi.parseToJsonElement(k.dataJson).jsonObject.toMutableMap()
-        val foto = JsonApi.parseToJsonElement(k.fotoJson).jsonObject
-        if (foto.isEmpty()) return JsonObject(data)
-        val unggahan = JsonApi.parseToJsonElement(k.unggahanJson).jsonObject
-            .mapValues { it.value.jsonPrimitive.content }.toMutableMap()
-
-        suspend fun pathServer(lokal: String): String {
-            unggahan[lokal]?.let { return it }
-            val f = File(lokal)
-            if (!f.exists()) throw GalatApi(422, "foto_hilang", "Foto untuk kiriman ini sudah terhapus dari HP. Ulangi pengisian.")
-            val p = api.unggahFoto(f, k.folderFoto)
-            unggahan[lokal] = p
-            dao.simpanUnggahan(k.idKlien, JsonObject(unggahan.mapValues { JsonPrimitive(it.value) }).toString())
-            return p
-        }
-
-        for ((field, nilai) in foto) {
-            data[field] = when (nilai) {
-                is JsonArray -> JsonArray(nilai.map { JsonPrimitive(pathServer(it.jsonPrimitive.content)) })
-                else -> JsonPrimitive(pathServer(nilai.jsonPrimitive.content))
-            } as JsonElement
-        }
-        return JsonObject(data)
-    }
-
-    private fun hapusFotoLokal(k: Kiriman) {
-        runCatching {
-            JsonApi.parseToJsonElement(k.fotoJson).jsonObject.values.forEach { v ->
-                val paths = if (v is JsonArray) v.map { it.jsonPrimitive.content } else listOf(v.jsonPrimitive.content)
-                paths.forEach { File(it).delete() }
-            }
-        }
-    }
-
     companion object {
         private const val KUNCI_BERKALA = "berkala"
         private const val NAMA_SEKALI = "kirim-antrean"
@@ -122,6 +57,20 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
         private val butuhJaringan = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /** Kirim secepatnya begitu ada jaringan. */
+        /**
+         * Kirim antrean sekarang juga, tanpa menunggu WorkManager. Syarat jaringan WorkManager
+         * butuh jaringan "tervalidasi"; di site dengan APN/portal terbatas server tetap terjangkau
+         * walau Android menganggap tidak ada internet. Bila gagal, antrean latar tetap berjalan.
+         */
+        suspend fun kirimLangsung(context: Context): Boolean {
+            val w = (context.applicationContext as MagflowApp).wadah
+            if (w.sesi.status.value != StatusSesi.AKTIF) return false
+            val hasil = kunci.withLock { kirimSemua(w.db, w.api) }
+            if (hasil == HasilKirim.SELESAI) w.repo.segarkan()
+            if (hasil == HasilKirim.COBA_LAGI) mintaKirim(context)
+            return hasil != HasilKirim.COBA_LAGI
+        }
+
         fun mintaKirim(context: Context) {
             val req = OneTimeWorkRequestBuilder<Sinkron>()
                 .setConstraints(butuhJaringan)
@@ -142,6 +91,71 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
 
         fun hentikanSemua(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(NAMA_BERKALA)
+        }
+    }
+}
+
+private enum class HasilKirim { SELESAI, COBA_LAGI, KOSONG }
+
+private suspend fun kirimSemua(db: DbLapangan, api: Api): HasilKirim {
+    val dao = db.kiriman()
+    dao.pulihkanMacet()
+    val daftar = dao.belumTerkirim()
+    if (daftar.isEmpty()) return HasilKirim.KOSONG
+    for (k in daftar) {
+        dao.ubahStatus(k.idKlien, StatusKirim.MENGIRIM, null)
+        try {
+            val data = siapkanData(k, api, dao)
+            val hasil = api.kirim(k.aksi, k.idKlien, data)
+            dao.tandaiTerkirim(k.idKlien, hasil.toString(), System.currentTimeMillis())
+            hapusFotoLokal(k)
+        } catch (e: GalatApi) {
+            when {
+                e.permanen -> dao.ubahStatus(k.idKlien, StatusKirim.GAGAL, e.message, tambah = 1)
+                else -> {
+                    dao.ubahStatus(k.idKlien, StatusKirim.TERSIMPAN, if (e.jaringan) null else e.message, tambah = 1)
+                    return HasilKirim.COBA_LAGI
+                }
+            }
+        } catch (e: Exception) {
+            dao.ubahStatus(k.idKlien, StatusKirim.GAGAL, "Data di HP rusak dan tidak bisa dikirim.", tambah = 1)
+        }
+    }
+    dao.bersihkanLama(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30))
+    return HasilKirim.SELESAI
+}
+
+private suspend fun siapkanData(k: Kiriman, api: Api, dao: KirimanDao): JsonObject {
+    val data = JsonApi.parseToJsonElement(k.dataJson).jsonObject.toMutableMap()
+    val foto = JsonApi.parseToJsonElement(k.fotoJson).jsonObject
+    if (foto.isEmpty()) return JsonObject(data)
+    val unggahan = JsonApi.parseToJsonElement(k.unggahanJson).jsonObject
+        .mapValues { it.value.jsonPrimitive.content }.toMutableMap()
+
+    suspend fun pathServer(lokal: String): String {
+        unggahan[lokal]?.let { return it }
+        val f = File(lokal)
+        if (!f.exists()) throw GalatApi(422, "foto_hilang", "Foto untuk kiriman ini sudah terhapus dari HP. Ulangi pengisian.")
+        val p = api.unggahFoto(f, k.folderFoto)
+        unggahan[lokal] = p
+        dao.simpanUnggahan(k.idKlien, JsonObject(unggahan.mapValues { JsonPrimitive(it.value) }).toString())
+        return p
+    }
+
+    for ((field, nilai) in foto) {
+        data[field] = when (nilai) {
+            is JsonArray -> JsonArray(nilai.map { JsonPrimitive(pathServer(it.jsonPrimitive.content)) })
+            else -> JsonPrimitive(pathServer(nilai.jsonPrimitive.content))
+        } as JsonElement
+    }
+    return JsonObject(data)
+}
+
+private fun hapusFotoLokal(k: Kiriman) {
+    runCatching {
+        JsonApi.parseToJsonElement(k.fotoJson).jsonObject.values.forEach { v ->
+            val paths = if (v is JsonArray) v.map { it.jsonPrimitive.content } else listOf(v.jsonPrimitive.content)
+            paths.forEach { File(it).delete() }
         }
     }
 }

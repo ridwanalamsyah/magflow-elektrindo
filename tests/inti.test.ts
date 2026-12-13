@@ -84,3 +84,11 @@ test("normalisasi nomor HP, format Rupiah tanpa desimal, dan hash PIN PBKDF2", a
   assert.equal(h1.length, 64);
 });
 
+
+test("nomor HP format lokal 08xx lolos setelah dinormalisasi (masuk aplikasi)", () => {
+  for (const masukan of ["081234567890", "0812-3456-7890", "+6281234567890", "6281234567890", "0812 3456 789"]) {
+    assert.equal(validasiHpIndonesia(normalisasiHp(masukan)), true, masukan);
+  }
+  assert.equal(validasiHpIndonesia(normalisasiHp("0212345678")), false);
+  assert.equal(validasiHpIndonesia(normalisasiHp("12345")), false);
+});

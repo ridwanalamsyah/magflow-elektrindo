@@ -37,7 +37,7 @@ export const POST = tangani(async (req: Request) => {
   if (pakaiEmail) {
     query = query.ilike("email", akun);
   } else {
-    if (!validasiHpIndonesia(akun)) throw new GalatApi(400, "Format nomor HP tidak valid.", "hp_tidak_valid");
+    if (!validasiHpIndonesia(normalisasiHp(akun))) throw new GalatApi(400, "Format nomor HP tidak valid.", "hp_tidak_valid");
     query = query.eq("no_hp", normalisasiHp(akun));
   }
   const { data: emp } = await query.maybeSingle();

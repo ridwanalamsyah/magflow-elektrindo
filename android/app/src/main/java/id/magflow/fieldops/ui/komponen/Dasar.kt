@@ -556,7 +556,7 @@ fun ChipSinkron(menunggu: Int, mengirim: Int, gagal: Int, onClick: () -> Unit) {
     val (teks, ikon, warna) = when {
         gagal > 0 -> Triple("$gagal perlu dicek", Icons.Outlined.ErrorOutline, Warna.Bahaya)
         mengirim > 0 -> Triple("Sedang dikirim", Icons.Outlined.CloudUpload, Warna.Biru)
-        menunggu > 0 -> Triple("$menunggu tersimpan di HP", Icons.Outlined.PhoneAndroid, Warna.Waspada)
+        menunggu > 0 -> Triple("$menunggu belum terkirim", Icons.Outlined.PhoneAndroid, Warna.Waspada)
         else -> Triple("Terkirim", Icons.Outlined.CloudDone, Warna.Aman)
     }
     Row(

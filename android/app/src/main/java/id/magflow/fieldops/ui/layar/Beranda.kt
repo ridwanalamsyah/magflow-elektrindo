@@ -389,6 +389,7 @@ private fun KartuKerja(b: Beranda, sekarang: Long, modifier: Modifier) {
                             when {
                                 kini.isBefore(jMasuk) -> "Mulai ${durasi(java.time.Duration.between(kini, jMasuk).toMinutes())} lagi"
                                 sisa > 0 -> "Sisa ${durasi(sisa)}"
+                                masuk != null && pulang == null -> "Lewat jam pulang ${durasi(-sisa)}, jangan lupa absen pulang"
                                 else -> "Shift hari ini sudah selesai"
                             },
                             style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.weight(1f),

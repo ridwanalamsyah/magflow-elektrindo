@@ -124,8 +124,9 @@ private fun Aktif(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> 
     LaunchedEffect(Unit) {
         onAktif()
         Sinkron.jadwalkanBerkala(ctx)
-        Sinkron.mintaKirim(ctx)
         w.repo.segarkan()
+        // Coba kirim langsung; antrean WorkManager tetap jadi cadangan bila gagal.
+        if (!Sinkron.kirimLangsung(ctx)) Sinkron.mintaKirim(ctx)
     }
     val data = b
     if (data == null) {
@@ -139,7 +140,8 @@ private fun Aktif(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> 
         LayarPdp { pdpOk = true }
         return
     }
-    var wajahOk by remember {
+    // Dihitung ulang saat data server terbaru tiba (data cache bisa belum memuat wajah).
+    var wajahOk by remember(data.profil.wajah.size) {
         val lokal = w.sesi.wajahTersimpan()
         if (lokal.size < 3 && data.profil.wajah.size >= 3) {
             // Pasang ulang aplikasi: pulihkan ciri wajah dari server.

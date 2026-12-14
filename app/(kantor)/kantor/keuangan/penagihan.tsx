@@ -1,0 +1,218 @@
+import Link from "next/link";
+import { FormAksi } from "@/components/kantor/aksi";
+import { FormKontrak, UnggahArsip, UnggahTtd } from "@/components/kantor/penagihan";
+import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
+import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { proyekSaya, type konteksKantor } from "@/lib/server/kantor";
+import { JENIS_ARSIP, totalKontrak } from "@/lib/tagihan";
+
+type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
+
+export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
+  const ids = proyekSaya(ctx);
+  let qp = ctx.sb.from("projects").select("id, kode, nama").order("kode");
+  if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const [{ data: kontrak }, { data: proyek }] = await Promise.all([
+    ctx.sb
+      .from("kontrak_klien")
+      .select("id, klien_nama, klien_kode, nomor_po, tanggal_po, judul, status, kontrak_item(qty, harga_satuan), invoices(nilai_progres, nominal, status, progres_ke)")
+      .order("tanggal_po", { ascending: false }),
+    qp,
+  ]);
+  const rows = (kontrak ?? []).map((k) => {
+    const total = totalKontrak(((k.kontrak_item as { qty: number; harga_satuan: number }[]) ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
+    const inv = (k.invoices as { nilai_progres: number; nominal: number; status: string }[]) ?? [];
+    const ditagih = inv.reduce((n, i) => n + Number(i.nilai_progres ?? 0), 0);
+    const lunas = inv.filter((i) => i.status === "lunas").reduce((n, i) => n + Number(i.nominal), 0);
+    const piutang = inv.filter((i) => i.status === "terkirim" || i.status === "lewat_tempo").reduce((n, i) => n + Number(i.nominal), 0);
+    return { ...k, total, ditagih, lunas, piutang, termin: inv.length };
+  });
+  const berjalan = rows.filter((r) => r.status === "berjalan");
+  return (
+    <>
+      <Kepala
+        judul="Kontrak klien"
+        keterangan="Catat PO, SPK, atau WO dari klien. Tiap tagihan progres menerbitkan Invoice, Surat Permohonan Pembayaran, dan Payment Receipt, lalu digabung dengan PO, faktur pajak, dan BAPP yang diunggah menjadi satu paket PDF."
+      />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Angka label="Kontrak berjalan" nilai={berjalan.length} />
+        <Angka label="Nilai kontrak berjalan" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total, 0))} ket="sebelum pajak" />
+        <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total - r.ditagih, 0))} />
+        <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(rows.reduce((n, r) => n + r.piutang, 0))} />
+      </div>
+      <div className="space-y-5">
+        <Bagian rapat>
+          {rows.length === 0 ? (
+            <div className="p-5">
+              <Kosong>Belum ada kontrak klien. Mulai dengan mencatat PO yang sudah diterima.</Kosong>
+            </div>
+          ) : (
+            <div className="px-5 pt-2">
+              <Tabel kepala={["Kontrak", "PO", "Nilai PO", "Ditagih", "Status", ""]} kanan={[2]}>
+                {rows.map((r) => {
+                  const persen = r.total ? Math.round((r.ditagih / r.total) * 1000) / 10 : 0;
+                  return (
+                    <tr key={r.id as string}>
+                      <Sel>
+                        <Link href={`/kantor/keuangan/kontrak/${r.id}`} className="font-medium text-teks hover:text-aksen">
+                          {r.klien_nama as string}
+                        </Link>
+                        <Sub>{r.judul as string}</Sub>
+                      </Sel>
+                      <Sel>
+                        {r.nomor_po as string}
+                        <Sub>{formatTanggalPendek(r.tanggal_po as string)}</Sub>
+                      </Sel>
+                      <Sel kanan>{formatRupiah(r.total)}</Sel>
+                      <Sel>
+                        {persen.toLocaleString("id-ID")}%
+                        <Sub>{r.termin} tagihan</Sub>
+                      </Sel>
+                      <Sel>
+                        <Lencana nada={r.status === "berjalan" ? "aksen" : "baik"}>{r.status === "berjalan" ? "Berjalan" : "Selesai"}</Lencana>
+                      </Sel>
+                      <Sel kanan>
+                        <Link href={`/kantor/keuangan/kontrak/${r.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label whitespace-nowrap">
+                          Buka
+                        </Link>
+                      </Sel>
+                    </tr>
+                  );
+                })}
+              </Tabel>
+            </div>
+          )}
+        </Bagian>
+        <Bagian judul="PO / kontrak baru">
+          <FormKontrak proyek={(proyek ?? []).map((p) => ({ id: p.id as string, label: `${p.kode} · ${p.nama}` }))} />
+        </Bagian>
+      </div>
+    </>
+  );
+}
+
+export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
+  let q = ctx.sb
+    .from("arsip_dokumen")
+    .select("id, jenis, judul, nomor, tanggal, ukuran, created_at, kontrak_id, kontrak_klien(klien_nama, nomor_po), invoices(nomor)")
+    .order("created_at", { ascending: false })
+    .limit(300);
+  if (jenis && jenis in JENIS_ARSIP) q = q.eq("jenis", jenis);
+  const { data } = await q;
+  const filter = [["", "Semua"], ...Object.entries(JENIS_ARSIP)];
+  return (
+    <>
+      <Kepala
+        judul="Arsip dokumen"
+        keterangan="PO klien, faktur pajak, BAPP bertanda tangan, bukti transfer, dan dokumen penagihan lain. Unggah dari halaman kontrak agar terhubung ke tagihan dan ikut ke paket PDF."
+        aksi={<UnggahArsip jenis={["lainnya", "surat", "kontrak", "bukti_transfer", "faktur_pajak"]} label="Unggah dokumen lepas" />}
+      />
+      <nav aria-label="Saring jenis" className="geser-pudar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {filter.map(([k, l]) => (
+          <Link
+            key={k}
+            href={k ? `/kantor/keuangan?tab=arsip&jenis=${k}` : "/kantor/keuangan?tab=arsip"}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-label whitespace-nowrap ${(jenis ?? "") === k ? "border-aksen bg-[#EAF0F9] text-aksen" : "border-garis bg-kartu text-teks-2 hover:text-teks"}`}
+          >
+            {l}
+          </Link>
+        ))}
+      </nav>
+      <Bagian rapat>
+        {(data ?? []).length === 0 ? (
+          <div className="p-5">
+            <Kosong>Belum ada dokumen di arsip.</Kosong>
+          </div>
+        ) : (
+          <div className="px-5 pt-2">
+            <Tabel kepala={["Dokumen", "Jenis", "Kontrak", "Tanggal", ""]}>
+              {(data ?? []).map((a) => {
+                const k = a.kontrak_klien as unknown as { klien_nama: string; nomor_po: string } | null;
+                const inv = a.invoices as unknown as { nomor: string } | null;
+                return (
+                  <tr key={a.id as string}>
+                    <Sel>
+                      {a.judul as string}
+                      <Sub>{[a.nomor, `${Math.max(1, Math.round(Number(a.ukuran) / 1024)).toLocaleString("id-ID")} KB`].filter(Boolean).join(" · ")}</Sub>
+                    </Sel>
+                    <Sel>{JENIS_ARSIP[a.jenis as string] ?? (a.jenis as string)}</Sel>
+                    <Sel>
+                      {k ? (
+                        <Link href={`/kantor/keuangan/kontrak/${a.kontrak_id}`} className="text-aksen hover:underline">
+                          {k.klien_nama}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                      <Sub>{inv?.nomor ?? (k ? `PO ${k.nomor_po}` : "")}</Sub>
+                    </Sel>
+                    <Sel>{formatTanggalPendek(((a.tanggal as string) ?? (a.created_at as string)).slice(0, 10))}</Sel>
+                    <Sel kanan>
+                      <a href={`/api/kantor/arsip?id=${a.id}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
+                        Buka
+                      </a>
+                    </Sel>
+                  </tr>
+                );
+              })}
+            </Tabel>
+          </div>
+        )}
+      </Bagian>
+    </>
+  );
+}
+
+export async function ProfilKop({ ctx }: { ctx: Ctx }) {
+  const { data: p } = await ctx.sb.from("profil_perusahaan").select("*").maybeSingle();
+  const v = (k: string) => ((p?.[k] as string | null) ?? "") || undefined;
+  let ttdUrl: string | null = null;
+  if (p?.ttd_url) {
+    const { data } = await ctx.admin.storage.from("fieldops-media").createSignedUrl(p.ttd_url as string, 300);
+    ttdUrl = data?.signedUrl ?? null;
+  }
+  return (
+    <>
+      <Kepala judul="Kop dan tanda tangan" keterangan="Data ini dicetak di invoice, surat permohonan pembayaran, kwitansi, dan BAPP." />
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <Bagian judul="Data perusahaan">
+          <FormAksi
+            aksi="profil_simpan"
+            tombol="Simpan"
+            berhasil="Tersimpan"
+            isian={[
+              { nama: "nama", label: "Nama perusahaan", wajib: true, bawaan: v("nama") ?? "PT. MAGFLOW ELEKTRINDO PERSADA" },
+              { nama: "tagline", label: "Bidang usaha di kop", bawaan: v("tagline") },
+              { nama: "alamat", label: "Alamat kantor", lebar: "penuh", bawaan: v("alamat") },
+              { nama: "email", label: "Email", bawaan: v("email") },
+              { nama: "telepon", label: "Telepon", bawaan: v("telepon") },
+              { nama: "npwp", label: "NPWP", bawaan: v("npwp") },
+              { nama: "kotaSurat", label: "Kota di tanggal surat", wajib: true, bawaan: v("kota_surat") ?? "Bandung" },
+              { nama: "workshop", label: "Alamat workshop (kaki surat)", lebar: "penuh", bawaan: v("workshop") },
+              { nama: "bankNama", label: "Bank", bawaan: v("bank_nama") },
+              { nama: "bankRekening", label: "Nomor rekening", bawaan: v("bank_rekening") },
+              { nama: "bankAtasNama", label: "Atas nama rekening", bawaan: v("bank_atas_nama") },
+              { nama: "bankCabang", label: "Cabang", bawaan: v("bank_cabang") },
+              { nama: "penandatanganNama", label: "Penanda tangan", bawaan: v("penandatangan_nama") },
+              { nama: "penandatanganJabatan", label: "Jabatan penanda tangan", bawaan: v("penandatangan_jabatan") },
+            ]}
+          />
+        </Bagian>
+        <Bagian judul="Cap dan tanda tangan">
+          <div className="space-y-4">
+            <div className="flex h-40 items-center justify-center rounded-daftar border border-dashed border-garis bg-latar">
+              {ttdUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ttdUrl} alt="Cap dan tanda tangan" className="max-h-36 max-w-full object-contain" />
+              ) : (
+                <span className="text-label text-samar">Belum ada gambar</span>
+              )}
+            </div>
+            <UnggahTtd ada={Boolean(ttdUrl)} />
+          </div>
+        </Bagian>
+      </div>
+    </>
+  );
+}
+

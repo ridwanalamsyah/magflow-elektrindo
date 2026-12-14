@@ -65,9 +65,12 @@ export const MENU_KANTOR: MenuKantor[] = [
     peran: ["finance", "direktur", "pm"],
     sub: [
       { label: "Tagihan", href: "/kantor/keuangan", peran: ["finance", "direktur"] },
+      { label: "Kontrak klien", href: "/kantor/keuangan?tab=kontrak", peran: ["finance", "direktur"] },
+      { label: "Arsip dokumen", href: "/kantor/keuangan?tab=arsip", peran: ["finance", "direktur"] },
       { label: "Hutang vendor", href: "/kantor/keuangan?tab=hutang", peran: ["finance", "direktur"] },
       { label: "Purchase order", href: "/kantor/keuangan?tab=po" },
       { label: "Mutasi bank", href: "/kantor/keuangan?tab=bank", peran: ["finance", "direktur"] },
+      { label: "Kop dan tanda tangan", href: "/kantor/keuangan?tab=profil", peran: ["finance", "direktur"] },
     ],
   },
   { id: "penjualan", label: "Penjualan", href: "/kantor/penjualan", peran: ["pm", "finance", "direktur"] },

@@ -1,0 +1,283 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { TombolAksi } from "@/components/kantor/aksi";
+import { FormTermin, UnggahArsip } from "@/components/kantor/penagihan";
+import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
+import { JENIS_ARSIP, totalKontrak, urutDariNomor } from "@/lib/tagihan";
+
+export const dynamic = "force-dynamic";
+
+const INV = { draf: ["Draf", "netral"], terkirim: ["Terkirim", "aksen"], lunas: ["Lunas", "baik"], lewat_tempo: ["Lewat tempo", "bahaya"] } as const;
+type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
+
+interface Arsip {
+  id: string;
+  jenis: string;
+  judul: string;
+  nomor: string | null;
+  invoice_id: string | null;
+  created_at: string;
+}
+
+function DaftarArsip({ arsip, kelola }: { arsip: Arsip[]; kelola: boolean }) {
+  if (!arsip.length) return null;
+  return (
+    <ul className="divide-y divide-garis rounded-daftar border border-garis">
+      {arsip.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-label text-teks">{a.judul}</p>
+            <p className="text-[12px] text-samar">
+              {JENIS_ARSIP[a.jenis] ?? a.jenis}
+              {a.nomor ? ` · ${a.nomor}` : ""} · {formatTanggalPendek(a.created_at.slice(0, 10))}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-3">
+            <a href={`/api/kantor/arsip?id=${a.id}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
+              Buka
+            </a>
+            {kelola && <TombolAksi aksi="arsip_hapus" payload={{ id: a.id }} label="Hapus" varian="bahaya" tahan />}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Cek({ ada, children }: { ada: boolean; children: React.ReactNode }) {
+  return (
+    <li className={`flex items-center gap-2 text-label ${ada ? "text-teks" : "text-teks-2"}`}>
+      <span aria-hidden className={`grid size-4.5 shrink-0 place-items-center rounded-full text-[11px] ${ada ? "bg-baik text-white" : "border border-garis bg-kartu"}`}>
+        {ada ? "✓" : ""}
+      </span>
+      {children}
+      <span className="sr-only">{ada ? "(sudah ada)" : "(belum ada)"}</span>
+    </li>
+  );
+}
+
+export default async function DetailKontrak({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await konteksKantor();
+  if (!punyaGlobal(ctx, ["finance", "direktur"])) return <TanpaAkses />;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const [{ data: k }, { data: item }, { data: termin }, { data: arsip }, { data: semuaNomor }] = await Promise.all([
+    ctx.sb.from("kontrak_klien").select("*, projects(kode, nama)").eq("id", id).maybeSingle(),
+    ctx.sb.from("kontrak_item").select("id, judul, uraian, qty, satuan, harga_satuan").eq("kontrak_id", id).order("urut"),
+    ctx.sb.from("invoices").select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, jatuh_tempo, status, nomor_faktur").eq("kontrak_id", id).order("progres_ke"),
+    ctx.sb.from("arsip_dokumen").select("id, jenis, judul, nomor, invoice_id, created_at").eq("kontrak_id", id).order("created_at"),
+    ctx.sb.from("invoices").select("nomor"),
+  ]);
+  if (!k) notFound();
+
+  const total = totalKontrak((item ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
+  const rows = termin ?? [];
+  const ditagih = rows.reduce((n, t) => n + Number(t.nilai_progres ?? 0), 0);
+  const lunas = rows.filter((t) => t.status === "lunas").reduce((n, t) => n + Number(t.nominal), 0);
+  const persenTagih = total ? (ditagih / total) * 100 : 0;
+  const saranUrut = Math.max(0, ...(semuaNomor ?? []).map((r) => urutDariNomor(r.nomor as string) ?? 0)) + 1;
+  const ars = (arsip ?? []) as Arsip[];
+  const arsipKontrak = ars.filter((a) => !a.invoice_id);
+  const adaPo = arsipKontrak.some((a) => a.jenis === "po_klien" || a.jenis === "kontrak");
+  const proyek = k.projects as unknown as { kode: string; nama: string } | null;
+  const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+
+  return (
+    <>
+      <nav className="mb-3 text-label">
+        <Link href="/kantor/keuangan?tab=kontrak" className="text-teks-2 hover:text-teks">
+          ← Kontrak klien
+        </Link>
+      </nav>
+      <Kepala
+        judul={k.klien_nama as string}
+        keterangan={
+          <>
+            PO {k.nomor_po as string} · {formatTanggalPendek(k.tanggal_po as string)} · {k.judul as string}
+            {proyek && (
+              <>
+                {" · "}
+                <Link href={`/kantor/proyek/${k.project_id}`} className="text-aksen hover:underline">
+                  {proyek.kode}
+                </Link>
+              </>
+            )}
+          </>
+        }
+        aksi={
+          k.status === "berjalan" ? (
+            <TombolAksi aksi="kontrak_status" payload={{ id, status: "selesai" }} label="Tandai kontrak selesai" tahan />
+          ) : (
+            <TombolAksi aksi="kontrak_status" payload={{ id, status: "berjalan" }} label="Buka kembali kontrak" />
+          )
+        }
+      />
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Angka label="Nilai PO" nilai={formatRupiahRingkas(total)} ket="sebelum pajak" />
+        <Angka label="Sudah ditagih" nilai={`${persenTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`} ket={formatRupiah(ditagih)} />
+        <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} />
+        <Angka label="Sudah dibayar" nilai={formatRupiahRingkas(lunas)} ket="termasuk PPN" />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+          <Bagian judul="Tagihan progres" keterangan="Invoice, surat permohonan, dan payment receipt dibuat otomatis. Faktur pajak, BAPP, dan lembar progres yang sudah diteken diunggah dari sini.">
+            {rows.length === 0 ? (
+              <Kosong>Belum ada tagihan untuk PO ini.</Kosong>
+            ) : (
+              <div className="space-y-4">
+                {rows.map((t, i) => {
+                  const ini = ars.filter((a) => a.invoice_id === t.id);
+                  const adaFaktur = ini.some((a) => a.jenis === "faktur_pajak");
+                  const adaBapp = ini.some((a) => a.jenis === "bapp");
+                  const adaProgres = ini.some((a) => a.jenis === "progres");
+                  const lewat = (t.status === "terkirim" || t.status === "lewat_tempo") && (t.jatuh_tempo as string) < hariIni;
+                  const [l, n] = lewat ? (["Lewat tempo", "bahaya"] as const) : ((INV[t.status as keyof typeof INV] ?? [t.status, "netral"]) as readonly [string, N]);
+                  const pdf = (dok: string, unduh = false) => `/api/kantor/tagihan/${t.id}/pdf?dok=${dok}${unduh ? "&unduh=1" : ""}`;
+                  return (
+                    <article key={t.id as string} className="rounded-daftar border border-garis p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[12px] font-medium tracking-wide text-samar uppercase">Progres {t.progres_ke as number}</p>
+                          <h3 className="text-isi font-semibold break-all text-teks">{t.nomor as string}</h3>
+                          <p className="text-label text-teks-2 tabular-nums">
+                            {Number(t.persen).toLocaleString("id-ID", { maximumFractionDigits: 2 })}% · {formatRupiah(Number(t.nilai_progres))} + PPN {formatRupiah(Number(t.ppn))}
+                          </p>
+                        </div>
+                        <div className="w-full sm:w-auto sm:text-right">
+                          <p className="text-isi-lg font-semibold text-teks tabular-nums">{formatRupiah(Number(t.nominal))}</p>
+                          <p className="mt-1 flex items-center gap-2 text-[12px] text-samar sm:justify-end">
+                            <Lencana nada={n}>{l}</Lencana>
+                            jatuh tempo {formatTanggalPendek(t.jatuh_tempo as string)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <p className="text-[12px] font-medium text-samar">Dokumen Magflow</p>
+                          <div className="flex flex-wrap gap-2">
+                            <a href={pdf("invoice")} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3 text-label">
+                              Invoice
+                            </a>
+                            <a href={pdf("surat")} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3 text-label">
+                              Surat permohonan
+                            </a>
+                            <a href={pdf("kwitansi")} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3 text-label">
+                              Payment receipt
+                            </a>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <p className="text-[12px] font-medium text-samar">Kelengkapan paket</p>
+                          <ul className="space-y-1.5">
+                            <Cek ada={adaFaktur}>Faktur pajak{t.nomor_faktur ? ` ${t.nomor_faktur}` : ""}</Cek>
+                            <Cek ada={adaPo}>PO bertanda tangan</Cek>
+                            <Cek ada={adaBapp}>BAPP bertanda tangan</Cek>
+                            <Cek ada={adaProgres}>Lembar progres bertanda tangan</Cek>
+                          </ul>
+                        </div>
+                      </div>
+
+                      {ini.length > 0 && (
+                        <div className="mt-4">
+                          <DaftarArsip arsip={ini} kelola />
+                        </div>
+                      )}
+
+                      <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-garis pt-4">
+                        <a href={pdf("paket", true)} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+                          Unduh paket lengkap
+                        </a>
+                        <UnggahArsip invoiceId={t.id as string} jenis={["faktur_pajak", "bapp", "progres", "bukti_transfer", "lainnya"]} label="Unggah dokumen" />
+                        {t.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "terkirim" }} label="Tandai terkirim" />}
+                        {(t.status === "terkirim" || t.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                        {t.status === "draf" && i === rows.length - 1 && <TombolAksi aksi="termin_hapus" payload={{ id: t.id }} label="Hapus draf" varian="bahaya" tahan />}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            {k.status === "berjalan" && total - ditagih > 0 && (
+              <div className={rows.length ? "mt-5 border-t border-garis pt-5" : "mt-4"}>
+                <FormTermin
+                  kontrakId={id}
+                  kodeKlien={k.klien_kode as string}
+                  progresKe={Math.max(0, ...rows.map((t) => Number(t.progres_ke))) + 1}
+                  saranUrut={saranUrut}
+                  total={total}
+                  pajak={{ ppnPersen: Number(k.ppn_persen), dppPembilang: Number(k.dpp_pembilang), dppPenyebut: Number(k.dpp_penyebut) }}
+                  nilaiLalu={ditagih}
+                />
+              </div>
+            )}
+          </Bagian>
+
+          <Bagian rapat judul="Item PO">
+            <div className="px-5 pt-0">
+              <Tabel kepala={["Item", "Jumlah", "Harga satuan", "Total"]} kanan={[1, 2, 3]}>
+                {(item ?? []).map((i) => (
+                  <tr key={i.id as string}>
+                    <Sel>
+                      {i.judul as string}
+                      {i.uraian ? <Sub>{i.uraian as string}</Sub> : null}
+                    </Sel>
+                    <Sel kanan>
+                      {Number(i.qty).toLocaleString("id-ID")} {i.satuan as string}
+                    </Sel>
+                    <Sel kanan>{formatRupiah(Number(i.harga_satuan))}</Sel>
+                    <Sel kanan>{formatRupiah(Math.round(Number(i.qty) * Number(i.harga_satuan)))}</Sel>
+                  </tr>
+                ))}
+              </Tabel>
+            </div>
+          </Bagian>
+        </div>
+
+        <div className="space-y-5">
+          <Bagian judul="Dokumen kontrak" keterangan="PO dari klien ikut digabung ke setiap paket tagihan.">
+            <div className="space-y-3">
+              {arsipKontrak.length ? <DaftarArsip arsip={arsipKontrak} kelola /> : <Kosong>PO bertanda tangan belum diunggah.</Kosong>}
+              <UnggahArsip kontrakId={id} jenis={["po_klien", "kontrak", "surat", "lainnya"]} label="Unggah PO / dokumen" varian={adaPo ? "kedua" : "utama"} />
+            </div>
+          </Bagian>
+          <Bagian judul="Data penagihan">
+            <dl className="space-y-3 text-label">
+              <div>
+                <dt className="text-samar">Ditagihkan ke</dt>
+                <dd className="whitespace-pre-line text-teks">{k.klien_alamat as string}</dd>
+              </div>
+              {(k.kontak_nama || k.kontak_hp) && (
+                <div>
+                  <dt className="text-samar">Kontak</dt>
+                  <dd className="text-teks">{[k.kontak_nama, k.kontak_hp].filter(Boolean).join(" · ")}</dd>
+                </div>
+              )}
+              {k.klien_npwp && (
+                <div>
+                  <dt className="text-samar">NPWP</dt>
+                  <dd className="text-teks tabular-nums">{k.klien_npwp as string}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-samar">Pekerjaan</dt>
+                <dd className="text-teks">{k.pekerjaan as string}</dd>
+              </div>
+              <div>
+                <dt className="text-samar">Pajak dan tempo</dt>
+                <dd className="text-teks">
+                  DPP {k.dpp_pembilang as number}/{k.dpp_penyebut as number} · PPN {Number(k.ppn_persen).toLocaleString("id-ID")}% · {k.termin_hari as number} hari
+                </dd>
+              </div>
+            </dl>
+          </Bagian>
+        </div>
+      </div>
+    </>
+  );
+}

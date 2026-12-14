@@ -3,6 +3,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
+import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
 
 export const dynamic = "force-dynamic";
 
@@ -13,21 +14,33 @@ const BANK = { cocok: ["Cocok", "baik"], perlu_cek: ["Perlu dicek", "peringatan"
 type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
-export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
   const fin = punyaGlobal(ctx, ["finance", "direktur"]);
-  const { tab: t } = await searchParams;
-  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" ? t : "tagihan";
+  const { tab: t, jenis } = await searchParams;
+  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" ? t : "tagihan";
+
+  if (tab === "kontrak") return <DaftarKontrak ctx={ctx} />;
+  if (tab === "arsip") return <Arsip ctx={ctx} jenis={jenis} />;
+  if (tab === "profil") return <ProfilKop ctx={ctx} />;
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
   if (tab === "tagihan") {
-    const { data } = await ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, projects(kode, klien)").order("jatuh_tempo", { ascending: false });
+    const { data } = await ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id, projects(kode, klien), kontrak_klien(klien_nama, nomor_po)").order("jatuh_tempo", { ascending: false });
     const rows = (data ?? []).map((i) => ({ ...i, lewat: (i.status === "terkirim" || i.status === "lewat_tempo") && (i.jatuh_tempo as string) < hariIni }));
     const piutang = rows.filter((r) => r.status === "terkirim" || r.status === "lewat_tempo");
     return (
       <>
-        <Kepala judul="Tagihan" keterangan="Draf terbit otomatis dari BAST yang ditandatangani klien. Kirim, lalu tandai lunas saat dana masuk." />
+        <Kepala
+          judul="Tagihan"
+          keterangan="Termin dari kontrak klien dan draf otomatis dari BAST yang ditandatangani klien. Kirim, lalu tandai lunas saat dana masuk."
+          aksi={
+            <Link href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
+              Buat tagihan dari PO
+            </Link>
+          }
+        />
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Angka label="Draf siap dikirim" nilai={rows.filter((r) => r.status === "draf").length} />
           <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(piutang.reduce((n, r) => n + Number(r.nominal), 0))} ket={`${piutang.length} tagihan`} />
@@ -45,15 +58,22 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                 {rows.map((r) => {
                   const [l, n] = r.lewat ? (["Lewat tempo", "bahaya"] as const) : lb(INV, r.status);
                   const p = r.projects as unknown as { kode: string; klien: string } | null;
+                  const k = r.kontrak_klien as unknown as { klien_nama: string; nomor_po: string } | null;
                   return (
                     <tr key={r.id as string}>
                       <Sel>
-                        {r.nomor as string}
+                        {k ? (
+                          <Link href={`/kantor/keuangan/kontrak/${r.kontrak_id}`} className="font-medium text-teks hover:text-aksen">
+                            {r.nomor as string}
+                          </Link>
+                        ) : (
+                          (r.nomor as string)
+                        )}
                         <Sub>{r.keterangan as string}</Sub>
                       </Sel>
                       <Sel>
-                        {p?.klien ?? "—"}
-                        <Sub>{p?.kode ?? ""}</Sub>
+                        {k?.klien_nama ?? p?.klien ?? "—"}
+                        <Sub>{k ? `PO ${k.nomor_po}` : (p?.kode ?? "")}</Sub>
                       </Sel>
                       <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
                       <Sel>{formatTanggalPendek(r.jatuh_tempo as string)}</Sel>

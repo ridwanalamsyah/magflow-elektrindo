@@ -199,6 +199,23 @@ class Api(private val sesi: Sesi) {
         tujuan
     }
 
+    /** Unduh slip gaji PDF milik sendiri (periode yang sudah dikunci). */
+    suspend fun unduhSlip(bulan: String, tujuan: File): File = withContext(Dispatchers.IO) {
+        pastikanTokenSegar()
+        val b = Request.Builder().url("$dasar/api/kantor/payroll/slip?bulan=$bulan").get().header("X-Perangkat", sesi.perangkatId)
+        sesi.accessToken?.let { b.header("Authorization", "Bearer $it") }
+        try {
+            http.newCall(b.build()).execute().use { r ->
+                if (!r.isSuccessful) throw GalatApi(r.code, null, if (r.code == 404) "Slip periode ini belum terbit." else "Slip belum bisa diunduh. Coba lagi.")
+                tujuan.parentFile?.mkdirs()
+                tujuan.outputStream().use { out -> r.body!!.byteStream().copyTo(out) }
+            }
+        } catch (e: IOException) {
+            throw GalatApi(0, "jaringan", "Tidak ada koneksi ke server.", jaringan = true)
+        }
+        tujuan
+    }
+
     fun urlVerifikasi(kode: String) = "$dasar/verifikasi/$kode"
     fun urlKartu(nik: String) = "$dasar/kartu/$nik"
 }

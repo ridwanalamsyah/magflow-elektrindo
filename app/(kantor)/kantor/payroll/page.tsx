@@ -7,83 +7,148 @@ import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 export const dynamic = "force-dynamic";
 
 const STATUS = { draf: ["Draf", "netral"], direkap: ["Sudah direkap", "aksen"], dikunci: ["Dikunci", "baik"] } as const;
+const STATUS_KASBON = {
+  menunggu: ["Menunggu", "peringatan"],
+  disetujui: ["Berjalan", "aksen"],
+  ditolak: ["Ditolak", "bahaya"],
+  dibatalkan: ["Dibatalkan", "netral"],
+  lunas: ["Lunas", "baik"],
+} as const;
+const TAB = ["periode", "tarif", "komponen", "kasbon"] as const;
+type R = Record<string, unknown>;
+const n = (v: unknown) => Number(v ?? 0);
+
+function tglPendek(iso: string) {
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+}
 
 export default async function Payroll({ searchParams }: { searchParams: Promise<{ bulan?: string; tab?: string }> }) {
   const ctx = await konteksKantor();
   if (!punyaGlobal(ctx, ["hr", "finance", "direktur"])) return <TanpaAkses />;
   const { bulan: b, tab: t } = await searchParams;
-  const tab = t === "komponen" ? "komponen" : "periode";
+  const tab = TAB.includes(t as (typeof TAB)[number]) ? (t as (typeof TAB)[number]) : "periode";
   const kini = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()).slice(0, 7);
   const bulan = b && /^\d{4}-\d{2}$/.test(b) ? b : kini;
   const aturGaji = punyaGlobal(ctx, ["hr", "direktur"]);
   const label = (m: string) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${m}-15T12:00:00+07:00`));
-  const geser = (n: number) => {
+  const geser = (k: number) => {
     const [y, m] = bulan.split("-").map(Number);
-    const d = new Date(Date.UTC(y, m - 1 + n, 15));
-    return d.toISOString().slice(0, 7);
+    return new Date(Date.UTC(y, m - 1 + k, 15)).toISOString().slice(0, 7);
   };
 
-  const [{ data: periode }, { data: semua }, { data: emp }, { data: komp }] = await Promise.all([
-    ctx.sb.from("payroll_periods").select("id, bulan, status, dikunci_at, dikunci_oleh").eq("bulan", `${bulan}-01`).maybeSingle(),
+  const [{ data: periode }, { data: semua }, { data: emp }, { data: komp }, { data: sites }, { data: profil }, { data: kasbon }, { data: rentang }] = await Promise.all([
+    ctx.sb.from("payroll_periods").select("id, bulan, status, mulai, sampai, dikunci_at").eq("bulan", `${bulan}-01`).maybeSingle(),
     ctx.sb.from("payroll_periods").select("bulan, status").order("bulan", { ascending: false }).limit(12),
-    ctx.sb.from("employees").select("id, nik, nama, jabatan").eq("jenis", "internal").eq("aktif", true).order("nama"),
+    ctx.admin.from("employees").select("id, nik, nama, jabatan, status_kontrak").eq("jenis", "internal").eq("aktif", true).order("nama"),
     ctx.sb.from("salary_components").select("*"),
+    ctx.admin.from("sites").select("id, nama, projects(nama, status)").order("nama"),
+    ctx.admin.from("profil_perusahaan").select("payroll_mulai_tanggal").maybeSingle(),
+    ctx.sb.from("kasbon").select("id, employee_id, tanggal, nominal, tenor_bulan, cicilan, alasan, status, catatan_penyetuju, created_at").order("created_at", { ascending: false }).limit(200),
+    ctx.sb.rpc("periode_payroll", { p_bulan: `${bulan}-01` }).single(),
   ]);
   const { data: baris } = periode
     ? await ctx.sb
         .from("payroll_lines")
-        .select("id, employee_id, hari_masuk, hari_di_site, lembur_jam, hari_sppd, gaji_pokok, tunjangan, lembur, sppd, potongan_bpjs, pph21, potongan_lain, bersih")
+        .select("id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, bersih, catatan")
         .eq("period_id", periode.id)
-    : { data: [] };
+    : { data: [] as R[] };
+  const { data: rinci } = (baris ?? []).length
+    ? await ctx.sb
+        .from("payroll_line_sites")
+        .select("line_id, site_id, hari, upah, uang_makan, transport, tunjangan_site, lembur")
+        .in("line_id", (baris ?? []).map((x) => x.id as string))
+    : { data: [] as R[] };
+
   const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e]));
+  const namaSite = new Map((sites ?? []).map((s) => [s.id as string, s.nama as string]));
   const kompMap = new Map((komp ?? []).map((k) => [k.employee_id as string, k]));
-  const tanpaKomp = (emp ?? []).filter((e) => !kompMap.has(e.id as string) || !Number(kompMap.get(e.id as string)?.gaji_pokok));
-  const total = (k: string) => (baris ?? []).reduce((n, r) => n + Number((r as Record<string, unknown>)[k] ?? 0), 0);
+  const tanpaKomp = (emp ?? []).filter((e) => !kompMap.has(e.id as string));
+  const total = (k: string) => (baris ?? []).reduce((x, r) => x + n((r as R)[k]), 0);
   const [stLabel, stNada] = periode ? STATUS[periode.status as keyof typeof STATUS] : (["Belum direkap", "netral"] as const);
+  const rg = rentang as { mulai: string; sampai: string } | null;
+  const mulai = (periode?.mulai as string) ?? rg?.mulai;
+  const sampai = (periode?.sampai as string) ?? rg?.sampai;
+  const akhir = sampai ? new Date(Date.parse(`${sampai}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : null;
+  const terkunci = periode?.status === "dikunci";
+
+  // Ringkasan biaya per site
+  const ringkas = new Map<string, { hari: number; orang: Set<string>; biaya: number }>();
+  const lineEmp = new Map((baris ?? []).map((x) => [x.id as string, x.employee_id as string]));
+  for (const r of rinci ?? []) {
+    const k = (r.site_id as string) ?? "-";
+    const s = ringkas.get(k) ?? { hari: 0, orang: new Set<string>(), biaya: 0 };
+    s.hari += n(r.hari);
+    if (n(r.hari)) s.orang.add(lineEmp.get(r.line_id as string) ?? "");
+    s.biaya += n(r.upah) + n(r.uang_makan) + n(r.transport) + n(r.tunjangan_site) + n(r.lembur);
+    ringkas.set(k, s);
+  }
+  const siteBaris = (lineId: string) =>
+    (rinci ?? [])
+      .filter((r) => r.line_id === lineId && n(r.hari))
+      .map((r) => `${r.site_id ? (namaSite.get(r.site_id as string) ?? "Site") : "Tanpa site"} ${r.hari} hr`)
+      .join(" · ");
+
+  const kasbonMenunggu = (kasbon ?? []).filter((k) => k.status === "menunggu");
+  const opsiEmp = (emp ?? []).map((e) => ({ nilai: e.id as string, label: `${e.nama}${e.jabatan ? ` · ${e.jabatan}` : ""}` }));
+  const opsiSite = (sites ?? []).map((s) => ({ nilai: s.id as string, label: `${s.nama}` }));
 
   return (
     <>
       <Kepala
         judul="Payroll"
-        keterangan="Dihitung dari absen yang sah, lembur dan perjalanan dinas yang disetujui, serta komponen gaji tiap karyawan."
+        keterangan="Gaji dihitung dari absen yang sah dan absen manual, tarif tiap site, lembur dan dinas yang disetujui, lalu dipotong BPJS dan cicilan kasbon."
       />
       <Tab
         aktif={tab}
         item={[
           { id: "periode", label: "Periode", href: `/kantor/payroll?bulan=${bulan}` },
+          { id: "tarif", label: "Tarif per site", href: `/kantor/payroll?tab=tarif&bulan=${bulan}` },
           { id: "komponen", label: "Komponen gaji", href: `/kantor/payroll?tab=komponen&bulan=${bulan}`, jumlah: tanpaKomp.length },
+          { id: "kasbon", label: "Kasbon", href: `/kantor/payroll?tab=kasbon&bulan=${bulan}`, jumlah: kasbonMenunggu.length },
         ]}
       />
 
-      {tab === "periode" ? (
+      {tab === "periode" && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
                 ‹
               </Link>
-              <p className="min-w-40 text-center text-isi-lg font-semibold text-teks">{label(bulan)}</p>
+              <div className="min-w-44 text-center">
+                <p className="text-isi-lg font-semibold text-teks">{label(bulan)}</p>
+                {mulai && akhir && (
+                  <p className="text-[12px] text-samar">
+                    {tglPendek(mulai)} s/d {tglPendek(akhir)}
+                  </p>
+                )}
+              </div>
               <Link href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
                 ›
               </Link>
               <Lencana nada={stNada}>{stLabel}</Lencana>
             </div>
             <div className="flex flex-wrap gap-2">
-              {periode?.status !== "dikunci" && (
+              {!terkunci && (
                 <TombolAksi aksi="payroll_rekap" payload={{ bulan: `${bulan}-01` }} label={periode?.status === "direkap" ? "Rekap ulang" : "Rekap sekarang"} varian={periode?.status === "direkap" ? "kedua" : "utama"} />
               )}
               {periode?.status === "direkap" && <TombolAksi aksi="payroll_kunci" payload={{ bulan: `${bulan}-01` }} label="Kunci periode" tahan />}
               {periode && (baris ?? []).length > 0 && (
-                <a href={`/api/kantor/payroll?bulan=${bulan}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-                  Unduh CSV
-                </a>
+                <>
+                  <a href={`/api/kantor/payroll/slip?bulan=${bulan}`} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                    Slip gaji semua (PDF)
+                  </a>
+                  <a href={`/api/kantor/payroll?bulan=${bulan}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                    Unduh Excel (CSV)
+                  </a>
+                </>
               )}
             </div>
           </div>
 
-          {tanpaKomp.length > 0 && periode?.status !== "dikunci" && (
+          {tanpaKomp.length > 0 && !terkunci && (
             <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
-              {tanpaKomp.length} karyawan belum punya gaji pokok, sehingga gajinya terhitung nol.{" "}
+              {tanpaKomp.length} karyawan belum punya komponen gaji, sehingga dihitung sebagai gaji bulanan nol.{" "}
               <Link href={`/kantor/payroll?tab=komponen&bulan=${bulan}`} className="font-medium underline">
                 Lengkapi komponen gaji
               </Link>
@@ -93,10 +158,27 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           {(baris ?? []).length > 0 && (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Angka label="Karyawan" nilai={(baris ?? []).length} />
-              <Angka label="Total bruto" nilai={formatRupiahRingkas(total("gaji_pokok") + total("tunjangan") + total("lembur") + total("sppd"))} />
-              <Angka label="Potongan" nilai={formatRupiahRingkas(total("potongan_bpjs") + total("pph21") + total("potongan_lain"))} />
+              <Angka label="Total bruto" nilai={formatRupiahRingkas(total("gaji_pokok") + total("tunjangan") + total("uang_makan") + total("transport") + total("lembur") + total("sppd") + total("bonus"))} />
+              <Angka label="Potongan" nilai={formatRupiahRingkas(total("potongan_bpjs") + total("pph21") + total("potongan_lain") + total("potongan_kasbon"))} ket={total("potongan_kasbon") ? `kasbon ${formatRupiahRingkas(total("potongan_kasbon"))}` : undefined} />
               <Angka label="Total ditransfer" nilai={formatRupiahRingkas(total("bersih"))} />
             </div>
+          )}
+
+          {ringkas.size > 0 && (
+            <Bagian judul="Biaya tenaga kerja per site" keterangan="Upah harian, uang makan, transport, tunjangan site, dan lembur yang jatuh di tiap site.">
+              <Tabel kepala={["Site", "Karyawan", "Hari kerja", "Biaya"]} kanan={[1, 2, 3]}>
+                {[...ringkas.entries()]
+                  .sort((a, b2) => b2[1].biaya - a[1].biaya)
+                  .map(([k, s]) => (
+                    <tr key={k}>
+                      <Sel>{k === "-" ? "Tanpa site (lembur di luar absen)" : (namaSite.get(k) ?? "Site")}</Sel>
+                      <Sel kanan>{s.orang.size}</Sel>
+                      <Sel kanan>{s.hari}</Sel>
+                      <Sel kanan>{formatRupiah(s.biaya)}</Sel>
+                    </tr>
+                  ))}
+              </Tabel>
+            </Bagian>
           )}
 
           <Bagian rapat>
@@ -106,34 +188,95 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               </div>
             ) : (
               <div className="px-5 pt-2">
-                <Tabel kepala={["Karyawan", "Kehadiran", "Gaji pokok", "Tunjangan", "Lembur & SPPD", "Potongan", "Bersih"]} kanan={[2, 3, 4, 5, 6]}>
+                <Tabel kepala={["Karyawan", "Kehadiran", "Gaji / upah", "Tunjangan & makan", "Lembur, dinas, bonus", "Potongan", "Bersih", ""]} kanan={[2, 3, 4, 5, 6]}>
                   {(baris ?? [])
-                    .sort((a, b) => String(namaEmp.get(a.employee_id as string)?.nama).localeCompare(String(namaEmp.get(b.employee_id as string)?.nama)))
-                    .map((r) => (
-                      <tr key={r.id as string}>
-                        <Sel>
-                          {(namaEmp.get(r.employee_id as string)?.nama as string) ?? "Karyawan"}
-                          <Sub>{(namaEmp.get(r.employee_id as string)?.jabatan as string) ?? ""}</Sub>
-                        </Sel>
-                        <Sel>
-                          {r.hari_masuk as number} hari
-                          <Sub>
-                            {r.hari_di_site as number} di site · {Number(r.lembur_jam)} jam lembur · {r.hari_sppd as number} hari dinas
-                          </Sub>
-                        </Sel>
-                        <Sel kanan>{formatRupiah(Number(r.gaji_pokok))}</Sel>
-                        <Sel kanan>{formatRupiah(Number(r.tunjangan))}</Sel>
-                        <Sel kanan>{formatRupiah(Number(r.lembur) + Number(r.sppd))}</Sel>
-                        <Sel kanan>{formatRupiah(Number(r.potongan_bpjs) + Number(r.pph21) + Number(r.potongan_lain))}</Sel>
-                        <Sel kanan>
-                          <span className="font-medium">{formatRupiah(Number(r.bersih))}</span>
-                        </Sel>
-                      </tr>
-                    ))}
+                    .sort((a, b2) => String(namaEmp.get(a.employee_id as string)?.nama).localeCompare(String(namaEmp.get(b2.employee_id as string)?.nama)))
+                    .map((r) => {
+                      const e = namaEmp.get(r.employee_id as string);
+                      const skema = (kompMap.get(r.employee_id as string)?.skema as string) ?? "bulanan";
+                      return (
+                        <tr key={r.id as string}>
+                          <Sel>
+                            {(e?.nama as string) ?? "Karyawan"}
+                            <Sub>
+                              {(e?.jabatan as string) ?? ""} · {skema}
+                            </Sub>
+                          </Sel>
+                          <Sel>
+                            {n(r.hari_masuk)} hari
+                            <Sub>
+                              {siteBaris(r.id as string) || "Belum ada absen"}
+                              {n(r.lembur_jam) ? ` · lembur ${n(r.lembur_jam)} jam` : ""}
+                              {n(r.hari_sppd) ? ` · dinas ${n(r.hari_sppd)} hari` : ""}
+                            </Sub>
+                          </Sel>
+                          <Sel kanan>{formatRupiah(n(r.gaji_pokok))}</Sel>
+                          <Sel kanan>
+                            {formatRupiah(n(r.tunjangan) + n(r.uang_makan) + n(r.transport))}
+                            {(n(r.uang_makan) > 0 || n(r.transport) > 0) && <Sub>makan {formatRupiahRingkas(n(r.uang_makan))} · transport {formatRupiahRingkas(n(r.transport))}</Sub>}
+                          </Sel>
+                          <Sel kanan>
+                            {formatRupiah(n(r.lembur) + n(r.sppd) + n(r.bonus))}
+                            {n(r.bonus) > 0 && <Sub>bonus {formatRupiahRingkas(n(r.bonus))}</Sub>}
+                          </Sel>
+                          <Sel kanan>
+                            {formatRupiah(n(r.potongan_bpjs) + n(r.pph21) + n(r.potongan_lain) + n(r.potongan_kasbon))}
+                            {n(r.potongan_kasbon) > 0 && <Sub>kasbon {formatRupiahRingkas(n(r.potongan_kasbon))}</Sub>}
+                          </Sel>
+                          <Sel kanan>
+                            <span className="font-medium">{formatRupiah(n(r.bersih))}</span>
+                            {r.catatan ? <Sub>{r.catatan as string}</Sub> : null}
+                          </Sel>
+                          <Sel>
+                            <a href={`/api/kantor/payroll/slip?bulan=${bulan}&employee=${r.employee_id}`} target="_blank" rel="noreferrer" className="text-label text-aksen hover:underline">
+                              Slip
+                            </a>
+                          </Sel>
+                        </tr>
+                      );
+                    })}
                 </Tabel>
               </div>
             )}
           </Bagian>
+
+          {periode && (baris ?? []).length > 0 && !terkunci && (
+            <Bagian judul="Penyesuaian per karyawan" keterangan="Bonus, PPh 21, dan potongan lain. Tetap tersimpan walau periode direkap ulang. Isian kosong tidak mengubah nilai lama.">
+              <FormAksi
+                aksi="payroll_baris_ubah"
+                tetap={{ bulan: `${bulan}-01` }}
+                tombol="Simpan penyesuaian"
+                berhasil="Penyesuaian tersimpan"
+                isian={[
+                  { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: (baris ?? []).map((r) => ({ nilai: r.employee_id as string, label: (namaEmp.get(r.employee_id as string)?.nama as string) ?? "Karyawan" })) },
+                  { nama: "bonus", label: "Bonus / tambahan", tipe: "rupiah" },
+                  { nama: "pph21", label: "PPh 21", tipe: "rupiah" },
+                  { nama: "potonganLain", label: "Potongan lain", tipe: "rupiah" },
+                  { nama: "catatan", label: "Catatan di slip", tipe: "teks" },
+                ]}
+              />
+            </Bagian>
+          )}
+
+          {aturGaji && !terkunci && (
+            <Bagian judul="Tanggal tutup buku payroll" keterangan={`Sekarang: ${n(profil?.payroll_mulai_tanggal) <= 1 ? "bulan kalender (tanggal 1 sampai akhir bulan)" : `tanggal ${profil?.payroll_mulai_tanggal} bulan lalu sampai tanggal ${n(profil?.payroll_mulai_tanggal) - 1} bulan ini`}. Berlaku saat rekap berikutnya.`}>
+              <FormAksi
+                aksi="payroll_cutoff"
+                tombol="Simpan"
+                berhasil="Periode payroll tersimpan"
+                isian={[
+                  {
+                    nama: "mulai",
+                    label: "Periode dimulai tanggal",
+                    tipe: "pilih",
+                    wajib: true,
+                    bawaan: String(profil?.payroll_mulai_tanggal ?? 1),
+                    opsi: Array.from({ length: 28 }, (_, i) => ({ nilai: String(i + 1), label: i === 0 ? "1 (bulan kalender)" : `${i + 1} bulan lalu s/d ${i} bulan ini` })),
+                  },
+                ]}
+              />
+            </Bagian>
+          )}
 
           {(semua ?? []).length > 0 && (
             <p className="text-label text-samar">
@@ -149,11 +292,15 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
             </p>
           )}
         </div>
-      ) : (
+      )}
+
+      {tab === "tarif" && <TarifSite aturGaji={aturGaji} sites={sites ?? []} opsiSite={opsiSite} />}
+
+      {tab === "komponen" && (
         <div className="space-y-5">
           <Bagian rapat>
             <div className="px-5 pt-2">
-              <Tabel kepala={["Karyawan", "Gaji pokok", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "SPPD / hari"]} kanan={[1, 2, 3, 4, 5]}>
+              <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "BPJS"]} kanan={[2, 3, 4, 5, 6]}>
                 {(emp ?? []).map((e) => {
                   const k = kompMap.get(e.id as string);
                   return (
@@ -162,16 +309,21 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                         {e.nama as string}
                         <Sub>{(e.jabatan as string) ?? ""}</Sub>
                       </Sel>
-                      {k && Number(k.gaji_pokok) ? (
+                      {k ? (
                         <>
-                          <Sel kanan>{formatRupiah(Number(k.gaji_pokok))}</Sel>
-                          <Sel kanan>{formatRupiah(Number(k.tunjangan_jabatan))}</Sel>
-                          <Sel kanan>{formatRupiah(Number(k.tunjangan_site_harian))}</Sel>
-                          <Sel kanan>{formatRupiah(Number(k.tarif_lembur_jam))}</Sel>
-                          <Sel kanan>{formatRupiah(Number(k.uang_sppd_harian))}</Sel>
+                          <Sel>
+                            <Lencana nada={k.skema === "harian" ? "aksen" : "netral"}>{k.skema === "harian" ? "Harian" : "Bulanan"}</Lencana>
+                          </Sel>
+                          <Sel kanan>
+                            {k.skema === "harian" ? (n(k.upah_harian) ? `${formatRupiah(n(k.upah_harian))} / hari` : "Ikut tarif site") : formatRupiah(n(k.gaji_pokok))}
+                          </Sel>
+                          <Sel kanan>{formatRupiah(n(k.tunjangan_jabatan))}</Sel>
+                          <Sel kanan>{n(k.tunjangan_site_harian) ? formatRupiah(n(k.tunjangan_site_harian)) : "Ikut tarif site"}</Sel>
+                          <Sel kanan>{n(k.tarif_lembur_jam) ? formatRupiah(n(k.tarif_lembur_jam)) : "Ikut tarif site"}</Sel>
+                          <Sel kanan>{n(k.bpjs_persen_karyawan)}%</Sel>
                         </>
                       ) : (
-                        <td colSpan={5} className="px-5 py-3 text-right text-label text-peringatan">
+                        <td colSpan={6} className="px-5 py-3 text-right text-label text-peringatan">
                           Belum diisi
                         </td>
                       )}
@@ -182,24 +334,173 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
             </div>
           </Bagian>
           {aturGaji && (
-            <Bagian judul="Atur komponen gaji" keterangan="Berlaku untuk rekap berikutnya. Periode yang sudah dikunci tidak berubah.">
+            <Bagian
+              judul="Atur komponen gaji"
+              keterangan="Bulanan: gaji pokok tetap per bulan. Harian: dibayar per hari hadir; kosongkan upah harian untuk memakai tarif site. Tunjangan site dan lembur di sini dipakai bila tarif site kosong."
+            >
               <FormAksi
                 aksi="gaji_atur"
                 tombol="Simpan komponen"
                 berhasil="Komponen gaji tersimpan"
                 isian={[
-                  { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: (emp ?? []).map((e) => ({ nilai: e.id as string, label: `${e.nama}${e.jabatan ? ` · ${e.jabatan}` : ""}` })) },
-                  { nama: "gajiPokok", label: "Gaji pokok per bulan", tipe: "rupiah", wajib: true },
+                  { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: opsiEmp },
+                  { nama: "skema", label: "Skema gaji", tipe: "pilih", wajib: true, bawaan: "bulanan", opsi: [{ nilai: "bulanan", label: "Bulanan" }, { nilai: "harian", label: "Harian (per hari hadir)" }] },
+                  { nama: "gajiPokok", label: "Gaji pokok per bulan", tipe: "rupiah", wajib: true, bawaan: "0", petunjuk: "Isi 0 untuk skema harian." },
+                  { nama: "upahHarian", label: "Upah harian pribadi", tipe: "rupiah", petunjuk: "Kosongkan untuk ikut tarif site." },
                   { nama: "tunjanganJabatan", label: "Tunjangan jabatan per bulan", tipe: "rupiah" },
                   { nama: "tunjanganSiteHarian", label: "Tunjangan site per hari", tipe: "rupiah" },
                   { nama: "tarifLemburJam", label: "Upah lembur per jam", tipe: "rupiah" },
                   { nama: "uangSppdHarian", label: "Uang perjalanan dinas per hari", tipe: "rupiah" },
+                  { nama: "bpjsPersen", label: "Potongan BPJS karyawan (%)", tipe: "angka", bawaan: "4", petunjuk: "JHT 2% + JP 1% + Kesehatan 1%. Isi 0 bila tidak dipotong." },
                 ]}
               />
             </Bagian>
           )}
         </div>
       )}
+
+      {tab === "kasbon" && <Kasbon kasbon={kasbon ?? []} namaEmp={namaEmp} opsiEmp={opsiEmp} saya={ctx.pegawai.id} />}
     </>
+  );
+}
+
+async function TarifSite({ aturGaji, sites, opsiSite }: { aturGaji: boolean; sites: R[]; opsiSite: { nilai: string; label: string }[] }) {
+  const ctx = await konteksKantor();
+  const { data: tarif } = await ctx.sb.from("tarif_site").select("*");
+  const aktif = sites.filter((s) => (s.projects as { status?: string } | null)?.status !== "selesai" || tarif?.some((t) => t.site_id === s.id));
+  return (
+    <div className="space-y-5">
+      <p className="text-label text-samar">
+        Tiap site bisa punya upah harian, uang makan, transport, tunjangan, dan upah lembur sendiri. Isi baris tanpa jabatan untuk berlaku ke semua orang di site itu; tambah baris
+        dengan jabatan (misal &ldquo;Helper&rdquo; atau &ldquo;Teknisi T&amp;C&rdquo;) bila tarifnya berbeda. Jabatan dicocokkan dengan jabatan karyawan.
+      </p>
+      {aktif.map((s) => {
+        const baris = (tarif ?? []).filter((t) => t.site_id === s.id).sort((a, b) => String(a.golongan ?? "").localeCompare(String(b.golongan ?? "")));
+        return (
+          <Bagian key={s.id as string} judul={s.nama as string} keterangan={(s.projects as { nama?: string } | null)?.nama}>
+            {baris.length === 0 ? (
+              <Kosong>Belum ada tarif. Hari kerja di site ini hanya dihitung dari komponen gaji pribadi.</Kosong>
+            ) : (
+              <Tabel kepala={["Berlaku untuk", "Upah / hari", "Uang makan / hari", "Transport / hari", "Tunjangan site / hari", "Lembur / jam", ""]} kanan={[1, 2, 3, 4, 5]}>
+                {baris.map((t) => (
+                  <tr key={t.id as string}>
+                    <Sel>{(t.golongan as string) ?? "Semua jabatan"}</Sel>
+                    <Sel kanan>{formatRupiah(n(t.upah_harian))}</Sel>
+                    <Sel kanan>{formatRupiah(n(t.uang_makan))}</Sel>
+                    <Sel kanan>{formatRupiah(n(t.transport))}</Sel>
+                    <Sel kanan>{formatRupiah(n(t.tunjangan_site))}</Sel>
+                    <Sel kanan>{formatRupiah(n(t.tarif_lembur_jam))}</Sel>
+                    <Sel>{aturGaji && <TombolAksi aksi="tarif_site_hapus" payload={{ id: t.id as string }} label="Hapus" varian="bahaya" tahan />}</Sel>
+                  </tr>
+                ))}
+              </Tabel>
+            )}
+          </Bagian>
+        );
+      })}
+      {aturGaji && (
+        <Bagian judul="Simpan tarif site" keterangan="Site dan jabatan yang sama akan diperbarui, bukan digandakan.">
+          <FormAksi
+            aksi="tarif_site_simpan"
+            tombol="Simpan tarif"
+            berhasil="Tarif tersimpan"
+            isian={[
+              { nama: "siteId", label: "Site", tipe: "pilih", wajib: true, opsi: opsiSite },
+              { nama: "golongan", label: "Khusus jabatan", tipe: "teks", petunjuk: "Kosongkan untuk semua jabatan." },
+              { nama: "upahHarian", label: "Upah harian (karyawan harian)", tipe: "rupiah", wajib: true, bawaan: "0" },
+              { nama: "uangMakan", label: "Uang makan per hari", tipe: "rupiah" },
+              { nama: "transport", label: "Transport per hari", tipe: "rupiah" },
+              { nama: "tunjanganSite", label: "Tunjangan site per hari", tipe: "rupiah" },
+              { nama: "tarifLemburJam", label: "Upah lembur per jam", tipe: "rupiah" },
+            ]}
+          />
+        </Bagian>
+      )}
+    </div>
+  );
+}
+
+async function Kasbon({ kasbon, namaEmp, opsiEmp, saya }: { kasbon: R[]; namaEmp: Map<string, R>; opsiEmp: { nilai: string; label: string }[]; saya: string }) {
+  const ctx = await konteksKantor();
+  const berjalan = kasbon.filter((k) => k.status === "disetujui");
+  const sisa = new Map<string, number>();
+  await Promise.all(
+    berjalan.map(async (k) => {
+      const { data } = await ctx.sb.rpc("kasbon_sisa", { k: k.id as string });
+      sisa.set(k.id as string, n(data));
+    }),
+  );
+  const menunggu = kasbon.filter((k) => k.status === "menunggu");
+  const totalSisa = [...sisa.values()].reduce((a, b) => a + b, 0);
+  const baris = (k: R, aksi: boolean) => {
+    const [lb, nd] = STATUS_KASBON[k.status as keyof typeof STATUS_KASBON] ?? ["", "netral"];
+    return (
+      <tr key={k.id as string}>
+        <Sel>
+          {(namaEmp.get(k.employee_id as string)?.nama as string) ?? "Karyawan"}
+          <Sub>{tglPendek(k.tanggal as string)}</Sub>
+        </Sel>
+        <Sel>
+          {k.alasan as string}
+          {k.catatan_penyetuju ? <Sub>{k.catatan_penyetuju as string}</Sub> : null}
+        </Sel>
+        <Sel kanan>{formatRupiah(n(k.nominal))}</Sel>
+        <Sel kanan>
+          {formatRupiah(n(k.cicilan))}
+          <Sub>{n(k.tenor_bulan)} bulan</Sub>
+        </Sel>
+        <Sel kanan>{k.status === "disetujui" ? formatRupiah(sisa.get(k.id as string) ?? 0) : "-"}</Sel>
+        <Sel>
+          {aksi && k.employee_id !== saya ? (
+            <div className="flex flex-wrap gap-2">
+              <TombolAksi aksi="kasbon_putuskan" payload={{ id: k.id as string, setuju: true }} label="Setujui" varian="utama" />
+              <TombolAksi aksi="kasbon_putuskan" payload={{ id: k.id as string, setuju: false }} label="Tolak" varian="bahaya" alasan={{ label: "Alasan ditolak", wajib: true }} kunciAlasan="catatan" />
+            </div>
+          ) : (
+            <Lencana nada={nd}>{lb}</Lencana>
+          )}
+        </Sel>
+      </tr>
+    );
+  };
+  const kepala = ["Karyawan", "Keperluan", "Nominal", "Cicilan / bulan", "Sisa", ""];
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Angka label="Menunggu keputusan" nilai={menunggu.length} nada={menunggu.length ? "peringatan" : undefined} />
+        <Angka label="Kasbon berjalan" nilai={berjalan.length} />
+        <Angka label="Sisa piutang karyawan" nilai={formatRupiahRingkas(totalSisa)} />
+      </div>
+      {menunggu.length > 0 && (
+        <Bagian judul="Menunggu keputusan" keterangan="Kasbon yang disetujui dipotong otomatis dari gaji, mulai periode yang mencakup tanggal kasbon.">
+          <Tabel kepala={kepala} kanan={[2, 3, 4]}>
+            {menunggu.map((k) => baris(k, true))}
+          </Tabel>
+        </Bagian>
+      )}
+      <Bagian judul="Semua kasbon">
+        {kasbon.filter((k) => k.status !== "menunggu").length === 0 ? (
+          <Kosong>Belum ada kasbon.</Kosong>
+        ) : (
+          <Tabel kepala={kepala} kanan={[2, 3, 4]}>
+            {kasbon.filter((k) => k.status !== "menunggu").map((k) => baris(k, false))}
+          </Tabel>
+        )}
+      </Bagian>
+      <Bagian judul="Catat kasbon" keterangan="Untuk kasbon yang diminta langsung ke kantor. Karyawan lapangan juga bisa mengajukan dari aplikasi.">
+        <FormAksi
+          aksi="kasbon_buat"
+          tombol="Catat kasbon"
+          berhasil="Kasbon tercatat, menunggu persetujuan"
+          isian={[
+            { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: opsiEmp },
+            { nama: "nominal", label: "Nominal", tipe: "rupiah", wajib: true },
+            { nama: "tenor", label: "Dicicil berapa bulan", tipe: "pilih", wajib: true, bawaan: "1", opsi: Array.from({ length: 12 }, (_, i) => ({ nilai: String(i + 1), label: `${i + 1} bulan` })) },
+            { nama: "tanggal", label: "Tanggal", tipe: "tanggal" },
+            { nama: "alasan", label: "Keperluan", tipe: "panjang", wajib: true },
+          ]}
+        />
+      </Bagian>
+    </div>
   );
 }

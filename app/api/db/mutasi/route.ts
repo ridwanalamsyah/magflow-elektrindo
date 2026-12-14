@@ -107,6 +107,9 @@ const SKEMA = {
     tunjanganSiteHarian: z.number().int().min(0).optional(),
     tarifLemburJam: z.number().int().min(0).optional(),
     uangSppdHarian: z.number().int().min(0).optional(),
+    skema: z.enum(["bulanan", "harian"]).optional(),
+    upahHarian: z.number().int().min(0).optional(),
+    bpjsPersen: z.number().min(0).max(20).optional(),
   }),
   lowongan_buat: z.object({
     judul: teks(160),
@@ -191,6 +194,51 @@ const SKEMA = {
     penandatanganNama: z.string().trim().max(120).optional(),
     penandatanganJabatan: z.string().trim().max(120).optional(),
   }),
+  tarif_site_simpan: z.object({
+    siteId: uuid,
+    golongan: z.string().trim().max(80).optional(),
+    upahHarian: z.number().int().min(0).max(100_000_000),
+    uangMakan: z.number().int().min(0).max(100_000_000).optional(),
+    transport: z.number().int().min(0).max(100_000_000).optional(),
+    tunjanganSite: z.number().int().min(0).max(100_000_000).optional(),
+    tarifLemburJam: z.number().int().min(0).max(100_000_000).optional(),
+  }),
+  tarif_site_hapus: z.object({ id: uuid }),
+  payroll_cutoff: z.object({ mulai: z.coerce.number().int().min(1).max(28) }),
+  payroll_baris_ubah: z.object({
+    employeeId: uuid,
+    bulan: z.string().regex(/^\d{4}-\d{2}-01$/),
+    bonus: z.number().int().min(0).max(1_000_000_000).optional(),
+    pph21: z.number().int().min(0).max(1_000_000_000).optional(),
+    potonganLain: z.number().int().min(0).max(1_000_000_000).optional(),
+    catatan: z.string().trim().max(200).optional(),
+  }),
+  absen_manual_buat: z
+    .object({ employeeId: uuid, siteId: uuid, dari: tanggal, sampai: tanggal.optional(), alasan: teks(300) })
+    .refine((d) => !d.sampai || d.sampai >= d.dari, { message: "Tanggal akhir sebelum tanggal awal." }),
+  absen_manual_hapus: z.object({ id: uuid }),
+  kasbon_buat: z.object({
+    employeeId: uuid,
+    tanggal: tanggal.optional(),
+    nominal: z.number().int().min(1).max(1_000_000_000),
+    tenor: z.coerce.number().int().min(1).max(24),
+    alasan: teks(500),
+  }),
+  kasbon_putuskan: z.object({ id: uuid, setuju: z.boolean(), catatan: z.string().trim().max(300).optional() }),
+  dana_buat: z.object({
+    siteId: uuid,
+    tanggal: tanggal.optional(),
+    keperluan: teks(300),
+    rincian: z
+      .array(z.object({ uraian: teks(200), qty: z.number().positive().max(1_000_000), satuan: z.string().trim().max(20).optional(), harga: z.number().int().min(0).max(10_000_000_000) }))
+      .min(1)
+      .max(50)
+      .optional(),
+    nominal: z.number().int().min(1).max(10_000_000_000).optional(),
+  }).refine((d) => d.rincian?.length || d.nominal, { message: "Isi rincian atau nominal." }),
+  dana_putuskan: z.object({ id: uuid, setuju: z.boolean(), catatan: z.string().trim().max(300).optional() }),
+  dana_cairkan: z.object({ id: uuid }),
+  dana_selesai: z.object({ id: uuid, realisasi: z.number().int().min(0).max(10_000_000_000) }),
   site_buat: z.object({
     projectId: uuid,
     nama: teks(160),
@@ -678,6 +726,9 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         tunjangan_site_harian: d.tunjanganSiteHarian ?? 0,
         tarif_lembur_jam: d.tarifLemburJam ?? 0,
         uang_sppd_harian: d.uangSppdHarian ?? 0,
+        skema: d.skema ?? "bulanan",
+        upah_harian: d.upahHarian ?? 0,
+        ...(d.bpjsPersen !== undefined ? { bpjs_persen_karyawan: d.bpjsPersen } : {}),
         diperbarui: new Date().toISOString(),
       });
       if (error) galatDb(error, "Komponen gaji gagal disimpan.");
@@ -1054,6 +1105,202 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (error || !st) galatDb(error, "Site gagal dibuat.");
       await catatAudit(ctx, "SITE_BUAT", "sites", { id: st.id, ...d });
       return { id: st.id };
+    }
+
+    case "tarif_site_simpan": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"tarif_site_simpan">;
+      await ambil(ctx, "sites", d.siteId, "id");
+      const gol = d.golongan ? d.golongan : null;
+      const nilai = {
+        upah_harian: d.upahHarian,
+        uang_makan: d.uangMakan ?? 0,
+        transport: d.transport ?? 0,
+        tunjangan_site: d.tunjanganSite ?? 0,
+        tarif_lembur_jam: d.tarifLemburJam ?? 0,
+        diperbarui: new Date().toISOString(),
+      };
+      const { data: ada } = await ctx.admin.from("tarif_site").select("id, golongan").eq("site_id", d.siteId);
+      const lama = (ada ?? []).find((t) => String(t.golongan ?? "").trim().toLowerCase() === String(gol ?? "").trim().toLowerCase());
+      const { error } = lama
+        ? await ctx.admin.from("tarif_site").update(nilai).eq("id", lama.id)
+        : await ctx.admin.from("tarif_site").insert({ site_id: d.siteId, golongan: gol, ...nilai });
+      if (error) galatDb(error, "Tarif site gagal disimpan.");
+      return { id: d.siteId };
+    }
+
+    case "tarif_site_hapus": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"tarif_site_hapus">;
+      const { error } = await ctx.admin.from("tarif_site").delete().eq("id", d.id);
+      if (error) galatDb(error, "Tarif gagal dihapus.");
+      return { id: d.id };
+    }
+
+    case "payroll_cutoff": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"payroll_cutoff">;
+      const { error } = await ctx.admin.from("profil_perusahaan").update({ payroll_mulai_tanggal: d.mulai }).eq("id", true);
+      if (error) galatDb(error, "Periode payroll gagal disimpan.");
+      await catatAudit(ctx, "PAYROLL_CUTOFF", "profil_perusahaan", d);
+      return {};
+    }
+
+    case "payroll_baris_ubah": {
+      wajibPeran(ctx, ["hr", "finance", "direktur"]);
+      const d = data as D<"payroll_baris_ubah">;
+      const { data: per } = await ctx.admin.from("payroll_periods").select("id, status").eq("bulan", d.bulan).maybeSingle();
+      if (!per) throw new GalatApi(404, "Periode belum direkap.", "tidak_ada");
+      if (per.status === "dikunci") throw new GalatApi(409, "Periode sudah dikunci.", "terkunci");
+      const { data: b } = await ctx.admin
+        .from("payroll_lines")
+        .select("id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, catatan")
+        .eq("period_id", per.id)
+        .eq("employee_id", d.employeeId)
+        .maybeSingle();
+      if (!b) throw new GalatApi(404, "Karyawan ini tidak ada di rekap periode tersebut.", "tidak_ada");
+      const bonus = d.bonus ?? Number(b.bonus);
+      const pph21 = d.pph21 ?? Number(b.pph21);
+      const lain = d.potonganLain ?? Number(b.potongan_lain);
+      const n = (k: string) => Number((b as Record<string, unknown>)[k] ?? 0);
+      const bersih = n("gaji_pokok") + n("tunjangan") + n("uang_makan") + n("transport") + n("lembur") + n("sppd") + bonus - n("potongan_bpjs") - pph21 - lain - n("potongan_kasbon");
+      const { error } = await ctx.admin
+        .from("payroll_lines")
+        .update({ bonus, pph21, potongan_lain: lain, catatan: d.catatan === undefined ? b.catatan : d.catatan || null, bersih })
+        .eq("id", b.id);
+      if (error) galatDb(error, "Penyesuaian gagal disimpan.");
+      await catatAudit(ctx, "PAYROLL_PENYESUAIAN", "payroll_lines", { id: b.id, bonus, pph21, potongan_lain: lain });
+      return { id: b.id as string, bersih };
+    }
+
+    case "absen_manual_buat": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"absen_manual_buat">;
+      await ambil(ctx, "employees", d.employeeId, "id");
+      await ambil(ctx, "sites", d.siteId, "id");
+      const mulai = Date.parse(`${d.dari}T00:00:00Z`);
+      const akhir = Date.parse(`${d.sampai ?? d.dari}T00:00:00Z`);
+      const hari = Math.round((akhir - mulai) / 86_400_000) + 1;
+      if (hari > 62) throw new GalatApi(400, "Paling banyak 62 hari sekali isi.", "data_tidak_valid");
+      const baris = Array.from({ length: hari }, (_, i) => ({
+        employee_id: d.employeeId,
+        site_id: d.siteId,
+        tanggal: new Date(mulai + i * 86_400_000).toISOString().slice(0, 10),
+        alasan: d.alasan,
+        dibuat_oleh: ctx.pegawai.id,
+      }));
+      const { data: r, error } = await ctx.admin
+        .from("absen_manual")
+        .upsert(baris, { onConflict: "employee_id,tanggal", ignoreDuplicates: true })
+        .select("id");
+      if (error) galatDb(error, "Absen manual gagal disimpan.");
+      return { jumlah: r?.length ?? 0 };
+    }
+
+    case "absen_manual_hapus": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"absen_manual_hapus">;
+      const { error } = await ctx.admin.from("absen_manual").delete().eq("id", d.id);
+      if (error) galatDb(error, "Absen manual gagal dihapus.");
+      return { id: d.id };
+    }
+
+    case "kasbon_buat": {
+      wajibPeran(ctx, ["hr", "finance", "direktur"]);
+      const d = data as D<"kasbon_buat">;
+      await ambil(ctx, "employees", d.employeeId, "id");
+      const { data: k, error } = await ctx.admin
+        .from("kasbon")
+        .insert({
+          employee_id: d.employeeId,
+          tanggal: d.tanggal ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+          nominal: d.nominal,
+          tenor_bulan: d.tenor,
+          cicilan: Math.ceil(d.nominal / d.tenor),
+          alasan: d.alasan,
+          dibuat_oleh: ctx.pegawai.id,
+        })
+        .select("id")
+        .single();
+      if (error || !k) galatDb(error, "Kasbon gagal dicatat.");
+      return { id: k.id };
+    }
+
+    case "kasbon_putuskan": {
+      wajibPeran(ctx, ["hr", "finance", "direktur"]);
+      const d = data as D<"kasbon_putuskan">;
+      const k = await ambil(ctx, "kasbon", d.id, "id, employee_id, status");
+      if (k.employee_id === ctx.pegawai.id) throw new GalatApi(403, "Kasbon sendiri diputuskan oleh orang lain.", "tanpa_izin");
+      await ubahBila(ctx, "kasbon", d.id, "menunggu", {
+        status: d.setuju ? "disetujui" : "ditolak",
+        penyetuju_id: ctx.pegawai.id,
+        diputus_at: new Date().toISOString(),
+        catatan_penyetuju: d.catatan || null,
+      });
+      await catatAudit(ctx, d.setuju ? "KASBON_SETUJU" : "KASBON_TOLAK", "kasbon", { id: d.id });
+      await kabari(ctx, [k.employee_id as string], "persetujuan", d.setuju ? "Kasbon disetujui" : "Kasbon ditolak", d.setuju ? "Cicilan dipotong dari gaji mulai periode berikutnya." : (d.catatan ?? "Hubungi HR untuk keterangan."));
+      return { id: d.id };
+    }
+
+    case "dana_buat": {
+      wajibInternal(ctx);
+      const d = data as D<"dana_buat">;
+      const st = await ambil(ctx, "sites", d.siteId, "id, project_id");
+      wajibPeran(ctx, ["site_lead", "pm", "finance", "direktur"], st.project_id as string);
+      const rincian = d.rincian?.length ? d.rincian : [{ uraian: d.keperluan, qty: 1, harga: d.nominal ?? 0 }];
+      const nominal = Math.round(rincian.reduce((n, r) => n + r.qty * r.harga, 0));
+      if (nominal < 1) throw new GalatApi(400, "Nominal dana nol.", "data_tidak_valid");
+      const { data: r, error } = await ctx.admin
+        .from("dana_operasional")
+        .insert({
+          site_id: d.siteId,
+          diajukan_oleh: ctx.pegawai.id,
+          tanggal: d.tanggal ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+          keperluan: d.keperluan,
+          rincian,
+          nominal,
+        })
+        .select("id")
+        .single();
+      if (error || !r) galatDb(error, "Pengajuan dana gagal disimpan.");
+      await catatAudit(ctx, "DANA_AJUKAN", "dana_operasional", { id: r.id, nominal });
+      return { id: r.id, nominal };
+    }
+
+    case "dana_putuskan": {
+      const d = data as D<"dana_putuskan">;
+      const r = await ambil(ctx, "dana_operasional", d.id, "id, site_id, diajukan_oleh, status, nominal");
+      const st = await ambil(ctx, "sites", r.site_id as string, "project_id");
+      wajibPeran(ctx, ["pm", "finance", "direktur"], st.project_id as string);
+      if (r.diajukan_oleh === ctx.pegawai.id && !punyaPeran(ctx, ["direktur"]))
+        throw new GalatApi(403, "Pengajuan sendiri diputuskan oleh orang lain.", "tanpa_izin");
+      await ubahBila(ctx, "dana_operasional", d.id, "menunggu", {
+        status: d.setuju ? "disetujui" : "ditolak",
+        penyetuju_id: ctx.pegawai.id,
+        diputus_at: new Date().toISOString(),
+        catatan_penyetuju: d.catatan || null,
+      });
+      await catatAudit(ctx, d.setuju ? "DANA_SETUJU" : "DANA_TOLAK", "dana_operasional", { id: d.id });
+      await kabari(ctx, [r.diajukan_oleh as string], "persetujuan", d.setuju ? "Dana operasional disetujui" : "Dana operasional ditolak", d.catatan ?? (d.setuju ? "Menunggu pencairan dari Finance." : "Hubungi PM untuk keterangan."));
+      return { id: d.id };
+    }
+
+    case "dana_cairkan": {
+      wajibPeran(ctx, ["finance", "direktur"]);
+      const d = data as D<"dana_cairkan">;
+      const r = await ambil(ctx, "dana_operasional", d.id, "id, diajukan_oleh");
+      await ubahBila(ctx, "dana_operasional", d.id, "disetujui", { status: "dicairkan", dicairkan_at: new Date().toISOString() });
+      await catatAudit(ctx, "DANA_CAIR", "dana_operasional", { id: d.id });
+      await kabari(ctx, [r.diajukan_oleh as string], "persetujuan", "Dana operasional dicairkan", "Simpan nota belanja untuk pertanggungjawaban.");
+      return { id: d.id };
+    }
+
+    case "dana_selesai": {
+      wajibPeran(ctx, ["finance", "direktur"]);
+      const d = data as D<"dana_selesai">;
+      await ubahBila(ctx, "dana_operasional", d.id, "dicairkan", { status: "selesai", realisasi: d.realisasi });
+      await catatAudit(ctx, "DANA_SELESAI", "dana_operasional", d);
+      return { id: d.id };
     }
   }
 }

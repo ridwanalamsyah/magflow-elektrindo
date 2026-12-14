@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { RekapBulanan } from "./rekap";
 import { formatJam, type ZonaWaktu } from "@/lib/format";
 import { konteksKantor, punya } from "@/lib/server/kantor";
 
@@ -8,10 +9,29 @@ export const dynamic = "force-dynamic";
 const TZ: Record<string, string> = { "Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
 const STATUS = { menunggu: ["Perlu diperiksa", "peringatan"], disetujui: ["Sah", "baik"], ditolak: ["Ditolak", "bahaya"], dibatalkan: ["Dibatalkan", "netral"] } as const;
 
-export default async function Absensi({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
+export default async function Absensi({ searchParams }: { searchParams: Promise<{ tanggal?: string; tab?: string; bulan?: string; site?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
-  const { tanggal: t } = await searchParams;
+  const { tanggal: t, tab, bulan: bl, site: st } = await searchParams;
+  const navTab = (aktif: string) => (
+    <Tab
+      aktif={aktif}
+      item={[
+        { id: "harian", label: "Harian", href: "/kantor/tim/absensi" },
+        { id: "bulanan", label: "Rekap bulanan", href: "/kantor/tim/absensi?tab=bulanan" },
+      ]}
+    />
+  );
+  if (tab === "bulanan") {
+    const bulan = bl && /^\d{4}-\d{2}$/.test(bl) ? bl : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()).slice(0, 7);
+    return (
+      <>
+        <Kepala judul="Absensi" keterangan="Rekap kehadiran per karyawan per site, mengikuti periode payroll." />
+        {navTab("bulanan")}
+        <RekapBulanan ctx={ctx} bulan={bulan} siteId={st && /^[0-9a-f-]{36}$/i.test(st) ? st : undefined} />
+      </>
+    );
+  }
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const tanggal = t && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : hariIni;
   const geser = (n: number) => new Date(Date.parse(`${tanggal}T12:00:00+07:00`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -89,6 +109,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
           </div>
         }
       />
+      {navTab("harian")}
       <div className="space-y-5">
         <Bagian judul="Tercatat" keterangan="Waktu dari server, ditampilkan sesuai zona waktu site." rapat>
           {baris.size === 0 ? (

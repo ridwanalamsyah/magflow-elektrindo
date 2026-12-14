@@ -431,6 +431,9 @@ fun LayarSlip() {
     var pin by remember { mutableStateOf("") }
     var galat by remember { mutableStateOf<String?>(null) }
     var pilih by remember { mutableIntStateOf(0) }
+    var memuatPdf by remember { mutableStateOf(false) }
+    var galatPdf by remember { mutableStateOf<String?>(null) }
+    val cakupan = rememberCoroutineScope()
 
     DisposableEffect(Unit) {
         val win = (ctx as? Activity)?.window
@@ -460,7 +463,26 @@ fun LayarSlip() {
             return@Layar
         }
         if (b.slip.size > 1) item { Segmen(b.slip.take(3).mapIndexed { i, s -> i to Waktu.bulan(s.bulan) }, pilih, { pilih = it }) }
-        item { KartuSlip(b.slip[pilih.coerceIn(0, b.slip.lastIndex)]) }
+        val s = b.slip[pilih.coerceIn(0, b.slip.lastIndex)]
+        item { KartuSlip(s) }
+        item {
+            TombolKedua(if (memuatPdf) "Menyiapkan PDF…" else "Unduh slip PDF", aktif = !memuatPdf && s.bulan != null, onClick = {
+                val bln = s.bulan?.take(7) ?: return@TombolKedua
+                memuatPdf = true
+                galatPdf = null
+                cakupan.launch {
+                    try {
+                        val f = w.api.unduhSlip(bln, java.io.File(java.io.File(ctx.cacheDir, "dokumen"), "slip-gaji-$bln.pdf"))
+                        id.magflow.fieldops.util.Berbagi.berkas(ctx, f, "application/pdf", "Slip gaji $bln")
+                    } catch (e: id.magflow.fieldops.data.GalatApi) {
+                        galatPdf = e.message
+                    } finally {
+                        memuatPdf = false
+                    }
+                }
+            })
+        }
+        galatPdf?.let { g -> item { TeksGalat(g) } }
         item { Text("Layar ini tidak bisa direkam atau di-screenshot.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
     }
 }
@@ -473,16 +495,21 @@ private fun KartuSlip(s: Slip) {
         BarisInfo("Lembur", "${s.lemburJam} jam")
         if (s.hariSppd > 0) BarisInfo("SPPD", "${s.hariSppd} hari")
         Pemisah()
-        BarisInfo("Gaji pokok", Waktu.rupiah(s.gajiPokok))
+        BarisInfo("Gaji pokok / upah", Waktu.rupiah(s.gajiPokok))
         BarisInfo("Tunjangan", Waktu.rupiah(s.tunjangan))
+        if (s.uangMakan > 0) BarisInfo("Uang makan", Waktu.rupiah(s.uangMakan))
+        if (s.transport > 0) BarisInfo("Transport", Waktu.rupiah(s.transport))
         BarisInfo("Lembur", Waktu.rupiah(s.lembur))
         if (s.sppd > 0) BarisInfo("Uang SPPD", Waktu.rupiah(s.sppd))
+        if (s.bonus > 0) BarisInfo("Bonus", Waktu.rupiah(s.bonus))
         Pemisah()
         BarisInfo("BPJS", "− " + Waktu.rupiah(s.potonganBpjs))
-        BarisInfo("PPh 21", "− " + Waktu.rupiah(s.pph21))
+        if (s.pph21 > 0) BarisInfo("PPh 21", "− " + Waktu.rupiah(s.pph21))
+        if (s.potonganKasbon > 0) BarisInfo("Cicilan kasbon", "− " + Waktu.rupiah(s.potonganKasbon))
         if (s.potonganLain > 0) BarisInfo("Potongan lain", "− " + Waktu.rupiah(s.potonganLain))
         Pemisah()
         BarisInfo("Diterima", Waktu.rupiah(s.bersih), tebal = true)
+        s.catatan?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
     }
 }
 

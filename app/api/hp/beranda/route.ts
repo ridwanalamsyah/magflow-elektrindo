@@ -83,6 +83,8 @@ export const GET = tangani(async (req: Request) => {
     slipPeriode,
     timSite,
     hadirSite,
+    kasbonSaya,
+    danaSite,
   ] = await Promise.all([
     site ? ambilCuaca(site.lat, site.lng) : Promise.resolve(null),
     sb.from("attendance").select("id, jenis, waktu_server, status, dalam_area").eq("employee_id", saya).gte("waktu_server", awalHari.toISOString()).order("waktu_server"),
@@ -104,7 +106,20 @@ export const GET = tangani(async (req: Request) => {
     sb.from("payroll_periods").select("id, bulan, status").eq("status", "dikunci").order("bulan", { ascending: false }).limit(6),
     site ? admin.from("assignments").select("employee_id, employees(id, nama, jabatan)").eq("site_id", siteId).lte("tanggal_mulai", hariIni).or(`tanggal_selesai.is.null,tanggal_selesai.gte.${hariIni}`) : Promise.resolve({ data: [] }),
     site ? admin.from("attendance").select("employee_id, jenis, waktu_server, lat, lng, dalam_area").eq("site_id", siteId).gte("waktu_server", awalHari.toISOString()).order("waktu_server") : Promise.resolve({ data: [] }),
+    sb.from("kasbon").select("id, tanggal, nominal, tenor_bulan, cicilan, alasan, status, catatan_penyetuju").eq("employee_id", saya).order("created_at", { ascending: false }).limit(20),
+    site && lead
+      ? sb.from("dana_operasional").select("id, tanggal, keperluan, rincian, nominal, status, catatan_penyetuju, realisasi, diajukan_oleh").eq("site_id", siteId).order("created_at", { ascending: false }).limit(30)
+      : Promise.resolve({ data: [] }),
   ]);
+  const kasbonSisa = new Map<string, number>();
+  await Promise.all(
+    ((kasbonSaya.data ?? []) as Baris[])
+      .filter((k) => k.status === "disetujui")
+      .map(async (k) => {
+        const { data } = await sb.rpc("kasbon_sisa", { k: k.id as string });
+        kasbonSisa.set(k.id as string, Number(data ?? 0));
+      }),
+  );
 
   // Slip gaji: baris payroll dirinya untuk periode yang sudah dikunci (RLS: hanya miliknya).
   const periodeIds = (slipPeriode.data ?? []).map((p) => p.id as string);
@@ -289,6 +304,17 @@ export const GET = tangani(async (req: Request) => {
       hariMasuk: b.hari_masuk, hariDiSite: b.hari_di_site, lemburJam: Number(b.lembur_jam), hariSppd: b.hari_sppd,
       gajiPokok: b.gaji_pokok, tunjangan: b.tunjangan, lembur: b.lembur, sppd: b.sppd,
       potonganBpjs: b.potongan_bpjs, pph21: b.pph21, potonganLain: b.potongan_lain, bersih: b.bersih,
+      uangMakan: b.uang_makan ?? 0, transport: b.transport ?? 0, bonus: b.bonus ?? 0, potonganKasbon: b.potongan_kasbon ?? 0, catatan: b.catatan ?? null,
     })),
+    kasbonSaya: ((kasbonSaya.data ?? []) as Baris[]).map((k) => ({
+      id: k.id, tanggal: k.tanggal, nominal: k.nominal, tenor: k.tenor_bulan, cicilan: k.cicilan, alasan: k.alasan,
+      status: k.status, catatan: k.catatan_penyetuju ?? null, sisa: kasbonSisa.get(k.id as string) ?? null,
+    })),
+    danaSite: ((danaSite.data ?? []) as Baris[]).map((x) => ({
+      id: x.id, tanggal: x.tanggal, keperluan: x.keperluan, nominal: x.nominal, status: x.status,
+      catatan: x.catatan_penyetuju ?? null, realisasi: x.realisasi ?? null, milikSaya: x.diajukan_oleh === saya,
+      jumlahRincian: Array.isArray(x.rincian) ? (x.rincian as unknown[]).length : 0,
+    })),
+    bisaAjukanDana: site ? punyaPeran(ctx, ["site_lead", "pm", "direktur"], site.projectId) : false,
   });
 });

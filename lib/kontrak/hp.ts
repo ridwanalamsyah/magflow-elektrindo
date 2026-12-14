@@ -179,6 +179,21 @@ export const SKEMA_AKSI = {
     catatan: z.string().trim().max(1000).optional(),
     fotoPaths: z.array(pathFoto).min(1).max(8),
   }),
+  kasbon: z.object({
+    nominal: z.number().int().min(50_000).max(50_000_000),
+    tenor: z.number().int().min(1).max(12),
+    alasan: teks(500),
+  }),
+  kasbon_batal: z.object({ id: uuid }),
+  dana_site: z.object({
+    siteId: uuid,
+    tanggal: tanggal.optional(),
+    keperluan: teks(300),
+    rincian: z
+      .array(z.object({ uraian: teks(200), qty: z.number().positive().max(100_000), satuan: z.string().trim().max(20).optional(), harga: z.number().int().min(0).max(1_000_000_000) }))
+      .min(1)
+      .max(30),
+  }),
   notif_baca: z.object({ id: uuid.optional(), semua: z.boolean().optional() }),
   pdp: z.object({ setuju: z.boolean() }),
   wajah_daftar: z.object({

@@ -45,6 +45,35 @@ data class Beranda(
     val ringkasanBulan: RingkasanBulan = RingkasanBulan(),
     val sertifikat: List<Sertifikat> = emptyList(),
     val slip: List<Slip> = emptyList(),
+    val kasbonSaya: List<Kasbon> = emptyList(),
+    val danaSite: List<DanaSite> = emptyList(),
+    val bisaAjukanDana: Boolean = false,
+)
+
+@Serializable
+data class Kasbon(
+    val id: String,
+    val tanggal: String,
+    val nominal: Long,
+    val tenor: Int = 1,
+    val cicilan: Long = 0,
+    val alasan: String = "",
+    val status: String,
+    val catatan: String? = null,
+    val sisa: Long? = null,
+)
+
+@Serializable
+data class DanaSite(
+    val id: String,
+    val tanggal: String,
+    val keperluan: String,
+    val nominal: Long,
+    val status: String,
+    val catatan: String? = null,
+    val realisasi: Long? = null,
+    val milikSaya: Boolean = false,
+    val jumlahRincian: Int = 0,
 )
 
 @Serializable
@@ -305,4 +334,9 @@ data class Slip(
     val pph21: Long = 0,
     val potonganLain: Long = 0,
     val bersih: Long = 0,
+    val uangMakan: Long = 0,
+    val transport: Long = 0,
+    val bonus: Long = 0,
+    val potonganKasbon: Long = 0,
+    val catatan: String? = null,
 )

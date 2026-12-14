@@ -297,6 +297,8 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                     composable("persetujuan") { LayarPersetujuan() }
                     composable("jadwal") { LayarJadwal() }
                     composable("slip") { LayarSlip() }
+                    composable("kasbon") { LayarKasbon() }
+                    composable("dana") { LayarDanaSite() }
                     composable("kartu") { LayarKartu() }
                     composable("bantuan") { LayarBantuan() }
                     composable("antrean") { LayarAntrean() }

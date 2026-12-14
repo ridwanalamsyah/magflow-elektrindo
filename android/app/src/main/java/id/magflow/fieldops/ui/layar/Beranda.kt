@@ -48,6 +48,8 @@ import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Bolt
@@ -759,6 +761,7 @@ fun LayarLainnya() {
                 add(Fitur(Icons.Outlined.Notifications, "Notifikasi", if (belumDibaca > 0) "$belumDibaca belum dibaca" else "Semua sudah dibaca", "notifikasi", belumDibaca > 0))
                 add(Fitur(Icons.Outlined.AccountCircle, "Akun", "Kartu identitas, PIN, HP", "akun"))
                 add(Fitur(Icons.Outlined.Payments, "Slip gaji", "Terkunci PIN", "slip"))
+                add(Fitur(Icons.Outlined.AccountBalanceWallet, "Kasbon", b.kasbonSaya.firstOrNull { it.status == "menunggu" }?.let { "Menunggu persetujuan" } ?: "Pinjaman potong gaji", "kasbon"))
                 add(Fitur(Icons.Outlined.Badge, "Kartu karyawan", "QR untuk gerbang site", "kartu"))
                 add(Fitur(Icons.Outlined.Inventory2, "Antrean kiriman", "Data tersimpan di HP", "antrean"))
                 add(Fitur(Icons.AutoMirrored.Outlined.HelpOutline, "Bantuan", "Pengumuman dan panduan", "bantuan"))
@@ -782,6 +785,7 @@ fun LayarLainnya() {
                 buildList {
                     if (lead) add(Fitur(Icons.AutoMirrored.Outlined.FactCheck, "Periksa laporan", "${b.laporanTim.size} perlu dicek hari ini", "periksa", b.laporanTim.isNotEmpty()))
                     add(Fitur(Icons.Outlined.Schedule, "Timesheet klien", "Tanda tangan pengawas", "timesheet"))
+                    if (b.bisaAjukanDana) add(Fitur(Icons.Outlined.RequestQuote, "Dana operasional", b.danaSite.count { it.status == "menunggu" }.let { if (it > 0) "$it menunggu persetujuan" else "Ajukan dana untuk site" }, "dana"))
                     if (lead) add(Fitur(Icons.Outlined.Groups, "Absen tim", "Saat sinyal lemah, mobilisasi", "absen_tim"))
                     add(Fitur(Icons.Outlined.TaskAlt, "Persetujuan", if (b.persetujuan.isEmpty()) "Tidak ada yang menunggu" else "${b.persetujuan.size} menunggu, geser untuk putuskan", "persetujuan", b.persetujuan.isNotEmpty()))
                 },

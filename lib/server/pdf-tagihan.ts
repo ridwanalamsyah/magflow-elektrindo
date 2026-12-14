@@ -83,16 +83,16 @@ export type JenisDokumen = "invoice" | "surat" | "kwitansi";
 // Alat gambar
 // ---------------------------------------------------------------------
 
-const A4: [number, number] = [595.28, 841.89];
+export const A4: [number, number] = [595.28, 841.89];
 const A4L: [number, number] = [841.89, 595.28];
-const HITAM = rgb(0.08, 0.08, 0.1);
-const ABU = rgb(0.4, 0.4, 0.45);
-const GARIS = rgb(0.15, 0.15, 0.18);
+export const HITAM = rgb(0.08, 0.08, 0.1);
+export const ABU = rgb(0.4, 0.4, 0.45);
+export const GARIS = rgb(0.15, 0.15, 0.18);
 const KUNING = rgb(1, 0.96, 0.45);
 const HIJAU = rgb(0.6, 0.82, 0.45);
-const ABU_MUDA = rgb(0.9, 0.9, 0.92);
+export const ABU_MUDA = rgb(0.9, 0.9, 0.92);
 
-interface Font {
+export interface Font {
   reg: PDFFont;
   tebal: PDFFont;
   miring: PDFFont;
@@ -114,7 +114,7 @@ function aman(f: PDFFont, s: string): string {
   return out;
 }
 
-class Hal {
+export class Hal {
   readonly h: number;
   constructor(
     readonly p: PDFPage,
@@ -206,7 +206,7 @@ function warnaHex(hex: string) {
 }
 
 /** Kop surat gaya surat resmi (tengah, garis tebal). Mengembalikan y di bawah kop. */
-function kopSurat(h: Hal, d: DataTagihan) {
+export function kopSurat(h: Hal, d: { profil: Profil }) {
   const W = h.p.getWidth();
   logo(h, 52, 34, 0.46);
   const cx = W / 2 + 60;
@@ -219,7 +219,7 @@ function kopSurat(h: Hal, d: DataTagihan) {
   return 132;
 }
 
-function kaki(h: Hal, d: DataTagihan) {
+export function kaki(h: Hal, d: { profil: Profil }) {
   if (!d.profil.workshop) return;
   const W = h.p.getWidth();
   h.garis(40, h.h - 38, W - 40, h.h - 38, 0.5, ABU);
@@ -237,7 +237,7 @@ function blokRekening(h: Hal, d: DataTagihan, x: number, y: number) {
 }
 
 /** Tanda tangan penandatangan perusahaan (gambar cap + ttd bila ada). */
-function blokTtd(h: Hal, d: DataTagihan, ttd: PDFImage | null, cx: number, y: number, o: { garisBawahNama?: boolean; garisPanjang?: boolean; ukuran?: number } = {}) {
+export function blokTtd(h: Hal, d: { profil: Profil }, ttd: PDFImage | null, cx: number, y: number, o: { garisBawahNama?: boolean; garisPanjang?: boolean; ukuran?: number } = {}) {
   const w = o.ukuran ?? 92;
   if (ttd) h.gambar(ttd, cx - w / 2, y, w);
   const yNama = y + w + 6;
@@ -542,7 +542,7 @@ function titel(s: string) {
 // API
 // ---------------------------------------------------------------------
 
-async function siapkan() {
+export async function siapkan() {
   const pdf = await PDFDocument.create();
   const f: Font = {
     reg: await pdf.embedFont(StandardFonts.Helvetica),
@@ -554,7 +554,7 @@ async function siapkan() {
   return { pdf, f };
 }
 
-async function gambarTtd(pdf: PDFDocument, isi: Uint8Array | null) {
+export async function gambarTtd(pdf: PDFDocument, isi: Uint8Array | null) {
   if (!isi) return null;
   try {
     return isi[0] === 0x89 ? await pdf.embedPng(isi) : await pdf.embedJpg(isi);

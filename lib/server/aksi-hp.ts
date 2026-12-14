@@ -632,6 +632,58 @@ const reimburse: Penangan<"reimburse"> = async (ctx, d) => {
   return { id: data.id };
 };
 
+const kasbon: Penangan<"kasbon"> = async (ctx, d) => {
+  const { data, error } = await ctx.sb
+    .from("kasbon")
+    .insert({
+      employee_id: ctx.pegawai.id,
+      tanggal: tanggalLokal("Asia/Jakarta"),
+      nominal: d.nominal,
+      tenor_bulan: d.tenor,
+      cicilan: Math.ceil(d.nominal / d.tenor),
+      alasan: d.alasan,
+      dibuat_oleh: ctx.pegawai.id,
+    })
+    .select("id")
+    .single();
+  if (error || !data) galatDb(error, "Kasbon gagal diajukan.");
+  const ke = (await penerimaProyek(ctx.admin, null, ["hr", "finance"])).filter((id) => id !== ctx.pegawai.id);
+  await kabari(ctx, ke, "persetujuan", "Pengajuan kasbon", `${ctx.pegawai.nama} mengajukan kasbon Rp${d.nominal.toLocaleString("id-ID")} (${d.tenor} bulan).`, "/kantor/payroll?tab=kasbon");
+  return { id: data.id };
+};
+
+const kasbon_batal: Penangan<"kasbon_batal"> = async (ctx, d) => {
+  const { data, error } = await ctx.sb.from("kasbon").update({ status: "dibatalkan" }).eq("id", d.id).eq("employee_id", ctx.pegawai.id).eq("status", "menunggu").select("id");
+  if (error) galatDb(error, "Kasbon gagal dibatalkan.");
+  if (!data?.length) throw new GalatApi(409, "Kasbon sudah diputuskan, tidak bisa dibatalkan.", "sudah_diputuskan");
+  return { id: d.id };
+};
+
+const dana_site: Penangan<"dana_site"> = async (ctx, d) => {
+  const site = await siteSaya(ctx, d.siteId);
+  if (!punyaPeran(ctx, ["site_lead", "pm", "direktur"], site.project_id)) {
+    throw new GalatApi(403, "Dana operasional diajukan oleh site lead atau PM.", "tanpa_hak");
+  }
+  const nominal = Math.round(d.rincian.reduce((n, r) => n + r.qty * r.harga, 0));
+  if (nominal < 1) throw new GalatApi(422, "Nominal dana nol.", "data_tidak_valid");
+  const { data, error } = await ctx.sb
+    .from("dana_operasional")
+    .insert({
+      site_id: site.id,
+      diajukan_oleh: ctx.pegawai.id,
+      tanggal: d.tanggal ?? tanggalLokal(site.zona_waktu),
+      keperluan: d.keperluan,
+      rincian: d.rincian,
+      nominal,
+    })
+    .select("id")
+    .single();
+  if (error || !data) galatDb(error, "Pengajuan dana gagal dikirim.");
+  const ke = await penyetujuUntuk(ctx, site.project_id, ["pm", "finance"]);
+  await kabari(ctx, ke, "persetujuan", `Dana operasional ${site.nama}`, `${ctx.pegawai.nama}: ${d.keperluan} (Rp${nominal.toLocaleString("id-ID")}).`, "/kantor/dana");
+  return { id: data.id, nominal };
+};
+
 const uji: Penangan<"uji"> = async (ctx, d) => {
   const site = await siteSaya(ctx, d.siteId);
   const { data: tpl } = await ctx.sb
@@ -844,5 +896,5 @@ export const PENANGAN: { [A in AksiHp]: Penangan<A> } = {
   absen, anomali_lokasi, fit_to_work, tbm, izin_kerja_pasang, izin_kerja_cabut, sos, sos_batal, insiden,
   inspeksi, laporan, laporan_periksa, absen_tim, timesheet, temuan, temuan_selesai, pengajuan,
   pengajuan_batal, putuskan, reimburse, uji, alat_pinjam, alat_kembali, padam_cek, padam_siap, bast,
-  survei, notif_baca, pdp, wajah_daftar,
+  survei, notif_baca, pdp, wajah_daftar, kasbon, kasbon_batal, dana_site,
 };

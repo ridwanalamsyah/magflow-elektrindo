@@ -124,13 +124,13 @@ fun PitaSukses(
             if (!statis) Canvas(Modifier.size(260.dp)) {
                 val t = ledak.value
                 if (t <= 0f || t >= 1f) return@Canvas
-                val warna = id.magflow.fieldops.ui.tema.Kategori.entries
+                val warna = listOf(Warna.Biru, Color(0xFFC62828), Color(0xFF5B8DEF))
                 for (i in 0 until 22) {
                     val sudut = (i * 360f / 22 + (i % 3) * 7f) * (Math.PI / 180f).toFloat()
                     val jauh = (52.dp.toPx() + (i % 4) * 14.dp.toPx()) * t + 44.dp.toPx()
                     val c = Offset(center.x + kotlin.math.cos(sudut) * jauh, center.y + kotlin.math.sin(sudut) * jauh + 30.dp.toPx() * t * t)
                     val r = (if (i % 2 == 0) 4.dp else 3.dp).toPx() * (1f - t * 0.6f)
-                    drawCircle(warna[i % (warna.size - 1)].terang.copy(alpha = 1f - t), r, c)
+                    drawCircle(warna[i % warna.size].copy(alpha = 1f - t), r, c)
                 }
             }
             Box(

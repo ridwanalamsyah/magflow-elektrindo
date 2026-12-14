@@ -519,7 +519,7 @@ private fun AksiCepat(b: Beranda, modifier: Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.efekTekan(sumber, 0.86f)) {
-                    if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(a.rute), ukuran = 54.dp)
+                    if (info != null) IkonFitur(info, Modifier.ikonBersama(a.rute), ukuran = 54.dp)
                     else IkonFitur(a.ikon, Kategori.INFO, ukuran = 54.dp)
                 }
                 Text(a.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = Warna.Teks, modifier = Modifier.padding(top = 8.dp))
@@ -645,7 +645,7 @@ private fun PerluDikerjakan(b: Beranda, modifier: Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val info = infoFitur(t.rute)
-                    if (info != null) IkonFitur(info.ikon, info.kategori, ukuran = 36.dp, bayangan = false)
+                    if (info != null) IkonFitur(info, ukuran = 36.dp, bergerak = !t.selesai)
                     else IkonFitur(ikonTugas(t), if (t.judul.startsWith("Toolbox")) Kategori.K3 else Kategori.SERAH, ukuran = 36.dp, bayangan = false, redup = !t.selesai && t.rute == null)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(t.judul, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -688,10 +688,10 @@ private fun UbinAngka(ikon: ImageVector, kategori: Kategori, label: String, nila
     Column(
         modifier.clip(SudutKartu)
             .background(Color.White)
-            .background(Brush.verticalGradient(listOf(kategori.terang.copy(alpha = 0.12f), Color.Transparent))).padding(12.dp),
+            .padding(12.dp),
     ) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(kategori.terang.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(ikon, null, tint = kategori.gelap, modifier = Modifier.size(17.dp))
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(kategori.muda), contentAlignment = Alignment.Center) {
+            Icon(ikon, null, tint = kategori.terang, modifier = Modifier.size(17.dp))
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 10.dp))
         Text(nilai, style = MaterialTheme.typography.titleMedium, color = Warna.Teks)
@@ -740,7 +740,7 @@ fun GridFitur(daftar: List<Fitur>, urutanAwal: Int = 0, judul: String? = null) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(Modifier.efekTekan(sumber, 0.86f)) {
-                            if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(f.rute), ukuran = 48.dp)
+                            if (info != null) IkonFitur(info, Modifier.ikonBersama(f.rute), ukuran = 48.dp)
                             else IkonFitur(f.ikon, Kategori.INFO, ukuran = 48.dp)
                             if (f.penting) TitikLencana(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
                         }
@@ -765,7 +765,7 @@ private fun TitikLencana(modifier: Modifier) {
         val t = rememberInfiniteTransition(label = "lencana")
         t.animateFloat(0.85f, 1.1f, infiniteRepeatable(tween(900, easing = Gerak.Standar), RepeatMode.Reverse), label = "s").value
     }
-    Box(modifier.size(14.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFFF97316)))
+    Box(modifier.size(14.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Warna.Bahaya))
 }
 
 /** Daftar fitur berkelompok: ikon berwarna, judul, keterangan, panah. Untuk tab K3 dan Laporan. */
@@ -784,7 +784,7 @@ fun DaftarFitur(daftar: List<Fitur>, urutanAwal: Int = 0) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.efekTekan(sumber, 0.88f)) {
-                    if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(f.rute), ukuran = 38.dp)
+                    if (info != null) IkonFitur(info, Modifier.ikonBersama(f.rute), ukuran = 38.dp)
                     else IkonFitur(f.ikon, Kategori.INFO, ukuran = 38.dp)
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {

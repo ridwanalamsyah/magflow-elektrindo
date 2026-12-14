@@ -259,13 +259,13 @@ private fun TombolAbsenTengah(perluAbsen: Boolean, modifier: Modifier, onClick: 
             if (denyut > 0f) {
                 Box(
                     Modifier.size(58.dp).graphicsLayer { scaleX = 1f + denyut * 0.45f; scaleY = 1f + denyut * 0.45f; alpha = (1f - denyut) * 0.55f }
-                        .clip(CircleShape).background(Kategori.HADIR.terang),
+                        .clip(CircleShape).background(Warna.Biru),
                 )
             }
             Box(
                 Modifier.size(58.dp).efekTekan(sumber, 0.88f)
-                    .shadow(12.dp, CircleShape, ambientColor = Kategori.HADIR.gelap, spotColor = Kategori.HADIR.gelap)
-                    .clip(CircleShape).background(Brush.linearGradient(listOf(Kategori.HADIR.terang, Color(0xFF0B3A8F))))
+                    .shadow(12.dp, CircleShape, ambientColor = Warna.Biru, spotColor = Warna.Biru)
+                    .clip(CircleShape).background(Warna.Biru)
                     .border(3.dp, Color.White, CircleShape)
                     .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = "Buka absen", onClick = onClick),
                 contentAlignment = Alignment.Center,

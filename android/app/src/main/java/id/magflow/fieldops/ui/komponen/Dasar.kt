@@ -235,9 +235,9 @@ fun KepalaLayar(
             val info = id.magflow.fieldops.ui.tema.infoFitur(rute)
             if (info != null) {
                 id.magflow.fieldops.ui.tema.IkonFitur(
-                    info.ikon, info.kategori,
+                    info,
                     Modifier.ikonBersama(rute),
-                    ukuran = 34.dp, bayangan = false,
+                    ukuran = 34.dp,
                 )
                 Spacer(Modifier.width(12.dp))
             }

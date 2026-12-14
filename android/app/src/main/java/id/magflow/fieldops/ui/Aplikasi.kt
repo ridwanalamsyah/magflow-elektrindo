@@ -1,6 +1,30 @@
 package id.magflow.fieldops.ui
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.navigation.NavGraphBuilder
+import id.magflow.fieldops.ui.tema.Kategori
+import id.magflow.fieldops.ui.tema.LocalLingkupLayar
+import id.magflow.fieldops.ui.tema.LocalRuteLayar
+import id.magflow.fieldops.ui.tema.LocalDiTab
+import id.magflow.fieldops.ui.tema.LocalTransisiBersama
+import id.magflow.fieldops.ui.tema.ikonBersama
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -167,20 +191,34 @@ private val TAB = listOf(
 private val RUTE_TAB = TAB.map { it.rute }.toSet()
 
 /**
- * Tab bar: dua tab di kiri, tombol Absen menonjol di tengah (alasan utama membuka aplikasi), dua tab di kanan.
- * Tanpa indikator pil; ikon terisi saat aktif dan memantul kecil saat dipilih.
+ * Tab bar melayang: pil biru muda meluncur dengan pegas ke tab aktif, ikon berganti terisi dan memantul.
+ * Tombol Absen di tengah menonjol bulat bergradien dan berdenyut selama belum absen hari ini.
  */
 @Composable
-private fun BilahTab(rute: String?, pilih: (String) -> Unit, absen: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Color.White)
-            .drawBehind { drawLine(Warna.Garis, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }
-            .navigationBarsPadding().height(58.dp).selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TAB.take(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
-        TombolAbsenTengah(Modifier.weight(1f), absen)
-        TAB.drop(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
+private fun BilahTab(rute: String?, perluAbsen: Boolean, pilih: (String) -> Unit, absen: () -> Unit) {
+    val slot = listOf(TAB[0].rute, TAB[1].rute, "absen", TAB[2].rute, TAB[3].rute)
+    val indeks = slot.indexOf(rute).coerceAtLeast(0)
+    val dikurangi = LocalGerakDikurangi.current
+    val posisi by animateFloatAsState(indeks.toFloat(), if (dikurangi) tween(0) else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), label = "pilTab")
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp, top = 4.dp)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().height(64.dp)
+                .shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x330E1A33), spotColor = Color(0x440E1A33))
+                .clip(RoundedCornerShape(24.dp)).background(Color.White),
+        ) {
+            val lebarSlot = maxWidth / 5
+            Box(
+                Modifier.offset(x = lebarSlot * posisi + 6.dp, y = 8.dp).size(lebarSlot - 12.dp, 48.dp)
+                    .graphicsLayer { alpha = if (indeks == 2) 0f else 1f }
+                    .clip(RoundedCornerShape(16.dp)).background(Warna.BiruMuda),
+            )
+            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                TAB.take(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
+                Spacer(Modifier.weight(1f))
+                TAB.drop(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
+            }
+        }
+        TombolAbsenTengah(perluAbsen, Modifier.align(Alignment.TopCenter).offset(y = (-14).dp), absen)
     }
 }
 
@@ -189,35 +227,53 @@ private fun ItemTab(t: Tab, aktif: Boolean, modifier: Modifier, onClick: () -> U
     val dikurangi = LocalGerakDikurangi.current
     val pantul = remember { Animatable(1f) }
     LaunchedEffect(aktif) {
-        if (aktif && !dikurangi) { pantul.snapTo(0.82f); pantul.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
+        if (aktif && !dikurangi) { pantul.snapTo(0.7f); pantul.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium)) }
     }
-    val warna by animateColorAsState(if (aktif) Warna.Navy else Color(0xFF8E8E93), tween(Gerak.CEPAT), label = "warnaTab")
+    val warna by animateColorAsState(if (aktif) Warna.Biru else Color(0xFF94A3B8), tween(Gerak.CEPAT), label = "warnaTab")
     Column(
         modifier.fillMaxHeight().selectable(aktif, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(if (aktif) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(23.dp).graphicsLayer { scaleX = pantul.value; scaleY = pantul.value })
+        AnimatedContent(aktif, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "ikonTab") { a ->
+            Icon(if (a) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = pantul.value; scaleY = pantul.value })
+        }
         Text(
             t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
             fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
-            color = warna, modifier = Modifier.padding(top = 3.dp),
+            color = warna, modifier = Modifier.padding(top = 2.dp),
         )
     }
 }
 
-/** Tombol Absen di tengah tab bar: ubin navy dengan ikon sidik jari; mengecil saat ditekan. */
+/** Tombol Absen bulat bergradien biru di tengah; cincin berdenyut mengajak absen selama belum absen. */
 @Composable
-private fun TombolAbsenTengah(modifier: Modifier, onClick: () -> Unit) {
+private fun TombolAbsenTengah(perluAbsen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val sumber = remember { MutableInteractionSource() }
-    Column(
-        modifier.fillMaxHeight().efekTekan(sumber, 0.92f)
-            .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = "Buka absen", onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        Box(Modifier.size(width = 46.dp, height = 34.dp).clip(RoundedCornerShape(11.dp)).background(Warna.Navy), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Fingerprint, null, tint = Color.White, modifier = Modifier.size(21.dp))
+    val dikurangi = LocalGerakDikurangi.current
+    val denyut = if (perluAbsen && !dikurangi) {
+        val tr = rememberInfiniteTransition(label = "denyutAbsen")
+        tr.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = Gerak.Keluar), RepeatMode.Restart), label = "d").value
+    } else 0f
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
+            if (denyut > 0f) {
+                Box(
+                    Modifier.size(58.dp).graphicsLayer { scaleX = 1f + denyut * 0.45f; scaleY = 1f + denyut * 0.45f; alpha = (1f - denyut) * 0.55f }
+                        .clip(CircleShape).background(Kategori.HADIR.terang),
+                )
+            }
+            Box(
+                Modifier.size(58.dp).efekTekan(sumber, 0.88f)
+                    .shadow(12.dp, CircleShape, ambientColor = Kategori.HADIR.gelap, spotColor = Kategori.HADIR.gelap)
+                    .clip(CircleShape).background(Brush.linearGradient(listOf(Kategori.HADIR.terang, Color(0xFF0B3A8F))))
+                    .border(3.dp, Color.White, CircleShape)
+                    .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = "Buka absen", onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Fingerprint, null, tint = Color.White, modifier = Modifier.size(28.dp).ikonBersama("absen"))
+            }
         }
-        Text("Absen", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), color = Warna.Navy, modifier = Modifier.padding(top = 2.dp))
+        Text("Absen", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Warna.Biru)
     }
 }
 
@@ -225,6 +281,7 @@ private fun TombolAbsenTengah(modifier: Modifier, onClick: () -> Unit) {
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.antarTab() =
     initialState.destination.route in RUTE_TAB && targetState.destination.route in RUTE_TAB
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Utama(bukaDari: MutableStateFlow<String?>) {
     val nav = rememberNavController()
@@ -238,9 +295,10 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
     val tabAktif = TAB.any { it.rute == rute }
 
     CompositionLocalProvider(LocalNav provides navApi) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Box(Modifier.weight(1f)) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxSize()) {
                 val dikurangi = LocalGerakDikurangi.current
+                SharedTransitionLayout { CompositionLocalProvider(LocalTransisiBersama provides this) {
                 NavHost(
                     nav, startDestination = "beranda",
                     // Gaya iOS: layar baru masuk penuh dari kanan, layar lama bergeser sepertiga ke kiri (paralaks)
@@ -267,50 +325,62 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                         else slideOutHorizontally(tween(Gerak.DORONG, easing = Gerak.Ios)) { it }
                     },
                 ) {
-                    composable("beranda") { LayarBeranda() }
-                    composable("laporan_tab") { LayarTabLaporan() }
-                    composable("k3") { LayarTabK3() }
-                    composable("lainnya") { LayarLainnya() }
-                    composable("notifikasi") { LayarNotifikasi() }
-                    composable("akun") { LayarAkun() }
-                    composable("keluar") { LayarAkun(mulaiKeluar = true) }
-                    composable("absen") { LayarAbsen() }
-                    composable("laporan") { LayarLaporan(null) }
-                    composable("laporan/{id}") { LayarLaporan(it.arguments?.getString("id")) }
-                    composable("periksa") { LayarPeriksa() }
-                    composable("absen_tim") { LayarAbsenTim() }
-                    composable("timesheet") { LayarTimesheet() }
-                    composable("temuan") { LayarTemuan() }
-                    composable("fit") { LayarFitToWork() }
-                    composable("tbm") { LayarTbm() }
-                    composable("izin_kerja") { LayarIzinKerja() }
-                    composable("sos") { LayarSos() }
-                    composable("insiden") { LayarInsiden() }
-                    composable("inspeksi") { LayarInspeksi() }
-                    composable("uji") { LayarUji() }
-                    composable("alat") { LayarAlat() }
-                    composable("padam") { LayarPadam() }
-                    composable("bast") { LayarBast() }
-                    composable("survei") { LayarSurvei() }
-                    composable("reimburse") { LayarReimburse() }
-                    composable("pengajuan") { LayarPengajuan() }
-                    composable("persetujuan") { LayarPersetujuan() }
-                    composable("jadwal") { LayarJadwal() }
-                    composable("slip") { LayarSlip() }
-                    composable("kasbon") { LayarKasbon() }
-                    composable("dana") { LayarDanaSite() }
-                    composable("kartu") { LayarKartu() }
-                    composable("bantuan") { LayarBantuan() }
-                    composable("antrean") { LayarAntrean() }
+                    layar("beranda") { LayarBeranda() }
+                    layar("laporan_tab") { LayarTabLaporan() }
+                    layar("k3") { LayarTabK3() }
+                    layar("lainnya") { LayarLainnya() }
+                    layar("notifikasi") { LayarNotifikasi() }
+                    layar("akun") { LayarAkun() }
+                    layar("keluar") { LayarAkun(mulaiKeluar = true) }
+                    layar("absen") { LayarAbsen() }
+                    layar("laporan") { LayarLaporan(null) }
+                    layar("laporan/{id}") { LayarLaporan(it.arguments?.getString("id")) }
+                    layar("periksa") { LayarPeriksa() }
+                    layar("absen_tim") { LayarAbsenTim() }
+                    layar("timesheet") { LayarTimesheet() }
+                    layar("temuan") { LayarTemuan() }
+                    layar("fit") { LayarFitToWork() }
+                    layar("tbm") { LayarTbm() }
+                    layar("izin_kerja") { LayarIzinKerja() }
+                    layar("sos") { LayarSos() }
+                    layar("insiden") { LayarInsiden() }
+                    layar("inspeksi") { LayarInspeksi() }
+                    layar("uji") { LayarUji() }
+                    layar("alat") { LayarAlat() }
+                    layar("padam") { LayarPadam() }
+                    layar("bast") { LayarBast() }
+                    layar("survei") { LayarSurvei() }
+                    layar("reimburse") { LayarReimburse() }
+                    layar("pengajuan") { LayarPengajuan() }
+                    layar("persetujuan") { LayarPersetujuan() }
+                    layar("jadwal") { LayarJadwal() }
+                    layar("slip") { LayarSlip() }
+                    layar("kasbon") { LayarKasbon() }
+                    layar("dana") { LayarDanaSite() }
+                    layar("kartu") { LayarKartu() }
+                    layar("bantuan") { LayarBantuan() }
+                    layar("antrean") { LayarAntrean() }
                 }
+                } }
             }
             if (tabAktif) {
-                BilahTab(rute, pilih = { navApi.tab(it) }, absen = { navApi.buka("absen") })
-            } else {
-                Box(Modifier.navigationBarsPadding())
+                val bb = beranda()
+                val perluAbsen = bb?.site != null && bb.absenHariIni.masuk == null
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    BilahTab(rute, perluAbsen, pilih = { navApi.tab(it) }, absen = { navApi.buka("absen") })
+                }
             }
         }
     }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private fun NavGraphBuilder.layar(rute: String, isi: @Composable (NavBackStackEntry) -> Unit) = composable(rute) { e ->
+    CompositionLocalProvider(
+        LocalLingkupLayar provides this,
+        LocalRuteLayar provides rute.substringBefore('/'),
+        LocalDiTab provides TAB.any { it.rute == rute },
+    ) { isi(e) }
 }
 
 private class NavApi(private val nav: NavHostController) : Nav {

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.R
 import id.magflow.fieldops.ui.tema.Warna
 import id.magflow.fieldops.util.Perangkat
+import kotlinx.coroutines.launch
 
 /**
  * Layar sukses sesuai desain: kepala navy dengan pita 31° biru-merah yang menyapu masuk,
@@ -79,6 +80,7 @@ fun PitaSukses(
     val lingkar = remember { Animatable(if (statis) 1f else 0f) }
     val centang = remember { Animatable(if (statis) 1f else 0f) }
     val teks = remember { Animatable(if (statis) 1f else 0f) }
+    val ledak = remember { Animatable(if (statis) 1f else 0f) }
     BackHandler(onBack = onSelesai)
     LaunchedEffect(Unit) {
         if (!statis) {
@@ -87,7 +89,12 @@ fun PitaSukses(
             centang.animateTo(1f, tween(280, easing = Gerak.Standar))
         }
         Perangkat.getarKonfirmasi(ctx)
-        if (!statis) teks.animateTo(1f, tween(Gerak.LAMBAT, easing = Gerak.Masuk))
+        if (!statis) {
+            kotlinx.coroutines.coroutineScope {
+                launch { ledak.animateTo(1f, tween(900, easing = Gerak.Masuk)) }
+                launch { teks.animateTo(1f, tween(Gerak.LAMBAT, easing = Gerak.Masuk)) }
+            }
+        }
     }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Box(Modifier.fillMaxWidth().weight(0.42f).background(Warna.Navy).clipToBounds(), contentAlignment = Alignment.Center) {
@@ -111,6 +118,19 @@ fun PitaSukses(
                         lineTo(size.width + 40.dp.toPx() - 12.dp.toPx(), y + 22.dp.toPx()); lineTo(x0, y + 22.dp.toPx()); close()
                     }
                     drawPath(p, Color(0xFFD32F2F).copy(alpha = 0.22f))
+                }
+            }
+            // Serpihan warna kategori yang memancar saat centang mendarat, lalu memudar.
+            if (!statis) Canvas(Modifier.size(260.dp)) {
+                val t = ledak.value
+                if (t <= 0f || t >= 1f) return@Canvas
+                val warna = id.magflow.fieldops.ui.tema.Kategori.entries
+                for (i in 0 until 22) {
+                    val sudut = (i * 360f / 22 + (i % 3) * 7f) * (Math.PI / 180f).toFloat()
+                    val jauh = (52.dp.toPx() + (i % 4) * 14.dp.toPx()) * t + 44.dp.toPx()
+                    val c = Offset(center.x + kotlin.math.cos(sudut) * jauh, center.y + kotlin.math.sin(sudut) * jauh + 30.dp.toPx() * t * t)
+                    val r = (if (i % 2 == 0) 4.dp else 3.dp).toPx() * (1f - t * 0.6f)
+                    drawCircle(warna[i % (warna.size - 1)].terang.copy(alpha = 1f - t), r, c)
                 }
             }
             Box(

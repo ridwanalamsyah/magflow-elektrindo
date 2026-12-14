@@ -47,8 +47,8 @@ object Gerak {
     const val LAMBAT = 320
     /** Dorong/kembali antar-layar, setara transisi navigasi iOS. */
     const val DORONG = 300
-    const val JEDA_BERUNTUN = 25
-    const val MAKS_BERUNTUN = 6
+    const val JEDA_BERUNTUN = 45
+    const val MAKS_BERUNTUN = 10
 
     /** Masuk: melambat di akhir (emphasized decelerate). */
     val Masuk = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -92,18 +92,20 @@ fun Modifier.muncul(urutan: Int = 0): Modifier = composed {
     val mulai = LocalMulaiLayar.current
     val dikurangi = LocalGerakDikurangi.current
     val animasikan = remember {
-        !dikurangi && mulai > 0L && SystemClock.uptimeMillis() - mulai < 400L && urutan < Gerak.MAKS_BERUNTUN
+        !dikurangi && mulai > 0L && SystemClock.uptimeMillis() - mulai < 600L && urutan < Gerak.MAKS_BERUNTUN
     }
     if (!animasikan) return@composed this
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay((urutan * Gerak.JEDA_BERUNTUN).toLong())
-        p.animateTo(1f, tween(260, easing = Gerak.Masuk))
+        p.animateTo(1f, tween(420, easing = Gerak.Masuk))
     }
-    val geser = with(LocalDensity.current) { 10.dp.toPx() }
+    val geser = with(LocalDensity.current) { 22.dp.toPx() }
     graphicsLayer {
         alpha = p.value
         translationY = (1f - p.value) * geser
+        val sk = 0.96f + 0.04f * p.value
+        scaleX = sk; scaleY = sk
     }
 }
 

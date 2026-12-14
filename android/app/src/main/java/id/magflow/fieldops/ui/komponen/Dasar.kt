@@ -125,6 +125,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.ui.tema.LocalModeLapangan
 import id.magflow.fieldops.ui.tema.Warna
+import id.magflow.fieldops.ui.tema.ikonBersama
 
 val SudutKartu = RoundedCornerShape(14.dp)
 val SudutTombol = RoundedCornerShape(12.dp)
@@ -153,7 +154,7 @@ fun Layar(
             LazyColumn(
                 state = daftar,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = isi,
             )
@@ -178,7 +179,7 @@ fun LayarGulir(
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             KepalaLayar(judul, kembali, subjudul, aksi, bergulir = gulir.value > 0)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
                     .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = isi,
@@ -197,7 +198,7 @@ private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = bawah,
         )
-    } else {
+    } else if (!id.magflow.fieldops.ui.tema.LocalDiTab.current) {
         Spacer(Modifier.navigationBarsPadding())
     }
 }
@@ -228,7 +229,18 @@ fun KepalaLayar(
     ) {
         if (kembali != null) {
             TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(6.dp))
+            // Ikon fitur yang terbang dari ubin asal mendarat di sini.
+            val rute = id.magflow.fieldops.ui.tema.LocalRuteLayar.current
+            val info = id.magflow.fieldops.ui.tema.infoFitur(rute)
+            if (info != null) {
+                id.magflow.fieldops.ui.tema.IkonFitur(
+                    info.ikon, info.kategori,
+                    Modifier.ikonBersama(rute),
+                    ukuran = 34.dp, bayangan = false,
+                )
+                Spacer(Modifier.width(12.dp))
+            }
         }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
@@ -674,3 +686,4 @@ fun Modifier.kilau(): Modifier = composed {
         )
     }
 }
+

@@ -1,6 +1,8 @@
 package id.magflow.fieldops.ui.layar
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -170,6 +172,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.drawBehind
 import id.magflow.fieldops.ui.tema.SorotTekan
 import id.magflow.fieldops.ui.tema.isiBerjalan
+import id.magflow.fieldops.ui.tema.IkonFitur
+import id.magflow.fieldops.ui.komponen.Kosong
+import id.magflow.fieldops.ui.tema.Kategori
+import id.magflow.fieldops.ui.tema.infoFitur
+import id.magflow.fieldops.ui.tema.ikonBersama
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
@@ -222,7 +230,7 @@ fun LayarBeranda() {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = daftar,
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 32.dp),
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item { KartuKerja(b, sekarang, Modifier.muncul(0)) }
@@ -502,18 +510,19 @@ private fun AksiCepat(b: Beranda, modifier: Modifier) {
         Aksi(Icons.AutoMirrored.Outlined.EventNote, "Pengajuan", "pengajuan"),
     )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        daftar.forEach { a ->
+        daftar.forEachIndexed { i, a ->
             val sumber = remember { MutableInteractionSource() }
+            val info = infoFitur(a.rute)
             Column(
-                Modifier.weight(1f).efekTekan(sumber, 0.92f).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).muncul(2 + i).clip(RoundedCornerShape(12.dp))
                     .clickable(interactionSource = sumber, indication = null, role = Role.Button) { nav.buka(a.rute) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, Warna.Garis, RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(a.ikon, null, tint = Warna.Navy, modifier = Modifier.size(22.dp)) }
-                Text(a.label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksRedup, modifier = Modifier.padding(top = 6.dp))
+                Box(Modifier.efekTekan(sumber, 0.86f)) {
+                    if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(a.rute), ukuran = 54.dp)
+                    else IkonFitur(a.ikon, Kategori.INFO, ukuran = 54.dp)
+                }
+                Text(a.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = Warna.Teks, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -620,7 +629,7 @@ private fun PerluDikerjakan(b: Beranda, modifier: Modifier) {
             if (semua.isNotEmpty()) Text("$selesai dari ${semua.size} selesai", style = MaterialTheme.typography.labelMedium, color = Warna.TeksSamar)
         }
         Spacer(Modifier.height(8.dp))
-        Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, Warna.Garis, SudutKartu).animateContentSize(tween(Gerak.LAMBAT, easing = Gerak.Ios))) {
+        Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).animateContentSize(tween(Gerak.LAMBAT, easing = Gerak.Ios))) {
             if (terbuka.isEmpty()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.CheckCircle, null, tint = Warna.Aman)
@@ -628,16 +637,16 @@ private fun PerluDikerjakan(b: Beranda, modifier: Modifier) {
                 }
             }
             tampil.forEachIndexed { i, t ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), thickness = 1.dp, color = Warna.Garis)
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 64.dp), thickness = 0.5.dp, color = Warna.Garis)
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                    Modifier.fillMaxWidth().muncul(4 + i).heightIn(min = 62.dp)
                         .then(if (t.rute != null) Modifier.clickable { nav.buka(t.rute) } else Modifier)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(if (t.mendesak) Warna.WaspadaMuda else Warna.Latar), contentAlignment = Alignment.Center) {
-                        Icon(ikonTugas(t), null, tint = if (t.mendesak) Warna.Waspada else Warna.TeksRedup, modifier = Modifier.size(18.dp))
-                    }
+                    val info = infoFitur(t.rute)
+                    if (info != null) IkonFitur(info.ikon, info.kategori, ukuran = 36.dp, bayangan = false)
+                    else IkonFitur(ikonTugas(t), if (t.judul.startsWith("Toolbox")) Kategori.K3 else Kategori.SERAH, ukuran = 36.dp, bayangan = false, redup = !t.selesai && t.rute == null)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(t.judul, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(t.keterangan, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -666,19 +675,25 @@ private fun AngkaBulan(b: Beranda, modifier: Modifier) {
         JudulBagian("Bulan $bulan")
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UbinAngka(Icons.Outlined.EventAvailable, "Hari masuk", angkaBerjalan(r.hariMasuk).toString(), Modifier.weight(1f))
+            UbinAngka(Icons.Outlined.EventAvailable, Kategori.HADIR, "Hari masuk", angkaBerjalan(r.hariMasuk).toString(), Modifier.weight(1f))
             val lembur = angkaBerjalan((r.lemburJam * 10).toInt())
-            UbinAngka(Icons.Outlined.Schedule, "Lembur", if (lembur % 10 == 0) "${lembur / 10} jam" else "${lembur / 10},${lembur % 10} jam", Modifier.weight(1f))
-            UbinAngka(Icons.Outlined.BeachAccess, "Sisa cuti", "${angkaBerjalan(r.sisaCuti)} hari", Modifier.weight(1f))
+            UbinAngka(Icons.Outlined.Schedule, Kategori.UANG, "Lembur", if (lembur % 10 == 0) "${lembur / 10} jam" else "${lembur / 10},${lembur % 10} jam", Modifier.weight(1f))
+            UbinAngka(Icons.Outlined.BeachAccess, Kategori.SERAH, "Sisa cuti", "${angkaBerjalan(r.sisaCuti)} hari", Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun UbinAngka(ikon: ImageVector, label: String, nilai: String, modifier: Modifier) {
-    Column(modifier.clip(SudutKartu).background(Color.White).border(1.dp, Warna.Garis, SudutKartu).padding(12.dp)) {
-        Icon(ikon, null, tint = Warna.TeksRedup, modifier = Modifier.size(18.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 8.dp))
+private fun UbinAngka(ikon: ImageVector, kategori: Kategori, label: String, nilai: String, modifier: Modifier) {
+    Column(
+        modifier.clip(SudutKartu)
+            .background(Color.White)
+            .background(Brush.verticalGradient(listOf(kategori.terang.copy(alpha = 0.12f), Color.Transparent))).padding(12.dp),
+    ) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(kategori.terang.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(ikon, null, tint = kategori.gelap, modifier = Modifier.size(17.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 10.dp))
         Text(nilai, style = MaterialTheme.typography.titleMedium, color = Warna.Teks)
     }
 }
@@ -702,28 +717,82 @@ private fun ikonCuaca(kode: Int): ImageVector = when (kode) {
 
 data class Fitur(val ikon: ImageVector, val judul: String, val keterangan: String, val rute: String, val penting: Boolean = false)
 
-/** Grid 2 kolom ubin fitur; tiap ubin mengecil saat ditekan dan muncul beruntun. */
+/**
+ * Grid fitur gaya super-app: 4 kolom ikon berwarna per kategori dengan label di bawahnya,
+ * dikemas dalam satu panel putih per bagian. Titik oranye menandai fitur yang perlu perhatian.
+ * Ikon terbang ke kepala layar tujuan saat diketuk (elemen bersama).
+ */
 @Composable
-fun GridFitur(daftar: List<Fitur>, urutanAwal: Int = 0) {
+fun GridFitur(daftar: List<Fitur>, urutanAwal: Int = 0, judul: String? = null) {
+    if (daftar.isEmpty()) return
     val nav = LocalNav.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        daftar.chunked(2).forEachIndexed { baris, pasang ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pasang.forEach { f ->
+    Column(Modifier.fillMaxWidth().muncul(urutanAwal).clip(SudutKartu).background(Color.White).padding(top = if (judul != null) 14.dp else 6.dp, bottom = 6.dp)) {
+        if (judul != null) Text(judul, style = MaterialTheme.typography.titleSmall, color = Warna.Teks, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
+        daftar.chunked(4).forEachIndexed { baris, empat ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                empat.forEachIndexed { k, f ->
                     val sumber = remember { MutableInteractionSource() }
+                    val info = infoFitur(f.rute)
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().muncul(urutanAwal + baris).efekTekan(sumber, 0.96f)
-                            .clip(SudutKartu).background(Color.White).border(1.dp, Warna.Garis, SudutKartu)
-                            .clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan, role = Role.Button) { nav.buka(f.rute) }
-                            .padding(12.dp),
+                        Modifier.weight(1f).muncul(urutanAwal + baris + k / 2).clip(RoundedCornerShape(14.dp))
+                            .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = f.judul) { nav.buka(f.rute) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        UbinIkon(f.ikon, 32.dp)
-                        Spacer(Modifier.height(14.dp))
-                        Text(f.judul, style = MaterialTheme.typography.labelLarge, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(f.keterangan, style = MaterialTheme.typography.labelSmall, color = if (f.penting) Warna.Waspada else Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Box(Modifier.efekTekan(sumber, 0.86f)) {
+                            if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(f.rute), ukuran = 48.dp)
+                            else IkonFitur(f.ikon, Kategori.INFO, ukuran = 48.dp)
+                            if (f.penting) TitikLencana(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
+                        }
+                        Text(
+                            f.judul, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, lineHeight = 14.sp), color = Warna.Teks,
+                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                        )
                     }
                 }
-                if (pasang.size == 1) Spacer(Modifier.weight(1f))
+                repeat(4 - empat.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Titik merah-oranye berdenyut halus di pojok ikon. */
+@Composable
+private fun TitikLencana(modifier: Modifier) {
+    val dikurangi = LocalGerakDikurangi.current
+    val s = if (dikurangi) 1f else {
+        val t = rememberInfiniteTransition(label = "lencana")
+        t.animateFloat(0.85f, 1.1f, infiniteRepeatable(tween(900, easing = Gerak.Standar), RepeatMode.Reverse), label = "s").value
+    }
+    Box(modifier.size(14.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFFF97316)))
+}
+
+/** Daftar fitur berkelompok: ikon berwarna, judul, keterangan, panah. Untuk tab K3 dan Laporan. */
+@Composable
+fun DaftarFitur(daftar: List<Fitur>, urutanAwal: Int = 0) {
+    val nav = LocalNav.current
+    Column(Modifier.fillMaxWidth().muncul(urutanAwal).clip(SudutKartu).background(Color.White)) {
+        daftar.forEachIndexed { i, f ->
+            if (i > 0) HorizontalDivider(Modifier.padding(start = 66.dp), thickness = 0.5.dp, color = Warna.Garis)
+            val sumber = remember { MutableInteractionSource() }
+            val info = infoFitur(f.rute)
+            Row(
+                Modifier.fillMaxWidth().muncul(urutanAwal + 1 + i).heightIn(min = 64.dp)
+                    .clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan, role = Role.Button) { nav.buka(f.rute) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.efekTekan(sumber, 0.88f)) {
+                    if (info != null) IkonFitur(info.ikon, info.kategori, Modifier.ikonBersama(f.rute), ukuran = 38.dp)
+                    else IkonFitur(f.ikon, Kategori.INFO, ukuran = 38.dp)
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(f.judul, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(f.keterangan, style = MaterialTheme.typography.labelSmall, color = if (f.penting) Warna.Waspada else Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (f.penting) TitikLencana(Modifier.padding(end = 6.dp))
+                Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFFC7C7CC), modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -746,56 +815,89 @@ fun LayarLainnya() {
     val bisaBast = lead || "pm" in peran || "direktur" in peran
     val atasan = lead || listOf("pm", "direktur", "hr", "finance").any { it in peran }
     val belumDibaca = b.notifikasi.count { !it.dibaca }
+    val bagian = listOf(
+        "Kerja harian" to buildList {
+            add(Fitur(Icons.Outlined.Fingerprint, "Absen", "Masuk, pulang, riwayat", "absen"))
+            add(Fitur(Icons.AutoMirrored.Outlined.Assignment, "Laporan", "Progres dan foto", "laporan"))
+            add(Fitur(Icons.AutoMirrored.Outlined.EventNote, "Pengajuan", "Izin, cuti, lembur, SPPD", "pengajuan"))
+            add(Fitur(Icons.Outlined.CalendarMonth, "Jadwal", "Penugasan dan jam kerja", "jadwal"))
+            add(Fitur(Icons.Outlined.Construction, "Temuan", "Punch list dan hambatan", "temuan"))
+            add(Fitur(Icons.Outlined.Badge, "Kartu karyawan", "QR untuk gerbang site", "kartu"))
+            add(Fitur(Icons.Outlined.Notifications, "Notifikasi", if (belumDibaca > 0) "$belumDibaca belum dibaca" else "Semua sudah dibaca", "notifikasi", belumDibaca > 0))
+            add(Fitur(Icons.Outlined.Inventory2, "Antrean", "Data tersimpan di HP", "antrean"))
+        },
+        "Keselamatan" to buildList {
+            add(Fitur(Icons.Outlined.HealthAndSafety, "Siap kerja", if (b.fitToWorkHariIni) "Fit to work sudah diisi" else "Fit to work hari ini", "fit", !b.fitToWorkHariIni && b.site != null))
+            if (pimpin) add(Fitur(Icons.Outlined.RecordVoiceOver, "Toolbox", "TBM dan peserta", "tbm"))
+            add(Fitur(Icons.Outlined.Lock, "Izin kerja", "Pasang dan cabut gembok", "izin_kerja"))
+            add(Fitur(Icons.Outlined.Checklist, "Inspeksi", "Inspeksi, tamu, limbah B3", "inspeksi"))
+            add(Fitur(Icons.Outlined.ReportProblem, "Insiden", "Kecelakaan, nyaris celaka", "insiden"))
+            add(Fitur(Icons.Outlined.PowerOff, "Padam", if (b.padam.isNotEmpty()) "${b.padam.size} aktif, cek energize" else "Hitung mundur, cek energize", "padam", b.padam.isNotEmpty()))
+            add(Fitur(Icons.Outlined.Bolt, "SOS", "Tahan 2 detik", "sos"))
+        },
+        "Uang dan gaji" to buildList {
+            add(Fitur(Icons.Outlined.Payments, "Slip gaji", "Terkunci PIN", "slip"))
+            add(Fitur(Icons.AutoMirrored.Outlined.ReceiptLong, "Reimburse", "Foto struk", "reimburse"))
+            add(Fitur(Icons.Outlined.AccountBalanceWallet, "Kasbon", b.kasbonSaya.firstOrNull { it.status == "menunggu" }?.let { "Menunggu persetujuan" } ?: "Pinjaman potong gaji", "kasbon"))
+            if (b.bisaAjukanDana) add(Fitur(Icons.Outlined.RequestQuote, "Dana site", b.danaSite.count { it.status == "menunggu" }.let { if (it > 0) "$it menunggu persetujuan" else "Ajukan dana untuk site" }, "dana"))
+        },
+        "Pengujian dan serah terima" to buildList {
+            add(Fitur(Icons.Outlined.Science, "Form uji", "Hasil uji ber-QR", "uji"))
+            add(Fitur(Icons.Outlined.QrCodeScanner, "Alat uji", "Pinjam dan kembalikan", "alat"))
+            add(Fitur(Icons.Outlined.SolarPower, "Survei PLTS", "Atap dan beban listrik", "survei"))
+            if (bisaBast) add(Fitur(Icons.Outlined.Handshake, "BAST", "Tanda tangan di lokasi", "bast"))
+        },
+        "Tim" to buildList {
+            if (atasan) add(Fitur(Icons.Outlined.TaskAlt, "Persetujuan", if (b.persetujuan.isEmpty()) "Tidak ada yang menunggu" else "${b.persetujuan.size} menunggu", "persetujuan", b.persetujuan.isNotEmpty()))
+            if (lead) add(Fitur(Icons.AutoMirrored.Outlined.FactCheck, "Periksa laporan", "${b.laporanTim.size} perlu dicek", "periksa", b.laporanTim.isNotEmpty()))
+            if (lead) add(Fitur(Icons.Outlined.Groups, "Absen tim", "Saat sinyal lemah", "absen_tim"))
+            if (atasan) add(Fitur(Icons.Outlined.Schedule, "Timesheet", "Tanda tangan pengawas", "timesheet"))
+        },
+        "Akun" to listOf(
+            Fitur(Icons.Outlined.AccountCircle, "Akun", "Kartu identitas, PIN, HP", "akun"),
+            Fitur(Icons.AutoMirrored.Outlined.HelpOutline, "Bantuan", "Pengumuman dan panduan", "bantuan"),
+        ),
+    )
+    var cari by rememberSaveable { mutableStateOf("") }
     LayarTab("Semua fitur") {
-        JudulBagian("Kerja harian")
-        GridFitur(
-            buildList {
-                add(Fitur(Icons.Outlined.Fingerprint, "Absen", "Masuk, pulang, riwayat", "absen"))
-                add(Fitur(Icons.AutoMirrored.Outlined.Assignment, "Laporan harian", "Progres dan foto", "laporan"))
-                if (pimpin) add(Fitur(Icons.Outlined.RecordVoiceOver, "Toolbox meeting", "TBM dan peserta", "tbm"))
-                add(Fitur(Icons.AutoMirrored.Outlined.ReceiptLong, "Reimburse", "Foto struk", "reimburse"))
-                add(Fitur(Icons.AutoMirrored.Outlined.EventNote, "Pengajuan", "Izin, cuti, lembur, SPPD", "pengajuan"))
-                add(Fitur(Icons.Outlined.CalendarMonth, "Jadwal shift", "Penugasan dan jam kerja", "jadwal"))
-                add(Fitur(Icons.Outlined.HealthAndSafety, "Siap kerja", if (b.fitToWorkHariIni) "Fit to work sudah diisi" else "Fit to work hari ini", "fit", !b.fitToWorkHariIni))
-                add(Fitur(Icons.Outlined.ReportProblem, "Lapor insiden", "Kecelakaan, nyaris celaka", "insiden"))
-                add(Fitur(Icons.Outlined.Notifications, "Notifikasi", if (belumDibaca > 0) "$belumDibaca belum dibaca" else "Semua sudah dibaca", "notifikasi", belumDibaca > 0))
-                add(Fitur(Icons.Outlined.AccountCircle, "Akun", "Kartu identitas, PIN, HP", "akun"))
-                add(Fitur(Icons.Outlined.Payments, "Slip gaji", "Terkunci PIN", "slip"))
-                add(Fitur(Icons.Outlined.AccountBalanceWallet, "Kasbon", b.kasbonSaya.firstOrNull { it.status == "menunggu" }?.let { "Menunggu persetujuan" } ?: "Pinjaman potong gaji", "kasbon"))
-                add(Fitur(Icons.Outlined.Badge, "Kartu karyawan", "QR untuk gerbang site", "kartu"))
-                add(Fitur(Icons.Outlined.Inventory2, "Antrean kiriman", "Data tersimpan di HP", "antrean"))
-                add(Fitur(Icons.AutoMirrored.Outlined.HelpOutline, "Bantuan", "Pengumuman dan panduan", "bantuan"))
-            },
-        )
-        JudulBagian("Pengujian dan serah terima")
-        GridFitur(
-            buildList {
-                add(Fitur(Icons.Outlined.PowerOff, "Jendela padam", if (b.padam.isNotEmpty()) "${b.padam.size} aktif, cek energize" else "Hitung mundur, cek energize", "padam", b.padam.isNotEmpty()))
-                add(Fitur(Icons.Outlined.QrCodeScanner, "Alat uji", "Pinjam dan kembalikan", "alat"))
-                add(Fitur(Icons.Outlined.Science, "Form uji", "Hasil uji ber-QR", "uji"))
-                add(Fitur(Icons.Outlined.SolarPower, "Survei PLTS", "Atap dan beban listrik", "survei"))
-                if (bisaBast) add(Fitur(Icons.Outlined.Handshake, "Tanda tangan BAST", "Di lokasi bersama klien", "bast"))
-                add(Fitur(Icons.Outlined.Construction, "Temuan", "Punch list dan hambatan", "temuan"))
-            },
-            urutanAwal = 2,
-        )
-        if (atasan) {
-            JudulBagian("Untuk site lead dan PM")
-            GridFitur(
-                buildList {
-                    if (lead) add(Fitur(Icons.AutoMirrored.Outlined.FactCheck, "Periksa laporan", "${b.laporanTim.size} perlu dicek hari ini", "periksa", b.laporanTim.isNotEmpty()))
-                    add(Fitur(Icons.Outlined.Schedule, "Timesheet klien", "Tanda tangan pengawas", "timesheet"))
-                    if (b.bisaAjukanDana) add(Fitur(Icons.Outlined.RequestQuote, "Dana operasional", b.danaSite.count { it.status == "menunggu" }.let { if (it > 0) "$it menunggu persetujuan" else "Ajukan dana untuk site" }, "dana"))
-                    if (lead) add(Fitur(Icons.Outlined.Groups, "Absen tim", "Saat sinyal lemah, mobilisasi", "absen_tim"))
-                    add(Fitur(Icons.Outlined.TaskAlt, "Persetujuan", if (b.persetujuan.isEmpty()) "Tidak ada yang menunggu" else "${b.persetujuan.size} menunggu, geser untuk putuskan", "persetujuan", b.persetujuan.isNotEmpty()))
-                },
-                urutanAwal = 4,
-            )
+        KolomCari(cari, { cari = it }, Modifier.muncul(0))
+        val kunci = cari.trim().lowercase()
+        if (kunci.isEmpty()) {
+            bagian.forEachIndexed { i, (judul, isi) -> GridFitur(isi, urutanAwal = 1 + i, judul = judul) }
+        } else {
+            val hasil = bagian.flatMap { it.second }.filter {
+                kunci in it.judul.lowercase() || kunci in it.keterangan.lowercase() || kunci in (infoFitur(it.rute)?.label?.lowercase() ?: "")
+            }
+            if (hasil.isEmpty()) Kosong("Tidak ada fitur \u201c${cari.trim()}\u201d", "Coba kata lain, misalnya gaji, izin, atau uji.")
+            else DaftarFitur(hasil)
         }
         Text(
             "Keluar dari akun", style = MaterialTheme.typography.labelLarge, color = Warna.Bahaya,
             modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { nav.buka("keluar") }.padding(12.dp),
         )
+    }
+}
+
+/** Kolom cari berbentuk pil abu, dengan tombol hapus yang muncul saat ada isi. */
+@Composable
+private fun KolomCari(nilai: String, ubah: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9EDF3)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, null, tint = Warna.TeksSamar, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f).padding(start = 10.dp)) {
+            if (nilai.isEmpty()) Text("Cari fitur, mis. kasbon", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar)
+            androidx.compose.foundation.text.BasicTextField(
+                nilai, ubah, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = Warna.Teks),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Warna.Biru), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Cari fitur" },
+            )
+        }
+        AnimatedVisibility(nilai.isNotEmpty(), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+            Box(Modifier.size(28.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Hapus") { ubah("") }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Cancel, null, tint = Warna.TeksSamar, modifier = Modifier.size(18.dp))
+            }
+        }
     }
 }
 
@@ -814,7 +916,7 @@ fun LayarTabK3() {
             BarisCek("Izin kerja aktif", if (b.izinKerjaAktif.isEmpty()) "Tidak ada gembok terpasang" else "${b.izinKerjaAktif.size} gembok terpasang", b.izinKerjaAktif.isEmpty())
             if (!b.fitToWorkHariIni) TombolUtama("Isi fit to work", onClick = { nav.buka("fit") })
         }
-        GridFitur(
+        DaftarFitur(
             buildList {
                 add(Fitur(Icons.Outlined.HealthAndSafety, "Fit to work", "Kesiapan sebelum bekerja", "fit"))
                 if (pimpin) add(Fitur(Icons.Outlined.RecordVoiceOver, "Toolbox meeting", "Peserta, PTW, LOTO", "tbm"))
@@ -873,7 +975,7 @@ fun LayarTabLaporan() {
         if (b.profil.siteLead && b.laporanTim.isNotEmpty()) {
             Kartu(Modifier.muncul(2), onClick = { nav.buka("periksa") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    UbinIkon(Icons.AutoMirrored.Outlined.FactCheck)
+                    IkonFitur("periksa", Modifier.ikonBersama("periksa"), ukuran = 40.dp)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Periksa laporan tim", style = MaterialTheme.typography.titleSmall, color = Warna.Teks)
                         Text("${b.laporanTim.size} perlu kamu cek", style = MaterialTheme.typography.labelSmall, color = Warna.Waspada)
@@ -906,7 +1008,7 @@ fun LayarTabLaporan() {
             }
         }
         JudulBagian("Lainnya")
-        GridFitur(
+        DaftarFitur(
             listOf(
                 Fitur(Icons.Outlined.Construction, "Temuan", "Punch list dan hambatan", "temuan"),
                 Fitur(Icons.Outlined.Science, "Form uji", "Hasil uji ber-QR", "uji"),

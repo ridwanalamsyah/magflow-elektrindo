@@ -1,3 +1,4 @@
+import { LOGO_BIRU, LOGO_MERAH, LOGO_VIEWBOX, LOGO_WARNA } from "@/components/logo";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb, type RGB } from "pdf-lib";
 import {
   angkaDokumen,
@@ -87,8 +88,6 @@ const A4L: [number, number] = [841.89, 595.28];
 const HITAM = rgb(0.08, 0.08, 0.1);
 const ABU = rgb(0.4, 0.4, 0.45);
 const GARIS = rgb(0.15, 0.15, 0.18);
-const BIRU = rgb(0.082, 0.286, 0.604);
-const MERAH = rgb(0.843, 0.149, 0.184);
 const KUNING = rgb(1, 0.96, 0.45);
 const HIJAU = rgb(0.6, 0.82, 0.45);
 const ABU_MUDA = rgb(0.9, 0.9, 0.92);
@@ -192,25 +191,24 @@ function pecahBaris(s: string, w: number, size: number, font: PDFFont): string[]
   return hasil;
 }
 
-/** Logo Magflow (jalur SVG yang sama dengan public/logo.svg) + teks MAGFLOW. */
+/** Logo Magflow (vektor yang sama dengan public/logo.svg) dengan tulisan MAGFLOW di bawahnya, seperti kop asli. */
 function logo(h: Hal, x: number, y: number, skala: number) {
-  const p = h.p;
   const yy = h.h - y;
-  for (const d of ["M3 104 L20 104 L76.5 10 L59.5 10 Z", "M28 104 L45 104 L101.5 10 L84.5 10 Z", "M53 104 L70 104 L126.5 10 L109.5 10 Z"])
-    p.drawSvgPath(d, { x, y: yy, scale: skala, color: BIRU });
-  for (const d of [
-    "M126.7 18 C151.7 12 176.7 22 206 15 L201 22 C174.7 29 148.7 19 122.7 25 Z",
-    "M118.3 32 C143.3 26 168.3 36 206 29 L201 36 C166.3 43 140.3 33 114.3 39 Z",
-    "M109.9 46 C134.9 40 159.9 50 206 43 L201 50 C157.9 57 131.9 47 105.9 53 Z",
-  ])
-    p.drawSvgPath(d, { x, y: yy, scale: skala, color: MERAH });
-  h.t("MAGFLOW", x + 105 * skala, y + 110 * skala + 30 * skala, { size: Math.min(14, 28 * skala), font: h.f.serif, tengah: true });
+  for (const d of LOGO_BIRU) h.p.drawSvgPath(d, { x, y: yy, scale: skala, color: warnaHex(LOGO_WARNA.biru) });
+  for (const d of LOGO_MERAH) h.p.drawSvgPath(d, { x, y: yy, scale: skala, color: warnaHex(LOGO_WARNA.merah) });
+  const tinggi = Number(LOGO_VIEWBOX.split(" ")[3]) * skala;
+  h.t("MAGFLOW", x + 92 * skala, y + tinggi + 30 * skala, { size: 30 * skala, font: h.f.serif, tengah: true });
+}
+
+function warnaHex(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
 /** Kop surat gaya surat resmi (tengah, garis tebal). Mengembalikan y di bawah kop. */
 function kopSurat(h: Hal, d: DataTagihan) {
   const W = h.p.getWidth();
-  logo(h, 50, 40, 0.42);
+  logo(h, 52, 34, 0.46);
   const cx = W / 2 + 60;
   h.t(d.profil.nama, cx, 56, { size: 15, font: h.f.tebal, tengah: true });
   if (d.profil.tagline) h.t(d.profil.tagline, cx, 74, { size: 10.5, tengah: true });
@@ -262,7 +260,7 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   const t = d.termin;
 
   // Kop
-  logo(h, 70, 52, 0.5);
+  logo(h, 62, 44, 0.52);
   h.t(d.profil.nama, 300, 78, { size: 14, font: f.tebal });
   if (d.profil.tagline) h.t("ELECTRICAL SERVICE AND MAINTENANCE", 300, 96, { size: 8.5, font: f.tebal });
   if (d.profil.alamat) h.t(d.profil.alamat, 300, 113, { size: 7.5, font: f.tebal });

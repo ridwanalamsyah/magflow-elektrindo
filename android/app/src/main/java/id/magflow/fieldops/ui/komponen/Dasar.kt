@@ -1,5 +1,9 @@
 package id.magflow.fieldops.ui.komponen
 
+import androidx.compose.animation.core.spring
+
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -125,7 +129,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.ui.tema.LocalModeLapangan
 import id.magflow.fieldops.ui.tema.Warna
-import id.magflow.fieldops.ui.tema.ikonBersama
 
 val SudutKartu = RoundedCornerShape(14.dp)
 val SudutTombol = RoundedCornerShape(12.dp)
@@ -229,18 +232,7 @@ fun KepalaLayar(
     ) {
         if (kembali != null) {
             TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
-            Spacer(Modifier.width(6.dp))
-            // Ikon fitur yang terbang dari ubin asal mendarat di sini.
-            val rute = id.magflow.fieldops.ui.tema.LocalRuteLayar.current
-            val info = id.magflow.fieldops.ui.tema.infoFitur(rute)
-            if (info != null) {
-                id.magflow.fieldops.ui.tema.IkonFitur(
-                    info,
-                    Modifier.ikonBersama(rute),
-                    ukuran = 34.dp,
-                )
-                Spacer(Modifier.width(12.dp))
-            }
+            Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
@@ -316,11 +308,22 @@ fun TombolUtama(
 ) {
     val sumber = remember { MutableInteractionSource() }
     val latar by animateColorAsState(if (aktif || memuat) warna else Warna.Garis, tween(Gerak.CEPAT), label = "tombol")
+    // Tombol timbul: bibir gelap 4 dp di bawah; saat ditekan tombol turun menutupi bibir lalu memantul naik.
+    val ditekan by sumber.collectIsPressedAsState()
+    val bibir = 4.dp
+    val turun by animateDpAsState(
+        if (ditekan && aktif && !memuat) bibir else 0.dp,
+        if (ditekan) tween(Gerak.TEKAN) else spring(dampingRatio = 0.4f, stiffness = 700f), label = "turun",
+    )
+    val warnaBibir = androidx.compose.ui.graphics.lerp(latar, Color.Black, 0.28f)
+    Box(modifier.fillMaxWidth().height(tinggiTombol() + bibir)) {
+    Box(Modifier.fillMaxWidth().height(tinggiTombol()).offset(y = bibir).background(warnaBibir, SudutTombol))
     Button(
         onClick = onClick,
         enabled = aktif && !memuat,
         interactionSource = sumber,
-        modifier = modifier.fillMaxWidth().height(tinggiTombol()).efekTekan(sumber),
+        elevation = null,
+        modifier = Modifier.fillMaxWidth().height(tinggiTombol()).offset(y = turun),
         shape = SudutTombol,
         colors = ButtonDefaults.buttonColors(
             containerColor = latar, disabledContainerColor = latar,
@@ -337,6 +340,7 @@ fun TombolUtama(
                 Text(teks, style = MaterialTheme.typography.labelLarge)
             }
         }
+    }
     }
 }
 

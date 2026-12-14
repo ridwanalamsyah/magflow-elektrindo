@@ -23,6 +23,8 @@ import id.magflow.fieldops.ui.tema.Kategori
 import id.magflow.fieldops.ui.tema.LocalLingkupLayar
 import id.magflow.fieldops.ui.tema.LocalRuteLayar
 import id.magflow.fieldops.ui.tema.LocalDiTab
+import id.magflow.fieldops.ui.komponen.LayarPembuka
+import id.magflow.fieldops.ui.komponen.Pembuka
 import id.magflow.fieldops.ui.tema.LocalTransisiBersama
 import id.magflow.fieldops.ui.tema.ikonBersama
 import androidx.compose.animation.fadeIn
@@ -117,6 +119,9 @@ object Kunci {
 fun Aplikasi(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> Unit) {
     CompositionLocalProvider(LocalWadah provides w) {
         val status by w.sesi.status.collectAsState()
+        val dikurangiPembuka = LocalGerakDikurangi.current
+        var pembuka by remember { mutableStateOf(!Pembuka.sudah && !dikurangiPembuka) }
+        Box(Modifier.fillMaxSize()) {
         when (status) {
             StatusSesi.KELUAR -> {
                 val ctx = LocalContext.current
@@ -125,6 +130,8 @@ fun Aplikasi(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> Unit)
             }
             StatusSesi.PERANGKAT_MENUNGGU -> LayarMenungguHr()
             StatusSesi.AKTIF -> Aktif(w, bukaDari, onAktif)
+        }
+        if (pembuka) LayarPembuka { Pembuka.sudah = true; pembuka = false }
         }
     }
 }
@@ -364,8 +371,8 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                 } }
             }
             if (tabAktif) {
-                val bb = beranda()
-                val perluAbsen = bb?.site != null && bb.absenHariIni.masuk == null
+                // Tanpa denyut di tombol Absen: ikon tetap polos.
+                val perluAbsen = false
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     BilahTab(rute, perluAbsen, pilih = { navApi.tab(it) }, absen = { navApi.buka("absen") })
                 }

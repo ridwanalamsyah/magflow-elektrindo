@@ -645,8 +645,8 @@ private fun PerluDikerjakan(b: Beranda, modifier: Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val info = infoFitur(t.rute)
-                    if (info != null) IkonFitur(info, ukuran = 36.dp, bergerak = !t.selesai)
-                    else IkonFitur(ikonTugas(t), if (t.judul.startsWith("Toolbox")) Kategori.K3 else Kategori.SERAH, ukuran = 36.dp, bayangan = false, redup = !t.selesai && t.rute == null)
+                    if (info != null) IkonFitur(info, ukuran = 36.dp)
+                    else IkonFitur(ikonTugas(t), Kategori.INFO, ukuran = 36.dp, redup = !t.selesai && t.rute == null)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(t.judul, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(t.keterangan, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -757,15 +757,10 @@ fun GridFitur(daftar: List<Fitur>, urutanAwal: Int = 0, judul: String? = null) {
     }
 }
 
-/** Titik merah-oranye berdenyut halus di pojok ikon. */
+/** Titik merah kecil di pojok ikon untuk fitur yang perlu perhatian. */
 @Composable
 private fun TitikLencana(modifier: Modifier) {
-    val dikurangi = LocalGerakDikurangi.current
-    val s = if (dikurangi) 1f else {
-        val t = rememberInfiniteTransition(label = "lencana")
-        t.animateFloat(0.85f, 1.1f, infiniteRepeatable(tween(900, easing = Gerak.Standar), RepeatMode.Reverse), label = "s").value
-    }
-    Box(modifier.size(14.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Warna.Bahaya))
+    Box(modifier.size(9.dp).clip(CircleShape).background(Warna.Bahaya))
 }
 
 /** Daftar fitur berkelompok: ikon berwarna, judul, keterangan, panah. Untuk tab K3 dan Laporan. */

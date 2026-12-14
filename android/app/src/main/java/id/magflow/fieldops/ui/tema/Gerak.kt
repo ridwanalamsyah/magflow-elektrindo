@@ -98,13 +98,13 @@ fun Modifier.muncul(urutan: Int = 0): Modifier = composed {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay((urutan * Gerak.JEDA_BERUNTUN).toLong())
-        p.animateTo(1f, tween(420, easing = Gerak.Masuk))
+        p.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 300f))
     }
-    val geser = with(LocalDensity.current) { 22.dp.toPx() }
+    val geser = with(LocalDensity.current) { 28.dp.toPx() }
     graphicsLayer {
-        alpha = p.value
+        alpha = p.value.coerceIn(0f, 1f)
         translationY = (1f - p.value) * geser
-        val sk = 0.96f + 0.04f * p.value
+        val sk = 0.9f + 0.1f * p.value
         scaleX = sk; scaleY = sk
     }
 }

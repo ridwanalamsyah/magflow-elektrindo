@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,9 @@ fun LayarPembuka(selesai: () -> Unit) {
     val sub = remember { Animatable(0f) }
     val keluar = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        // Mulai setelah frame benar-benar mengalir; di HP lambat, frame pertama bisa tertunda
+        // dan animasi berbasis waktu akan langsung lompat ke akhir.
+        repeat(3) { withFrameNanos { } }
         // Logo jatuh dari atas dengan pegas lentur.
         jatuh.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 260f))
         coroutineScope {

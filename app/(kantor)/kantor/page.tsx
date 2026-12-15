@@ -110,6 +110,8 @@ function warnaAvatar(teks: string) {
 /** Grafik batang kehadiran 7 hari (SVG murni, tanpa pustaka). */
 function GrafikHadir({ data }: { data: { label: string; nilai: number; hariIni: boolean }[] }) {
   const maks = Math.max(1, ...data.map((d) => d.nilai));
+  if (data.every((d) => d.nilai === 0))
+    return <p className="rounded-daftar bg-latar px-4 py-6 text-center text-label text-teks-2">Belum ada absen masuk dalam 7 hari terakhir.</p>;
   return (
     <div className="flex h-40 items-end gap-2 pt-2" role="img" aria-label={`Kehadiran 7 hari: ${data.map((d) => `${d.label} ${d.nilai}`).join(", ")}`}>
       {data.map((d) => (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
-import { Angka, Bagian, IkonPanel, Kepala, type NamaIkon } from "@/components/kantor/ui";
+import { Angka, Bagian, IkonPanel, type NamaIkon } from "@/components/kantor/ui";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
 import { formatRupiahRingkas } from "@/lib/format";
 import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
@@ -161,18 +161,44 @@ export default async function HariIni() {
 
   return (
     <>
-      <Kepala judul={`${sapa}, ${ctx.pegawai.nama.split(" ")[0]}`} keterangan={tanggal} />
-
-      {darurat > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-kartu border border-bahaya/20 bg-[#FDECEC] px-4 py-3 text-label text-bahaya">
-          <IkonPanel nama="sos" className="size-5 shrink-0" />
-          <p className="flex-1">
-            <span className="font-semibold">{darurat} kejadian darurat</span> perlu ditangani sekarang.
-          </p>
+      <section className="sambutan mb-5 rounded-kartu px-5 py-6 sm:px-7 sm:py-7">
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <p className="text-label text-white/60">{tanggal}</p>
+            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.01em] sm:text-[28px]">
+              {sapa}, {ctx.pegawai.nama.split(" ")[0]}
+            </h1>
+            <p className="mt-2 max-w-xl text-label text-white/75">
+              {total ? (
+                <>
+                  Ada <span className="font-semibold text-white">{total} hal</span> yang menunggu keputusan Anda
+                  {darurat ? (
+                    <>
+                      , termasuk <span className="font-semibold text-[#FF9A9E]">{darurat} darurat</span>
+                    </>
+                  ) : null}
+                  .
+                </>
+              ) : (
+                "Semua pengajuan sudah ditangani. Selamat bekerja."
+              )}
+            </p>
+          </div>
+          {total > 0 && (
+            <a
+              href="#antrean"
+              className="inline-flex items-center gap-2 rounded-tombol bg-white px-4 py-2.5 text-label font-semibold text-pita transition-transform hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              Mulai tinjau
+              <svg viewBox="0 0 20 20" aria-hidden className="size-4">
+                <path d="M4 10h11m-4-4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+          )}
         </div>
-      )}
+      </section>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="bertahap mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" style={{ "--jeda": "120ms" } as React.CSSProperties}>
         <Angka label="Menunggu keputusan" nilai={total} ikon="antrean" nada={total ? "peringatan" : "baik"} ket={total ? "Perlu ditindaklanjuti" : "Semua beres"} />
         <Angka
           label="Hadir hari ini"
@@ -198,7 +224,7 @@ export default async function HariIni() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-5">
+        <div id="antrean" className="min-w-0 scroll-mt-24 space-y-5">
           {antrean.length === 0 ? (
             <Bagian>
               <div className="flex flex-col items-center py-10 text-center">
@@ -223,9 +249,9 @@ export default async function HariIni() {
                     <h2 className="flex-1 text-isi font-semibold text-teks">{g.judul}</h2>
                     <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${merah ? "bg-bahaya text-white" : "bg-latar text-teks-2"}`}>{g.butir.length}</span>
                   </div>
-                  <ul className="divide-y divide-garis">
+                  <ul className="bertahap divide-y divide-garis" style={{ "--jeda": "250ms" } as React.CSSProperties}>
                     {g.butir.map((b) => (
-                      <li key={b.id} className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFA] md:flex-row md:items-center md:justify-between">
+                      <li key={b.id} className="baris-antrean flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFA] md:flex-row md:items-center md:justify-between">
                         <div className="flex min-w-0 gap-3">
                           <span className={`grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${warnaAvatar(b.judul)}`}>{inisial(b.judul)}</span>
                           <div className="min-w-0 space-y-0.5">
@@ -262,13 +288,13 @@ export default async function HariIni() {
           </Bagian>
           {pintasan.length > 0 && (
             <Bagian judul="Pintasan">
-              <ul className="grid grid-cols-3 gap-2">
+              <ul className="bertahap grid grid-cols-3 gap-2" style={{ "--jeda": "300ms" } as React.CSSProperties}>
                 {pintasan.map((m) => (
                   <li key={m.id}>
                     <Link
                       prefetch={false}
                       href={m.href}
-                      className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl bg-latar text-[12px] font-medium text-teks-2 transition-colors hover:bg-[#EAF0F9] hover:text-aksen"
+                      className="ubin-pintas flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl bg-latar text-[12px] font-medium text-teks-2 transition-colors hover:bg-[#EAF0F9] hover:text-aksen"
                     >
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-[22px]">
                         <path d={JALUR_IKON[m.id] ?? JALUR_IKON.lainnya} />

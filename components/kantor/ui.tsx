@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Hitung } from "@/components/kantor/gerak";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
@@ -200,12 +201,14 @@ export function Angka({
         )}
         <p className="min-w-0 text-label leading-tight text-teks-2">{label}</p>
       </div>
-      <p className={`${ikon ? "mt-3" : "mt-1"} text-[28px] leading-none font-semibold tracking-tight tabular-nums ${warna}`}>{nilai}</p>
+      <p className={`${ikon ? "mt-3" : "mt-1"} text-[28px] leading-none font-semibold tracking-tight tabular-nums ${warna}`}>
+        {typeof nilai === "string" || typeof nilai === "number" ? <Hitung teks={String(nilai)} /> : nilai}
+      </p>
       {ket && <p className="mt-2 text-[12px] text-samar">{ket}</p>}
     </>
   );
   return href ? (
-    <Link prefetch={false} href={href} className="kartu block p-4 sm:p-5">
+    <Link prefetch={false} href={href} className="kartu kartu-angkat group block p-4 sm:p-5">
       {isi}
     </Link>
   ) : (

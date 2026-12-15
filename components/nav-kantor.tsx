@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
@@ -80,6 +80,15 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
       <span className={`rounded-full bg-aksen px-1.5 text-[11px] leading-[18px] font-medium text-white tabular-nums ${kelas}`}>{antrean > 99 ? "99+" : antrean}</span>
     ) : null;
 
+  // Sorotan menu sidebar yang meluncur ke menu aktif.
+  const daftarRef = useRef<HTMLUListElement>(null);
+  const [sorot, setSorot] = useState<{ y: number; h: number; siap: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = daftarRef.current?.querySelector<HTMLElement>(`[data-menu="${aktif?.id ?? ""}"]`);
+    if (!el) return setSorot(null);
+    setSorot((s) => ({ y: el.offsetTop, h: el.offsetHeight, siap: s !== null }));
+  }, [aktif?.id, pathname, tab]);
+
   const subAktif = (s: { href: string }) =>
     cocokHref(s.href, pathname, tab) || (s.href.split("?")[0] === pathname && !s.href.includes("?") && !tab);
   const judulSub = aktif?.sub?.find(subAktif)?.label;
@@ -97,7 +106,16 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
         </Link>
         <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 py-4">
           <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-samar uppercase">Menu</p>
-          <ul className="space-y-0.5">
+          <ul ref={daftarRef} className="relative space-y-0.5">
+            {sorot && (
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+                style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
+              >
+                <span className="absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full bg-aksen" />
+              </span>
+            )}
             {menu.map((m) => {
               const ini = aktif?.id === m.id;
               const punyaSub = m.sub && m.sub.length > 1;
@@ -106,12 +124,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                   <Link
                     prefetch={false}
                     href={m.href}
+                    data-menu={m.id}
                     aria-current={ini && !punyaSub ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors ${
-                      ini ? "bg-aksen/[0.08] font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
+                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-200 ${
+                      ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
                     }`}
                   >
-                    {ini && <span aria-hidden className="absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full bg-aksen" />}
                     <Ikon id={m.id} className={`size-[19px] shrink-0 ${ini ? "text-aksen" : "text-samar group-hover:text-teks-2"}`} />
                     <span className="flex-1 truncate">{m.label}</span>
                     {lencanaAntrean(m.id, "")}
@@ -122,7 +140,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                     )}
                   </Link>
                   {ini && punyaSub && (
-                    <ul className="mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-garis pl-3">
+                    <ul className="bertahap mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-garis pl-3">
                       {m.sub!.map((s) => {
                         const a = subAktif(s);
                         return (

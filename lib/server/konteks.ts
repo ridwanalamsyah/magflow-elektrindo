@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import { NextResponse } from "next/server";
 import { buatClientServer } from "@/lib/supabase/server";
 import type { Peran } from "@/lib/peran";
+import { ukur } from "@/lib/server/waktu"; // SEMENTARA-UKUR
 
 /**
  * Konteks pengguna untuk seluruh route handler.
@@ -96,18 +97,18 @@ export async function bacaKonteks(
     user = data.user;
   } else {
     sb = (await buatClientServer()) as unknown as SupabaseClient;
-    const { data } = await sb.auth.getUser();
+    const { data } = await ukur("auth.getUser", sb.auth.getUser()); // SEMENTARA-UKUR
     user = data.user;
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 
   // Pegawai dan perannya dalam satu permintaan (embed PostgREST), bukan dua perjalanan ke database.
-  const { data: baris } = await admin
+  const { data: baris } = await ukur("pegawai+peran", async () => await admin
     .from("employees")
     .select(`${KOLOM_PEGAWAI}, user_roles(role, project_id)`)
     .eq("auth_user_id", user.id)
     .eq("aktif", true)
-    .maybeSingle();
+    .maybeSingle()); // SEMENTARA-UKUR
   if (!baris) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
   const { user_roles: peran, ...pegawai } = baris as typeof baris & { user_roles: PeranBaris[] | null };
 

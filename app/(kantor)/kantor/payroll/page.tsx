@@ -112,7 +112,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
+              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
                 ‹
               </Link>
               <div className="min-w-44 text-center">
@@ -123,7 +123,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                   </p>
                 )}
               </div>
-              <Link href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
+              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
                 ›
               </Link>
               <Lencana nada={stNada}>{stLabel}</Lencana>
@@ -149,7 +149,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           {tanpaKomp.length > 0 && !terkunci && (
             <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
               {tanpaKomp.length} karyawan belum punya komponen gaji, sehingga dihitung sebagai gaji bulanan nol.{" "}
-              <Link href={`/kantor/payroll?tab=komponen&bulan=${bulan}`} className="font-medium underline">
+              <Link prefetch={false} href={`/kantor/payroll?tab=komponen&bulan=${bulan}`} className="font-medium underline">
                 Lengkapi komponen gaji
               </Link>
             </p>
@@ -284,7 +284,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               {(semua ?? []).map((p, i) => (
                 <span key={p.bulan as string}>
                   {i > 0 ? ", " : ""}
-                  <Link href={`/kantor/payroll?bulan=${String(p.bulan).slice(0, 7)}`} className="text-aksen hover:underline">
+                  <Link prefetch={false} href={`/kantor/payroll?bulan=${String(p.bulan).slice(0, 7)}`} className="text-aksen hover:underline">
                     {label(String(p.bulan).slice(0, 7))}
                   </Link>
                 </span>

@@ -88,7 +88,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
   return (
     <>
       <nav className="mb-3 text-label">
-        <Link href="/kantor/keuangan?tab=kontrak" className="text-teks-2 hover:text-teks">
+        <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="text-teks-2 hover:text-teks">
           ← Kontrak klien
         </Link>
       </nav>
@@ -100,7 +100,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
             {proyek && (
               <>
                 {" · "}
-                <Link href={`/kantor/proyek/${k.project_id}`} className="text-aksen hover:underline">
+                <Link prefetch={false} href={`/kantor/proyek/${k.project_id}`} className="text-aksen hover:underline">
                   {proyek.kode}
                 </Link>
               </>

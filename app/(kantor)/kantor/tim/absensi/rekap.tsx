@@ -28,7 +28,7 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Link href={q({ bulan: geser(-1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
+          <Link prefetch={false} href={q({ bulan: geser(-1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
             ‹
           </Link>
           <div className="min-w-40 text-center">
@@ -37,7 +37,7 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
               {r.tanggal[0]} s/d {r.tanggal[r.tanggal.length - 1]}
             </p>
           </div>
-          <Link href={q({ bulan: geser(1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
+          <Link prefetch={false} href={q({ bulan: geser(1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
             ›
           </Link>
         </div>
@@ -47,11 +47,11 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link href={q({ site: "" })} className={`rounded-full border px-3 py-1 text-[12px] ${!siteId ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
+        <Link prefetch={false} href={q({ site: "" })} className={`rounded-full border px-3 py-1 text-[12px] ${!siteId ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
           Semua site
         </Link>
         {r.site.map((s) => (
-          <Link key={s.id} href={q({ site: s.id })} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] ${siteId === s.id ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
+          <Link prefetch={false} key={s.id} href={q({ site: s.id })} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] ${siteId === s.id ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
             <span className="inline-block size-2.5 rounded-full" style={{ background: warna.get(s.id) }} />
             {s.kode} · {s.nama}
           </Link>

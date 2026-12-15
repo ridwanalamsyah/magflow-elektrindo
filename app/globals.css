@@ -329,3 +329,17 @@ body {
 @keyframes lembar-pudar { from { opacity: 0; } to { opacity: 1; } }
 .lembar-naik { animation: lembar-naik 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .lembar-latar { animation: lembar-pudar 200ms ease-out both; }
+
+/* Kerangka pemuatan berkilau untuk panel (loading.tsx). */
+.kilau {
+  background: linear-gradient(90deg, #ececee 0%, #f6f6f7 40%, #ececee 80%);
+  background-size: 200% 100%;
+  animation: kilau-geser 1.2s ease-in-out infinite;
+}
+@keyframes kilau-geser {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kilau { animation: none; }
+}

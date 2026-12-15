@@ -98,11 +98,11 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
         keterangan={tglLabel}
         aksi={
           <div className="flex items-center gap-2">
-            <Link href={`/kantor/tim/absensi?tanggal=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+            <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 text-label">
               Hari sebelumnya
             </Link>
             {tanggal !== hariIni && (
-              <Link href={`/kantor/tim/absensi?tanggal=${geser(1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+              <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(1)}`} className="tombol tombol-kedua !min-h-10 text-label">
                 Hari berikutnya
               </Link>
             )}

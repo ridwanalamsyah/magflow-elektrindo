@@ -140,7 +140,7 @@ export function Tab({ item, aktif }: { item: { id: string; label: string; href: 
     <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
       <div className="flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
         {item.map((t) => (
-          <Link
+          <Link prefetch={false}
             key={t.id}
             href={t.href}
             scroll={false}
@@ -163,7 +163,7 @@ export function TanpaAkses() {
     <div className="kartu mx-auto max-w-md space-y-2 p-6 text-center">
       <h1 className="text-isi-lg font-semibold text-teks">Halaman ini bukan untuk peran Anda</h1>
       <p className="text-label text-teks-2">Minta HR atau direktur menambahkan peran bila Anda perlu membuka halaman ini.</p>
-      <Link href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
+      <Link prefetch={false} href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
         Kembali ke Hari ini
       </Link>
     </div>

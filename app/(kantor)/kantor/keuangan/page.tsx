@@ -36,7 +36,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
           judul="Tagihan"
           keterangan="Termin dari kontrak klien dan draf otomatis dari BAST yang ditandatangani klien. Kirim, lalu tandai lunas saat dana masuk."
           aksi={
-            <Link href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
+            <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
               Buat tagihan dari PO
             </Link>
           }
@@ -63,7 +63,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                     <tr key={r.id as string}>
                       <Sel>
                         {k ? (
-                          <Link href={`/kantor/keuangan/kontrak/${r.kontrak_id}`} className="font-medium text-teks hover:text-aksen">
+                          <Link prefetch={false} href={`/kantor/keuangan/kontrak/${r.kontrak_id}`} className="font-medium text-teks hover:text-aksen">
                             {r.nomor as string}
                           </Link>
                         ) : (
@@ -174,7 +174,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                             {r.uraian ? ` · ${r.uraian}` : ""}
                           </Sub>
                         </Sel>
-                        <Sel>{p ? <Link href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "—"}</Sel>
+                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "—"}</Sel>
                         <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>

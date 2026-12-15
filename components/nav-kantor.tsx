@@ -97,7 +97,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     <>
       <header className="sticky top-0 z-40 border-b border-garis bg-kartu/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-          <Link href="/kantor" className="flex min-w-0 items-center gap-2.5" aria-label="Panel Kantor, halaman Hari ini">
+          <Link href="/kantor" prefetch={false} className="flex min-w-0 items-center gap-2.5" aria-label="Panel Kantor, halaman Hari ini">
             <Logo className="h-6 w-auto shrink-0" />
             <span className="hidden text-label font-medium text-teks sm:inline">Panel Kantor</span>
             {aktif && <span className="truncate text-label font-semibold text-teks md:hidden">{aktif.label}</span>}
@@ -125,7 +125,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               const ini = aktif?.id === m.id;
               return (
                 <li key={m.id}>
-                  <Link
+                  <Link prefetch={false}
                     href={m.href}
                     aria-current={ini ? "page" : undefined}
                     className={`relative flex items-center gap-1.5 px-3 py-2.5 text-label whitespace-nowrap transition-colors ${
@@ -148,7 +148,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 const ini = cocokHref(s.href, pathname, tab) || (s.href.split("?")[0] === pathname && !s.href.includes("?") && !tab);
                 return (
                   <li key={s.href} className="shrink-0">
-                    <Link
+                    <Link prefetch={false}
                       href={s.href}
                       scroll={false}
                       aria-current={ini ? "page" : undefined}
@@ -174,7 +174,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             const ini = aktif?.id === m.id;
             return (
               <li key={m.id}>
-                <Link
+                <Link prefetch={false}
                   href={m.href}
                   aria-current={ini ? "page" : undefined}
                   className={`relative flex h-15 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2"}`}
@@ -224,7 +224,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 const ini = aktif?.id === m.id;
                 return (
                   <li key={m.id}>
-                    <Link
+                    <Link prefetch={false}
                       href={m.href}
                       aria-current={ini ? "page" : undefined}
                       className={`flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl text-[12px] ring-1 transition-colors ${
@@ -247,7 +247,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                       <p className="text-[12px] font-medium text-samar">{m.label}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {m.sub!.map((s) => (
-                          <Link key={s.href} href={s.href} className="rounded-full bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
+                          <Link key={s.href} href={s.href} prefetch={false} className="rounded-full bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
                             {s.label}
                           </Link>
                         ))}

@@ -101,18 +101,15 @@ export async function bacaKonteks(
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 
-  const { data: pegawai } = await admin
+  // Pegawai dan perannya dalam satu permintaan (embed PostgREST), bukan dua perjalanan ke database.
+  const { data: baris } = await admin
     .from("employees")
-    .select(KOLOM_PEGAWAI)
+    .select(`${KOLOM_PEGAWAI}, user_roles(role, project_id)`)
     .eq("auth_user_id", user.id)
     .eq("aktif", true)
     .maybeSingle();
-  if (!pegawai) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
-
-  const { data: peran } = await admin
-    .from("user_roles")
-    .select("role, project_id")
-    .eq("employee_id", pegawai.id);
+  if (!baris) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
+  const { user_roles: peran, ...pegawai } = baris as typeof baris & { user_roles: PeranBaris[] | null };
 
   const perangkatId = req.headers.get("x-perangkat");
   if (opsi.wajibPerangkat) {

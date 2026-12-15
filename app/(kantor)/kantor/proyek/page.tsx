@@ -41,7 +41,7 @@ export default async function DaftarProyek() {
             const termin = (bast ?? []).filter((b) => b.project_id === p.id && b.status === "ditandatangani").reduce((n, b) => n + Number(b.termin_persen), 0);
             const tunggu = (bast ?? []).filter((b) => b.project_id === p.id && b.status === "menunggu_ttd").length;
             return (
-              <Link key={p.id as string} href={`/kantor/proyek/${p.id}`} className="kartu group block p-5">
+              <Link prefetch={false} key={p.id as string} href={`/kantor/proyek/${p.id}`} className="kartu group block p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[12px] text-samar">

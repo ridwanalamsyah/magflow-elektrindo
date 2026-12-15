@@ -54,7 +54,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
                   return (
                     <tr key={r.id as string}>
                       <Sel>
-                        <Link href={`/kantor/keuangan/kontrak/${r.id}`} className="font-medium text-teks hover:text-aksen">
+                        <Link prefetch={false} href={`/kantor/keuangan/kontrak/${r.id}`} className="font-medium text-teks hover:text-aksen">
                           {r.klien_nama as string}
                         </Link>
                         <Sub>{r.judul as string}</Sub>
@@ -72,7 +72,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
                         <Lencana nada={r.status === "berjalan" ? "aksen" : "baik"}>{r.status === "berjalan" ? "Berjalan" : "Selesai"}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        <Link href={`/kantor/keuangan/kontrak/${r.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label whitespace-nowrap">
+                        <Link prefetch={false} href={`/kantor/keuangan/kontrak/${r.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label whitespace-nowrap">
                           Buka
                         </Link>
                       </Sel>
@@ -109,7 +109,7 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
       />
       <nav aria-label="Saring jenis" className="geser-pudar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {filter.map(([k, l]) => (
-          <Link
+          <Link prefetch={false}
             key={k}
             href={k ? `/kantor/keuangan?tab=arsip&jenis=${k}` : "/kantor/keuangan?tab=arsip"}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-label whitespace-nowrap ${(jenis ?? "") === k ? "border-aksen bg-[#EAF0F9] text-aksen" : "border-garis bg-kartu text-teks-2 hover:text-teks"}`}
@@ -138,7 +138,7 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
                     <Sel>{JENIS_ARSIP[a.jenis as string] ?? (a.jenis as string)}</Sel>
                     <Sel>
                       {k ? (
-                        <Link href={`/kantor/keuangan/kontrak/${a.kontrak_id}`} className="text-aksen hover:underline">
+                        <Link prefetch={false} href={`/kantor/keuangan/kontrak/${a.kontrak_id}`} className="text-aksen hover:underline">
                           {k.klien_nama}
                         </Link>
                       ) : (

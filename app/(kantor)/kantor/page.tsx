@@ -133,7 +133,7 @@ export default async function HariIni() {
                         {b.tautan && (
                           <>
                             {" · "}
-                            <Link href={b.tautan.href} target={b.tautan.href.startsWith("/api/") ? "_blank" : undefined} className="font-medium text-aksen hover:underline">
+                            <Link prefetch={false} href={b.tautan.href} target={b.tautan.href.startsWith("/api/") ? "_blank" : undefined} className="font-medium text-aksen hover:underline">
                               {b.tautan.label}
                             </Link>
                           </>

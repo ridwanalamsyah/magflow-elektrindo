@@ -64,7 +64,7 @@ export default async function DetailProyek({ params, searchParams }: { params: P
   return (
     <>
       <p className="mb-2 text-label">
-        <Link href="/kantor/proyek" className="text-teks-2 hover:text-teks">
+        <Link prefetch={false} href="/kantor/proyek" className="text-teks-2 hover:text-teks">
           Proyek
         </Link>
         <span className="text-samar"> / {p.kode as string}</span>
@@ -148,7 +148,7 @@ async function Ringkasan({
             </ul>
           )}
         </Bagian>
-        <Bagian judul="Laporan terbaru" aksi={<Link href={`/kantor/proyek/${id}?tab=laporan`} className="text-label font-medium text-aksen hover:underline">Semua laporan</Link>}>
+        <Bagian judul="Laporan terbaru" aksi={<Link prefetch={false} href={`/kantor/proyek/${id}?tab=laporan`} className="text-label font-medium text-aksen hover:underline">Semua laporan</Link>}>
           {(laporan ?? []).length === 0 ? (
             <Kosong>Belum ada laporan harian dari lapangan.</Kosong>
           ) : (
@@ -448,7 +448,7 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                   <Lencana nada={u.lulus ? "baik" : "bahaya"}>{u.lulus ? "Lulus" : "Tidak lulus"}</Lencana>
                 </Sel>
                 <Sel kanan>
-                  <Link href={`/verifikasi/${encodeURIComponent(u.kode_verif as string)}`} className="font-medium text-aksen hover:underline">
+                  <Link prefetch={false} href={`/verifikasi/${encodeURIComponent(u.kode_verif as string)}`} className="font-medium text-aksen hover:underline">
                     Buka
                   </Link>
                 </Sel>

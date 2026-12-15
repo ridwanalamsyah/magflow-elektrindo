@@ -12,8 +12,7 @@ const cocok = (pathname: string, akar: string) => pathname === akar || pathname.
 
 /**
  * Menyegarkan sesi dan menegakkan batas akses:
- * - /kantor/* hanya untuk akun karyawan internal (dicek dari tabel employees, bukan cookie).
- * - /portal/* hanya untuk akun yang masuk; isi dibatasi ke proyek klien di server.
+ * - /kantor/* dan /portal/* hanya untuk akun yang masuk; jenis akun dan peran dicek di server.
  */
 export async function perbaruiSesi(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -53,41 +52,21 @@ export async function perbaruiSesi(request: NextRequest) {
     },
   });
 
-  // Jangan taruh kode apa pun di antara createServerClient dan getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Jangan taruh kode apa pun di antara createServerClient dan getClaims().
+  // getClaims memverifikasi JWT secara lokal (kunci ES256 dari JWKS, di-cache) dan menyegarkan sesi
+  // bila kedaluwarsa, jadi tidak ada perjalanan ke server Auth pada setiap klik.
+  const { data } = await supabase.auth.getClaims();
+  const masuk = Boolean(data?.claims?.sub);
 
   if (!butuhKantor && !butuhPortal) return response;
-
-  const keMasuk = (tab: "karyawan" | "klien") => {
+  if (!masuk) {
     const tujuan = request.nextUrl.clone();
     tujuan.pathname = "/portal-masuk";
-    tujuan.search = `?tab=${tab}`;
+    tujuan.search = `?tab=${butuhKantor ? "karyawan" : "klien"}`;
     return NextResponse.redirect(tujuan);
-  };
-  if (!user) return keMasuk(butuhKantor ? "karyawan" : "klien");
-
-  // RLS employees_select mengizinkan membaca baris diri sendiri.
-  const { data: emp } = await supabase
-    .from("employees")
-    .select("jenis, aktif")
-    .eq("auth_user_id", user.id)
-    .maybeSingle();
-  if (!emp?.aktif) return keMasuk(butuhKantor ? "karyawan" : "klien");
-
-  if (butuhKantor) {
-    const ke = (path: string) => {
-      const tujuan = request.nextUrl.clone();
-      tujuan.pathname = path;
-      tujuan.search = "";
-      return NextResponse.redirect(tujuan);
-    };
-    if (emp.jenis !== "internal") return ke("/portal");
-    // Teknisi tanpa peran kantor bekerja lewat Aplikasi Android.
-    const { data: peran } = await supabase.from("user_roles").select("role").eq("employee_id", (await supabase.rpc("me")).data);
-    const kantor = (peran ?? []).some((p) => ["hse", "pm", "finance", "hr", "direktur"].includes(p.role as string));
-    if (!kantor) return ke("/aplikasi");
   }
+  // Jenis akun, status aktif, dan peran kantor dicek di server (konteksKantor / muatPortal),
+  // yang mengalihkan ke /portal, /aplikasi, atau halaman masuk. Tidak diulang di sini supaya
+  // tiap halaman tidak menunggu empat kueri tambahan dari edge.
   return response;
 }

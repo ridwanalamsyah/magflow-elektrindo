@@ -96,8 +96,10 @@ export async function bacaKonteks(
     user = data.user;
   } else {
     sb = (await buatClientServer()) as unknown as SupabaseClient;
-    const { data } = await sb.auth.getUser();
-    user = data.user;
+    // Sesi cookie (panel/portal): verifikasi JWT lokal, tanpa memanggil server Auth tiap halaman.
+    const { data } = await sb.auth.getClaims();
+    const c = data?.claims;
+    user = c?.sub ? ({ id: c.sub, email: c.email } as unknown as User) : null;
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 

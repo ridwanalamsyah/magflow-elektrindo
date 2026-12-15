@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { kabari } from "@/components/kantor/kabar";
 import { useRouter } from "next/navigation";
 import { TombolTahan } from "@/components/web/tombol-tahan";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
@@ -25,6 +26,20 @@ function usePengirim() {
   }
   return { kirim, sibuk, galat, setGalat };
 }
+
+/** Kalimat notifikasi dari label tombol: "Setujui" → "Disetujui". */
+const KABAR_LABEL: Record<string, string> = {
+  Setujui: "Disetujui",
+  Tolak: "Ditolak",
+  Terima: "Laporan diterima",
+  Kembalikan: "Dikembalikan untuk diperbaiki",
+  "Setujui opname": "Opname disetujui",
+  "Setujui dan kirim": "Disetujui dan dikirim",
+  "Saya tangani": "Ditandai sedang Anda tangani",
+  Selesai: "Ditandai selesai",
+  "Mulai selidiki": "Penyelidikan dimulai",
+  Tutup: "Ditutup",
+};
 
 const KELAS_VARIAN = {
   utama: "tombol tombol-utama",
@@ -56,12 +71,21 @@ export function TombolAksi({
   const { kirim, sibuk, galat } = usePengirim();
   const [buka, setBuka] = useState(false);
   const [teks, setTeks] = useState("");
+  const akar = useRef<HTMLElement>(null);
 
-  const jalankan = (tambahan: Payload = {}) => kirim(aksi, { ...payload, ...tambahan }).then((r) => r && setBuka(false));
+  const jalankan = (tambahan: Payload = {}) =>
+    kirim(aksi, { ...payload, ...tambahan }).then((r) => {
+      if (!r) return;
+      // Baris antrean yang selesai diputuskan meluncur keluar sambil data dimuat ulang.
+      akar.current?.closest("[data-baris]")?.classList.add("baris-keluar");
+      kabari(KABAR_LABEL[label] ?? "Tersimpan");
+      setBuka(false);
+    });
 
   if (alasan && buka) {
     return (
       <form
+        ref={akar as React.RefObject<HTMLFormElement>}
         className="w-full min-w-[220px] space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -93,7 +117,7 @@ export function TombolAksi({
   }
 
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <span ref={akar as React.RefObject<HTMLSpanElement>} className="inline-flex flex-col items-start gap-1">
       {tahan && !alasan ? (
         <TombolTahan kecil sibuk={sibuk} onKonfirmasi={() => void jalankan()} varian={varian === "bahaya" ? "bahaya" : "utama"}>
           {label}
@@ -168,7 +192,9 @@ export function FormAksi({
     if (r) {
       setNilai(awal());
       const nomor = (r.nomor ?? r.bastNomor) as string | undefined;
-      setSukses(berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.");
+      const pesan = berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.";
+      setSukses(pesan);
+      kabari(pesan.replace(/\.$/, ""));
       if (bisaTutup) setBuka(false);
     }
   }

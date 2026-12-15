@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NavKantor } from "@/components/nav-kantor";
 import { HalamanMasuk, ProgresNavigasi } from "@/components/kantor/gerak";
+import { WadahKabar } from "@/components/kantor/kabar";
 import { jumlahAntrean } from "@/lib/server/antrean";
 import { konteksKantor, menuUntuk } from "@/lib/server/kantor";
 
@@ -25,6 +26,7 @@ export default async function LayoutKantor({ children }: { children: React.React
           <HalamanMasuk>{children}</HalamanMasuk>
         </main>
       </div>
+      <WadahKabar />
     </div>
   );
 }

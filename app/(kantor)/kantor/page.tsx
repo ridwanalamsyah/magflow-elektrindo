@@ -251,7 +251,7 @@ export default async function HariIni() {
                   </div>
                   <ul className="bertahap divide-y divide-garis" style={{ "--jeda": "250ms" } as React.CSSProperties}>
                     {g.butir.map((b) => (
-                      <li key={b.id} className="baris-antrean flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFA] md:flex-row md:items-center md:justify-between">
+                      <li key={b.id} data-baris className="baris-antrean flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFA] md:flex-row md:items-center md:justify-between">
                         <div className="flex min-w-0 gap-3">
                           <span className={`grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${warnaAvatar(b.judul)}`}>{inisial(b.judul)}</span>
                           <div className="min-w-0 space-y-0.5">

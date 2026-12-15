@@ -21,9 +21,15 @@ export function Hitung({ teks, durasi = 900 }: { teks: string; durasi?: number }
   const [tampil, setTampil] = useState(teks);
   const sudah = useRef(false);
 
+  // Nilai baru setelah data dimuat ulang (mis. sesudah menyetujui) langsung ditampilkan.
   useEffect(() => {
-    if (!cocok || sudah.current || kurangiGerak()) return;
+    if (sudah.current) setTampil(teks);
+  }, [teks]);
+
+  useEffect(() => {
+    if (sudah.current) return;
     sudah.current = true;
+    if (!cocok || kurangiGerak()) return;
     const mentah = cocok[0];
     const desimal = mentah.includes(",") ? mentah.split(",")[1].length : 0;
     const target = Number(mentah.replace(/\./g, "").replace(",", "."));

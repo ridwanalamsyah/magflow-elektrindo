@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
+import { Palet, bukaPalet } from "@/components/kantor/palet";
 
 export interface MenuNav {
   id: string;
@@ -200,6 +201,18 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={bukaPalet}
+              aria-label="Cari (Ctrl+K)"
+              className="group flex items-center gap-2 rounded-lg border border-garis bg-kartu px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/30 hover:text-teks md:w-64 md:px-3"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] shrink-0">
+                <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+              </svg>
+              <span className="hidden flex-1 text-left md:inline">Cari apa saja…</span>
+              <kbd className="hidden rounded border border-garis bg-latar px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
+            </button>
             {antrean > 0 && (
               <Link
                 href="/kantor"
@@ -246,6 +259,8 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
           </div>
         )}
       </header>
+
+      <Palet menu={menu} />
 
       {/* Tab bar bawah (ponsel) */}
       <nav

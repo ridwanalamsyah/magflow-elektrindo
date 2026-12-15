@@ -474,3 +474,87 @@ body {
     transition: none;
   }
 }
+
+/* Notifikasi (toast): muncul memantul dari bawah, centang tergambar. */
+.kabar {
+  animation: kabar-masuk 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.kabar-keluar {
+  animation: kabar-keluar 280ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.kabar-centang {
+  stroke-dasharray: 16;
+  animation: centang-gambar 360ms 160ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes kabar-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+@keyframes kabar-keluar {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes centang-gambar {
+  from {
+    stroke-dashoffset: 16;
+  }
+}
+
+/* Baris antrean yang sudah diputuskan: meluncur ke kanan lalu menutup. */
+.baris-keluar {
+  animation: baris-keluar 460ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  overflow: hidden;
+  pointer-events: none;
+}
+@keyframes baris-keluar {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 320px;
+  }
+  45% {
+    opacity: 0;
+    transform: translateX(40px);
+    max-height: 320px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(40px);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* Jendela pencarian cepat */
+.palet-latar {
+  animation: pudar-masuk 180ms ease both;
+}
+.palet-kotak {
+  animation: palet-masuk 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+@keyframes pudar-masuk {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes palet-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kabar,
+  .kabar-keluar,
+  .kabar-centang,
+  .baris-keluar,
+  .palet-latar,
+  .palet-kotak {
+    animation-duration: 1ms;
+  }
+}

@@ -343,3 +343,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .kilau { animation: none; }
 }
+
+/* Batang grafik panel tumbuh dari bawah saat muncul */
+.batang-tumbuh {
+  transform-origin: bottom;
+  animation: batang-tumbuh 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes batang-tumbuh {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .batang-tumbuh {
+    animation: none;
+  }
+}

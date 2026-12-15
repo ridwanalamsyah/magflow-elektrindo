@@ -6,7 +6,6 @@ import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
-import { ukur, laporanWaktu } from "@/lib/server/waktu"; // SEMENTARA-UKUR
 
 function Tindakan({ grup, id }: { grup: GrupAntrean["id"]; id: string }) {
   const putuskan = (objek: string) => (
@@ -79,7 +78,7 @@ export default async function HariIni() {
   const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
   const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
-  const [antrean, hadir, ditugaskan, proyek, tempo] = await ukur("halaman.data", Promise.all([ // SEMENTARA-UKUR
+  const [antrean, hadir, ditugaskan, proyek, tempo] = await Promise.all([
     muatAntrean(ctx),
     ctx.sb.from("attendance").select("employee_id").eq("jenis", "masuk").gte("waktu_server", `${hariIni}T00:00:00+07:00`),
     ctx.sb.from("assignments").select("employee_id").is("tanggal_selesai", null),
@@ -87,7 +86,7 @@ export default async function HariIni() {
     lihatUang
       ? ctx.sb.from("invoices").select("nominal").in("status", ["terkirim", "lewat_tempo"]).lte("jatuh_tempo", tujuhHari)
       : Promise.resolve({ data: null }),
-  ])); // SEMENTARA-UKUR
+  ]);
   const jumlahHadir = new Set((hadir.data ?? []).map((r) => r.employee_id)).size;
   const jumlahTugas = new Set((ditugaskan.data ?? []).map((r) => r.employee_id)).size;
   const total = antrean.reduce((n, g) => n + g.butir.length, 0);
@@ -95,7 +94,6 @@ export default async function HariIni() {
 
   return (
     <>
-      <script type="application/json" id="waktu-server" dangerouslySetInnerHTML={{ __html: laporanWaktu() }} />{/* SEMENTARA-UKUR */}
       <Kepala judul={`Selamat bekerja, ${ctx.pegawai.nama.split(" ")[0]}`} keterangan={tanggal} />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Menunggu keputusan Anda" nilai={total} nada={total ? "peringatan" : undefined} />

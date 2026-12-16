@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { rgb } from "pdf-lib";
 import { GalatApi } from "@/lib/server/konteks";
 import { A4, ABU, ABU_MUDA, Hal, kaki, kopSurat, siapkan, type Profil } from "@/lib/server/pdf-tagihan";
@@ -54,7 +54,7 @@ export interface DataSlip {
 const n = (v: unknown) => Number(v ?? 0);
 
 /** Muat data slip satu periode; `employeeId` membatasi ke satu karyawan. */
-export async function muatSlip(admin: SupabaseClient, bulan: string, employeeId?: string): Promise<DataSlip> {
+export async function muatSlip(admin: KlienCloudflare, bulan: string, employeeId?: string): Promise<DataSlip> {
   const [{ data: profil }, { data: per }] = await Promise.all([
     admin.from("profil_perusahaan").select("*").maybeSingle(),
     admin.from("payroll_periods").select("id, status, mulai, sampai").eq("bulan", `${bulan}-01`).maybeSingle(),

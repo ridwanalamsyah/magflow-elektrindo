@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
-import { buatClientServer } from "@/lib/supabase/server";
+import { buatKlienAnon } from "@/lib/cloudflare/client";
 import { formatTanggal } from "@/lib/format";
 
 interface KartuPublik {
@@ -25,9 +25,13 @@ interface KartuPublik {
 
 async function ambilKartu(nik: string): Promise<KartuPublik | null> {
   if (!/^[A-Za-z0-9-]{3,32}$/.test(nik)) return null;
-  const supabase = await buatClientServer();
-  const { data } = await supabase.rpc("kartu_identitas_publik", { p_nik: nik });
-  return (data as KartuPublik | null) ?? null;
+  try {
+    const db = await buatKlienAnon();
+    const { data } = await db.rpc("kartu_identitas_publik", { p_nik: nik });
+    return (data as KartuPublik | null) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**

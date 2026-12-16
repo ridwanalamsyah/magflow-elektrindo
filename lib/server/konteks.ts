@@ -1,17 +1,23 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { buatClientServer } from "@/lib/supabase/server";
+import {
+  buatKlienAdmin,
+  buatKlienAnon,
+  buatKlienPengguna,
+  buatKlienServer,
+  type KlienCloudflare,
+  type PenggunaAuth,
+} from "@/lib/cloudflare/client";
+import { urlDasarSitus } from "@/lib/cloudflare/env";
 import type { Peran } from "@/lib/peran";
 
 /**
- * Konteks pengguna untuk seluruh route handler.
+ * Konteks pengguna untuk seluruh route handler & Server Component di Cloudflare Workers + D1 + R2.
  *
  * - Aplikasi Android mengirim `Authorization: Bearer <access_token>` + `X-Perangkat: <id>`.
- * - Panel Kantor & Portal Klien memakai cookie sesi.
+ * - Panel Kantor & Portal Klien memakai cookie sesi `magflow_sesi`.
  *
- * `sb` adalah client yang membawa JWT pengguna sehingga seluruh Row Level Security
- * di database berlaku. `admin` (service role) hanya dipakai untuk operasi yang sudah
- * diotorisasi secara eksplisit di server.
+ * `sb` menerapkan seluruh kontrol akses berbasis peran (`lib/cloudflare/akses.ts`).
+ * `admin` dipakai untuk operasi yang sudah diotorisasi secara eksplisit di server.
  */
 
 export class GalatApi extends Error {
@@ -42,40 +48,20 @@ export interface PeranBaris {
 }
 
 export interface Konteks {
-  user: User;
-  sb: SupabaseClient;
-  admin: SupabaseClient;
+  user: PenggunaAuth;
+  sb: KlienCloudflare;
+  admin: KlienCloudflare;
   pegawai: Pegawai;
   peran: PeranBaris[];
   perangkatId: string | null;
 }
 
-function envWajib() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !anon || !service) {
-    throw new GalatApi(503, "Layanan sedang tidak tersedia. Coba beberapa saat lagi.", "layanan_tidak_siap");
-  }
-  return { url, anon, service };
+export async function buatAdmin(req?: Request): Promise<KlienCloudflare> {
+  return buatKlienAdmin({ baseUrl: req ? urlDasarSitus(req) : "" });
 }
 
-export function buatAdmin(): SupabaseClient {
-  const { url, service } = envWajib();
-  return createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
-}
-
-export function buatAnon(): SupabaseClient {
-  const { url, anon } = envWajib();
-  return createClient(url, anon, { auth: { autoRefreshToken: false, persistSession: false } });
-}
-
-function clientDenganToken(token: string): SupabaseClient {
-  const { url, anon } = envWajib();
-  return createClient(url, anon, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
+export async function buatAnon(req?: Request): Promise<KlienCloudflare> {
+  return buatKlienAnon({ baseUrl: req ? urlDasarSitus(req) : "" });
 }
 
 const KOLOM_PEGAWAI = "id, nama, nik, jenis, jabatan, no_hp, email, sisa_cuti, persetujuan_pdp_at";
@@ -84,26 +70,37 @@ export async function bacaKonteks(
   req: Request,
   opsi: { wajibPerangkat?: boolean } = {},
 ): Promise<Konteks> {
-  const admin = buatAdmin();
+  const reqHost = (() => {
+    try {
+      const u = new URL(req.url);
+      return u.hostname === "kantor.lokal" ? "" : u.origin;
+    } catch {
+      return "";
+    }
+  })();
+
+  let admin: KlienCloudflare;
+  try {
+    admin = await buatKlienAdmin({ baseUrl: reqHost });
+  } catch {
+    throw new GalatApi(503, "Layanan sedang tidak tersedia. Coba beberapa saat lagi.", "layanan_tidak_siap");
+  }
+
   const authHeader = req.headers.get("authorization") ?? "";
   const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
 
-  let sb: SupabaseClient;
-  let user: User | null = null;
+  let user: PenggunaAuth | null = null;
   if (token) {
-    sb = clientDenganToken(token);
-    const { data } = await sb.auth.getUser(token);
+    const { data } = await admin.auth.getUser(token);
     user = data.user;
   } else {
-    sb = (await buatClientServer()) as unknown as SupabaseClient;
-    // Sesi cookie (panel/portal): verifikasi JWT lokal, tanpa memanggil server Auth tiap halaman.
-    const { data } = await sb.auth.getClaims();
+    const serverSb = await buatKlienServer();
+    const { data } = await serverSb.auth.getClaims();
     const c = data?.claims;
-    user = c?.sub ? ({ id: c.sub, email: c.email } as unknown as User) : null;
+    user = c?.sub ? { id: c.sub, email: c.email, user_metadata: {} } : null;
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 
-  // Pegawai dan perannya dalam satu permintaan (embed PostgREST), bukan dua perjalanan ke database.
   const { data: baris } = await admin
     .from("employees")
     .select(`${KOLOM_PEGAWAI}, user_roles(role, project_id)`)
@@ -111,7 +108,11 @@ export async function bacaKonteks(
     .eq("aktif", true)
     .maybeSingle();
   if (!baris) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
-  const { user_roles: peran, ...pegawai } = baris as typeof baris & { user_roles: PeranBaris[] | null };
+
+  const { user_roles: peranMentah, ...pegawai } = baris as Record<string, unknown> & {
+    user_roles: PeranBaris[] | null;
+  };
+  const peran = (peranMentah ?? []) as PeranBaris[];
 
   const perangkatId = req.headers.get("x-perangkat");
   if (opsi.wajibPerangkat) {
@@ -119,7 +120,7 @@ export async function bacaKonteks(
     const { data: dev } = await admin
       .from("devices")
       .select("id")
-      .eq("employee_id", pegawai.id)
+      .eq("employee_id", String(pegawai.id))
       .eq("device_id", perangkatId)
       .eq("aktif", true)
       .maybeSingle();
@@ -132,12 +133,21 @@ export async function bacaKonteks(
     }
   }
 
+  const sb = await buatKlienPengguna(
+    {
+      employeeId: String(pegawai.id),
+      jenis: pegawai.jenis as "internal" | "klien",
+      peran,
+    },
+    { baseUrl: reqHost, token: token || undefined },
+  );
+
   return {
     user,
     sb,
     admin,
-    pegawai: pegawai as Pegawai,
-    peran: (peran ?? []) as PeranBaris[],
+    pegawai: pegawai as unknown as Pegawai,
+    peran,
     perangkatId,
   };
 }
@@ -188,7 +198,7 @@ export function tangani<A extends unknown[]>(fn: (...args: A) => Promise<Respons
   };
 }
 
-/** Menerjemahkan galat database (termasuk raise exception dari trigger) ke pesan pengguna. */
+/** Menerjemahkan galat database ke pesan pengguna berbahasa Indonesia. */
 export function galatDb(error: { message?: string; code?: string } | null, cadangan: string): never {
   const pesan = error?.message ?? "";
   if (error?.code === "42501" || /row-level security/i.test(pesan)) {
@@ -197,7 +207,6 @@ export function galatDb(error: { message?: string; code?: string } | null, cadan
   if (error?.code === "23505") {
     throw new GalatApi(409, "Data yang sama sudah tercatat.", "duplikat");
   }
-  // Pesan dari `raise exception` di trigger sudah berbahasa Indonesia untuk pengguna.
   if (error?.code === "P0001" && pesan) throw new GalatApi(422, pesan, "aturan_bisnis");
   throw new GalatApi(400, cadangan, "galat_data");
 }

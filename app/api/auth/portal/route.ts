@@ -1,26 +1,12 @@
-import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { buatClientServer } from "@/lib/supabase/server";
-
-function buatAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return null;
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
+import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
+import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
+import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
 export async function GET() {
-  const admin = buatAdmin();
-  if (!admin) {
-    return NextResponse.json({ masuk: false });
-  }
-
   try {
-    const serverClient = await buatClientServer();
+    const [admin, serverClient] = await Promise.all([buatKlienAdmin(), buatKlienServer()]);
     const {
       data: { user },
     } = await serverClient.auth.getUser();
@@ -36,7 +22,7 @@ export async function GET() {
       return NextResponse.json({
         masuk: true,
         profil: {
-          nama: user.user_metadata?.nama ?? user.email ?? "Pengguna",
+          nama: (user.user_metadata?.nama as string | undefined) ?? user.email ?? "Pengguna",
           email: user.email ?? "",
           jabatan: "Staf Kantor",
           jenis: "internal",
@@ -54,9 +40,9 @@ export async function GET() {
       profil: {
         id: emp.id,
         nama: emp.nama,
-        email: emp.email ?? user.email ?? "",
+        email: (emp.email as string | null) ?? user.email ?? "",
         noHp: emp.no_hp,
-        jabatan: emp.jabatan ?? (emp.jenis === "klien" ? "Klien" : "Staf Kantor"),
+        jabatan: (emp.jabatan as string | null) ?? (emp.jenis === "klien" ? "Klien" : "Staf Kantor"),
         jenis: emp.jenis as "internal" | "klien",
         roles,
       },
@@ -79,9 +65,11 @@ export async function POST(request: Request) {
 
     const email = (body.email ?? "").trim().toLowerCase();
     const sandi = body.sandi ?? "";
-    // Satu pesan untuk semua kegagalan: tidak membocorkan email mana yang terdaftar.
     const gagal = () =>
-      NextResponse.json({ ok: false, galat: "Email atau kata sandi tidak sesuai. Silakan periksa kembali." }, { status: 401 });
+      NextResponse.json(
+        { ok: false, galat: "Email atau kata sandi tidak sesuai. Silakan periksa kembali." },
+        { status: 401 },
+      );
 
     if (!cekBatasLaju(`portal:${ipDari(request)}`, 20) || !cekBatasLaju(`portal:${email}`, 8)) {
       return NextResponse.json(
@@ -97,8 +85,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, galat: "Masukkan kata sandi akun Anda." }, { status: 400 });
     }
 
-    const admin = buatAdmin();
-    if (!admin) {
+    let admin;
+    try {
+      admin = await buatKlienAdmin();
+    } catch {
       return NextResponse.json(
         { ok: false, galat: "Layanan masuk sedang tidak tersedia. Coba beberapa saat lagi." },
         { status: 500 },
@@ -112,17 +102,15 @@ export async function POST(request: Request) {
       .eq("aktif", true)
       .maybeSingle();
 
-    // Akun harus sudah diterbitkan HR (auth_user_id terisi). Jangan pernah menautkan akun auth
-    // lain berdasarkan kecocokan email: akun hasil daftar sendiri bisa mewarisi peran karyawan.
     if (empErr || !emp || !emp.auth_user_id) return gagal();
 
-    const serverClient = await buatClientServer();
+    const serverClient = await buatKlienServer();
     const { data: authData, error: signErr } = await serverClient.auth.signInWithPassword({
-      email: emp.email ?? email,
+      email: (emp.email as string | null) ?? email,
       password: sandi,
     });
 
-    if (signErr || !authData.user) return gagal();
+    if (signErr || !authData.user || !authData.session) return gagal();
     if (emp.auth_user_id !== authData.user.id) {
       await serverClient.auth.signOut();
       return gagal();
@@ -146,12 +134,20 @@ export async function POST(request: Request) {
       },
     });
 
-    res.cookies.set("magflow_portal_jenis", emp.jenis, {
+    const maksDetik = 60 * 60 * 24 * 7;
+    res.cookies.set(NAMA_COOKIE_SESI, authData.session.access_token, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: maksDetik,
+    });
+    res.cookies.set("magflow_portal_jenis", String(emp.jenis), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: maksDetik,
     });
     return res;
   } catch {
@@ -162,15 +158,14 @@ export async function POST(request: Request) {
 /** DELETE: keluar bersih dari sesi Web Kantor / Portal Klien. */
 export async function DELETE() {
   try {
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      const serverClient = await buatClientServer();
-      await serverClient.auth.signOut();
-    }
+    const serverClient = await buatKlienServer();
+    await serverClient.auth.signOut();
   } catch {
     // Abaikan galat signOut saat offline
   }
 
   const res = NextResponse.json({ ok: true });
+  res.cookies.set(NAMA_COOKIE_SESI, "", { path: "/", maxAge: 0 });
   res.cookies.set("magflow_portal_jenis", "", { path: "/", maxAge: 0 });
   res.cookies.set("magflow_demo_session", "", { path: "/", maxAge: 0 });
   return res;

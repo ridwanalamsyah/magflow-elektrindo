@@ -1,30 +1,56 @@
 # Magflow FieldOps — PT. Magflow Elektrindo Persada
 
-Aplikasi kerja lapangan, web kantor, portal klien, dan website perusahaan **PT. Magflow Elektrindo Persada**.
-Acuan lengkap: [PRD.md](./PRD.md) · Kanvas desain: [docs/desain](./docs/desain).
+Aplikasi kerja lapangan (Android Native), Panel Kantor, Portal Klien, dan website resmi **PT. Magflow Elektrindo Persada**.
+Acuan lengkap: [PRD.md](./PRD.md).
 
-**Status:** Seluruh **Fase 1, Fase 2, Fase 3, dan Fase 4** selesai dibangun dan terverifikasi.
+**Infrastruktur Produksi (100% Cloudflare):**
+- **Web & API Next.js:** **Cloudflare Workers** (`@opennextjs/cloudflare`)
+- **Database Relasional:** **Cloudflare D1** (SQLite — 69 tabel, skema di `cloudflare/migrations/0001_skema_penuh.sql`)
+- **Penyimpanan Berkas Privat:** **Cloudflare R2** (bucket `fieldops-media`, disajikan terautentikasi lewat `/api/media`)
+- **Autentikasi & Sesi:** **D1 Internal Auth** (PBKDF2-SHA256 + JWT HS256 Web Crypto + rotasi refresh token)
+- **Retensi Foto Absen 90 Hari (UU PDP):** **Cloudflare Cron Triggers** (`15 3 * * *` di `cloudflare/worker.ts`)
 
 ## Ringkasan Rute
 
-- **Website Perusahaan:** `/` (`P-Beranda` + Kalkulator PLTS), `/karier` (`P-Karier` + lamaran tenaga harian), `/portal-masuk` (`P-Masuk` + 2FA)
-- **Portal Klien & Verifikasi QR Publik:** `/portal` (`W-Klien`), `/kartu/[nik]` (kartu identitas gardu), `/verifikasi/[kode]` (keaslian PDF/laporan uji)
-- **Aplikasi HP Teknisi & Site Lead (PWA):** `/masuk`, `/beranda`, `/absen`, `/absen-tim`, `/mode-lapangan`, `/laporan`, `/periksa`, `/pengajuan`, `/persetujuan`, `/notifikasi`, `/akun`, `/k3`, `/k3/jsa`, `/k3/tbm`, `/k3/sos`, `/k3/insiden`, `/k3/inspeksi`, `/uji`, `/bast`, `/timesheet`, `/padam`, `/reimburse`, `/jadwal`, `/temuan`, `/survei`, `/alat`, `/bantuan`, `/menu`, `/offline`
-- **Web Kantor:** `/kantor` (`A-Admin`), `/kantor/ringkasan` (`W-Direktur`), `/kantor/proyek` (`W-Proyek`, `B-Admin`, `W-Jadwal`, `W-Progres`, `W-Rapat`, `W-ITP`, `W-Mutu`, `W-Subkon`), `/kantor/penjualan`, `/kantor/penjualan/penawaran`, `/kantor/layanan`, `/kantor/tim`, `/kantor/karyawan`, `/kantor/payroll`, `/kantor/pengembangan`, `/kantor/keuangan`, `/kantor/gudang`, `/kantor/dokumen`, `/kantor/k3`, `/kantor/akses`, `/kantor/sistem`
+- **Website Perusahaan:** `/`, `/tentang`, `/layanan`, `/tc`, `/kalkulator`, `/proyek`, `/karier`, `/kontak`, `/aplikasi`, `/portal-masuk`
+- **Portal Klien & Verifikasi QR Publik:** `/portal`, `/kartu/[nik]` (kartu identitas gardu), `/verifikasi/[kode]` (keaslian PDF/laporan uji)
+- **Panel Kantor:** `/kantor`, `/kantor/proyek`, `/kantor/tim`, `/kantor/tim/absensi`, `/kantor/akses`, `/kantor/payroll`, `/kantor/rekrutmen`, `/kantor/keuangan`, `/kantor/dana`, `/kantor/penjualan`, `/kantor/layanan`, `/kantor/gudang`, `/kantor/k3`, `/kantor/dokumen`
+- **API Aplikasi Android (`id.magflow.fieldops`):** `/api/hp/masuk`, `/api/hp/sesi`, `/api/hp/perangkat`, `/api/hp/beranda`, `/api/hp/kirim`, `/api/hp/foto`, `/api/hp/berkas`
 
-## Cara Menjalankan & Menguji
+## Pengembangan & Pengujian Lokal
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000 (berjalan langsung di mode uji lokal)
-node --test tests/inti.test.ts   # uji unit logika inti (geofence, anti-mock, rekonsiliasi, PIN, wajah)
-npm run lint         # pemeriksaan ESLint
-npm run build        # build produksi & PWA
-npm start            # jalankan produksi (service worker aktif)
+npm run db:migrate:local     # terapkan skema D1 lokal (.wrangler/state)
+npm run db:seed:local        # isi data contoh operasional ke D1 lokal
+npm run dev                  # http://localhost:3000 (terhubung ke D1 & R2 lokal)
+npm test                     # jalankan seluruh tes unit & integrasi D1/Auth/R2
+npm run lint                 # pemeriksaan ESLint
+npm run preview              # build OpenNext & jalankan di runtime Cloudflare workerd lokal
 ```
 
-## Koneksi Produksi (Supabase + Vercel)
+## Deploy Produksi ke Cloudflare
 
-1. Salin `.env.example` ke `.env.local` lalu isi kredensial Supabase (region Singapura `ap-southeast-1`) dan WhatsApp Business API.
-2. Jalankan berurutan seluruh 6 migrasi di `supabase/migrations/20261202000001_pondasi.sql` s.d. `20261202000006_fase4_pelengkap.sql`.
-3. Jadwalkan `hapus_foto_absen_lama()` via `pg_cron` (retensi 90 hari UU PDP) dan deploy ke Vercel.
+1. Masuk ke akun Cloudflare:
+   ```bash
+   npx wrangler login
+   ```
+2. Buat database **Cloudflare D1** dan bucket **Cloudflare R2** (cukup sekali):
+   ```bash
+   npx wrangler d1 create magflow-db
+   npx wrangler r2 bucket create fieldops-media
+   ```
+   Salin `database_id` yang muncul ke `wrangler.jsonc` pada bagian `d1_databases[0].database_id` (dan sesuaikan `vars.NEXT_PUBLIC_SITE_URL` jika memakai custom domain).
+3. Simpan kunci rahasia autentikasi produksi:
+   ```bash
+   npx wrangler secret put AUTH_SECRET
+   ```
+4. Jalankan migrasi skema D1 produksi (dan opsional `db:seed:remote` bila untuk lingkungan demo):
+   ```bash
+   npm run db:migrate:remote
+   ```
+5. Build & deploy ke Cloudflare Workers:
+   ```bash
+   npm run deploy
+   ```
+6. Bila memakai domain baru untuk Aplikasi Android, build ulang APK dengan `MAGFLOW_API_URL=https://domain-anda.co.id`.

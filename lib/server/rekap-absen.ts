@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { KlienCloudflare } from "@/lib/cloudflare/client";
 
 export interface RekapAbsen {
   mulai: string;
@@ -11,8 +11,8 @@ export interface RekapAbsen {
 
 const tgl = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Rekap hari hadir per karyawan per tanggal untuk satu periode payroll. RLS `sb` membatasi yang terlihat. */
-export async function muatRekapAbsen(sb: SupabaseClient, admin: SupabaseClient, bulan: string, siteId?: string): Promise<RekapAbsen> {
+/** Rekap hari hadir per karyawan per tanggal untuk satu periode payroll. Akses `sb` membatasi yang terlihat. */
+export async function muatRekapAbsen(sb: KlienCloudflare, admin: KlienCloudflare, bulan: string, siteId?: string): Promise<RekapAbsen> {
   const { data: rg } = await sb.rpc("periode_payroll", { p_bulan: `${bulan}-01` }).single();
   const r = rg as { mulai: string; sampai: string } | null;
   const mulai = r?.mulai ?? `${bulan}-01`;

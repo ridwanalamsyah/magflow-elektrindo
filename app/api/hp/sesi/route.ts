@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const POST = tangani(async (req: Request) => {
   const parsed = z.object({ refreshToken: z.string().min(10) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new GalatApi(400, "Sesi tidak valid.", "sesi_berakhir");
-  const { data, error } = await buatAnon().auth.refreshSession({ refresh_token: parsed.data.refreshToken });
+  const anon = await buatAnon(req);
+  const { data, error } = await anon.auth.refreshSession({ refresh_token: parsed.data.refreshToken });
   if (error || !data.session) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
   return NextResponse.json({
     ok: true,
@@ -23,6 +24,9 @@ export const POST = tangani(async (req: Request) => {
 /** DELETE /api/hp/sesi — keluar: mencabut seluruh refresh token sesi ini. */
 export const DELETE = tangani(async (req: Request) => {
   const token = (req.headers.get("authorization") ?? "").replace(/^bearer\s+/i, "");
-  if (token) await buatAdmin().auth.admin.signOut(token, "local").catch(() => undefined);
+  if (token) {
+    const admin = await buatAdmin(req);
+    await admin.auth.admin.signOut(token, "local").catch(() => undefined);
+  }
   return NextResponse.json({ ok: true });
 });

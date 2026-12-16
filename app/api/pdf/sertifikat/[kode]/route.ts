@@ -1,15 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
+import { buatKlienAdmin } from "@/lib/cloudflare/client";
+import { urlDasarSitus } from "@/lib/cloudflare/env";
 
 /**
  * GET /api/pdf/sertifikat/[kode]
  * Menghasilkan dokumen PDF resmi A4 PT. Magflow Elektrindo Persada lengkap dengan
- * QR verifikasi keaslian dari tabel public.test_records.
+ * QR verifikasi keaslian dari tabel test_records di Cloudflare D1.
  */
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ kode: string }> },
 ) {
   const { kode } = await context.params;
@@ -18,15 +19,12 @@ export async function GET(
     return NextResponse.json({ galat: "Kode sertifikat tidak valid." }, { status: 400 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+  let admin;
+  try {
+    admin = await buatKlienAdmin();
+  } catch {
     return NextResponse.json({ galat: "Layanan belum siap." }, { status: 503 });
   }
-
-  const admin = createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
 
   const { data: rec } = await admin
     .from("test_records")
@@ -49,20 +47,22 @@ export async function GET(
       }).format(new Date(rec.tanggal as string))
     : "-";
   const kodeQr = (rec.kode_verif as string) || kodeBersih;
-  const verifUrl = `https://magflow-elektrindo.vercel.app/verifikasi/${encodeURIComponent(kodeQr)}`;
+  const siteBase = urlDasarSitus(req);
+  const domainLabel = siteBase.replace(/^https?:\/\//, "");
+  const verifUrl = `${siteBase}/verifikasi/${encodeURIComponent(kodeQr)}`;
 
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]); // A4
   const fontReg = await pdf.embedFont(StandardFonts.Helvetica);
   const fontSemi = await pdf.embedFont(StandardFonts.HelveticaBold);
 
-  const navy = rgb(0.055, 0.102, 0.2); // #0E1A33
-  const blue = rgb(0.082, 0.286, 0.604); // #15499A
-  const ink = rgb(0.094, 0.094, 0.106); // #18181B
-  const muted = rgb(0.443, 0.443, 0.478); // #71717A
-  const line = rgb(0.894, 0.894, 0.906); // #E4E4E7
-  const green = rgb(0.082, 0.502, 0.239); // #15803D
-  const red = rgb(0.725, 0.11, 0.11); // #B91C1C
+  const navy = rgb(0.055, 0.102, 0.2);
+  const blue = rgb(0.082, 0.286, 0.604);
+  const ink = rgb(0.094, 0.094, 0.106);
+  const muted = rgb(0.443, 0.443, 0.478);
+  const line = rgb(0.894, 0.894, 0.906);
+  const green = rgb(0.082, 0.502, 0.239);
+  const red = rgb(0.725, 0.11, 0.11);
 
   page.drawRectangle({ x: 0, y: 742, width: 595.28, height: 100, color: navy });
   page.drawText("PT. MAGFLOW ELEKTRINDO PERSADA", {
@@ -179,7 +179,7 @@ export async function GET(
     font: fontReg,
     color: muted,
   });
-  page.drawText("Cangkuang, Kab. Bandung, Jawa Barat  |  +62 812-1061-6143  |  magflow-elektrindo.vercel.app", {
+  page.drawText(`Cangkuang, Kab. Bandung, Jawa Barat  |  +62 812-1061-6143  |  ${domainLabel}`, {
     x: 44,
     y: 44,
     size: 8,

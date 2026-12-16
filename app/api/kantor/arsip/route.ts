@@ -121,5 +121,5 @@ export const GET = tangani(async (req: Request) => {
   if (!global && !ctx.peran.some((p) => p.role === "pm" && (p.project_id === null || p.project_id === a.project_id))) throw new GalatApi(403, "Anda tidak punya akses ke dokumen ini.", "tanpa_hak");
   const { data, error } = await ctx.admin.storage.from("fieldops-media").createSignedUrl(a.file_url as string, 300);
   if (error || !data?.signedUrl) throw new GalatApi(404, "Berkas tidak ditemukan.", "tidak_ada");
-  return NextResponse.redirect(data.signedUrl, 302);
+  return NextResponse.redirect(new URL(data.signedUrl, req.url), 302);
 });

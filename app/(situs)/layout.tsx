@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { BahasaProvider } from "@/components/situs/BahasaContext";
 import "./situs.css";
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.workers.dev").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
- metadataBase: new URL("https://magflow-elektrindo.vercel.app"),
+ metadataBase: new URL(SITE_URL),
  title: "PT. Magflow Elektrindo Persada — Rekayasa Kelistrikan, T&C & PLTS",
  description:
  "Kontraktor spesialis Testing & Commissioning GI 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
@@ -49,7 +51,7 @@ const JSON_LD = {
  name: "PT. Magflow Elektrindo Persada",
  description:
  "Jasa Testing & Commissioning gardu induk 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan di seluruh Indonesia.",
- url: "https://magflow-elektrindo.vercel.app",
+ url: SITE_URL,
  telephone: "+6281210616143",
  email: "magflow.e.persada@gmail.com",
  foundingDate: "2020",
@@ -69,8 +71,8 @@ const JSON_LD = {
  longitude: 107.5578492,
  },
  sameAs: ["https://wa.me/6281210616143"],
- logo: "https://magflow-elektrindo.vercel.app/assets/logo.png",
- image: "https://magflow-elektrindo.vercel.app/assets/og-cover.jpg",
+ logo: `${SITE_URL}/assets/logo.png`,
+ image: `${SITE_URL}/assets/og-cover.jpg`,
 };
 
 export default function LayoutSitus({ children }: { children: React.ReactNode }) {

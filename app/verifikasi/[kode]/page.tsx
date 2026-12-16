@@ -1,8 +1,9 @@
-import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
 import { KodeQr } from "@/components/kode-qr";
 import { TombolCetakSertifikat } from "@/components/tombol-cetak";
+import { buatKlienAdmin } from "@/lib/cloudflare/client";
+import { urlDasarSitus } from "@/lib/cloudflare/env";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +15,15 @@ interface DataVerifikasi {
   alat: string;
   saksi: string;
   lulus: boolean;
-  sumber: "supabase";
 }
 
 async function cariRekamUjiNyata(kode: string): Promise<DataVerifikasi | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return null;
-
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let admin;
+  try {
+    admin = await buatKlienAdmin();
+  } catch {
+    return null;
+  }
 
   const { data } = await admin
     .from("test_records")
@@ -50,13 +49,12 @@ async function cariRekamUjiNyata(kode: string): Promise<DataVerifikasi | null> {
     alat: (data.alat_ukur as string | null) ?? "-",
     saksi: (data.saksi_klien as string | null) ?? "-",
     lulus: Boolean(data.lulus),
-    sumber: "supabase",
   };
 }
 
 /**
  * Halaman verifikasi publik QR untuk laporan uji & dokumen PDF (PRD Fase 2):
- * Membaca langsung dari tabel public.test_records di Supabase PostgreSQL (tanpa data palsu).
+ * Membaca langsung dari tabel test_records di Cloudflare D1 (tanpa data palsu).
  */
 export default async function HalamanVerifikasiPublik({
   params,
@@ -66,6 +64,7 @@ export default async function HalamanVerifikasiPublik({
   const { kode } = await params;
   const bersih = decodeURIComponent(kode).trim();
   const dok = await cariRekamUjiNyata(bersih);
+  const siteBase = urlDasarSitus();
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 bg-latar px-4 py-8">
@@ -128,7 +127,7 @@ export default async function HalamanVerifikasiPublik({
           </dl>
 
           <div className="flex justify-center pt-1">
-            <KodeQr nilai={`https://magflow-elektrindo.vercel.app/verifikasi/${dok.kode}`} ukuran={110} />
+            <KodeQr nilai={`${siteBase}/verifikasi/${dok.kode}`} ukuran={110} />
           </div>
 
           <TombolCetakSertifikat kode={dok.kode} />

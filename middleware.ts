@@ -1,5 +1,5 @@
 import { type NextRequest } from "next/server";
-import { perbaruiSesi } from "@/lib/supabase/middleware";
+import { perbaruiSesi } from "@/lib/cloudflare/middleware";
 
 export async function middleware(request: NextRequest) {
   return perbaruiSesi(request);

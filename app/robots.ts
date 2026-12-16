@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.workers.dev").replace(/\/+$/, "");
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -9,6 +11,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/kantor", "/portal", "/beranda", "/masuk", "/api/"],
       },
     ],
-    sitemap: "https://magflow-elektrindo.vercel.app/sitemap.xml",
+    sitemap: `${BASE}/sitemap.xml`,
   };
 }

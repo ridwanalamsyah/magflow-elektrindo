@@ -1,11 +1,11 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { KlienCloudflare } from "@/lib/cloudflare/client";
 
 /**
  * Progres per site = laporan harian DITERIMA terbaru; progres proyek = rata-rata site
  * yang sudah melapor. Sumber yang sama dipakai Panel Kantor dan Portal Klien.
  */
 export async function progresProyek(
-  db: SupabaseClient,
+  db: KlienCloudflare,
   sites: { id: string; project_id: string }[],
 ): Promise<{ proyek: Map<string, number>; site: Map<string, number> }> {
   const site = new Map<string, number>();

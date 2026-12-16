@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { BUTIR_PADAM, hitungLemburJam, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
@@ -36,7 +36,7 @@ function akhiranAcak(): string {
   return Array.from(b, (x) => huruf[x % huruf.length]).join("");
 }
 
-export async function penerimaProyek(admin: SupabaseClient, projectId: string | null, peran: Peran[]): Promise<string[]> {
+export async function penerimaProyek(admin: KlienCloudflare, projectId: string | null, peran: Peran[]): Promise<string[]> {
   let q = admin.from("user_roles").select("employee_id, project_id").in("role", peran);
   q = projectId ? q.or(`project_id.is.null,project_id.eq.${projectId}`) : q.is("project_id", null);
   const { data } = await q;

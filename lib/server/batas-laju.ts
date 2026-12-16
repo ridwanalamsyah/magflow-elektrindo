@@ -16,5 +16,9 @@ export function cekBatasLaju(kunci: string, maks = 8, jendelaMs = 10 * 60_000): 
 }
 
 export function ipDari(req: Request): string {
-  return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "lokal";
+  return (
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    "lokal"
+  );
 }

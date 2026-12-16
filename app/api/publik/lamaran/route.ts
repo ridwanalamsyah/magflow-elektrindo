@@ -1,18 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { buatKlienAdmin } from "@/lib/cloudflare/client";
 import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
 
-/** Mengambil daftar lowongan aktif langsung dari tabel public.job_openings. */
+/** Mengambil daftar lowongan aktif langsung dari tabel job_openings di Cloudflare D1. */
 export async function GET() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
+  let admin;
+  try {
+    admin = await buatKlienAdmin();
+  } catch {
     return NextResponse.json({ ok: true, lowongan: [] });
   }
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
   const { data } = await admin
     .from("job_openings")
     .select("id, judul, jenis_kontrak, lokasi, kuota, syarat_ak3")
@@ -38,7 +36,11 @@ const Lamaran = z.object({
   openingId: z.string().uuid().optional(),
   posisi: z.string().trim().max(160).optional(),
   nama: z.string().trim().min(2, "Nama wajib diisi.").max(120),
-  noHp: z.string().trim().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^(\+62|62|0)8\d{7,12}$/, "Nomor WhatsApp tidak valid.")),
+  noHp: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^(\+62|62|0)8\d{7,12}$/, "Nomor WhatsApp tidak valid.")),
   domisili: z.string().trim().min(2, "Domisili wajib diisi.").max(120),
   pengalaman: z.string().trim().max(1000).optional(),
   punyaAk3: z.boolean().optional(),
@@ -54,16 +56,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, galat: parsed.error.issues[0].message }, { status: 422 });
   }
   const d = parsed.data;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
-    return NextResponse.json({ ok: false, galat: "Layanan sedang tidak tersedia. Silakan hubungi kami lewat WhatsApp." }, { status: 503 });
+  let admin;
+  try {
+    admin = await buatKlienAdmin();
+  } catch {
+    return NextResponse.json(
+      { ok: false, galat: "Layanan sedang tidak tersedia. Silakan hubungi kami lewat WhatsApp." },
+      { status: 503 },
+    );
   }
-  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   let openingId: string | null = null;
   if (d.openingId) {
     const { data } = await admin.from("job_openings").select("id").eq("id", d.openingId).eq("aktif", true).maybeSingle();
-    openingId = data?.id ?? null;
+    openingId = (data?.id as string | undefined) ?? null;
   }
   const { data: inserted, error } = await admin
     .from("daily_worker_applications")

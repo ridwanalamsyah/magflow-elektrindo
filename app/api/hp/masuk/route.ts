@@ -1,6 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { buatKlienPengguna } from "@/lib/cloudflare/client";
 import { normalisasiHp, validasiHpIndonesia } from "@/lib/keamanan";
 import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
 import { buatAdmin, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
@@ -31,7 +31,7 @@ export const POST = tangani(async (req: Request) => {
     throw new GalatApi(429, "Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.", "terlalu_sering");
   }
 
-  const admin = buatAdmin();
+  const admin = await buatAdmin(req);
   const pakaiEmail = akun.includes("@");
   let query = admin.from("employees").select("id, nama, email, jenis, aktif, auth_user_id");
   if (pakaiEmail) {
@@ -51,18 +51,18 @@ export const POST = tangani(async (req: Request) => {
     throw new GalatApi(403, "Akun aplikasi belum diaktifkan. Minta HR menerbitkan kata sandi.", "belum_aktif");
   }
 
-  const { data: authUser } = await admin.auth.admin.getUserById(emp.auth_user_id);
+  const { data: authUser } = await admin.auth.admin.getUserById(emp.auth_user_id as string);
   const email = authUser.user?.email;
   if (!email) throw gagal();
 
-  const anon = buatAnon();
+  const anon = await buatAnon(req);
   const { data: sesi, error } = await anon.auth.signInWithPassword({ email, password: sandi });
   if (error || !sesi.session) throw gagal();
 
-  const sbPengguna = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: `Bearer ${sesi.session.access_token}` } },
-  });
+  const sbPengguna = await buatKlienPengguna(
+    { employeeId: emp.id as string, jenis: "internal", peran: [] },
+    { token: sesi.session.access_token },
+  );
   const { data: dev, error: devErr } = await sbPengguna.rpc("daftarkan_perangkat", {
     p_device_id: perangkatId,
     p_nama_perangkat: namaPerangkat ?? null,

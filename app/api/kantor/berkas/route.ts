@@ -12,5 +12,5 @@ export const GET = tangani(async (req: Request) => {
   if (!path || path.includes("..") || path.startsWith("/")) throw new GalatApi(400, "Berkas tidak valid.", "data_tidak_valid");
   const { data, error } = await ctx.admin.storage.from("fieldops-media").createSignedUrl(path, 300);
   if (error || !data?.signedUrl) throw new GalatApi(404, "Berkas tidak ditemukan.", "tidak_ada");
-  return NextResponse.redirect(data.signedUrl, 302);
+  return NextResponse.redirect(new URL(data.signedUrl, req.url), 302);
 });

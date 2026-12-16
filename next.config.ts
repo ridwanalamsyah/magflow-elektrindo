@@ -1,16 +1,17 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+initOpenNextCloudflareForDev();
 
-// Kebijakan konten: semua aset dari domain sendiri; peta Google di halaman Kontak satu-satunya bingkai luar.
-// 'unsafe-inline' pada skrip dibutuhkan Next.js App Router tanpa nonce; eval tidak diizinkan.
+// Kebijakan konten: seluruh aset & media privat R2 disajikan dari domain sendiri (/api/media);
+// peta Google di halaman Kontak adalah satu-satunya bingkai luar.
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabase}`.trim(),
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabase}`.trim(),
+  "connect-src 'self'",
   "frame-src https://www.google.com",
   "frame-ancestors 'none'",
   "object-src 'none'",

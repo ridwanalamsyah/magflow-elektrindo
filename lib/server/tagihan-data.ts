@@ -1,16 +1,16 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { GalatApi } from "@/lib/server/konteks";
 import type { DataTagihan, Item, Kontrak, Lampiran, Profil } from "@/lib/server/pdf-tagihan";
 
 const BUCKET = "fieldops-media";
 
-export async function unduhBerkas(admin: SupabaseClient, path: string): Promise<Uint8Array | null> {
+export async function unduhBerkas(admin: KlienCloudflare, path: string): Promise<Uint8Array | null> {
   const { data } = await admin.storage.from(BUCKET).download(path);
   return data ? new Uint8Array(await data.arrayBuffer()) : null;
 }
 
 /** Semua data satu termin untuk dibuat dokumennya. */
-export async function muatTagihan(admin: SupabaseClient, invoiceId: string): Promise<{ data: DataTagihan; kontrakId: string }> {
+export async function muatTagihan(admin: KlienCloudflare, invoiceId: string): Promise<{ data: DataTagihan; kontrakId: string }> {
   const { data: inv } = await admin
     .from("invoices")
     .select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, kontrak_id")
@@ -50,7 +50,7 @@ export async function muatTagihan(admin: SupabaseClient, invoiceId: string): Pro
 }
 
 /** Berkas arsip untuk paket: faktur, BAPP, dan progres milik termin ini; PO milik kontrak. */
-export async function muatLampiran(admin: SupabaseClient, kontrakId: string, invoiceId: string) {
+export async function muatLampiran(admin: KlienCloudflare, kontrakId: string, invoiceId: string) {
   const { data } = await admin
     .from("arsip_dokumen")
     .select("jenis, judul, mime, file_url, invoice_id, created_at")

@@ -16,7 +16,7 @@ const STUDI_KASUS_TC = [
   {
     judul: "GIS 150 kV PLN Gandaria — 7 Bay",
     klien: "PT. Siemens Indonesia · Jakarta Timur",
-    img: "/assets/antora/field-relay-testing.jpg",
+    img: "/assets/generated/img-c5772c64764fdec8.jpg",
     tantangan: "Komisioning 7 bay GIS padat di area perkotaan dengan jendela padam bertahap yang ketat.",
     alat: "Omicron CMC 356, CPC 100, Kocos ACTAS P260, SF6 Analyzer",
     hasil: "100% uji interlock, proteksi diferensial & timing CB lulus saksi PLN tanpa deviasi jadwal.",
@@ -32,7 +32,7 @@ const STUDI_KASUS_TC = [
   {
     judul: "GITET 500 kV Deltamas",
     klien: "PT. Siemens Indonesia · Jawa Barat",
-    img: "/assets/antora/field-hv-testing.jpg",
+    img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
     tantangan: "Verifikasi sistem pembumian grid EHV 500 kV sesuai ambang tahanan ≤ 1 Ω dan tegangan sentuh IEEE 80.",
     alat: "Earth Tester 4-Pole, Megger DLRO 200, CPC 100",
     hasil: "Tahanan grid terukur 0,42 Ω, seluruh sambungan rangka terverifikasi dan diterima pengawas PLN.",
@@ -40,7 +40,7 @@ const STUDI_KASUS_TC = [
   {
     judul: "GI 150 kV Tanjung Sauh — Batam",
     klien: "PT. Siemens Energy Indonesia · Proyek 2026",
-    img: "/assets/antora/hero-substation.jpg",
+    img: "/assets/generated/img-13f06096ee3641a2.jpg",
     tantangan: "Instalasi & komisioning terpadu bay tegangan tinggi untuk kawasan industri strategis Batam.",
     alat: "Omicron CPC 100 + TD1, CMC 356, Kocos ACTAS P260",
     hasil: "Pelaksanaan aktif 2026 dengan pelaporan harian digital & verifikasi QR laporan uji per bay.",

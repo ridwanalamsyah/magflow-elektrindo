@@ -1,204 +1,338 @@
 /* =====================================================================
-   Sistem Desain Arsitektural "Antora Energy 1:1" — PT. Magflow Elektrindo Persada
-   Kanvas putih arsitektural (#FFFFFF), fungsional es-biru (#EFF5FA) untuk HV/T&C,
-   batu hangat (#F4F2ED) untuk PLTS/O&M, dan karbon mineral (#1F2122) untuk header/footer.
+   Exact CSS Tokens & Layout Rules — Adapted 1:1 from antora.com/assets/css/main.css
+   Zero monospace tech clichés, exact Pilat-style extended uppercase display type,
+   exact FT-System-style 16px/1.35 body type, 208px vertical section rhythm.
    ===================================================================== */
 
 .situs-magflow {
-  --ant-paper: #ffffff;
-  --ant-ink: #111111;
-  --ant-ink-2: #444440;
-  --ant-muted: #6e6e68;
-  --ant-line: rgba(17, 17, 17, 0.14);
-  --ant-line-strong: rgba(17, 17, 17, 0.28);
-  --ant-ice: #eff5fa;
-  --ant-stone: #f4f2ed;
-  --ant-carbon: #1f2122;
-  --ant-carbon-2: #272a2b;
-  --ant-slate-glass: rgba(54, 79, 92, 0.78);
-  --ant-carbon-glass: rgba(31, 33, 34, 0.94);
-
-  background: var(--ant-paper);
-  color: var(--ant-ink);
-  letter-spacing: -0.011em;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: var(--font-inter), Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: 0;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Tipografi Display Neo-Grotesk Uppercase (Antora Signature) */
-.ant-display-hero {
-  font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: -0.038em;
-  line-height: 0.93;
-}
-
-.ant-display {
-  font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: -0.032em;
-  line-height: 0.98;
-}
-
+/* Extended Uppercase Industrial Display Type (Pilat-Demi 600 match via Archivo wdth 116) */
+.u-pilat,
+.u-hero,
+.u-h3,
+.u-h4,
+.u-pilat-20,
+.u-pilat-15,
+.ant-display,
+.ant-display-hero,
 .ant-title {
-  font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
-  font-weight: 500;
-  letter-spacing: -0.024em;
-  line-height: 1.14;
-}
-
-.ant-mono {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
+  font-weight: 600;
+  font-stretch: 116%;
+  font-variation-settings: "wdth" 116, "wght" 600;
   text-transform: uppercase;
-  letter-spacing: 0.085em;
+  word-spacing: 0.08em;
 }
 
-/* Permukaan Karbon Mineral (Tekstur Halus Blok Karbon Antora) */
-.ant-carbon-surface {
-  position: relative;
-  background-color: var(--ant-carbon);
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0),
-    radial-gradient(rgba(0, 0, 0, 0.22) 1px, transparent 0);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
-  color: #ffffff;
+.u-hero,
+.ant-display-hero {
+  font-size: clamp(42px, 8vw, 114px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
 }
 
-/* Tombol Split-Cell 0px Hairline (Antora "Explore | ↓" & "Get in Touch | →") */
+.u-h3,
+.ant-display {
+  font-size: clamp(30px, 3.5vw, 50px);
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.u-h4 {
+  font-size: clamp(24px, 2.15vw, 30px);
+  line-height: 1.05;
+  letter-spacing: -0.15px;
+}
+
+.u-pilat-20,
+.ant-title {
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+
+.u-pilat-15,
+.ant-mono {
+  font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
+  font-weight: 600;
+  font-stretch: 114%;
+  font-variation-settings: "wdth" 114, "wght" 600;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0.05px;
+  text-transform: uppercase;
+  word-spacing: 0.08em;
+}
+
+@media (min-width: 1024px) {
+  .u-pilat-15 {
+    font-size: 15px;
+  }
+}
+
+/* Antora .Section Horizontal Gutter (32px at >=1024px, full 1361px rail on 1425px viewport) */
+.ant-section,
+.ant-shell {
+  width: 100%;
+  max-width: 1680px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .ant-section,
+  .ant-shell {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ant-section,
+  .ant-shell {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* Antora .mb-11.sm:mb-12 Vertical Section Breathing Room (208px on desktop, ZERO horizontal dividers) */
+.ant-mb {
+  margin-bottom: 112px;
+}
+
+@media (min-width: 640px) {
+  .ant-mb {
+    margin-bottom: 208px;
+  }
+}
+
+/* Exact Antora 58px Split-Box Buttons (.Button) */
+.ant-button,
 .ant-btn {
   display: inline-flex;
   align-items: stretch;
-  height: 48px;
+  height: 58px;
   border-radius: 0;
-  font-family: var(--font-inter), system-ui, sans-serif;
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-family: var(--font-inter), Helvetica, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.35;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition:
-    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.ant-button-text,
 .ant-btn-label {
   display: inline-flex;
   align-items: center;
-  padding: 0 22px;
+  padding: 0 56px 0 24px;
   white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
+@media (min-width: 640px) {
+  .ant-button-text,
+  .ant-btn-label {
+    padding: 0 64px 0 24px;
+  }
+}
+
+.ant-button-icon,
 .ant-btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
+  width: 58px;
+  height: 58px;
   flex-shrink: 0;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
-.ant-btn:hover .ant-btn-icon-right {
-  transform: translateX(3px);
-}
-
-.ant-btn:hover .ant-btn-icon-down {
-  transform: translateY(3px);
-}
-
-/* Varian 1: Ghost Putih di atas Hero / Foto Gelap */
-.ant-btn-ghost-light {
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(17, 17, 17, 0.22);
-  backdrop-filter: blur(6px);
-  color: #ffffff;
-}
-.ant-btn-ghost-light .ant-btn-icon {
-  border-left: 1px solid rgba(255, 255, 255, 0.45);
-}
-.ant-btn-ghost-light:hover {
+/* Header Flush CTA (padding: 0 24px; font-size: 14px; 1px gap; #F2DC6D hover) */
+.ant-button--header-top .ant-button-text {
+  padding: 0 24px;
+  font-size: 14px;
   background: #ffffff;
-  border-color: #ffffff;
-  color: #111111;
-}
-.ant-btn-ghost-light:hover .ant-btn-icon {
-  border-left-color: rgba(17, 17, 17, 0.16);
-}
-
-/* Varian 2: Solid Putih (untuk Header Flush & Banner Gelap) */
-.ant-btn-solid-light {
+  color: #000000;
   border: 1px solid #ffffff;
+  border-right: 0;
+}
+.ant-button--header-top .ant-button-icon {
+  margin-left: 1px;
   background: #ffffff;
-  color: #111111;
+  color: #000000;
+  border: 1px solid #ffffff;
 }
+.ant-button--header-top:hover .ant-button-text,
+.ant-button--header-top:hover .ant-button-icon {
+  background: #f2dc6d;
+  border-color: #f2dc6d;
+  color: #000000;
+}
+
+/* Header Scrolled White Theme (Black CTA with 1px white gap) */
+.ant-button--header-scrolled .ant-button-text {
+  padding: 0 24px;
+  font-size: 14px;
+  background: #000000;
+  color: #ffffff;
+}
+.ant-button--header-scrolled .ant-button-icon {
+  margin-left: 1px;
+  background: #000000;
+  color: #ffffff;
+}
+.ant-button--header-scrolled:hover .ant-button-text,
+.ant-button--header-scrolled:hover .ant-button-icon {
+  background: #f2dc6d;
+  color: #000000;
+}
+
+/* Solid White Split Button (1px transparent gap between text & 58x58 icon box) */
+.ant-button--white-solid .ant-button-text,
+.ant-btn-solid-light .ant-btn-label {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #ffffff;
+  border-right: 0;
+}
+.ant-button--white-solid .ant-button-icon,
 .ant-btn-solid-light .ant-btn-icon {
-  border-left: 1px solid rgba(17, 17, 17, 0.16);
+  margin-left: 1px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #ffffff;
 }
-.ant-btn-solid-light:hover {
-  background: #f4f2ed;
-  border-color: #f4f2ed;
-}
-
-/* Varian 3: Hairline Hitam di atas Kanvas Terang */
-.ant-btn-outline-ink {
-  border: 1px solid rgba(17, 17, 17, 0.75);
+.ant-button--white-solid:hover .ant-button-text,
+.ant-button--white-solid:hover .ant-button-icon,
+.ant-btn-solid-light:hover .ant-btn-label,
+.ant-btn-solid-light:hover .ant-btn-icon {
   background: transparent;
-  color: #111111;
+  color: #ffffff;
+  border-color: #ffffff;
 }
+
+/* Outlined White Split Button (Hero "Jelajahi | ↓" & Dark "Our Edge") */
+.ant-button--white-outline .ant-button-text,
+.ant-btn-ghost-light .ant-btn-label {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  border-right: 0;
+}
+.ant-button--white-outline .ant-button-icon,
+.ant-btn-ghost-light .ant-btn-icon {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+}
+.ant-button--white-outline:hover .ant-button-text,
+.ant-button--white-outline:hover .ant-button-icon,
+.ant-btn-ghost-light:hover .ant-btn-label,
+.ant-btn-ghost-light:hover .ant-btn-icon {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+/* Outlined Black Split Button (Light Sections) */
+.ant-button--black-outline .ant-button-text,
+.ant-btn-outline-ink .ant-btn-label {
+  background: transparent;
+  color: #000000;
+  border: 1px solid #000000;
+  border-right: 0;
+}
+.ant-button--black-outline .ant-button-icon,
 .ant-btn-outline-ink .ant-btn-icon {
-  border-left: 1px solid rgba(17, 17, 17, 0.35);
+  background: transparent;
+  color: #000000;
+  border: 1px solid #000000;
 }
-.ant-btn-outline-ink:hover {
-  background: #111111;
-  border-color: #111111;
-  color: #ffffff;
-}
+.ant-button--black-outline:hover .ant-button-text,
+.ant-button--black-outline:hover .ant-button-icon,
+.ant-btn-outline-ink:hover .ant-btn-label,
 .ant-btn-outline-ink:hover .ant-btn-icon {
-  border-left-color: rgba(255, 255, 255, 0.24);
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
 
-/* Varian 4: Solid Ink Utama di atas Kanvas Terang */
-.ant-btn-solid-ink {
-  border: 1px solid #111111;
-  background: #111111;
+/* Solid Black Split Button */
+.ant-button--black-solid .ant-button-text,
+.ant-btn-solid-ink .ant-btn-label {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+  border-right: 0;
+}
+.ant-button--black-solid .ant-button-icon,
+.ant-btn-solid-ink .ant-btn-icon {
+  margin-left: 1px;
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+}
+.ant-button--black-solid:hover .ant-button-text,
+.ant-button--black-solid:hover .ant-button-icon,
+.ant-btn-solid-ink:hover .ant-btn-label,
+.ant-btn-solid-ink:hover .ant-btn-icon {
+  background: transparent;
+  color: #000000;
+  border-color: #000000;
+}
+
+/* Antora Grouped Link Cards (#F7F5F0 Sand & #EBF5FA Sky-Ice) */
+.ant-card-sand {
+  background-color: #f7f5f0;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  transition: background-color 220ms ease;
+}
+.ant-card-sand:hover {
+  background-color: #ece8dd;
+}
+
+.ant-card-ice {
+  background-color: #ebf5fa;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  transition: background-color 220ms ease;
+}
+.ant-card-ice:hover {
+  background-color: #cbe6f3;
+}
+
+/* Organic Fine Charcoal Mineral Texture (Footer & Dark Headers — NOT a dot grid) */
+.ant-carbon-surface {
+  background-color: #242526;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.075'/%3E%3C/svg%3E");
   color: #ffffff;
 }
-.ant-btn-solid-ink .ant-btn-icon {
-  border-left: 1px solid rgba(255, 255, 255, 0.22);
-}
-.ant-btn-solid-ink:hover {
-  background: #272a2b;
-  border-color: #272a2b;
-}
 
-/* Kontainer Arsitektural Leber 1344px (Gutters Presisi Antora) */
-.ant-shell {
-  width: 100%;
-  max-width: 1344px;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 24px;
-  padding-right: 24px;
+/* Hide Horizontal Scrollbar on Industry Strip */
+.ant-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-
-@media (min-width: 1024px) {
-  .ant-shell {
-    padding-left: 48px;
-    padding-right: 48px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ant-btn,
-  .ant-btn-icon {
-    transition: none !important;
-  }
+.ant-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -32,8 +32,8 @@ export default function HalamanTentang() {
           <div className="lg:col-span-5">
             <div className="overflow-hidden border border-[#111111]/16 bg-[#1F2122]">
               <img
-                src="/assets/antora/field-relay-testing.jpg"
-                alt="Tim PT. Magflow Elektrindo Persada di ruang proteksi gardu induk"
+                src="/assets/generated/img-1442c51ec5df0d6a.jpg"
+                alt="Gardu Induk PT. Magflow Elektrindo Persada"
                 className="aspect-[4/3] w-full object-cover"
               />
             </div>

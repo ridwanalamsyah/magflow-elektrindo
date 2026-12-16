@@ -73,23 +73,21 @@ const MATRIKS_ITP: Record<
 
 const CONTOH_SERTIFIKAT: Record<
   string,
-  { judul: string; site: string; alat: string; standar: string; saksi: string; status: string }
+  { judul: string; site: string; alat: string; standar: string; saksi: string }
 > = {
   "UJI-2026-081": {
     judul: "Uji Rasio, Belitan & Tan Delta Trafo Daya 60 MVA Bay #2",
     site: "GI 150 kV Tanjung Sauh — Batam",
-    alat: "Omicron CPC 100 + CP TD1 (Kalibrasi aktif s.d. Mar 2027)",
+    alat: "Omicron CPC 100 + CP TD1 (Kalibrasi s.d. Mar 2027)",
     standar: "IEC 60076-1 / IEC 60137",
-    saksi: "Pengawas T&C PT. Siemens Energy & PLN",
-    status: "LULUS STANDAR IEC",
+    saksi: "PT. Siemens Energy & PLN",
   },
   "UJI-2026-082": {
     judul: "Uji Proteksi Diferensial (87T) & Verifikasi GOOSE IEC 61850",
     site: "GI 150 kV Tanjung Sauh — Batam",
-    alat: "Omicron CMC 356 (Kalibrasi aktif s.d. Feb 2027)",
+    alat: "Omicron CMC 356 (Kalibrasi s.d. Feb 2027)",
     standar: "SPLN T5.002 / IEC 61850",
     saksi: "Engineer Proteksi PLN & Siemens Energy",
-    status: "LULUS STANDAR SPLN",
   },
   "UJI-2026-079": {
     judul: "Timing PMT 150 kV & Tahanan Kontak Utama 200 A DC",
@@ -97,7 +95,6 @@ const CONTOH_SERTIFIKAT: Record<
     alat: "Kocos ACTAS P260 & Megger DLRO 200",
     standar: "IEC 62271-100",
     saksi: "Pengawas Gardu Induk PT. PLN (Persero)",
-    status: "LULUS STANDAR IEC",
   },
 };
 
@@ -106,17 +103,17 @@ export function MatriksStandarItp({ isEn = false }: { isEn?: boolean }) {
   const aktif = MATRIKS_ITP[kat];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap border-t border-l border-[#111111]/15">
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
         {(Object.keys(MATRIKS_ITP) as KategoriItp[]).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setKat(k)}
-            className={`ant-mono border-r border-b border-[#111111]/15 px-4 py-2.5 text-[11px] transition ${
+            className={`px-4 py-2.5 text-[14px] transition ${
               kat === k
-                ? "bg-[#111111] text-white"
-                : "bg-white text-[#444440] hover:bg-[#EFF5FA] hover:text-[#111111]"
+                ? "bg-black text-white"
+                : "border border-black/15 bg-white text-black hover:bg-[#F7F5F0]"
             }`}
           >
             {MATRIKS_ITP[k].label}
@@ -124,51 +121,48 @@ export function MatriksStandarItp({ isEn = false }: { isEn?: boolean }) {
         ))}
       </div>
 
-      <div className="overflow-x-auto border border-[#111111]/15 bg-white">
-        <table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="border-b border-[#111111]/15 bg-[#F4F2ED] text-[#444440]">
+      <div className="overflow-x-auto border border-black/10 bg-white">
+        <table className="w-full min-w-[640px] text-left text-[14px]">
+          <thead className="border-b border-black/10 bg-[#F7F5F0] text-black">
             <tr>
-              <th className="ant-mono px-4 py-3">{isEn ? "Test Item" : "Item Pengujian"}</th>
-              <th className="ant-mono px-4 py-3">{isEn ? "Standard" : "Standar"}</th>
-              <th className="ant-mono px-4 py-3 text-center">{isEn ? "Point" : "Titik"}</th>
-              <th className="ant-mono px-4 py-3">{isEn ? "Acceptance" : "Kriteria Lulus"}</th>
-              <th className="ant-mono px-4 py-3">{isEn ? "Instrument" : "Alat Uji"}</th>
+              <th className="u-pilat-15 px-5 py-3.5">{isEn ? "Test Item" : "Item Pengujian"}</th>
+              <th className="u-pilat-15 px-5 py-3.5">{isEn ? "Standard" : "Standar"}</th>
+              <th className="u-pilat-15 px-5 py-3.5 text-center">{isEn ? "Point" : "Titik"}</th>
+              <th className="u-pilat-15 px-5 py-3.5">{isEn ? "Acceptance" : "Kriteria Lulus"}</th>
+              <th className="u-pilat-15 px-5 py-3.5">{isEn ? "Instrument" : "Alat Uji"}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#111111]/10">
+          <tbody className="divide-y divide-black/10">
             {aktif.baris.map((b) => (
-              <tr key={b.item} className="hover:bg-[#EFF5FA]/50">
-                <td className="px-4 py-3 font-medium text-[#111111]">{b.item}</td>
-                <td className="ant-mono px-4 py-3 text-[11px] text-[#111111]">{b.std}</td>
-                <td className="px-4 py-3 text-center">
+              <tr key={b.item} className="hover:bg-[#EBF5FA]/45">
+                <td className="px-5 py-3.5 font-medium text-black">{b.item}</td>
+                <td className="px-5 py-3.5 text-[#333333]">{b.std}</td>
+                <td className="px-5 py-3.5 text-center">
                   <span
                     title={b.titik === "H" ? "Hold Point (wajib saksi PLN)" : "Witness Point"}
-                    className={`ant-mono inline-flex h-6 w-6 items-center justify-center text-[11px] ${
-                      b.titik === "H"
-                        ? "bg-[#111111] text-white"
-                        : "border border-[#111111]/30 text-[#111111]"
+                    className={`inline-flex h-6 w-6 items-center justify-center text-[12px] font-semibold ${
+                      b.titik === "H" ? "bg-black text-white" : "border border-black/25 text-black"
                     }`}
                   >
                     {b.titik}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-[#444440]">{b.batas}</td>
-                <td className="px-4 py-3 font-medium text-[#111111]">{b.alat}</td>
+                <td className="px-5 py-3.5 text-[#333333]">{b.batas}</td>
+                <td className="px-5 py-3.5 text-black">{b.alat}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="border-t border-[#111111]/12 bg-[#FAFAFA] px-4 py-2.5 text-[11px] text-[#6E6E68]">
-          <strong className="text-[#111111]">H (Hold Point)</strong> = pengujian wajib disaksikan
-          langsung oleh pengawas PLN/klien sebelum tahap lanjut ·{" "}
-          <strong className="text-[#111111]">W (Witness Point)</strong> = saksi diundang hadir.
+        <div className="border-t border-black/10 bg-[#F7F5F0] px-5 py-3 text-[13px] text-[#333333]">
+          <strong>H (Hold Point)</strong> = pengujian wajib disaksikan langsung oleh pengawas
+          PLN/klien sebelum tahap lanjut · <strong>W (Witness Point)</strong> = saksi diundang hadir.
         </div>
       </div>
     </div>
   );
 }
 
-/** Kotak cek publik keaslian laporan uji bergaya arsitektural Antora + Instant Inline Preview */
+/** Verifikasi Sertifikat Uji QR — Gaya Antora Murni (Underline Form + Clean Sand/Ice Sheet). */
 export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
   const router = useRouter();
   const [kode, setKode] = useState("UJI-2026-081");
@@ -188,49 +182,42 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
   const sampel = CONTOH_SERTIFIKAT[pratinjauKode];
 
   return (
-    <div className="border border-[#111111]/18 bg-white p-6 sm:p-8">
-      <div className="flex items-center justify-between gap-2 border-b border-[#111111]/12 pb-4">
-        <p className="ant-mono text-[#6E6E68]">
-          {isEn ? "QR CERTIFICATE LEDGER" : "REGISTRASI SERTIFIKAT UJI QR"}
-        </p>
-        <span className="ant-mono border border-[#111111]/20 bg-[#EFF5FA] px-2.5 py-0.5 text-[10px] text-[#111111]">
-          D1 LIVE VERIFICATION
-        </span>
-      </div>
-
-      <h3 className="ant-title mt-4 text-[22px] text-[#111111]">
-        {isEn
-          ? "Verify official Magflow T&C test sheet"
-          : "Verifikasi keaslian sertifikat hasil uji"}
+    <div className="border border-black/10 bg-[#F7F5F0] p-6 sm:p-8">
+      <h3 className="u-pilat-20 text-black">
+        {isEn ? "Verify T&C Test Certificate" : "Cek Keaslian Laporan Uji"}
       </h3>
-      <p className="mt-2 text-[13.5px] leading-[1.55] text-[#444440]">
+      <p className="mt-3 text-[15px] leading-[22px] text-[#333333]">
         {isEn
-          ? "Select an active sample code below for an instant datasheet preview, or enter any printed report number to open the signed PDF certificate."
-          : "Klik kode sampel di bawah untuk pratinjau instan lembar uji, atau masukkan nomor laporan pada PDF/stempel QR untuk membuka sertifikat resmi."}
+          ? "Enter the report code printed on any Magflow PDF dossier or select a sample record below."
+          : "Masukkan nomor laporan pada dokumen hasil uji Magflow atau pilih nomor sampel di bawah."}
       </p>
 
-      <form onSubmit={cek} className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+      <form onSubmit={cek} className="relative mt-6">
         <input
           id="input-kode-verifikasi-qr"
           type="text"
           value={kode}
           onChange={(e) => setKode(e.target.value)}
-          placeholder="mis. UJI-2026-081"
-          className="ant-mono h-12 flex-1 border border-[#111111]/30 bg-[#FAFAFA] px-4 text-[12.5px] text-[#111111] outline-none transition focus:border-[#111111] focus:bg-white"
+          placeholder="UJI-2026-081"
+          className="w-full rounded-none border-0 border-b border-black bg-transparent py-3 pr-10 text-[16px] text-black placeholder:text-black/40 outline-none"
         />
         <button
           type="submit"
-          className="ant-btn ant-btn-solid-ink justify-between"
+          aria-label={isEn ? "Open certificate" : "Buka sertifikat"}
+          className="absolute top-3 right-0 inline-flex h-6 w-8 items-center justify-end text-black transition-opacity hover:opacity-55"
         >
-          <span className="ant-btn-label">{isEn ? "Open Certificate" : "Buka Sertifikat"}</span>
-          <span className="ant-btn-icon ant-btn-icon-right">→</span>
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden>
+            <path
+              d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75"
+              stroke="currentColor"
+              strokeWidth="1.25"
+            />
+          </svg>
         </button>
       </form>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-        <span className="ant-mono text-[10px] text-[#6E6E68]">
-          {isEn ? "ACTIVE SAMPLES:" : "PRATINJAU SAMPEL:"}
-        </span>
+      <div className="mt-4 flex flex-wrap items-center gap-4 text-[14px]">
+        <span className="text-black/50">{isEn ? "Sample records:" : "Contoh laporan:"}</span>
         {Object.keys(CONTOH_SERTIFIKAT).map((c) => {
           const aktif = pratinjauKode === c;
           return (
@@ -241,10 +228,10 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
                 setKode(c);
                 setPratinjauKode(c);
               }}
-              className={`ant-mono border px-2.5 py-1 text-[10.5px] transition ${
+              className={`transition ${
                 aktif
-                  ? "border-[#111111] bg-[#111111] text-white"
-                  : "border-[#111111]/20 bg-[#F4F2ED] text-[#111111] hover:border-[#111111]"
+                  ? "font-semibold text-black underline underline-offset-4"
+                  : "text-black/65 hover:text-black"
               }`}
             >
               {c}
@@ -253,41 +240,26 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
         })}
       </div>
 
-      {/* Pratinjau Instan Sertifikat di Tempat (Tanpa Melempar Pengunjung Keluar Beranda) */}
       {sampel && (
-        <div className="mt-6 border border-[#111111]/16 bg-[#EFF5FA] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111111]/12 pb-3">
-            <span className="ant-mono text-[11px] font-semibold text-[#111111]">
-              {pratinjauKode} · {sampel.standar}
-            </span>
-            <span className="ant-mono bg-[#111111] px-2 py-0.5 text-[10px] text-white">
-              ✓ {sampel.status}
-            </span>
+        <div className="mt-7 border border-black/10 bg-white p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="u-pilat-15 text-black">{pratinjauKode}</span>
+            <span className="text-[14px] text-black/60">{sampel.standar}</span>
           </div>
-          <p className="mt-3 text-[14.5px] font-semibold text-[#111111]">{sampel.judul}</p>
-          <dl className="mt-3 grid gap-2 text-[12.5px] sm:grid-cols-2">
-            <div>
-              <dt className="ant-mono text-[10px] text-[#6E6E68]">
-                {isEn ? "SUBSTATION / SITE" : "LOKASI GARDU"}
-              </dt>
-              <dd className="mt-0.5 font-medium text-[#111111]">{sampel.site}</dd>
-            </div>
-            <div>
-              <dt className="ant-mono text-[10px] text-[#6E6E68]">
-                {isEn ? "CALIBRATED INSTRUMENT" : "INSTRUMEN TERKALIBRASI"}
-              </dt>
-              <dd className="mt-0.5 font-medium text-[#111111]">{sampel.alat}</dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#111111]/12 pt-3.5">
-            <span className="text-[12px] text-[#444440]">
+          <p className="mt-2 text-[16px] font-semibold text-black">{sampel.judul}</p>
+          <p className="mt-1.5 text-[14px] leading-[1.45] text-[#333333]">
+            {sampel.site} · {sampel.alat}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4 text-[14px]">
+            <span className="text-black/60">
               {isEn ? "Witness:" : "Saksi:"} {sampel.saksi}
             </span>
             <Link
               href={`/verifikasi/${pratinjauKode}`}
-              className="ant-mono inline-flex items-center gap-1.5 text-[11px] text-[#111111] underline underline-offset-4 hover:opacity-75"
+              className="inline-flex items-center gap-2 text-black underline underline-offset-[3px] hover:opacity-60"
             >
-              <span>{isEn ? "Full QR Record & PDF →" : "Lihat Dokumen Penuh & PDF →"}</span>
+              <span>{isEn ? "Open certificate & PDF" : "Buka sertifikat & PDF"}</span>
+              <span aria-hidden>→</span>
             </Link>
           </div>
         </div>
@@ -297,10 +269,10 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
 }
 
 const ALAT_SEWA = [
-  { id: "cmc356", nama: "Omicron CMC 356 (Relay Tester)", tarifHari: 5200000, kalibrasi: "Aktif s.d. Feb 2027" },
-  { id: "cpc100", nama: "Omicron CPC 100 + TD1 (Primary Injection)", tarifHari: 6500000, kalibrasi: "Aktif s.d. Mar 2027" },
-  { id: "actas", nama: "Kocos ACTAS P260 (CB Analyzer)", tarifHari: 3800000, kalibrasi: "Aktif s.d. Apr 2027" },
-  { id: "dlro", nama: "Megger DLRO 200 (Micro-Ohm 200 A)", tarifHari: 1900000, kalibrasi: "Aktif s.d. Des 2026" },
+  { id: "cmc356", nama: "Omicron CMC 356 (Relay Tester)", tarifHari: 5200000, kalibrasi: "Kalibrasi s.d. Feb 2027" },
+  { id: "cpc100", nama: "Omicron CPC 100 + TD1 (Primary Injection)", tarifHari: 6500000, kalibrasi: "Kalibrasi s.d. Mar 2027" },
+  { id: "actas", nama: "Kocos ACTAS P260 (CB Analyzer)", tarifHari: 3800000, kalibrasi: "Kalibrasi s.d. Apr 2027" },
+  { id: "dlro", nama: "Megger DLRO 200 (Micro-Ohm 200 A)", tarifHari: 1900000, kalibrasi: "Kalibrasi s.d. Des 2026" },
 ];
 
 const MOBILISASI_WILAYAH: Record<string, number> = {
@@ -310,7 +282,6 @@ const MOBILISASI_WILAYAH: Record<string, number> = {
   "Kalimantan / Sulawesi": 11500000,
 };
 
-/** Estimator Sewa & Mobilisasi Alat Uji Terkalibrasi */
 export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
   const [alatId, setAlatId] = useState(ALAT_SEWA[0].id);
   const [hari, setHari] = useState(5);
@@ -327,30 +298,23 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
   )}`;
 
   return (
-    <div className="border border-[#111111]/18 bg-[#F4F2ED] p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#111111]/12 pb-4">
-        <div>
-          <p className="ant-mono text-[#6E6E68]">
-            {isEn ? "INSTRUMENT DISPATCH" : "SEWA & MOBILISASI ALAT UJI"}
-          </p>
-          <h3 className="ant-title mt-2 text-[22px] text-[#111111]">
-            {isEn ? "Calibrated Omicron, Kocos & Megger" : "Unit terkalibrasi + operator T&C"}
-          </h3>
-        </div>
-        <span className="ant-mono border border-[#111111]/25 bg-white px-2.5 py-1 text-[10px] text-[#111111]">
-          {alat.kalibrasi}
-        </span>
+    <div className="border border-black/10 bg-[#EBF5FA] p-6 sm:p-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="u-pilat-20 text-black">
+          {isEn ? "Equipment Dispatch" : "Sewa & Mobilisasi Alat Uji"}
+        </h3>
+        <span className="text-[13px] text-black/60">{alat.kalibrasi}</span>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="ant-mono mb-1.5 block text-[10.5px] text-[#444440]">
-            {isEn ? "Select test instrument" : "Pilih instrumen uji"}
+          <label className="mb-1.5 block text-[13px] text-black/65">
+            {isEn ? "Test instrument" : "Instrumen uji"}
           </label>
           <select
             value={alatId}
             onChange={(e) => setAlatId(e.target.value)}
-            className="h-11 w-full border border-[#111111]/25 bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#111111]"
+            className="h-11 w-full border border-black/15 bg-white px-3 text-[15px] text-black outline-none focus:border-black"
           >
             {ALAT_SEWA.map((a) => (
               <option key={a.id} value={a.id}>
@@ -361,7 +325,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
         </div>
 
         <div>
-          <label className="ant-mono mb-1.5 block text-[10.5px] text-[#444440]">
+          <label className="mb-1.5 block text-[13px] text-black/65">
             {isEn ? "Duration (days)" : "Durasi (hari)"}
           </label>
           <input
@@ -370,18 +334,18 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
             max={60}
             value={hari}
             onChange={(e) => setHari(Math.max(1, Number(e.target.value)))}
-            className="h-11 w-full border border-[#111111]/25 bg-white px-3 text-sm font-medium tabular-nums outline-none focus:border-[#111111]"
+            className="h-11 w-full border border-black/15 bg-white px-3 text-[15px] tabular-nums outline-none focus:border-black"
           />
         </div>
 
         <div>
-          <label className="ant-mono mb-1.5 block text-[10.5px] text-[#444440]">
+          <label className="mb-1.5 block text-[13px] text-black/65">
             {isEn ? "Mobilization zone" : "Wilayah mobilisasi"}
           </label>
           <select
             value={wilayah}
             onChange={(e) => setWilayah(e.target.value)}
-            className="h-11 w-full border border-[#111111]/25 bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#111111]"
+            className="h-11 w-full border border-black/15 bg-white px-3 text-[15px] text-black outline-none focus:border-black"
           >
             {Object.keys(MOBILISASI_WILAYAH).map((w) => (
               <option key={w}>{w}</option>
@@ -390,12 +354,12 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
         </div>
       </div>
 
-      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs text-[#111111]">
+      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-[14px] text-[#333333]">
         <input
           type="checkbox"
           checked={denganOperator}
           onChange={(e) => setDenganOperator(e.target.checked)}
-          className="h-4 w-4 accent-[#111111]"
+          className="h-4 w-4 accent-black"
         />
         <span>
           {isEn
@@ -404,16 +368,14 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
         </span>
       </label>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#111111]/15 pt-5">
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-5">
         <div>
-          <p className="ant-mono text-[10px] text-[#6E6E68]">
-            {isEn ? "ESTIMATED DISPATCH" : "ESTIMASI BIAYA"}
-          </p>
-          <p className="ant-title mt-1 text-2xl font-semibold text-[#111111]">
+          <p className="text-[13px] text-black/60">{isEn ? "Estimated total" : "Perkiraan biaya"}</p>
+          <p className="mt-0.5 text-[22px] font-semibold text-black">
             Rp<OdometerAngka nilai={total} />
           </p>
         </div>
-        <AntoraBtn href={waHref} variant="solid-ink" external>
+        <AntoraBtn href={waHref} variant="black-solid" external>
           {isEn ? "Book Dispatch" : "Pesan Mobilisasi"}
         </AntoraBtn>
       </div>

@@ -52,7 +52,7 @@ export const ISO_CHIPS = [
 export const LAYANAN_LIST: LayananItem[] = [
  {
  no: "01",
- img: "/assets/generated/img-a1d165ce8da3f975.jpg",
+ img: "/assets/generated/img-c5772c64764fdec8.jpg",
  href: "#contact-sec",
  id: {
  judul: "Instalasi Listrik & Mekanikal",
@@ -69,7 +69,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "02",
- img: "/assets/antora/field-relay-testing.jpg",
+ img: "/assets/generated/img-a1d165ce8da3f975.jpg",
  href: "#tc-section",
  id: {
  judul: "Testing & Commissioning",
@@ -86,7 +86,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "03",
- img: "/assets/antora/field-hv-testing.jpg",
+ img: "/assets/generated/img-13f06096ee3641a2.jpg",
  href: "#contact-sec",
  id: {
  judul: "Gardu Induk & Substation",
@@ -257,7 +257,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Ongoing",
  year: "2026",
  client: "PT. Siemens Energy Indonesia",
- img: "/assets/antora/hero-substation.jpg",
+ img: "/assets/generated/img-13f06096ee3641a2.jpg",
  ratio: "tall",
  tags: ["150 kV", "Batam", "Ongoing"],
  idText: {
@@ -311,7 +311,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "500 kV",
  year: "2018",
  client: "PT. Siemens Indonesia",
- img: "/assets/antora/field-hv-testing.jpg",
+ img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
  ratio: "short",
  tags: ["500 kV", "Jawa Barat"],
  idText: {
@@ -347,7 +347,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "T&C",
  year: "2017",
  client: "PT. Siemens Indonesia",
- img: "/assets/generated/img-659dbd39553eb0e8.jpg",
+ img: "/assets/generated/img-c5772c64764fdec8.jpg",
  ratio: "short",
  tags: ["150 kV", "Jakarta"],
  idText: {
@@ -365,7 +365,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Instalasi",
  year: "2021",
  client: "PT. Krakatau Steel",
- img: "/assets/generated/img-a1d165ce8da3f975.jpg",
+ img: "/assets/generated/img-c5772c64764fdec8.jpg",
  ratio: "mid",
  tags: ["MV/LV", "Panel", "Cilegon"],
  idText: {
@@ -401,7 +401,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Maintenance",
  year: "2023",
  client: "PT. PLN (Persero) UPT Jawa Barat",
- img: "/assets/antora/field-relay-testing.jpg",
+ img: "/assets/generated/img-347402af3b67d3ea.jpg",
  ratio: "mid",
  tags: ["Relay", "Jawa Barat", "8 GI"],
  idText: {
@@ -419,7 +419,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "T&C",
  year: "2025",
  client: "PT. Siemens Energy Indonesia",
- img: "/assets/antora/field-hv-testing.jpg",
+ img: "/assets/generated/img-1442c51ec5df0d6a.jpg",
  ratio: "short",
  tags: ["HV", "Krakatau", "2025"],
  idText: {

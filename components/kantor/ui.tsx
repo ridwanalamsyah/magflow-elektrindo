@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Hitung } from "@/components/kantor/gerak";
+import { Hitung, TabGeser } from "@/components/kantor/gerak";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
@@ -48,7 +48,16 @@ export function Bagian({
 }
 
 export function Kosong({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-daftar bg-latar px-4 py-3.5 text-label text-teks-2">{children}</p>;
+  return (
+    <div className="flex flex-col items-center gap-2.5 rounded-daftar border border-dashed border-garis bg-latar/50 px-4 py-8 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-kartu text-samar ring-1 ring-kartu-garis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5">
+          <path d="M3 13h5l1.5 2.5h5L16 13h5M5.5 5h13l2.5 8v5a1 1 0 01-1 1H4a1 1 0 01-1-1v-5l2.5-8z" />
+        </svg>
+      </span>
+      <p className="max-w-sm text-label text-teks-2">{children}</p>
+    </div>
+  );
 }
 
 export type Nada = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
@@ -89,7 +98,7 @@ export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; chil
     <div className="tabel-tumpuk -mx-5 overflow-x-auto">
       <table className="w-full border-collapse text-label sm:min-w-[640px]">
         <thead>
-          <tr className="border-b border-garis text-left text-[12px] text-samar">
+          <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
             {kepala.map((k, i) => (
               <th key={k + i} scope="col" className={`px-5 py-2 font-medium ${kanan.includes(i) ? "text-right" : ""}`}>
                 {k}
@@ -97,7 +106,7 @@ export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; chil
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-garis">{beriLabel(children, kepala)}</tbody>
+        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr:hover]:bg-[#FAFAFA]">{beriLabel(children, kepala)}</tbody>
       </table>
     </div>
   );
@@ -217,26 +226,7 @@ export function Angka({
 }
 
 export function Tab({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
-  return (
-    <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
-      <div className="flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
-        {item.map((t) => (
-          <Link prefetch={false}
-            key={t.id}
-            href={t.href}
-            scroll={false}
-            aria-current={t.id === aktif ? "page" : undefined}
-            className={`rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors ${
-              t.id === aktif ? "bg-aksen text-white" : "text-teks-2 hover:bg-latar hover:text-teks"
-            }`}
-          >
-            {t.label}
-            {t.jumlah ? <span className={`ml-1.5 tabular-nums ${t.id === aktif ? "text-white/80" : "text-samar"}`}>{t.jumlah}</span> : null}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
+  return <TabGeser item={item} aktif={aktif} />;
 }
 
 export function TanpaAkses() {

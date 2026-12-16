@@ -59,7 +59,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                 const t = (tugas ?? []).filter((a) => a.employee_id === e.id).map((a) => (a.sites as unknown as { nama: string } | null)?.nama).filter(Boolean);
                 const pr = (peran ?? []).filter((r) => r.employee_id === e.id).map((r) => LABEL_PERAN[r.role as Peran]);
                 return (
-                  <tr key={e.id as string} className={e.aktif ? "" : "opacity-60"}>
+                  <tr key={e.id as string} className={`group/baris ${e.aktif ? "" : "opacity-60"}`}>
                     <Sel>
                       <span className="font-medium">{e.nama as string}</span>
                       <Sub>{[e.nik, e.jabatan, e.no_hp].filter(Boolean).join(" · ")}</Sub>
@@ -88,7 +88,9 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                     <Sel>{hr ? (pr.length ? pr.join(", ") : <span className="text-samar">Belum ada</span>) : `${e.sisa_cuti ?? 0} hari`}</Sel>
                     <Sel kanan>
                       {hr && e.id !== ctx.pegawai.id && (
+                        <span className="inline-block transition-opacity md:opacity-0 md:group-hover/baris:opacity-100 md:focus-within:opacity-100">
                         <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
+                        </span>
                       )}
                     </Sel>
                   </tr>

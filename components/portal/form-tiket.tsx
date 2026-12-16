@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
+import { kabari } from "@/components/kantor/kabar";
 
 export function FormTiket({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -30,6 +31,7 @@ export function FormTiket({ projectId }: { projectId: string }) {
       : null;
     setJudul("");
     setPesan({ ok: true, teks: batas ? `Tiket terkirim. Tim kami merespons paling lambat pukul ${batas} WIB.` : "Tiket terkirim." });
+    kabari("Tiket terkirim");
     router.refresh();
   }
 

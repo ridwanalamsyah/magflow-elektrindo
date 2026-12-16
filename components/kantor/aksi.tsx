@@ -151,15 +151,7 @@ export interface IsianForm {
 }
 
 /** Form generik: nama isian = kunci payload. Angka/rupiah dikirim sebagai number. */
-export function FormAksi({
-  aksi,
-  isian,
-  tombol,
-  tetap = {},
-  berhasil,
-  tahan = false,
-  bisaTutup,
-}: {
+type PropsForm = {
   aksi: string;
   isian: IsianForm[];
   tombol: string;
@@ -167,7 +159,23 @@ export function FormAksi({
   berhasil?: string;
   tahan?: boolean;
   bisaTutup?: string;
-}) {
+};
+
+/** Diberi key per aksi+isian: dua form beda di posisi pohon yang sama (mis. saat ganti tab)
+ *  tidak boleh berbagi state buka/nilai. */
+export function FormAksi(props: PropsForm) {
+  return <IsiFormAksi key={`${props.aksi}:${props.isian.map((i) => i.nama).join(",")}`} {...props} />;
+}
+
+function IsiFormAksi({
+  aksi,
+  isian,
+  tombol,
+  tetap = {},
+  berhasil,
+  tahan = false,
+  bisaTutup,
+}: PropsForm) {
   const { kirim, sibuk, galat } = usePengirim();
   const awal = () => Object.fromEntries(isian.map((i) => [i.nama, i.bawaan ?? (i.tipe === "centang" ? "" : "")]));
   const [nilai, setNilai] = useState<Record<string, string>>(awal);

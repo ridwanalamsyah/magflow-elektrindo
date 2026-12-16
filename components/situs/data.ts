@@ -52,7 +52,7 @@ export const ISO_CHIPS = [
 export const LAYANAN_LIST: LayananItem[] = [
  {
  no: "01",
- img: "/assets/generated/img-55f1d0b21cf73983.jpg",
+ img: "/assets/generated/img-a1d165ce8da3f975.jpg",
  href: "#contact-sec",
  id: {
  judul: "Instalasi Listrik & Mekanikal",
@@ -69,7 +69,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "02",
- img: "/assets/generated/img-234512407d2ac9d8.jpg",
+ img: "/assets/antora/field-relay-testing.jpg",
  href: "#tc-section",
  id: {
  judul: "Testing & Commissioning",
@@ -86,7 +86,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "03",
- img: "/assets/generated/img-a4d525f55e8b626f.jpg",
+ img: "/assets/antora/field-hv-testing.jpg",
  href: "#contact-sec",
  id: {
  judul: "Gardu Induk & Substation",
@@ -103,7 +103,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "04",
- img: "/assets/generated/img-0814ae070b6a2ae6.jpg",
+ img: "/assets/generated/img-5272f6841272ec39.jpg",
  href: "#kalkulator-plts",
  id: {
  judul: "Solar Panel & PLTS",
@@ -120,7 +120,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "05",
- img: "/assets/generated/img-bea35a2579d50b8d.jpg",
+ img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
  href: "#contact-sec",
  id: {
  judul: "Preventive Maintenance",
@@ -137,7 +137,7 @@ export const LAYANAN_LIST: LayananItem[] = [
  },
  {
  no: "06",
- img: "/assets/generated/img-f29702fb2aa15ea5.jpg",
+ img: "/assets/generated/img-347402af3b67d3ea.jpg",
  href: "#contact-sec",
  id: {
  judul: "Telekomunikasi & Konsultansi",
@@ -257,7 +257,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Ongoing",
  year: "2026",
  client: "PT. Siemens Energy Indonesia",
- img: "/assets/generated/img-90a3ead39b922445.jpg",
+ img: "/assets/antora/hero-substation.jpg",
  ratio: "tall",
  tags: ["150 kV", "Batam", "Ongoing"],
  idText: {
@@ -311,7 +311,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "500 kV",
  year: "2018",
  client: "PT. Siemens Indonesia",
- img: "/assets/generated/img-05ba4fef9b197a50.jpg",
+ img: "/assets/antora/field-hv-testing.jpg",
  ratio: "short",
  tags: ["500 kV", "Jawa Barat"],
  idText: {
@@ -365,7 +365,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Instalasi",
  year: "2021",
  client: "PT. Krakatau Steel",
- img: "/assets/generated/img-01f0c7cccb30951f.jpg",
+ img: "/assets/generated/img-a1d165ce8da3f975.jpg",
  ratio: "mid",
  tags: ["MV/LV", "Panel", "Cilegon"],
  idText: {
@@ -401,7 +401,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "Maintenance",
  year: "2023",
  client: "PT. PLN (Persero) UPT Jawa Barat",
- img: "/assets/generated/img-ec67210d7e29e080.jpg",
+ img: "/assets/antora/field-relay-testing.jpg",
  ratio: "mid",
  tags: ["Relay", "Jawa Barat", "8 GI"],
  idText: {
@@ -419,7 +419,7 @@ export const PROYEK_LIST: ProyekItem[] = [
  badge: "T&C",
  year: "2025",
  client: "PT. Siemens Energy Indonesia",
- img: "/assets/generated/img-801d46d8de86bcec.jpg",
+ img: "/assets/antora/field-hv-testing.jpg",
  ratio: "short",
  tags: ["HV", "Krakatau", "2025"],
  idText: {

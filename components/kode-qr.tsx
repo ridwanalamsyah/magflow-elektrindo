@@ -7,10 +7,16 @@ interface Props {
   nilai: string;
   ukuran?: number;
   className?: string;
+  alt?: string;
 }
 
 /** Merender kode QR tajam berformat SVG langsung di perangkat (bisa offline). */
-export function KodeQr({ nilai, ukuran = 84, className = "" }: Props) {
+export function KodeQr({
+  nilai,
+  ukuran = 84,
+  className = "",
+  alt = "Kode QR verifikasi resmi Magflow",
+}: Props) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,7 +24,7 @@ export function KodeQr({ nilai, ukuran = 84, className = "" }: Props) {
     QRCode.toDataURL(nilai, {
       width: ukuran * 2,
       margin: 1,
-      color: { dark: "#18181B", light: "#FFFFFF" },
+      color: { dark: "#111111", light: "#FFFFFF" },
       errorCorrectionLevel: "M",
     })
       .then((url) => {
@@ -34,7 +40,7 @@ export function KodeQr({ nilai, ukuran = 84, className = "" }: Props) {
     return (
       <div
         style={{ width: ukuran, height: ukuran }}
-        className={`rounded-md bg-latar ${className}`}
+        className={`bg-latar ${className}`}
         aria-label="Memuat kode QR"
       />
     );
@@ -46,8 +52,8 @@ export function KodeQr({ nilai, ukuran = 84, className = "" }: Props) {
       src={dataUrl}
       width={ukuran}
       height={ukuran}
-      alt="Kode QR kartu identitas"
-      className={`block rounded-md ${className}`}
+      alt={alt}
+      className={`block ${className}`}
     />
   );
 }

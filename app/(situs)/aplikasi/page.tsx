@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
-import { ShellSitus } from "@/components/situs/ShellSitus";
+import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 
 export const metadata: Metadata = {
   title: "Aplikasi lapangan Magflow FieldOps — PT. Magflow Elektrindo Persada",
@@ -22,43 +22,47 @@ const LANGKAH = [
 export default function HalamanAplikasi() {
   return (
     <ShellSitus>
-      <section className="bg-[#0E1A33] px-6 py-14 text-white lg:px-8">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-3xl leading-[1.15] font-semibold tracking-[-0.02em] sm:text-4xl">
-            Pekerjaan lapangan dikerjakan dari aplikasi Android
-          </h1>
-          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/75">
-            Absen, laporan harian, K3, form uji, dan serah terima alat berjalan di aplikasi Magflow FieldOps. Data
-            tetap tersimpan di HP saat tidak ada sinyal dan terkirim otomatis begitu jaringan kembali.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href={APK}
-              className="inline-flex h-12 items-center rounded-[10px] bg-white px-5 text-[15px] font-medium text-[#0E1A33] transition hover:-translate-y-0.5"
-            >
-              Unduh APK
-            </a>
-            <span className="text-[13px] text-white/60">Versi 3.2.4 · 18 MB · Android 8 ke atas · tidak perlu Google Play services</span>
-            <Link href="/portal-masuk" className="text-[14px] text-white/80 underline-offset-4 hover:underline">
-              Staf kantor atau klien? Masuk di sini
-            </Link>
-          </div>
+      <AntoraPageHeader
+        eyebrow="FIELDOPS MOBILE · ANDROID APK"
+        title="OPERASI LAPANGAN LEWAT APLIKASI ANDROID"
+        description="Absen geofence, laporan harian berfoto, K3, lembar uji, dan serah terima alat berjalan di aplikasi Magflow FieldOps—tetap tersimpan offline di site tanpa sinyal."
+      >
+        <div className="flex flex-wrap items-center gap-5">
+          <AntoraBtn href={APK} variant="solid-light">
+            Unduh APK Android
+          </AntoraBtn>
+          <span className="ant-mono text-[10.5px] text-white/65">
+            VERSI 3.2.4 · ANDROID 8+ · OFFLINE-FIRST
+          </span>
+          <Link
+            href="/portal-masuk"
+            className="text-[13.5px] text-white/85 underline underline-offset-4 hover:text-white"
+          >
+            Staf kantor atau klien? Masuk Portal →
+          </Link>
         </div>
-      </section>
-      <section className="bg-white px-6 py-14 lg:px-8">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-xl font-semibold tracking-[-0.01em] text-zinc-900">Cara memasang</h2>
-          <ol className="mt-6 space-y-4">
+      </AntoraPageHeader>
+
+      <section className="bg-white py-16 lg:py-24">
+        <div className="ant-shell max-w-4xl">
+          <p className="ant-mono text-[#6E6E68]">INSTALLATION GUIDE</p>
+          <h2 className="ant-display mt-2 text-[28px] text-[#111111] sm:text-[36px]">
+            PANDUAN PEMASANGAN PERANGKAT
+          </h2>
+          <ol className="mt-8 divide-y divide-[#111111]/12 border border-[#111111]/16 bg-[#FAFAFA]">
             {LANGKAH.map((l, i) => (
-              <li key={l} className="flex gap-4 text-[15px] leading-relaxed text-zinc-600">
-                <span className="mt-0.5 w-5 shrink-0 text-[13px] font-medium text-[#15499A] tabular-nums">{i + 1}</span>
-                {l}
+              <li
+                key={l}
+                className="flex items-start gap-5 px-6 py-4 text-[14.5px] leading-[1.6] text-[#444440]"
+              >
+                <span className="ant-mono mt-1 shrink-0 text-[#111111]">0{i + 1}</span>
+                <span>{l}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-8 border-t border-zinc-200 pt-6 text-[14px] leading-relaxed text-zinc-500">
-            Belum punya kata sandi, ganti HP, atau lupa kata sandi? Hubungi HR. Satu akun hanya aktif di satu HP;
-            pindah HP disetujui HR dari Panel Kantor.
+          <p className="mt-8 border-l-2 border-[#111111] bg-[#F4F2ED] px-5 py-4 text-[13.5px] leading-[1.6] text-[#444440]">
+            Belum punya kata sandi, ganti HP, atau lupa kata sandi? Hubungi HR. Satu akun hanya
+            aktif di satu perangkat terdaftar; perpindahan perangkat disetujui HR dari Panel Kantor.
           </p>
         </div>
       </section>

@@ -39,6 +39,12 @@ const KABAR_LABEL: Record<string, string> = {
   Selesai: "Ditandai selesai",
   "Mulai selidiki": "Penyelidikan dimulai",
   Tutup: "Ditutup",
+  Hapus: "Dihapus",
+  "Perbarui masa berlaku": "Masa berlaku diperbarui",
+  "Perbarui kalibrasi": "Kalibrasi diperbarui",
+  "Jadwalkan saksi": "Saksi dijadwalkan",
+  Lulus: "Ditandai lulus",
+  Gagal: "Ditandai gagal",
 };
 
 const KELAS_VARIAN = {
@@ -65,7 +71,8 @@ export function TombolAksi({
   label: string;
   varian?: keyof typeof KELAS_VARIAN;
   tahan?: boolean;
-  alasan?: { label: string; wajib?: boolean };
+  /** `tipe: "tanggal"` / `"waktu"` meminta tanggal (dan jam WIB) alih-alih teks. */
+  alasan?: { label: string; wajib?: boolean; tipe?: "teks" | "tanggal" | "waktu" };
   kunciAlasan?: string;
 }) {
   const { kirim, sibuk, galat } = usePengirim();
@@ -93,6 +100,18 @@ export function TombolAksi({
           void jalankan(teks.trim() ? { [kunciAlasan]: teks.trim() } : {});
         }}
       >
+        {alasan.tipe === "waktu" || alasan.tipe === "tanggal" ? (
+          <label className="block space-y-1">
+            <span className="text-[12px] text-teks-2">{alasan.label}</span>
+            <input
+              autoFocus
+              type={alasan.tipe === "waktu" ? "datetime-local" : "date"}
+              value={teks}
+              onChange={(e) => setTeks(e.target.value)}
+              className="h-10 w-full rounded-lg border border-garis px-3 text-label tabular-nums focus:border-aksen focus:outline-none"
+            />
+          </label>
+        ) : (
         <textarea
           autoFocus
           rows={2}
@@ -103,6 +122,7 @@ export function TombolAksi({
           aria-label={alasan.label}
           className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-label focus:border-aksen focus:outline-none"
         />
+        )}
         {galat && <p className="text-[12px] text-bahaya">{galat}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={sibuk || (alasan.wajib && !teks.trim())} className={`${KELAS_VARIAN[varian]} !min-h-9 !px-3.5 text-label whitespace-nowrap`}>
@@ -140,7 +160,7 @@ export function TombolAksi({
 export interface IsianForm {
   nama: string;
   label: string;
-  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas";
+  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "waktu" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas";
   opsi?: { nilai: string; label: string }[];
   wajib?: boolean;
   bawaan?: string;
@@ -161,10 +181,10 @@ type PropsForm = {
   bisaTutup?: string;
 };
 
-/** Diberi key per aksi+isian: dua form beda di posisi pohon yang sama (mis. saat ganti tab)
- *  tidak boleh berbagi state buka/nilai. */
+/** Diberi key per aksi+isian+nilai awal: dua form beda di posisi pohon yang sama (mis. saat ganti tab)
+ *  tidak boleh berbagi state, dan form ubah memuat nilai terbaru setelah tersimpan. */
 export function FormAksi(props: PropsForm) {
-  return <IsiFormAksi key={`${props.aksi}:${props.isian.map((i) => i.nama).join(",")}`} {...props} />;
+  return <IsiFormAksi key={`${props.aksi}:${props.isian.map((i) => `${i.nama}=${i.bawaan ?? ""}`).join("|")}`} {...props} />;
 }
 
 function IsiFormAksi({
@@ -280,7 +300,7 @@ function IsiFormAksi({
               </span>
             ) : (
               <input
-                type={i.tipe === "tanggal" ? "date" : i.tipe === "bulan" ? "month" : i.tipe === "email" ? "email" : i.tipe === "hp" ? "tel" : "text"}
+                type={i.tipe === "tanggal" ? "date" : i.tipe === "waktu" ? "datetime-local" : i.tipe === "bulan" ? "month" : i.tipe === "email" ? "email" : i.tipe === "hp" ? "tel" : "text"}
                 inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : undefined}
                 value={i.tipe === "rupiah" && nilai[i.nama] ? Number(nilai[i.nama].replace(/\D/g, "") || 0).toLocaleString("id-ID") : nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: i.tipe === "rupiah" ? e.target.value.replace(/\D/g, "") : e.target.value }))}

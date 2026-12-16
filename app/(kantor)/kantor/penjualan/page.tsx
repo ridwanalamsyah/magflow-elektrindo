@@ -18,7 +18,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const tab = t === "penawaran" ? "penawaran" : "prospek";
   const dir = punyaGlobal(ctx, ["direktur"]);
   const [{ data: prospek }, { data: qt }] = await Promise.all([
-    ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at").order("created_at", { ascending: false }).limit(200),
+    ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }).limit(200),
     ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const p = prospek ?? [];
@@ -30,7 +30,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Kepala judul="Penjualan" keterangan="Prospek dari website dan penawaran yang sedang berjalan." />
+      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
         <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
@@ -67,7 +67,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         {x.estimasi_nilai ? ` · estimasi ${formatRupiahRingkas(Number(x.estimasi_nilai))}` : ""}
                       </p>
                       <p className="text-[12px] text-samar">
-                        {SUMBER[x.sumber as string]} · {formatTanggalPendek(x.created_at as string)}
+                        {(x.detail as { input?: string } | null)?.input === "manual" ? "Dicatat manual" : SUMBER[x.sumber as string]} · {formatTanggalPendek(x.created_at as string)}
                         {punyaHp ? (
                           <>
                             {" · "}
@@ -105,6 +105,23 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
               })}
             </ul>
           )}
+          <div className="border-t border-garis p-5">
+            <FormAksi
+              aksi="prospek_buat"
+              bisaTutup="Catat prospek dari telepon atau WhatsApp"
+              tombol="Simpan prospek"
+              berhasil="Prospek tercatat"
+              isian={[
+                { nama: "nama", label: "Nama kontak", wajib: true },
+                { nama: "perusahaan", label: "Perusahaan" },
+                { nama: "noHp", label: "Nomor HP / WhatsApp", tipe: "hp" },
+                { nama: "email", label: "Email", tipe: "email" },
+                { nama: "layanan", label: "Layanan yang ditanyakan", petunjuk: "Contoh: T&C GI, PLTS atap" },
+                { nama: "estimasiNilai", label: "Estimasi nilai (Rp)", tipe: "rupiah" },
+                { nama: "ringkasan", label: "Ringkasan kebutuhan", tipe: "panjang", wajib: true },
+              ]}
+            />
+          </div>
         </Bagian>
       ) : (
         <div className="space-y-5">

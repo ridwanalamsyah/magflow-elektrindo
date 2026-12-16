@@ -71,7 +71,23 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                           )}
                         </Sel>
                         <Sel kanan>
-                          <TombolAksi aksi="alat_kalibrasi" payload={{ id: a.id }} label="Perbarui kalibrasi" alasan={{ label: "Berlaku sampai (YYYY-MM-DD)", wajib: true }} kunciAlasan="sampai" />
+                          <span className="inline-flex flex-wrap items-start justify-end gap-2">
+                            <TombolAksi aksi="alat_kalibrasi" payload={{ id: a.id }} label="Perbarui kalibrasi" alasan={{ label: "Kalibrasi berlaku sampai", wajib: true, tipe: "tanggal" }} kunciAlasan="sampai" />
+                            <span className="block text-left">
+                              <FormAksi
+                                aksi="alat_ubah"
+                                tetap={{ id: a.id }}
+                                bisaTutup="Ubah"
+                                tombol="Simpan"
+                                berhasil="Data alat tersimpan"
+                                isian={[
+                                  { nama: "nama", label: "Nama alat", wajib: true, bawaan: a.nama as string, lebar: "penuh" },
+                                  { nama: "kodeAset", label: "Kode aset", wajib: true, bawaan: a.kode_aset as string, lebar: "penuh" },
+                                  { nama: "lokasi", label: "Lokasi simpan", wajib: true, bawaan: (a.lokasi as string) ?? "Gudang", lebar: "penuh" },
+                                ]}
+                              />
+                            </span>
+                          </span>
                         </Sel>
                       </tr>
                     );

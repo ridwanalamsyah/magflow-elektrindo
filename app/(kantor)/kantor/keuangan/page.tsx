@@ -96,8 +96,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   }
 
   if (tab === "hutang") {
-    const { data } = await ctx.sb.from("vendor_bills").select("id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status").order("jatuh_tempo");
+    const [{ data }, { data: proyekHutang }] = await Promise.all([
+      ctx.sb.from("vendor_bills").select("id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status").order("jatuh_tempo"),
+      ctx.sb.from("projects").select("id, kode, nama").order("kode"),
+    ]);
     const rows = data ?? [];
+    const bolehCatat = punya(ctx, ["finance", "direktur"]);
     return (
       <>
         <Kepala judul="Hutang vendor" keterangan="Tagihan vendor dan subkon. Opname subkon yang disetujui otomatis masuk ke sini." />
@@ -137,6 +141,32 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           )}
         </Bagian>
+        {bolehCatat && (
+          <div className="mt-5">
+            <Bagian judul="Catat tagihan vendor" keterangan="Untuk invoice supplier atau jasa yang bukan opname subkon.">
+              <FormAksi
+                aksi="hutang_buat"
+                bisaTutup="Catat tagihan vendor"
+                tombol="Simpan tagihan"
+                berhasil="Tagihan vendor tercatat"
+                isian={[
+                  { nama: "vendor", label: "Vendor", wajib: true },
+                  { nama: "nomor", label: "Nomor invoice vendor", wajib: true },
+                  {
+                    nama: "projectId",
+                    label: "Proyek",
+                    tipe: "pilih",
+                    kosongNull: true,
+                    opsi: (proyekHutang ?? []).map((p) => ({ nilai: p.id as string, label: `${p.kode} · ${p.nama}` })),
+                    petunjuk: "Kosongkan untuk biaya umum kantor",
+                  },
+                  { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true },
+                  { nama: "jatuhTempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
+                ]}
+              />
+            </Bagian>
+          </div>
+        )}
       </>
     );
   }

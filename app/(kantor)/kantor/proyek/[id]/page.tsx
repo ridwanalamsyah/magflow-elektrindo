@@ -93,6 +93,27 @@ export default async function DetailProyek({ params, searchParams }: { params: P
       <Tab item={tabItem} aktif={tab} />
 
       {tab === "ringkasan" && <Ringkasan ctx={ctx} id={id} sites={sites} prog={prog.get(id)} progSite={progSite} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
+      {tab === "ringkasan" && kelola && (
+        <div className="mt-5">
+          <Bagian judul="Data proyek" keterangan="Kode, nama, klien, nilai kontrak, dan jadwal. Nilai kontrak hanya dapat diubah direktur.">
+            <FormAksi
+              aksi="proyek_ubah"
+              tetap={{ id }}
+              bisaTutup="Ubah data proyek"
+              tombol="Simpan perubahan"
+              berhasil="Data proyek tersimpan"
+              isian={[
+                { nama: "kode", label: "Kode proyek", wajib: true, bawaan: p.kode as string },
+                { nama: "klien", label: "Klien", wajib: true, bawaan: p.klien as string },
+                { nama: "nama", label: "Nama proyek", wajib: true, bawaan: p.nama as string, lebar: "penuh" },
+                { nama: "nilaiKontrak", label: "Nilai kontrak (Rp)", tipe: "rupiah", wajib: true, bawaan: String(p.nilai_kontrak ?? 0) },
+                { nama: "mulai", label: "Mulai", tipe: "tanggal", bawaan: (p.mulai as string) ?? "", kosongNull: true },
+                { nama: "selesai", label: "Target selesai", tipe: "tanggal", bawaan: (p.selesai as string) ?? "", kosongNull: true },
+              ]}
+            />
+          </Bagian>
+        </div>
+      )}
       {tab === "tim" && <Tim ctx={ctx} id={id} sites={sites} siteIds={tanpaSite} emp={(emp ?? []) as R[]} kelola={kelola} />}
       {tab === "laporan" && <Laporan ctx={ctx} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
       {tab === "mutu" && <Mutu ctx={ctx} id={id} kelola={bolehBast} namaEmp={namaEmp} />}
@@ -258,6 +279,37 @@ async function Tim({ ctx, id, sites, siteIds, emp, kelola }: { ctx: Ctx; id: str
                 })}
               </ul>
             )}
+            {kelola && (
+              <div className="border-t border-garis px-5 py-4">
+                <FormAksi
+                  aksi="site_ubah"
+                  tetap={{ id: s.id }}
+                  bisaTutup="Ubah site dan titik absen"
+                  tombol="Simpan site"
+                  berhasil="Site diperbarui"
+                  isian={[
+                    { nama: "nama", label: "Nama site", wajib: true, bawaan: s.nama as string, lebar: "penuh" },
+                    { nama: "lat", label: "Lintang", wajib: true, bawaan: String(s.lat) },
+                    { nama: "lng", label: "Bujur", wajib: true, bawaan: String(s.lng) },
+                    { nama: "radius", label: "Radius absen (meter)", tipe: "angka", wajib: true, bawaan: String(s.radius_m) },
+                    {
+                      nama: "zona",
+                      label: "Zona waktu",
+                      tipe: "pilih",
+                      wajib: true,
+                      bawaan: s.zona_waktu as string,
+                      opsi: [
+                        { nilai: "Asia/Jakarta", label: "WIB" },
+                        { nilai: "Asia/Makassar", label: "WITA" },
+                        { nilai: "Asia/Jayapura", label: "WIT" },
+                      ],
+                    },
+                    { nama: "jamMasuk", label: "Jam masuk", wajib: true, bawaan: String(s.jam_masuk).slice(0, 5), petunjuk: "Format 07:30" },
+                    { nama: "jamPulang", label: "Jam pulang", wajib: true, bawaan: String(s.jam_pulang).slice(0, 5), petunjuk: "Format 16:30" },
+                  ]}
+                />
+              </div>
+            )}
           </Bagian>
         );
       })}
@@ -382,7 +434,10 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                     {t.butir as string}
                     <Sub>{(t.standar as string) ?? ""}</Sub>
                   </Sel>
-                  <Sel>{t.titik === "H" ? "Hold" : "Witness"}</Sel>
+                  <Sel>
+                    {t.titik === "H" ? "Hold" : "Witness"}
+                    {t.saksi_jadwal ? <Sub>Saksi {formatTanggalPendek(t.saksi_jadwal as string, false)}</Sub> : null}
+                  </Sel>
                   <Sel>{t.kriteria as string}</Sel>
                   <Sel>
                     <Lencana nada={n}>{lb}</Lencana>
@@ -390,7 +445,16 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                   <Sel kanan>
                     {kelola && t.status !== "lulus" && (
                       <span className="inline-flex gap-2">
-                        {t.status === "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "menunggu_saksi" }} label="Jadwalkan saksi" />}
+                        {t.status === "belum" && (
+                          <TombolAksi
+                            aksi="itp_status"
+                            payload={{ id: t.id, status: "menunggu_saksi" }}
+                            label="Jadwalkan saksi"
+                            alasan={{ label: "Jadwal kehadiran saksi (WIB)", wajib: true, tipe: "waktu" }}
+                            kunciAlasan="jadwal"
+                          />
+                        )}
+                        {t.status === "belum" && <TombolAksi aksi="itp_hapus" payload={{ id: t.id }} label="Hapus" varian="bahaya" tahan />}
                         {t.status !== "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "lulus" }} label="Lulus" tahan />}
                         {t.status === "menunggu_saksi" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "gagal" }} label="Gagal" varian="bahaya" />}
                       </span>
@@ -402,6 +466,33 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
           </Tabel>
         )}
       </Bagian>
+      {kelola && (
+        <Bagian judul="Butir ITP baru" keterangan="Hold: pekerjaan berhenti sampai saksi hadir. Witness: saksi diundang, pekerjaan boleh lanjut.">
+          <FormAksi
+            aksi="itp_buat"
+            tetap={{ projectId: id }}
+            bisaTutup="Tambah butir ITP"
+            tombol="Simpan butir"
+            berhasil="Butir ITP tersimpan"
+            isian={[
+              { nama: "butir", label: "Butir pemeriksaan", wajib: true, lebar: "penuh", petunjuk: "Contoh: Uji tahanan isolasi trafo 60 MVA" },
+              { nama: "standar", label: "Acuan standar", petunjuk: "Contoh: IEC 60076-1" },
+              {
+                nama: "titik",
+                label: "Titik",
+                tipe: "pilih",
+                wajib: true,
+                bawaan: "W",
+                opsi: [
+                  { nilai: "H", label: "Hold" },
+                  { nilai: "W", label: "Witness" },
+                ],
+              },
+              { nama: "kriteria", label: "Kriteria lulus", wajib: true, lebar: "penuh" },
+            ]}
+          />
+        </Bagian>
+      )}
       <Bagian judul="Temuan mutu">
         {(temuan ?? []).length === 0 ? (
           <Kosong>Belum ada temuan untuk proyek ini.</Kosong>

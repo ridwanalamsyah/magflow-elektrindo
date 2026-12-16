@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
@@ -31,7 +32,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai.`} />
+      <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai. Klik nama untuk mengubah data dan sertifikat.`} />
       <form className="mb-5 flex flex-wrap items-center gap-3" role="search">
         <input
           name="q"
@@ -61,7 +62,9 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                 return (
                   <tr key={e.id as string} className={`group/baris ${e.aktif ? "" : "opacity-60"}`}>
                     <Sel>
-                      <span className="font-medium">{e.nama as string}</span>
+                      <Link href={`/kantor/tim/${e.id}`} className="font-medium text-teks hover:text-aksen hover:underline">
+                        {e.nama as string}
+                      </Link>
                       <Sub>{[e.nik, e.jabatan, e.no_hp].filter(Boolean).join(" · ")}</Sub>
                     </Sel>
                     <Sel>
@@ -87,11 +90,16 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                     </Sel>
                     <Sel>{hr ? (pr.length ? pr.join(", ") : <span className="text-samar">Belum ada</span>) : `${e.sisa_cuti ?? 0} hari`}</Sel>
                     <Sel kanan>
+                      <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                      <Link href={`/kantor/tim/${e.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                        Kelola
+                      </Link>
                       {hr && e.id !== ctx.pegawai.id && (
                         <span className="inline-block transition-opacity md:opacity-0 md:group-hover/baris:opacity-100 md:focus-within:opacity-100">
                         <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
                         </span>
                       )}
+                      </span>
                     </Sel>
                   </tr>
                 );

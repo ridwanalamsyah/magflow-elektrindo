@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { UnggahDokumen } from "@/components/kantor/unggah-dokumen";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
@@ -72,7 +73,19 @@ async function Perusahaan({ ctx, status, kelola }: { ctx: Ctx; status: FnStatus;
                         ) : (
                           <span className="text-[12px] text-samar">Belum ada berkas</span>
                         )}
-                        {kelola && <UnggahDokumen id={d.id as string} label={d.file_url ? "Ganti berkas" : "Lampirkan berkas"} />}
+                        {kelola && (
+                          <>
+                            <UnggahDokumen id={d.id as string} label={d.file_url ? "Ganti berkas" : "Lampirkan berkas"} />
+                            <TombolAksi
+                              aksi="dokumen_perbarui"
+                              payload={{ id: d.id }}
+                              label="Perbarui masa berlaku"
+                              alasan={{ label: "Berlaku sampai", wajib: true, tipe: "tanggal" }}
+                              kunciAlasan="berlakuSampai"
+                            />
+                            <TombolAksi aksi="dokumen_hapus" payload={{ id: d.id }} label="Hapus" varian="bahaya" tahan />
+                          </>
+                        )}
                       </span>
                     </Sel>
                   </tr>
@@ -98,7 +111,7 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
   ]);
   const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
   return (
-    <Bagian rapat keterangan="Sertifikat diunggah karyawan dari aplikasi. Penugasan ke site diblokir bila AK3 habis.">
+    <Bagian rapat keterangan="Tambah, perbarui, atau hapus sertifikat dari halaman karyawan (klik nama). Penugasan ke site diblokir bila AK3 habis.">
       {(data ?? []).length === 0 ? (
         <div className="p-5">
           <Kosong>Belum ada sertifikat.</Kosong>
@@ -110,7 +123,11 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
               const [l, n] = status(c.berlaku_sampai as string | null);
               return (
                 <tr key={c.id as string}>
-                  <Sel>{nama.get(c.employee_id as string)}</Sel>
+                  <Sel>
+                    <Link href={`/kantor/tim/${c.employee_id}`} className="font-medium text-teks hover:text-aksen hover:underline">
+                      {nama.get(c.employee_id as string)}
+                    </Link>
+                  </Sel>
                   <Sel>
                     {c.jenis as string}
                     <Sub>{(c.nomor as string) ?? ""}</Sub>
@@ -120,11 +137,16 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
                     <Lencana nada={n}>{l}</Lencana>
                   </Sel>
                   <Sel kanan>
+                    <span className="inline-flex flex-wrap items-center justify-end gap-3">
+                    <Link href={`/kantor/tim/${c.employee_id}`} className="text-label font-medium text-aksen hover:underline">
+                      Kelola
+                    </Link>
                     {c.file_url ? (
                       <a href={`/api/kantor/berkas?path=${encodeURIComponent(c.file_url as string)}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
-                        Buka
+                        Buka berkas
                       </a>
                     ) : null}
+                    </span>
                   </Sel>
                 </tr>
               );

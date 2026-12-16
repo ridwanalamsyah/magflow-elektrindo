@@ -90,9 +90,16 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     setSorot((s) => ({ y: el.offsetTop, h: el.offsetHeight, siap: s !== null }));
   }, [aktif?.id, pathname, tab]);
 
-  const subAktif = (s: { href: string }) =>
+  const subPersis = (s: { href: string }) =>
     cocokHref(s.href, pathname, tab) || (s.href.split("?")[0] === pathname && !s.href.includes("?") && !tab);
-  const judulSub = aktif?.sub?.find(subAktif)?.label;
+  // Halaman turunan (mis. /kantor/tim/[id]) menyorot submenu induknya bila tak ada yang cocok persis.
+  const subTerpilih =
+    aktif?.sub?.find(subPersis) ??
+    aktif?.sub
+      ?.filter((s) => !s.href.includes("?") && pathname.startsWith(`${s.href}/`))
+      .sort((a, b) => b.href.length - a.href.length)[0];
+  const subAktif = (s: { href: string }) => s === subTerpilih;
+  const judulSub = subTerpilih?.label;
 
   return (
     <>

@@ -71,7 +71,38 @@ const SKEMA = {
   insiden_status: z.object({ id: uuid, status: z.enum(["diselidiki", "ditutup"]), tindakan: z.string().trim().max(1000).optional() }),
   sos_status: z.object({ id: uuid, status: z.enum(["ditangani", "selesai"]) }),
   sewa_kembali: z.object({ id: uuid }),
-  itp_status: z.object({ id: uuid, status: z.enum(["menunggu_saksi", "lulus", "gagal"]) }),
+  itp_status: z.object({
+    id: uuid,
+    status: z.enum(["menunggu_saksi", "lulus", "gagal"]),
+    jadwal: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Jadwal saksi tidak valid").optional(),
+  }),
+  itp_buat: z.object({
+    projectId: uuid,
+    butir: teks(200),
+    standar: z.string().trim().max(160).optional(),
+    titik: z.enum(["H", "W"]),
+    kriteria: teks(300),
+  }),
+  itp_hapus: z.object({ id: uuid }),
+  proyek_ubah: z.object({
+    id: uuid,
+    kode: z.string().trim().min(3).max(40),
+    nama: teks(200),
+    klien: teks(160),
+    nilaiKontrak: z.number().int().min(0),
+    mulai: tanggal.nullable().optional(),
+    selesai: tanggal.nullable().optional(),
+  }),
+  site_ubah: z.object({
+    id: uuid,
+    nama: teks(160),
+    lat: z.coerce.number().min(-11).max(6.5),
+    lng: z.coerce.number().min(94).max(141.5),
+    radius: z.number().int().min(30).max(2000),
+    zona: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+    jamMasuk: z.string().regex(/^\d{2}:\d{2}$/),
+    jamPulang: z.string().regex(/^\d{2}:\d{2}$/),
+  }),
   pelamar_status: z.object({ id: uuid, status: z.enum(["seleksi", "diterima", "ditolak"]) }),
   lowongan_aktif: z.object({ id: uuid, aktif: z.boolean() }),
   peran_tambah: z.object({
@@ -90,6 +121,45 @@ const SKEMA = {
     statusKontrak: z.enum(["tetap", "pkwt", "harian", "eksternal"]),
   }),
   karyawan_aktif: z.object({ id: uuid, aktif: z.boolean() }),
+  karyawan_ubah: z.object({
+    id: uuid,
+    nama: teks(120),
+    noHp: z.string().trim().regex(/^\+?\d{9,15}$/, "Nomor HP tidak valid"),
+    email: z.string().trim().email().max(160).nullable().optional(),
+    nik: z.string().trim().max(40).nullable().optional(),
+    jabatan: z.string().trim().max(120).nullable().optional(),
+    statusKontrak: z.enum(["tetap", "pkwt", "harian", "eksternal"]),
+    kontrakSampai: tanggal.nullable().optional(),
+    bpjsTk: z.string().trim().max(40).nullable().optional(),
+    bpjsKes: z.string().trim().max(40).nullable().optional(),
+    rekening: z.string().trim().max(120).nullable().optional(),
+    sisaCuti: z.number().int().min(0).max(60).optional(),
+  }),
+  sertifikat_hapus: z.object({ id: uuid }),
+  padam_buat: z.object({
+    siteId: uuid,
+    nomorIzin: teks(80),
+    batasPadam: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Batas padam tidak valid"),
+  }),
+  padam_hapus: z.object({ id: uuid }),
+  hutang_buat: z.object({
+    vendor: teks(160),
+    nomor: teks(80),
+    projectId: uuid.nullable().optional(),
+    nominal: z.number().int().min(1).max(100_000_000_000),
+    jatuhTempo: tanggal,
+  }),
+  prospek_buat: z.object({
+    nama: z.string().trim().min(2).max(120),
+    perusahaan: z.string().trim().max(160).optional(),
+    noHp: z.string().trim().regex(/^\+?\d{9,15}$/, "Nomor HP tidak valid").optional(),
+    email: z.string().trim().email().max(160).optional(),
+    layanan: z.string().trim().max(120).optional(),
+    ringkasan: teks(1000),
+    estimasiNilai: z.number().int().min(0).max(1_000_000_000_000).optional(),
+  }),
+  dokumen_hapus: z.object({ id: uuid }),
+  alat_ubah: z.object({ id: uuid, kodeAset: z.string().trim().min(2).max(40), nama: teks(160), lokasi: teks(160) }),
   penugasan_tambah: z.object({ employeeId: uuid, siteId: uuid, mulai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   penugasan_akhiri: z.object({ id: uuid }),
   proyek_buat: z.object({
@@ -581,8 +651,68 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"itp_status">;
       const it = await ambil(ctx, "itp_items", d.id, "id, project_id, status");
       wajibPeran(ctx, ["pm", "site_lead", "direktur"], it.project_id as string);
-      const { error } = await ctx.admin.from("itp_items").update({ status: d.status }).eq("id", d.id);
+      if (d.status === "menunggu_saksi" && !d.jadwal) throw new GalatApi(422, "Isi jadwal kehadiran saksi.", "isian_tidak_lengkap");
+      const { error } = await ctx.admin
+        .from("itp_items")
+        .update({ status: d.status, ...(d.jadwal ? { saksi_jadwal: `${d.jadwal}:00+07:00` } : {}) })
+        .eq("id", d.id);
       if (error) galatDb(error, "Status ITP gagal disimpan.");
+      await catatAudit(ctx, "ITP_STATUS", "itp_items", d);
+      return { id: d.id };
+    }
+
+    case "itp_buat": {
+      const d = data as D<"itp_buat">;
+      wajibPeran(ctx, ["pm", "site_lead", "direktur"], d.projectId);
+      const { data: it, error } = await ctx.admin
+        .from("itp_items")
+        .insert({ project_id: d.projectId, butir: d.butir, standar: d.standar || null, titik: d.titik, kriteria: d.kriteria })
+        .select("id")
+        .single();
+      if (error || !it) galatDb(error, "Butir ITP gagal disimpan.");
+      await catatAudit(ctx, "ITP_BUAT", "itp_items", { id: it.id, ...d });
+      return { id: it.id };
+    }
+
+    case "itp_hapus": {
+      const d = data as D<"itp_hapus">;
+      const it = await ambil(ctx, "itp_items", d.id, "id, project_id, butir, status");
+      wajibPeran(ctx, ["pm", "direktur"], it.project_id as string);
+      if (it.status !== "belum") throw new GalatApi(409, "Butir yang sudah dijadwalkan atau diuji tidak dapat dihapus.", "sudah_diputuskan");
+      const { error } = await ctx.admin.from("itp_items").delete().eq("id", d.id).eq("status", "belum");
+      if (error) galatDb(error, "Butir ITP gagal dihapus.");
+      await catatAudit(ctx, "ITP_HAPUS", "itp_items", it);
+      return { id: d.id };
+    }
+
+    case "proyek_ubah": {
+      const d = data as D<"proyek_ubah">;
+      wajibPeran(ctx, ["pm", "direktur"], d.id);
+      const lama = await ambil(ctx, "projects", d.id, "id, nilai_kontrak");
+      if (Number(lama.nilai_kontrak) !== d.nilaiKontrak && !punyaPeran(ctx, ["direktur"])) {
+        throw new GalatApi(403, "Nilai kontrak hanya dapat diubah direktur.", "tanpa_hak");
+      }
+      if (d.mulai && d.selesai && d.selesai < d.mulai) throw new GalatApi(422, "Tanggal selesai sebelum tanggal mulai.", "data_tidak_valid");
+      const { error } = await ctx.admin
+        .from("projects")
+        .update({ kode: d.kode.toUpperCase(), nama: d.nama, klien: d.klien, nilai_kontrak: d.nilaiKontrak, mulai: d.mulai ?? null, selesai: d.selesai ?? null })
+        .eq("id", d.id);
+      if (error?.code === "23505") throw new GalatApi(409, "Kode proyek sudah dipakai proyek lain.", "duplikat");
+      if (error) galatDb(error, "Proyek gagal diperbarui.");
+      await catatAudit(ctx, "PROYEK_UBAH", "projects", d);
+      return { id: d.id };
+    }
+
+    case "site_ubah": {
+      const d = data as D<"site_ubah">;
+      const st = await ambil(ctx, "sites", d.id, "id, project_id");
+      wajibPeran(ctx, ["pm", "direktur"], st.project_id as string);
+      const { error } = await ctx.admin
+        .from("sites")
+        .update({ nama: d.nama, lat: d.lat, lng: d.lng, radius_m: d.radius, zona_waktu: d.zona, jam_masuk: d.jamMasuk, jam_pulang: d.jamPulang })
+        .eq("id", d.id);
+      if (error) galatDb(error, "Site gagal diperbarui.");
+      await catatAudit(ctx, "SITE_UBAH", "sites", d);
       return { id: d.id };
     }
 
@@ -663,6 +793,151 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (error || !e) galatDb(error, "Data gagal disimpan.");
       await catatAudit(ctx, "KARYAWAN_TAMBAH", "employees", { id: e.id, nama: d.nama, jenis: d.jenis });
       return { id: e.id };
+    }
+
+    case "karyawan_ubah": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"karyawan_ubah">;
+      const lama = await ambil(ctx, "employees", d.id, "id, jenis, email, auth_user_id");
+      const hp = d.noHp.startsWith("+") ? d.noHp : d.noHp.startsWith("0") ? `+62${d.noHp.slice(1)}` : `+${d.noHp}`;
+      const email = d.email?.toLowerCase() || null;
+      if (lama.jenis === "klien" && !email) throw new GalatApi(422, "Akun klien wajib memakai email.", "isian_tidak_lengkap");
+      if (d.kontrakSampai && d.statusKontrak === "tetap") throw new GalatApi(422, "Karyawan tetap tidak memakai tanggal akhir kontrak.", "data_tidak_valid");
+      const { error } = await ctx.admin
+        .from("employees")
+        .update({
+          nama: d.nama,
+          no_hp: hp,
+          email,
+          nik: d.nik || null,
+          jabatan: d.jabatan || null,
+          status_kontrak: lama.jenis === "klien" ? "eksternal" : d.statusKontrak,
+          kontrak_sampai: d.statusKontrak === "tetap" ? null : (d.kontrakSampai ?? null),
+          bpjs_tk: d.bpjsTk || null,
+          bpjs_kes: d.bpjsKes || null,
+          rekening: d.rekening || null,
+          ...(d.sisaCuti !== undefined ? { sisa_cuti: d.sisaCuti } : {}),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", d.id);
+      if (error?.code === "23505") throw new GalatApi(409, "Nomor HP, NIK, atau email sudah dipakai karyawan lain.", "duplikat");
+      if (error) galatDb(error, "Data karyawan gagal disimpan.");
+      // Email login ikut diganti bila akun memakai email lama (bukan email sintetis nomor HP).
+      if (lama.auth_user_id && email && email !== lama.email) {
+        const { data: au } = await ctx.admin.auth.admin.getUserById(lama.auth_user_id as string);
+        if (au.user?.email && au.user.email === lama.email) {
+          const { error: ae } = await ctx.admin.auth.admin.updateUserById(lama.auth_user_id as string, { email, email_confirm: true });
+          if (ae) {
+            await ctx.admin.from("employees").update({ email: lama.email }).eq("id", d.id);
+            throw new GalatApi(409, "Email sudah dipakai akun lain. Data lain tersimpan, email tidak diubah.", "duplikat");
+          }
+        }
+      }
+      await catatAudit(ctx, "KARYAWAN_UBAH", "employees", { id: d.id, nama: d.nama });
+      return { id: d.id };
+    }
+
+    case "sertifikat_hapus": {
+      wajibPeran(ctx, ["hr", "hse", "direktur"]);
+      const d = data as D<"sertifikat_hapus">;
+      const c = await ambil(ctx, "certificates", d.id, "id, employee_id, jenis, file_url");
+      const { error } = await ctx.admin.from("certificates").delete().eq("id", d.id);
+      if (error) galatDb(error, "Sertifikat gagal dihapus.");
+      if (c.file_url) await ctx.admin.storage.from("fieldops-media").remove([c.file_url as string]);
+      await catatAudit(ctx, "SERTIFIKAT_HAPUS", "certificates", c);
+      return { id: d.id };
+    }
+
+    case "padam_buat": {
+      const d = data as D<"padam_buat">;
+      const st = await ambil(ctx, "sites", d.siteId, "id, nama, project_id");
+      wajibPeran(ctx, ["hse", "pm", "site_lead", "direktur"], st.project_id as string);
+      const batas = `${d.batasPadam}:00+07:00`;
+      if (Date.parse(batas) < Date.now() - 3_600_000) throw new GalatApi(422, "Batas padam sudah lewat.", "data_tidak_valid");
+      const { data: w, error } = await ctx.admin
+        .from("outage_windows")
+        .insert({ site_id: d.siteId, nomor_izin: d.nomorIzin, batas_padam: batas })
+        .select("id")
+        .single();
+      if (error || !w) galatDb(error, "Jendela padam gagal disimpan.");
+      const ke = await penerimaProyek(ctx.admin, st.project_id as string, ["site_lead", "teknisi"]);
+      await kabari(ctx, ke, "k3", "Jendela padam baru", `${st.nama} (${d.nomorIzin}): dua orang wajib memeriksa sebelum lapor siap energize.`);
+      await catatAudit(ctx, "PADAM_BUAT", "outage_windows", { id: w.id, ...d });
+      return { id: w.id };
+    }
+
+    case "padam_hapus": {
+      const d = data as D<"padam_hapus">;
+      const w = await ambil(ctx, "outage_windows", d.id, "id, nomor_izin, cek_orang_1, siap_energize, sites(project_id)");
+      wajibPeran(ctx, ["hse", "pm", "direktur"], ((w.sites as Baris | null)?.project_id as string) ?? null);
+      if (w.siap_energize || !Array.isArray(w.cek_orang_1)) throw new GalatApi(409, "Jendela padam yang sudah diperiksa tidak dapat dihapus.", "sudah_diputuskan");
+      const { error } = await ctx.admin.from("outage_windows").delete().eq("id", d.id);
+      if (error) galatDb(error, "Jendela padam gagal dihapus.");
+      await catatAudit(ctx, "PADAM_HAPUS", "outage_windows", { id: d.id, nomor_izin: w.nomor_izin });
+      return { id: d.id };
+    }
+
+    case "hutang_buat": {
+      wajibPeran(ctx, ["finance", "direktur"]);
+      const d = data as D<"hutang_buat">;
+      let proyekNama = "Umum";
+      if (d.projectId) proyekNama = (await ambil(ctx, "projects", d.projectId, "nama")).nama as string;
+      const { data: v, error } = await ctx.admin
+        .from("vendor_bills")
+        .insert({ vendor: d.vendor, nomor: d.nomor, proyek_nama: proyekNama, nominal: d.nominal, jatuh_tempo: d.jatuhTempo })
+        .select("id, nomor")
+        .single();
+      if (error || !v) galatDb(error, "Tagihan vendor gagal disimpan.");
+      await catatAudit(ctx, "HUTANG_BUAT", "vendor_bills", { id: v.id, ...d });
+      return { id: v.id, nomor: v.nomor };
+    }
+
+    case "prospek_buat": {
+      wajibPeran(ctx, ["pm", "finance", "direktur"]);
+      const d = data as D<"prospek_buat">;
+      const hp = d.noHp ? (d.noHp.startsWith("+") ? d.noHp : d.noHp.startsWith("0") ? `+62${d.noHp.slice(1)}` : `+${d.noHp}`) : "-";
+      const { data: pr, error } = await ctx.admin
+        .from("prospects")
+        .insert({
+          sumber: "kontak",
+          nama: d.nama,
+          perusahaan: d.perusahaan || null,
+          no_hp: hp,
+          email: d.email?.toLowerCase() || null,
+          layanan: d.layanan || null,
+          ringkasan: d.ringkasan,
+          estimasi_nilai: d.estimasiNilai ?? null,
+          detail: { input: "manual", dicatat_oleh: ctx.pegawai.nama },
+          status: "dihubungi",
+          ditangani_oleh: ctx.pegawai.id,
+        })
+        .select("id")
+        .single();
+      if (error || !pr) galatDb(error, "Prospek gagal disimpan.");
+      await catatAudit(ctx, "PROSPEK_BUAT", "prospects", { id: pr.id, nama: d.nama });
+      return { id: pr.id };
+    }
+
+    case "dokumen_hapus": {
+      wajibPeran(ctx, ["hse", "finance", "hr", "direktur"]);
+      const d = data as D<"dokumen_hapus">;
+      const doc = await ambil(ctx, "company_documents", d.id, "id, nama, nomor, file_url");
+      const { error } = await ctx.admin.from("company_documents").delete().eq("id", d.id);
+      if (error) galatDb(error, "Dokumen gagal dihapus.");
+      if (doc.file_url) await ctx.admin.storage.from("fieldops-media").remove([doc.file_url as string]);
+      await catatAudit(ctx, "DOKUMEN_HAPUS", "company_documents", doc);
+      return { id: d.id };
+    }
+
+    case "alat_ubah": {
+      wajibPeran(ctx, ["pm", "hse", "finance", "direktur"]);
+      const d = data as D<"alat_ubah">;
+      await ambil(ctx, "equipment_assets", d.id, "id");
+      const { error } = await ctx.admin.from("equipment_assets").update({ kode_aset: d.kodeAset.toUpperCase(), nama: d.nama, lokasi: d.lokasi }).eq("id", d.id);
+      if (error?.code === "23505") throw new GalatApi(409, "Kode aset sudah dipakai alat lain.", "duplikat");
+      if (error) galatDb(error, "Data alat gagal disimpan.");
+      await catatAudit(ctx, "ALAT_UBAH", "equipment_assets", d);
+      return { id: d.id };
     }
 
     case "karyawan_aktif": {

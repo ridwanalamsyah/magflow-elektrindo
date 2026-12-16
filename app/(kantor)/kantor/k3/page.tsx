@@ -1,4 +1,4 @@
-import { TombolAksi } from "@/components/kantor/aksi";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
@@ -133,7 +133,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
         </div>
       )}
 
-      {tab === "izin" && <Izin ctx={ctx} sidQ={sidQ} namaSite={namaSite} nama={nama} />}
+      {tab === "izin" && <Izin ctx={ctx} sidQ={sidQ} namaSite={namaSite} nama={nama} sites={(sites ?? []) as { id: string; nama: string }[]} />}
       {tab === "harian" && <Harian ctx={ctx} sidQ={sidQ} namaSite={namaSite} nama={nama} />}
     </>
   );
@@ -141,7 +141,19 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
 
-async function Izin({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[]; namaSite: Map<string, string>; nama: Map<string, string> }) {
+async function Izin({
+  ctx,
+  sidQ,
+  namaSite,
+  nama,
+  sites,
+}: {
+  ctx: Ctx;
+  sidQ: string[];
+  namaSite: Map<string, string>;
+  nama: Map<string, string>;
+  sites: { id: string; nama: string }[];
+}) {
   const [{ data: izin }, { data: padam }] = await Promise.all([
     ctx.sb.from("work_permits").select("id, site_id, nomor, jenis, pemasang_id, mulai, selesai, status").in("site_id", sidQ).order("mulai", { ascending: false }).limit(60),
     ctx.sb.from("outage_windows").select("id, site_id, nomor_izin, batas_padam, cek_orang_1, cek_orang_2, siap_energize, dilaporkan_at").in("site_id", sidQ).order("batas_padam", { ascending: false }).limit(30),
@@ -153,7 +165,7 @@ async function Izin({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[]; n
         {(padam ?? []).length === 0 ? (
           <Kosong>Belum ada jendela padam.</Kosong>
         ) : (
-          <Tabel kepala={["Izin", "Batas padam", "Pemeriksa", "Status"]}>
+          <Tabel kepala={["Izin", "Batas padam", "Pemeriksa", "Status", ""]}>
             {(padam ?? []).map((p) => (
               <tr key={p.id as string}>
                 <Sel>
@@ -167,11 +179,29 @@ async function Izin({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[]; n
                     {p.siap_energize ? "Siap energize" : Date.parse(p.batas_padam as string) < Date.now() ? "Lewat batas" : "Menunggu pemeriksaan"}
                   </Lencana>
                 </Sel>
+                <Sel kanan>
+                  {!p.siap_energize && !ck(p.cek_orang_1) && <TombolAksi aksi="padam_hapus" payload={{ id: p.id }} label="Hapus" varian="bahaya" tahan />}
+                </Sel>
               </tr>
             ))}
           </Tabel>
         )}
       </Bagian>
+      {sites.length > 0 && (
+        <Bagian judul="Jendela padam baru" keterangan="Tim site menerima kabar dan memeriksa dari aplikasi. Batas padam dalam WIB.">
+          <FormAksi
+            aksi="padam_buat"
+            bisaTutup="Buat jendela padam"
+            tombol="Simpan jendela padam"
+            berhasil="Jendela padam dibuat, tim site sudah dikabari"
+            isian={[
+              { nama: "siteId", label: "Site", tipe: "pilih", wajib: true, opsi: sites.map((s) => ({ nilai: s.id, label: s.nama })) },
+              { nama: "nomorIzin", label: "Nomor izin padam (dari PLN)", wajib: true },
+              { nama: "batasPadam", label: "Batas padam (WIB)", tipe: "waktu", wajib: true },
+            ]}
+          />
+        </Bagian>
+      )}
       <Bagian judul="Izin kerja">
         {(izin ?? []).length === 0 ? (
           <Kosong>Belum ada izin kerja.</Kosong>

@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": "cloudflare/worker.ts",
   "name": "magflow-elektrindo",
+  "account_id": "eb973714dff1ba9b61ebb03cc61ad1de",
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat",
@@ -17,18 +19,26 @@
       "service": "magflow-elektrindo"
     }
   ],
-  "d1_databases": [
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SQLITE_DO",
+        "class_name": "MagflowSqliteDO"
+      }
+    ]
+  },
+  "migrations": [
     {
-      "binding": "DB",
-      "database_name": "magflow-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "cloudflare/migrations"
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MagflowSqliteDO"
+      ]
     }
   ],
-  "r2_buckets": [
+  "kv_namespaces": [
     {
-      "binding": "MEDIA",
-      "bucket_name": "fieldops-media"
+      "binding": "MEDIA_KV",
+      "id": "c30d9fa2fabb43cf9ba4987a74743ecd"
     }
   ],
   "triggers": {
@@ -37,6 +47,6 @@
     ]
   },
   "vars": {
-    "NEXT_PUBLIC_SITE_URL": "https://magflow-elektrindo.workers.dev"
+    "NEXT_PUBLIC_SITE_URL": "https://magflow-elektrindo.ridwanalamsyah122.workers.dev"
   }
 }

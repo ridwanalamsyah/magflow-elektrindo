@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BahasaProvider } from "@/components/situs/BahasaContext";
 import "./situs.css";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.workers.dev").replace(/\/+$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.ridwanalamsyah122.workers.dev").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
  metadataBase: new URL(SITE_URL),

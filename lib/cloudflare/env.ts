@@ -1,5 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
+import { buatD1DariDurableObject, buatR2DariKv } from "./bindings.ts";
+
+const DEFAULT_SITE_URL = "https://magflow-elektrindo.ridwanalamsyah122.workers.dev";
 
 interface BindingOverride {
   db: D1Database;
@@ -13,6 +16,31 @@ let overrideUji: BindingOverride | null = null;
 /** Mengatur binding D1 & R2 tiruan saat menjalankan uji unit/integrasi (`node --test`). */
 export function aturBindingUji(nilai: BindingOverride | null) {
   overrideUji = nilai;
+}
+
+export function ekstrakBindingDariEnv(env: CloudflareEnv): {
+  db: D1Database;
+  media: R2Bucket;
+  authSecret: string;
+  siteUrl: string;
+} {
+  const db = env.DB ?? (env.SQLITE_DO ? buatD1DariDurableObject(env.SQLITE_DO) : null);
+  const media = env.MEDIA ?? (env.MEDIA_KV ? buatR2DariKv(env.MEDIA_KV) : null);
+  if (!db || !media) {
+    throw new Error("Binding database Cloudflare (DB / SQLITE_DO) atau media (MEDIA / MEDIA_KV) belum tersedia.");
+  }
+  return {
+    db,
+    media,
+    authSecret:
+      env.AUTH_SECRET ??
+      process.env.AUTH_SECRET ??
+      "magflow-dev-secret-cloudflare-lokal-minimal-32-byte",
+    siteUrl:
+      env.NEXT_PUBLIC_SITE_URL ??
+      process.env.NEXT_PUBLIC_SITE_URL ??
+      DEFAULT_SITE_URL,
+  };
 }
 
 export async function ambilBinding(): Promise<{
@@ -32,27 +60,12 @@ export async function ambilBinding(): Promise<{
       siteUrl:
         overrideUji.siteUrl ??
         process.env.NEXT_PUBLIC_SITE_URL ??
-        "https://magflow-elektrindo.workers.dev",
+        DEFAULT_SITE_URL,
     };
   }
 
   const ctx = await getCloudflareContext({ async: true });
-  const env = ctx.env as CloudflareEnv;
-  if (!env?.DB || !env?.MEDIA) {
-    throw new Error("Binding Cloudflare D1 (DB) atau R2 (MEDIA) belum tersedia.");
-  }
-  return {
-    db: env.DB,
-    media: env.MEDIA,
-    authSecret:
-      env.AUTH_SECRET ??
-      process.env.AUTH_SECRET ??
-      "magflow-dev-secret-cloudflare-lokal-minimal-32-byte",
-    siteUrl:
-      env.NEXT_PUBLIC_SITE_URL ??
-      process.env.NEXT_PUBLIC_SITE_URL ??
-      "https://magflow-elektrindo.workers.dev",
-  };
+  return ekstrakBindingDariEnv(ctx.env as CloudflareEnv);
 }
 
 /** Menghasilkan URL dasar aplikasi (tanpa garis miring akhir) dari Request atau variabel lingkungan. */
@@ -64,5 +77,5 @@ export function urlDasarSitus(req?: Request): string {
       // Lanjut ke env
     }
   }
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.workers.dev").replace(/\/+$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL).replace(/\/+$/, "");
 }

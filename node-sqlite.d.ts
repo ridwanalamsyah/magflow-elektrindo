@@ -9,3 +9,13 @@ declare module "node:sqlite" {
     };
   }
 }
+
+declare module "cloudflare:workers" {
+  export class DurableObject<Env = unknown> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    protected ctx: any;
+    protected env: Env;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    constructor(ctx: any, env: Env);
+  }
+}

@@ -218,3 +218,22 @@ INSERT INTO notifications (id, employee_id, kategori, judul, isi, tautan, dibaca
   ('00000000-0000-0000-0000-000000001181', '00000000-0000-0000-0000-000000000005', 'tugas', 'Laporan harian hari ini siap dikirim', 'Lengkapi progres & 3 foto berwatermark sebelum pukul 18.00 WIB.', '/laporan', 0),
   ('00000000-0000-0000-0000-000000001182', '00000000-0000-0000-0000-000000000002', 'sistem', 'AK3 Listrik Rudi Hartono habis masa berlaku', 'Penugasan ke site diblokir otomatis sampai perpanjangan diunggah.', '/kantor/tim', 0)
 ON CONFLICT DO NOTHING;
+
+-- 9. Akun masuk awal Panel Kantor & Portal Klien (segera ganti kata sandi lewat menu /kantor/akses)
+INSERT INTO auth_users (id, email, password_hash, user_metadata, token_version) VALUES
+  ('00000000-0000-0000-0000-000000009001', 'direktur@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Direktur Magflow"}', 1),
+  ('00000000-0000-0000-0000-000000009002', 'rina@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Rina (HR)"}', 1),
+  ('00000000-0000-0000-0000-000000009003', 'hendra@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Hendra"}', 1),
+  ('00000000-0000-0000-0000-000000009004', 'hse@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Wahyu"}', 1),
+  ('00000000-0000-0000-0000-000000009006', 'pm@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Budi Santoso"}', 1),
+  ('00000000-0000-0000-0000-000000009007', 'finance@magflow.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Sari Wulandari"}', 1),
+  ('00000000-0000-0000-0000-000000009099', 'lestari@garmencikarang.co.id', 'pbkdf2_sha256$100000$d9d05d58b44fe04e26ce0518dfa26549$7971bb8be4ee0ee1a89e724133f5a77b8c3e32adcdb3a663ebf71cd2f0ea0bc9', '{"nama":"Bu Lestari · PT Garmen Cikarang"}', 1)
+ON CONFLICT DO NOTHING;
+
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009001' WHERE id = '00000000-0000-0000-0000-000000000001' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009002' WHERE id = '00000000-0000-0000-0000-000000000002' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009003' WHERE id = '00000000-0000-0000-0000-000000000003' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009004' WHERE id = '00000000-0000-0000-0000-000000000004' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009006' WHERE id = '00000000-0000-0000-0000-000000000006' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009007' WHERE id = '00000000-0000-0000-0000-000000000007' AND auth_user_id IS NULL;
+UPDATE employees SET auth_user_id = '00000000-0000-0000-0000-000000009099' WHERE id = '00000000-0000-0000-0000-000000000099' AND auth_user_id IS NULL;

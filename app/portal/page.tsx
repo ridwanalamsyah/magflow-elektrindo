@@ -49,7 +49,6 @@ function inisial(nama: string) {
 function Bagian({
   id,
   judul,
-  ikon,
   keterangan,
   children,
   aksi,
@@ -62,18 +61,11 @@ function Bagian({
   aksi?: React.ReactNode;
 }) {
   return (
-    <section id={id} className="kartu min-w-0 scroll-mt-32 p-5 sm:p-6 lg:scroll-mt-24">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {ikon && (
-            <span className="grid size-9 shrink-0 place-items-center rounded-tombol bg-[#EAF0F9] text-aksen">
-              <IkonPortal nama={ikon} />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h2 className="text-isi-lg leading-tight font-semibold text-teks">{judul}</h2>
-            {keterangan && <p className="mt-0.5 text-label text-samar">{keterangan}</p>}
-          </div>
+    <section id={id} className="kartu min-w-0 scroll-mt-28 p-4 sm:p-5 lg:scroll-mt-20">
+      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[14.5px] leading-snug font-semibold text-teks">{judul}</h2>
+          {keterangan && <p className="mt-0.5 text-[12.5px] text-samar">{keterangan}</p>}
         </div>
         {aksi}
       </div>
@@ -99,41 +91,45 @@ export default async function PortalKlien({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-pita text-white">
-        <div className="mx-auto flex h-[58px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/portal" className="flex min-w-0 items-center" aria-label="Portal Klien PT. Magflow Elektrindo Persada">
-            <MagflowBrandLockup mode="navy-surface" size="compact" sublabel="PORTAL KLIEN" />
-          </Link>
+      <header className="sticky top-0 z-30 border-b border-garis bg-kartu">
+        <div className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
+            <Link href="/portal" className="flex shrink-0 items-center" aria-label="Portal Klien PT. Magflow Elektrindo Persada">
+              <MagflowBrandLockup mode="original" size="compact" />
+            </Link>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-garis sm:inline-block" />
+            <span className="hidden text-[12.5px] font-medium text-samar sm:inline">Portal Klien</span>
+          </div>
+          <div className="flex min-w-0 items-center gap-2.5">
             {d.internal && (
               <Link
                 href="/kantor"
-                className="hidden rounded-tombol border border-white/15 bg-white/[0.06] px-3 py-1.5 text-label font-medium text-white/90 transition-colors duration-150 hover:bg-white/[0.12] sm:inline-block"
+                className="hidden rounded-tombol border border-garis bg-latar px-2.5 py-1 text-[12.5px] font-medium text-teks-2 transition-colors hover:text-teks sm:inline-block"
               >
                 Panel Kantor
               </Link>
             )}
             <span className="hidden min-w-0 text-right md:block">
-              <span className="block truncate text-label font-medium text-white">{d.nama.split("·")[0].trim()}</span>
-              {d.nama.includes("·") && <span className="block truncate text-[12px] text-white/60">{d.nama.split("·").slice(1).join("·").trim()}</span>}
+              <span className="block truncate text-[12.5px] font-medium text-teks">{d.nama.split("·")[0].trim()}</span>
+              {d.nama.includes("·") && <span className="block truncate text-[11.5px] text-samar">{d.nama.split("·").slice(1).join("·").trim()}</span>}
             </span>
             <span
-              className="grid size-9 shrink-0 place-items-center rounded-tombol bg-aksen text-[12px] font-semibold tracking-wide text-white ring-1 ring-[#8AB8FF]/30"
+              className="grid size-7 shrink-0 place-items-center rounded-tombol bg-[#E2E6EE] text-[11px] font-semibold text-teks-2"
               aria-hidden
             >
               {inisial(d.nama)}
             </span>
-            <TombolKeluar varian="gelap" className="rounded-tombol px-2.5 py-1.5 hover:bg-white/[0.08]" />
+            <TombolKeluar className="rounded-tombol px-2 py-1 text-[12.5px] hover:bg-latar" />
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 pb-16 sm:px-6 sm:pt-7">
+      <main className="mx-auto max-w-6xl space-y-4 px-4 pt-5 pb-16 sm:px-6 sm:pt-6">
         {d.proyekDaftar.length > 1 && (
           <nav
             aria-label="Pilih proyek"
             className="geser-pudar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
           >
-            <div className="flex w-max gap-2">
+            <div className="flex w-max gap-1.5">
               {d.proyekDaftar.map((p) => {
                 const aktif = p.id === d.proyek?.id;
                 return (
@@ -141,10 +137,10 @@ export default async function PortalKlien({
                     key={p.id}
                     href={`/portal?proyek=${p.id}`}
                     aria-current={aktif ? "page" : undefined}
-                    className={`block max-w-[17rem] truncate rounded-tombol border px-3.5 py-1.5 text-label transition-colors duration-150 ${
+                    className={`block max-w-[17rem] truncate rounded-tombol border px-3 py-1.5 text-[12.5px] transition-colors duration-120 ${
                       aktif
-                        ? "border-pita bg-pita font-medium text-white"
-                        : "border-garis bg-kartu text-teks-2 hover:border-aksen/40 hover:text-teks"
+                        ? "border-aksen bg-[#EFF6FF] font-medium text-aksen"
+                        : "border-garis bg-kartu text-teks-2 hover:border-[#CBD5E1] hover:text-teks"
                     }`}
                   >
                     {p.nama}
@@ -156,12 +152,9 @@ export default async function PortalKlien({
         )}
 
         {!d.proyek ? (
-          <section className="kartu flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <span className="grid size-12 place-items-center rounded-tombol bg-[#EAF0F9] text-aksen">
-              <IkonPortal nama="proyek" className="size-6" />
-            </span>
-            <h1 className="text-isi-lg font-semibold text-teks">Belum ada proyek yang tertaut ke akun ini</h1>
-            <p className="max-w-md text-label text-teks-2">
+          <section className="kartu px-6 py-12 text-center">
+            <h1 className="text-[15px] font-semibold text-teks">Belum ada proyek yang tertaut ke akun ini</h1>
+            <p className="mx-auto mt-1 max-w-md text-[13px] text-samar">
               Hubungi project manager Magflow yang menangani pekerjaan Anda agar akun ini ditautkan ke proyek.
             </p>
           </section>
@@ -197,36 +190,38 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
   ];
 
   return (
-    <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
+    <div className="lg:grid lg:grid-cols-[192px_minmax(0,1fr)] lg:gap-6">
       <NavPortal bagian={bagian} />
-      <div className="halaman-masuk min-w-0 space-y-5">
-        <section id="ringkasan" className="sambutan scroll-mt-32 rounded-kartu lg:scroll-mt-24">
-          <div className="relative z-10 flex flex-wrap items-end justify-between gap-6 p-6 sm:p-8">
-            <div className="max-w-lg min-w-[16rem] flex-1 space-y-2">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
+      <div className="min-w-0 space-y-4">
+        <section id="ringkasan" className="kartu scroll-mt-28 overflow-hidden lg:scroll-mt-20">
+          <div className="flex flex-wrap items-end justify-between gap-5 p-5 sm:p-6">
+            <div className="max-w-lg min-w-[16rem] flex-1 space-y-1">
+              <p className="text-[12px] font-medium text-samar">
                 {p.kode} · {p.klien}
               </p>
-              <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em] sm:text-[30px]">{p.nama}</h1>
+              <h1 className="text-[20px] leading-snug font-semibold tracking-[-0.015em] text-teks sm:text-[22px]">{p.nama}</h1>
               {(p.mulai || p.selesai) && (
-                <p className="text-label text-white/70">
+                <p className="text-[12.5px] text-samar">
                   {p.mulai && p.selesai
-                    ? `${formatTanggalPendek(p.mulai)} sampai ${formatTanggalPendek(p.selesai)}`
+                    ? `${formatTanggalPendek(p.mulai)} – ${formatTanggalPendek(p.selesai)}`
                     : p.mulai
                       ? `Mulai ${formatTanggalPendek(p.mulai)}`
                       : `Target selesai ${formatTanggalPendek(p.selesai!)}`}
                 </p>
               )}
             </div>
-            <div className="w-full sm:ml-auto sm:w-56">
+            <div className="w-full sm:ml-auto sm:w-52">
               {d.progres === null ? (
-                <p className="text-label text-white/70">Progres tampil setelah laporan harian pertama diperiksa.</p>
+                <p className="text-[12.5px] text-samar">Progres tampil setelah laporan harian pertama diperiksa.</p>
               ) : (
                 <>
-                  <p className="text-[11px] font-semibold tracking-[0.12em] text-[#8AB8FF] uppercase sm:text-right">Progres pekerjaan</p>
-                  <p className="mt-1 text-[44px] leading-none font-semibold tabular-nums sm:text-right">{d.progres}%</p>
-                  <ProgresMiring persen={d.progres} className="mt-3 bg-white/15" />
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[12px] text-samar">Progres pekerjaan</p>
+                    <p className="text-[22px] leading-none font-semibold text-teks tabular-nums">{d.progres}%</p>
+                  </div>
+                  <ProgresMiring persen={d.progres} className="mt-2.5" />
                   {d.progresDiperbarui && (
-                    <p className="mt-2 text-[12px] text-white/60 sm:text-right">
+                    <p className="mt-1.5 text-[11.5px] text-samar sm:text-right">
                       Diperbarui {formatTanggalPendek(d.progresDiperbarui, false)}, {formatJam(d.progresDiperbarui)} WIB
                     </p>
                   )}
@@ -235,21 +230,21 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
             </div>
           </div>
           {d.sites.length > 1 && (
-            <div className="relative z-10 grid gap-px border-t border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-px border-t border-garis bg-garis sm:grid-cols-2 lg:grid-cols-3">
               {d.sites.map((s) => (
-                <div key={s.id} className="bg-pita/95 px-6 py-3.5">
-                  <div className="flex items-baseline justify-between gap-3 text-label">
-                    <span className="truncate text-white/80">{s.nama}</span>
-                    <span className="font-medium tabular-nums">{s.progres === null ? "—" : `${s.progres}%`}</span>
+                <div key={s.id} className="bg-[#FAFBFD] px-5 py-3">
+                  <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                    <span className="truncate text-teks-2">{s.nama}</span>
+                    <span className="font-medium text-teks tabular-nums">{s.progres === null ? "—" : `${s.progres}%`}</span>
                   </div>
-                  {s.progres !== null && <ProgresMiring persen={s.progres} className="mt-2 !h-1 bg-white/15" />}
+                  {s.progres !== null && <ProgresMiring persen={s.progres} className="mt-1.5 !h-1" />}
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        <div className="bertahap grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Angka label="Nilai kontrak" nilai={formatRupiahRingkas(p.nilaiKontrak)} ikon="uang" nada="aksen" ket={`${riwayatBast.length} serah terima selesai`} />
           <Angka
             label="Belum dibayar"

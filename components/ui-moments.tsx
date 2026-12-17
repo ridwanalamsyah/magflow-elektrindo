@@ -127,7 +127,7 @@ export function TombolSalin({
   );
 }
 
-/** ProgresMiring: batang progres bermotif garis miring 31° dari logo Magflow. */
+/** ProgresMiring: batang progres tipis padat tanpa motif garis dekoratif. */
 export function ProgresMiring({
   persen,
   className = "",
@@ -137,14 +137,10 @@ export function ProgresMiring({
 }) {
   const aman = Math.max(0, Math.min(100, persen));
   return (
-    <div className={`h-2 w-full overflow-hidden rounded-tombol bg-garis ${className}`}>
+    <div className={`h-1.5 w-full overflow-hidden rounded-[2px] bg-[#E2E6EE] ${className}`}>
       <div
-        className="h-full rounded-tombol bg-aksen transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{
-          width: `${aman}%`,
-          backgroundImage:
-            "repeating-linear-gradient(-59deg, rgba(255,255,255,0.22) 0 6px, transparent 6px 12px)",
-        }}
+        className="h-full rounded-[2px] bg-aksen transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
+        style={{ width: `${aman}%` }}
       />
     </div>
   );

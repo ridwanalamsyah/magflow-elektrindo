@@ -29,7 +29,7 @@ export function UnggahDokumen({ id, label = "Unggah dokumen" }: { id?: string; l
     router.refresh();
   }
 
-  const kelasIsian = "h-10 w-full rounded-lg border border-garis px-3 text-isi focus:border-aksen focus:outline-none";
+  const kelasIsian = "h-10 w-full rounded-tombol border border-garis px-3 text-isi focus:border-aksen focus:outline-none";
   if (!buka) {
     return (
       <button type="button" onClick={() => setBuka(true)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
@@ -67,7 +67,7 @@ export function UnggahDokumen({ id, label = "Unggah dokumen" }: { id?: string; l
             type="file"
             required={Boolean(id)}
             accept="application/pdf,image/jpeg,image/png"
-            className="block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
+            className="block w-full text-label text-teks-2 file:mr-3 file:rounded-tombol file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
           />
         </label>
       </div>

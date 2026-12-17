@@ -1,57 +1,53 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   Token desain PT. Magflow Elektrindo Persada (PRD.md › Panduan desain)
-   Pakai lewat utility Tailwind: bg-aksen, text-teks-2, border-garis,
-   rounded-kartu, text-judul, dst.
+   Token Ruang Kerja Operasional PT. Magflow Elektrindo Persada
+   Mode Operate: tenang, padat, kontras tegas, sudut 4px seragam.
    ===================================================================== */
 @theme {
-  /* Warna Sistem Terpadu PT. Magflow Elektrindo Persada */
   --color-aksen: #15499a;
-  --color-teks: #0b192f;
-  --color-teks-2: #334155;
+  --color-teks: #0f172a;
+  --color-teks-2: #475569;
   --color-samar: #64748b;
-  --color-garis: #d8e1ee;
-  --color-latar: #f4f6fa;
+  --color-garis: #e2e6ee;
+  --color-latar: #f5f6f8;
   --color-kartu: #ffffff;
-  --color-kartu-garis: rgba(11, 26, 51, 0.12);
-  /* Hanya untuk status */
-  --color-baik: #15803d;
-  --color-peringatan: #9a5800;
-  --color-bahaya: #b91c1c;
-  /* Permukaan Deep Electrical Navy */
-  --color-pita: #0b1a33;
-  /* Bagian merah logo (hanya untuk logo & lencana prioritas) */
+  --color-kartu-garis: #dce1ea;
+
+  /* Status semantik */
+  --color-baik: #166534;
+  --color-peringatan: #92400e;
+  --color-bahaya: #991b1b;
+
+  /* Tinta gelap & merah logo */
+  --color-pita: #0f172a;
   --color-logo-merah: #b6302a;
 
-  /* Huruf: Inter */
+  /* Tipografi: satu keluarga Inter untuk seluruh UI operasional */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* Ukuran huruf: judul 28, isi 15–16, label 13 */
-  --text-judul: 1.75rem;
-  --text-judul--line-height: 2.125rem;
-  --text-isi: 0.9375rem;
+  --text-judul: 1.3125rem;
+  --text-judul--line-height: 1.75rem;
+  --text-isi: 0.875rem;
   --text-isi--line-height: 1.375rem;
-  --text-isi-lg: 1rem;
-  --text-isi-lg--line-height: 1.5rem;
+  --text-isi-lg: 0.9375rem;
+  --text-isi-lg--line-height: 1.4rem;
   --text-label: 0.8125rem;
-  --text-label--line-height: 1.15rem;
+  --text-label--line-height: 1.2rem;
 
-  /* Ketebalan 400–600 */
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
 
-  /* Sudut presisi arsitektural (selaras dengan situs publik 0px) */
-  --radius-daftar: 2px;
-  --radius-kartu: 2px;
-  --radius-tombol: 2px;
+  /* Satu skala sudut 4px untuk kartu, daftar, tombol, dan input */
+  --radius-daftar: 4px;
+  --radius-kartu: 4px;
+  --radius-tombol: 4px;
 
-  /* Tinggi tombol & target ketuk */
-  --spacing-tombol: 48px;
-  --spacing-ketuk: 44px;
+  /* Ukuran kontrol operasional proporsional */
+  --spacing-tombol: 36px;
+  --spacing-ketuk: 40px;
 
-  /* Gerak */
   --animate-garis-memuat: garis-memuat 0.9s linear infinite;
 }
 
@@ -59,57 +55,6 @@
   to {
     background-position: 24px 0;
   }
-}
-
-@keyframes logo-gelombang {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    transform: scale(0.97);
-    opacity: 0;
-  }
-  100% {
-    clip-path: inset(0 0 0 0);
-    transform: scale(1.02);
-    opacity: 0.1;
-  }
-}
-
-@keyframes centang-muncul {
-  0% {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes getar-merah {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-4px);
-  }
-  40%,
-  80% {
-    transform: translateX(4px);
-  }
-}
-
-.animasi-logo-gelombang {
-  animation: logo-gelombang 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animasi-centang {
-  animation: centang-muncul 300ms 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animasi-getar {
-  animation: getar-merah 340ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
@@ -135,22 +80,19 @@ body {
 
 :focus-visible {
   outline: 2px solid #15499a;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 @layer components {
-  /* Kartu arsitektural: sudut tegas 2px, garis mineral, elevasi terukur */
   .kartu {
     background: var(--color-kartu);
     border: 1px solid var(--color-kartu-garis);
     border-radius: var(--radius-kartu);
     transition:
-      border-color 180ms var(--ease-ui),
-      box-shadow 200ms var(--ease-ui),
-      transform 180ms var(--ease-ui);
+      border-color 150ms var(--ease-ui),
+      background-color 150ms var(--ease-ui);
   }
 
-  /* Daftar berkelompok */
   .daftar {
     background: var(--color-kartu);
     border: 1px solid var(--color-kartu-garis);
@@ -162,38 +104,30 @@ body {
   }
   .daftar > a,
   .daftar > button {
-    transition:
-      background-color 140ms var(--ease-ui),
-      transform 140ms var(--ease-ui);
+    transition: background-color 140ms var(--ease-ui);
   }
   .daftar > a:active,
   .daftar > button:active {
     background-color: var(--color-latar);
   }
 
-  /* Tombol: tinggi 48 px, sudut presisi 2px, respons tekan tanpa bounce */
   .tombol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-height: var(--spacing-tombol);
-    padding: 0 20px;
+    padding: 0 14px;
     border-radius: var(--radius-tombol);
     font-weight: 500;
-    font-size: var(--text-isi);
+    font-size: var(--text-label);
     cursor: pointer;
     touch-action: manipulation;
     transition:
-      transform 140ms var(--ease-ui),
-      background-color 160ms var(--ease-ui),
-      border-color 160ms var(--ease-ui),
-      box-shadow 180ms var(--ease-ui),
-      opacity 150ms var(--ease-ui);
-  }
-  .tombol:not(:disabled):active {
-    transform: scale(0.97);
-    transition-duration: 90ms;
+      background-color 140ms var(--ease-ui),
+      border-color 140ms var(--ease-ui),
+      color 140ms var(--ease-ui),
+      opacity 140ms var(--ease-ui);
   }
   .tombol-utama {
     background: var(--color-aksen);
@@ -203,14 +137,13 @@ body {
   .tombol-kedua {
     background: var(--color-kartu);
     color: var(--color-teks);
-    border: 1px solid var(--color-garis);
+    border: 1px solid #cbd5e1;
   }
   .tombol:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
 
-  /* Indikator memuat: garis miring 31 derajat dari logo */
   .garis-memuat {
     background-image: repeating-linear-gradient(
       -59deg,
@@ -220,63 +153,24 @@ body {
     background-size: 24px 100%;
     animation: var(--animate-garis-memuat);
   }
-
-  /* Animasi masuk halus panel & halaman (cepat, tanpa jeda bertumpuk) */
-  .animasi-masuk {
-    animation: masuk-halus 200ms var(--ease-ui) both;
-  }
 }
 
 @media (hover: hover) {
-  .kartu:hover {
-    border-color: rgba(21, 73, 154, 0.24);
-  }
   .tombol-utama:hover:not(:disabled) {
     background: #0d3677;
     border-color: #0d3677;
   }
   .tombol-kedua:hover:not(:disabled) {
-    border-color: rgba(21, 73, 154, 0.35);
-    background: #f8fafd;
-  }
-  .kartu-angkat:hover {
-    transform: translateY(-2px);
-    border-color: rgba(21, 73, 154, 0.35);
-    box-shadow: 0 12px 24px -16px rgba(11, 26, 51, 0.25);
-  }
-  .ubin-pintas:hover svg {
-    transform: translateY(-2px);
-  }
-  .baris-antrean:hover::before {
-    transform: scaleY(1);
+    border-color: #94a3b8;
+    background: #f8fafc;
   }
 }
 
-@keyframes masuk-halus {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-}
-
-@keyframes pudar-saja {
-  from {
-    opacity: 0;
-  }
-}
-
-.muncul-naik {
-  animation: masuk-halus 420ms var(--ease-settle) both;
-}
-.muncul-skala {
-  animation: pudar-saja 480ms var(--ease-settle) both;
-}
-
-/* ---------- Panel kantor: ponsel ---------- */
+/* ---------- Panel kantor: tabel responsif ponsel ---------- */
 @media (max-width: 639px) {
   .tabel-tumpuk { overflow: visible; }
   .tabel-tumpuk thead { display: none; }
-  .tabel-tumpuk tr { display: block; padding: 14px 20px; }
+  .tabel-tumpuk tr { display: block; padding: 12px 16px; }
   .tabel-tumpuk td {
     display: flex;
     gap: 12px;
@@ -296,7 +190,7 @@ body {
   }
   .tabel-tumpuk td:first-child { padding-bottom: 6px !important; font-weight: 500; }
   .tabel-tumpuk td:first-child::before { content: none !important; }
-  .tabel-tumpuk td[data-label=""]:not(:first-child) { padding-top: 10px !important; }
+  .tabel-tumpuk td[data-label=""]:not(:first-child) { padding-top: 8px !important; }
   .tabel-tumpuk td:empty, .tabel-tumpuk td:has(> .isi-sel:empty) { display: none; }
 }
 
@@ -309,33 +203,33 @@ body {
   .geser-pudar::-webkit-scrollbar { display: none; }
 }
 
-/* Lembar bawah menu ponsel (transisi masuk & keluar terukur) */
+/* Lembar bawah menu ponsel */
 .lembar-latar {
-  transition: opacity 200ms var(--ease-ui);
+  transition: opacity 180ms var(--ease-ui);
 }
 .lembar-latar[data-state="open"] {
   opacity: 1;
 }
 .lembar-latar[data-state="closed"] {
   opacity: 0;
-  transition-duration: 150ms;
+  transition-duration: 140ms;
 }
 
 .lembar-naik {
-  transition: transform 280ms var(--ease-expo);
+  transition: transform 240ms var(--ease-expo);
 }
 .lembar-naik[data-state="open"] {
   transform: translateY(0);
 }
 .lembar-naik[data-state="closed"] {
   transform: translateY(100%);
-  transition-duration: 170ms;
+  transition-duration: 160ms;
   transition-timing-function: ease-out;
 }
 
 /* Kerangka pemuatan (loading.tsx) */
 .kilau {
-  background: linear-gradient(90deg, #e8edf5 0%, #f4f7fb 40%, #e8edf5 80%);
+  background: linear-gradient(90deg, #e8ecf2 0%, #f3f5f8 40%, #e8ecf2 80%);
   background-size: 200% 100%;
   animation: kilau-geser 1.25s linear infinite;
 }
@@ -344,109 +238,27 @@ body {
   to { background-position: -100% 0; }
 }
 
-/* Batang grafik panel tumbuh presisi tanpa bounce */
-.batang-tumbuh {
-  transform-origin: bottom;
-  animation: batang-tumbuh 440ms var(--ease-settle) both;
-}
-@keyframes batang-tumbuh {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-/* ===== Gerak Panel Kantor (Operate Mode: cepat, tenang, tanpa jeda waterfall) ===== */
-.halaman-masuk {
-  animation: masuk-halus 180ms var(--ease-ui) both;
-}
-
-.kartu-angkat:active {
-  transform: translateY(0) scale(0.99);
-}
-
-.ubin-pintas {
-  transition:
-    background-color 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    color 160ms var(--ease-ui),
-    transform 120ms var(--ease-ui);
-}
-.ubin-pintas svg {
-  transition: transform 180ms var(--ease-ui);
-}
-.ubin-pintas:active {
-  transform: scale(0.97);
-}
-
-/* Baris antrean: penanda garis kiri presisi */
-.baris-antrean {
-  position: relative;
-}
-.baris-antrean::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2.5px;
-  background: var(--color-aksen);
-  transform: scaleY(0);
-  transition: transform 180ms var(--ease-settle);
-}
-
-/* Kepala sambutan arsitektural Deep Electrical Navy (tanpa glow blob / garis bergerak) */
-.sambutan {
-  position: relative;
-  overflow: hidden;
-  background: #0b1a33;
-  border: 1px solid rgba(138, 184, 255, 0.22);
-  color: #ffffff;
-}
-.sambutan::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 140px;
-  height: 100%;
-  pointer-events: none;
-  background: linear-gradient(135deg, transparent 58%, rgba(138, 184, 255, 0.08) 58.5%);
-}
-
-/* Sorotan menu sidebar & tab halaman (presisi tanpa overshoot/bounce) */
-.sorot-menu {
-  transition:
-    transform 250ms var(--ease-settle),
-    height 250ms var(--ease-settle);
-}
-
-.sorot-tab {
-  transition:
-    transform 240ms var(--ease-settle),
-    width 240ms var(--ease-settle);
-}
-
-/* Notifikasi (toast): tenang & presisi tanpa memantul */
+/* Notifikasi singkat (toast) */
 .kabar {
-  animation: kabar-masuk 240ms var(--ease-expo) both;
+  animation: kabar-masuk 200ms var(--ease-expo) both;
 }
 .kabar-keluar {
-  animation: kabar-keluar 160ms ease-out both;
+  animation: kabar-keluar 140ms ease-out both;
 }
 .kabar-centang {
   stroke-dasharray: 16;
-  animation: centang-gambar 280ms 90ms var(--ease-settle) both;
+  animation: centang-gambar 240ms 60ms var(--ease-settle) both;
 }
 @keyframes kabar-masuk {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(8px);
   }
 }
 @keyframes kabar-keluar {
   to {
     opacity: 0;
-    transform: translateY(-6px) scale(0.985);
+    transform: translateY(-4px);
   }
 }
 @keyframes centang-gambar {
@@ -455,34 +267,33 @@ body {
   }
 }
 
-/* Baris antrean yang sudah diputuskan: keluar cepat tanpa thrashing padding */
+/* Baris antrean yang selesai diputuskan */
 .baris-keluar {
-  animation: baris-keluar 200ms var(--ease-ui) forwards;
+  animation: baris-keluar 180ms var(--ease-ui) forwards;
   pointer-events: none;
 }
 @keyframes baris-keluar {
   to {
     opacity: 0;
-    transform: translateX(14px);
   }
 }
 
-/* Jendela pencarian cepat (Ctrl+K) dengan transisi masuk & keluar */
+/* Jendela pencarian cepat (Ctrl+K) */
 .palet-latar {
-  transition: opacity 180ms var(--ease-ui);
+  transition: opacity 160ms var(--ease-ui);
 }
 .palet-latar[data-state="open"] {
   opacity: 1;
 }
 .palet-latar[data-state="closed"] {
   opacity: 0;
-  transition-duration: 140ms;
+  transition-duration: 130ms;
 }
 
 .palet-kotak {
   transition:
-    opacity 220ms var(--ease-expo),
-    transform 220ms var(--ease-expo);
+    opacity 180ms var(--ease-expo),
+    transform 180ms var(--ease-expo);
 }
 .palet-kotak[data-state="open"] {
   opacity: 1;
@@ -490,18 +301,12 @@ body {
 }
 .palet-kotak[data-state="closed"] {
   opacity: 0;
-  transform: translateY(-6px) scale(0.985);
-  transition-duration: 140ms;
+  transform: translateY(-4px) scale(0.99);
+  transition-duration: 130ms;
   transition-timing-function: ease-out;
 }
 
-/* Hormati prefers-reduced-motion tanpa mematikan umpan balik status */
 @media (prefers-reduced-motion: reduce) {
-  .halaman-masuk,
-  .animasi-masuk,
-  .muncul-naik,
-  .muncul-skala,
-  .batang-tumbuh,
   .kilau,
   .kabar,
   .kabar-keluar,
@@ -509,13 +314,9 @@ body {
   .baris-keluar {
     animation: none !important;
   }
-  .sorot-menu,
-  .sorot-tab,
-  .baris-antrean::before,
-  .ubin-pintas svg,
   .lembar-naik,
   .palet-kotak {
-    transition: opacity 140ms ease-out !important;
+    transition: opacity 120ms ease-out !important;
     transform: none !important;
   }
 }

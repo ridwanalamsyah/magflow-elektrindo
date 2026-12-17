@@ -45,7 +45,7 @@ export function FormSandi({ employeeId, nama, sudahAda }: { employeeId: string; 
 
   if (terbit) {
     return (
-      <div className="space-y-1 rounded-lg bg-[#E8F5EC] px-3 py-2 text-label">
+      <div className="space-y-1 rounded-tombol bg-[#E8F5EC] px-3 py-2 text-label">
         <p className="text-baik">Kata sandi {nama} tersimpan. Serahkan langsung, tidak lewat grup chat:</p>
         <p className="font-mono text-isi tracking-wide text-teks select-all">{terbit}</p>
         <button type="button" onClick={() => setTerbit(null)} className="text-[12px] text-teks-2 hover:text-teks">
@@ -68,7 +68,7 @@ export function FormSandi({ employeeId, nama, sudahAda }: { employeeId: string; 
           value={sandi}
           onChange={(e) => setSandi(e.target.value)}
           aria-label={`Kata sandi baru untuk ${nama}`}
-          className="h-9 flex-1 rounded-lg border border-garis px-3 font-mono text-label focus:border-aksen focus:outline-none"
+          className="h-9 flex-1 rounded-tombol border border-garis px-3 font-mono text-label focus:border-aksen focus:outline-none"
         />
         <button type="button" onClick={() => setSandi(acak())} className="px-1 text-[12px] text-aksen">
           Acak

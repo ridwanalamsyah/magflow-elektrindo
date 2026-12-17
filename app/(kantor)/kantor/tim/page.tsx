@@ -39,7 +39,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
           defaultValue={q}
           placeholder="Cari nama, NIK, atau jabatan"
           aria-label="Cari karyawan"
-          className="h-10 w-full max-w-xs rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
+          className="h-9 w-full max-w-xs rounded-tombol border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
         />
         <label className="flex items-center gap-2 text-label text-teks-2">
           <input type="checkbox" name="nonaktif" value="1" defaultChecked={Boolean(nonaktif)} className="size-4 accent-[#15499A]" />

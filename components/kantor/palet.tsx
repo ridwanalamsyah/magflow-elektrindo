@@ -127,15 +127,15 @@ export function Palet({ menu }: { menu: MenuNav[] }) {
         type="button"
         aria-label="Tutup pencarian"
         data-state={stateAttr}
-        className="palet-latar absolute inset-0 bg-[#07152B]/55 backdrop-blur-[2px]"
+        className="palet-latar absolute inset-0 bg-[#0F172A]/35"
         onClick={tutupDialog}
       />
       <div
         data-state={stateAttr}
-        className="palet-kotak relative mx-auto mt-[12vh] w-[min(640px,calc(100%-24px))] overflow-hidden rounded-kartu border border-[#15499A]/30 bg-kartu shadow-[0_30px_80px_-20px_rgba(7,21,43,0.55)]"
+        className="palet-kotak relative mx-auto mt-[12vh] w-[min(600px,calc(100%-24px))] overflow-hidden rounded-kartu border border-kartu-garis bg-kartu shadow-[0_20px_50px_-12px_rgba(15,23,42,0.28)]"
       >
-        <div className="flex items-center gap-3 border-b border-garis bg-[#F8FAFD] px-4">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0 text-aksen">
+        <div className="flex items-center gap-3 border-b border-garis bg-[#FAFBFD] px-4">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 text-samar">
             <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
           </svg>
           <input

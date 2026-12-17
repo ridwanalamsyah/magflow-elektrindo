@@ -48,7 +48,7 @@ export function FormSertifikat({
       </button>
     );
   }
-  const kelas = "h-10 w-full rounded-tombol border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
+  const kelas = "h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
   const idDaftar = `saran-sertifikat-${awal?.id ?? "baru"}`;
   return (
     <form onSubmit={kirim} className="w-full space-y-3 text-left">
@@ -76,7 +76,7 @@ export function FormSertifikat({
             name="berkas"
             type="file"
             accept="application/pdf,image/jpeg,image/png"
-            className="block w-full text-label text-teks-2 file:mr-3 file:rounded-tombol file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
+            className="block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
           />
         </label>
       </div>

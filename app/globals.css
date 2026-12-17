@@ -1,53 +1,57 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   Token Ruang Kerja Operasional PT. Magflow Elektrindo Persada
-   Mode Operate: tenang, padat, kontras tegas, sudut 4px seragam.
+   Token desain PT. Magflow Elektrindo Persada (PRD.md › Panduan desain)
+   Pakai lewat utility Tailwind: bg-aksen, text-teks-2, border-garis,
+   rounded-kartu, text-judul, dst.
    ===================================================================== */
 @theme {
+  /* Warna. Aksen satu-satunya: tombol utama, pilihan aktif, tautan. */
   --color-aksen: #15499a;
-  --color-teks: #0f172a;
-  --color-teks-2: #475569;
-  --color-samar: #64748b;
-  --color-garis: #e2e6ee;
-  --color-latar: #f5f6f8;
+  --color-teks: #18181b;
+  --color-teks-2: #52525b;
+  --color-samar: #71717a;
+  --color-garis: #e4e4e7;
+  --color-latar: #f4f4f5;
   --color-kartu: #ffffff;
-  --color-kartu-garis: #dce1ea;
+  --color-kartu-garis: rgba(24, 24, 27, 0.06);
+  /* Hanya untuk status */
+  --color-baik: #15803d;
+  --color-peringatan: #9a5800;
+  --color-bahaya: #b91c1c;
+  /* Pita layar sukses */
+  --color-pita: #0e1a33;
+  /* Bagian merah logo (hanya untuk logo, bukan aksen UI) */
+  --color-logo-merah: #d7262f;
 
-  /* Status semantik */
-  --color-baik: #166534;
-  --color-peringatan: #92400e;
-  --color-bahaya: #991b1b;
-
-  /* Tinta gelap & merah logo */
-  --color-pita: #0f172a;
-  --color-logo-merah: #b6302a;
-
-  /* Tipografi: satu keluarga Inter untuk seluruh UI operasional */
+  /* Huruf: Inter */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --text-judul: 1.3125rem;
-  --text-judul--line-height: 1.75rem;
-  --text-isi: 0.875rem;
-  --text-isi--line-height: 1.375rem;
-  --text-isi-lg: 0.9375rem;
-  --text-isi-lg--line-height: 1.4rem;
-  --text-label: 0.8125rem;
-  --text-label--line-height: 1.2rem;
+  /* Ukuran huruf: judul 28, isi 15–16, label 13 */
+  --text-judul: 28px;
+  --text-judul--line-height: 34px;
+  --text-isi: 15px;
+  --text-isi--line-height: 22px;
+  --text-isi-lg: 16px;
+  --text-isi-lg--line-height: 24px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
 
+  /* Ketebalan 400–600, tidak pernah lebih tebal */
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
 
-  /* Satu skala sudut 4px untuk kartu, daftar, tombol, dan input */
-  --radius-daftar: 4px;
-  --radius-kartu: 4px;
-  --radius-tombol: 4px;
+  /* Sudut */
+  --radius-daftar: 12px;
+  --radius-kartu: 14px;
+  --radius-tombol: 10px;
 
-  /* Ukuran kontrol operasional proporsional */
-  --spacing-tombol: 36px;
-  --spacing-ketuk: 40px;
+  /* Tinggi tombol & target ketuk (sarung tangan) */
+  --spacing-tombol: 48px;
+  --spacing-ketuk: 44px;
 
+  /* Gerak */
   --animate-garis-memuat: garis-memuat 0.9s linear infinite;
 }
 
@@ -57,11 +61,63 @@
   }
 }
 
+/* Gerak layar sukses (PRD › Panduan desain › Gerak):
+   logo besar terpotong 10% muncul bergelombang kiri->kanan sambil zoom pelan,
+   lalu tanda centang muncul. */
+@keyframes logo-gelombang {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1.03);
+    opacity: 0.1;
+  }
+}
+
+@keyframes centang-muncul {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Item APD kurang bergetar merah */
+@keyframes getar-merah {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+.animasi-logo-gelombang {
+  animation: logo-gelombang 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animasi-centang {
+  animation: centang-muncul 0.35s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animasi-getar {
+  animation: getar-merah 0.38s ease-in-out;
+}
+
 :root {
   color-scheme: light;
-  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
 }
 
 html,
@@ -73,26 +129,23 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-::selection {
-  background-color: #15499a;
-  color: #ffffff;
-}
-
-:focus-visible {
-  outline: 2px solid #15499a;
-  outline-offset: 1px;
-}
-
 @layer components {
+  /* Kartu: sudut 14 px, latar putih, garis tipis, elevasi halus saat berinteraksi */
   .kartu {
     background: var(--color-kartu);
     border: 1px solid var(--color-kartu-garis);
     border-radius: var(--radius-kartu);
     transition:
-      border-color 150ms var(--ease-ui),
-      background-color 150ms var(--ease-ui);
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kartu:hover {
+    border-color: rgba(24, 24, 27, 0.12);
+    box-shadow: 0 6px 20px -10px rgba(24, 24, 27, 0.1);
   }
 
+  /* Daftar berkelompok: sudut 12 px, pemisah garis */
   .daftar {
     background: var(--color-kartu);
     border: 1px solid var(--color-kartu-garis);
@@ -104,46 +157,60 @@ body {
   }
   .daftar > a,
   .daftar > button {
-    transition: background-color 140ms var(--ease-ui);
+    transition:
+      background-color 150ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .daftar > a:active,
   .daftar > button:active {
     background-color: var(--color-latar);
   }
 
+  /* Tombol: tinggi 48 px, sudut 10 px, respons taktil spring (ui-moments) */
   .tombol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     min-height: var(--spacing-tombol);
-    padding: 0 14px;
+    padding: 0 20px;
     border-radius: var(--radius-tombol);
     font-weight: 500;
-    font-size: var(--text-label);
+    font-size: var(--text-isi);
     cursor: pointer;
-    touch-action: manipulation;
     transition:
-      background-color 140ms var(--ease-ui),
-      border-color 140ms var(--ease-ui),
-      color 140ms var(--ease-ui),
-      opacity 140ms var(--ease-ui);
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      opacity 150ms ease;
+  }
+  .tombol:active:not(:disabled) {
+    transform: scale(0.975);
   }
   .tombol-utama {
     background: var(--color-aksen);
     color: #fff;
-    border: 1px solid var(--color-aksen);
+  }
+  .tombol-utama:hover:not(:disabled) {
+    background: #123e84;
+    box-shadow: 0 6px 16px -6px rgba(21, 73, 154, 0.45);
   }
   .tombol-kedua {
     background: var(--color-kartu);
     color: var(--color-teks);
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-garis);
+  }
+  .tombol-kedua:hover:not(:disabled) {
+    border-color: rgba(24, 24, 27, 0.22);
+    background: #fafafa;
   }
   .tombol:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: not-allowed;
   }
 
+  /* Indikator memuat: garis miring 31 derajat dari logo */
   .garis-memuat {
     background-image: repeating-linear-gradient(
       -59deg,
@@ -153,24 +220,75 @@ body {
     background-size: 24px 100%;
     animation: var(--animate-garis-memuat);
   }
-}
 
-@media (hover: hover) {
-  .tombol-utama:hover:not(:disabled) {
-    background: #0d3677;
-    border-color: #0d3677;
-  }
-  .tombol-kedua:hover:not(:disabled) {
-    border-color: #94a3b8;
-    background: #f8fafc;
+  /* Animasi masuk halus panel & halaman */
+  .animasi-masuk {
+    animation: masuk-halus 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
-/* ---------- Panel kantor: tabel responsif ponsel ---------- */
+@keyframes masuk-halus {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hero situs: isi naik berurutan, foto membesar halus. Hanya sekali saat halaman dibuka. */
+@keyframes naik-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes skala-masuk {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.muncul-naik {
+  animation: naik-masuk 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.muncul-naik:nth-child(2) { animation-delay: 70ms; }
+.muncul-naik:nth-child(3) { animation-delay: 140ms; }
+.muncul-naik:nth-child(4) { animation-delay: 210ms; }
+.muncul-skala {
+  animation: skala-masuk 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+.muncul-skala + .muncul-naik { animation-delay: 520ms; }
+
+/* Semua gerak dimatikan bila pengguna memilih kurangi gerak */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Panel kantor: ponsel ---------- */
+
+/* Tabel jadi kartu berlabel di layar sempit: tidak perlu geser ke samping. */
 @media (max-width: 639px) {
   .tabel-tumpuk { overflow: visible; }
   .tabel-tumpuk thead { display: none; }
-  .tabel-tumpuk tr { display: block; padding: 12px 16px; }
+  .tabel-tumpuk tr { display: block; padding: 14px 20px; }
   .tabel-tumpuk td {
     display: flex;
     gap: 12px;
@@ -188,12 +306,15 @@ body {
     line-height: 1.35;
     color: var(--color-samar);
   }
+  /* Kolom pertama = judul kartu */
   .tabel-tumpuk td:first-child { padding-bottom: 6px !important; font-weight: 500; }
   .tabel-tumpuk td:first-child::before { content: none !important; }
-  .tabel-tumpuk td[data-label=""]:not(:first-child) { padding-top: 8px !important; }
+  /* Kolom aksi (tanpa judul) penuh selebar kartu */
+  .tabel-tumpuk td[data-label=""]:not(:first-child) { padding-top: 10px !important; }
   .tabel-tumpuk td:empty, .tabel-tumpuk td:has(> .isi-sel:empty) { display: none; }
 }
 
+/* Deret tab yang bisa digeser: pudar di tepi kanan sebagai tanda masih ada isi. */
 @media (max-width: 767px) {
   .geser-pudar {
     -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
@@ -204,61 +325,177 @@ body {
 }
 
 /* Lembar bawah menu ponsel */
-.lembar-latar {
-  transition: opacity 180ms var(--ease-ui);
-}
-.lembar-latar[data-state="open"] {
-  opacity: 1;
-}
-.lembar-latar[data-state="closed"] {
-  opacity: 0;
-  transition-duration: 140ms;
-}
+@keyframes lembar-naik { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes lembar-pudar { from { opacity: 0; } to { opacity: 1; } }
+.lembar-naik { animation: lembar-naik 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lembar-latar { animation: lembar-pudar 200ms ease-out both; }
 
-.lembar-naik {
-  transition: transform 240ms var(--ease-expo);
-}
-.lembar-naik[data-state="open"] {
-  transform: translateY(0);
-}
-.lembar-naik[data-state="closed"] {
-  transform: translateY(100%);
-  transition-duration: 160ms;
-  transition-timing-function: ease-out;
-}
-
-/* Kerangka pemuatan (loading.tsx) */
+/* Kerangka pemuatan berkilau untuk panel (loading.tsx). */
 .kilau {
-  background: linear-gradient(90deg, #e8ecf2 0%, #f3f5f8 40%, #e8ecf2 80%);
+  background: linear-gradient(90deg, #ececee 0%, #f6f6f7 40%, #ececee 80%);
   background-size: 200% 100%;
-  animation: kilau-geser 1.25s linear infinite;
+  animation: kilau-geser 1.2s ease-in-out infinite;
 }
 @keyframes kilau-geser {
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .kilau { animation: none; }
+}
 
-/* Notifikasi singkat (toast) */
+/* Batang grafik panel tumbuh dari bawah saat muncul */
+.batang-tumbuh {
+  transform-origin: bottom;
+  animation: batang-tumbuh 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes batang-tumbuh {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .batang-tumbuh {
+    animation: none;
+  }
+}
+
+/* ===== Gerak Panel Kantor ===== */
+/* Bagian halaman muncul bertahap: naik 10 px + pudar, jeda 60 ms per bagian. */
+.halaman-masuk > *,
+.bertahap > * {
+  animation: naik-masuk 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.halaman-masuk > :nth-child(2) { animation-delay: 60ms; }
+.halaman-masuk > :nth-child(3) { animation-delay: 120ms; }
+.halaman-masuk > :nth-child(4) { animation-delay: 180ms; }
+.halaman-masuk > :nth-child(5) { animation-delay: 240ms; }
+.halaman-masuk > :nth-child(n + 6) { animation-delay: 300ms; }
+.bertahap > :nth-child(1) { animation-delay: calc(var(--jeda, 0ms) + 0ms); }
+.bertahap > :nth-child(2) { animation-delay: calc(var(--jeda, 0ms) + 50ms); }
+.bertahap > :nth-child(3) { animation-delay: calc(var(--jeda, 0ms) + 100ms); }
+.bertahap > :nth-child(4) { animation-delay: calc(var(--jeda, 0ms) + 150ms); }
+.bertahap > :nth-child(5) { animation-delay: calc(var(--jeda, 0ms) + 200ms); }
+.bertahap > :nth-child(6) { animation-delay: calc(var(--jeda, 0ms) + 250ms); }
+.bertahap > :nth-child(7) { animation-delay: calc(var(--jeda, 0ms) + 300ms); }
+.bertahap > :nth-child(n + 8) { animation-delay: calc(var(--jeda, 0ms) + 350ms); }
+@keyframes naik-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Kartu yang bisa diklik terangkat sedikit saat disorot; ikon ikut bergeser. */
+.kartu-angkat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -14px rgba(14, 26, 51, 0.25);
+}
+.kartu-angkat:active {
+  transform: translateY(0) scale(0.99);
+}
+.ubin-pintas svg {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ubin-pintas:hover svg {
+  transform: translateY(-3px) scale(1.08);
+}
+.ubin-pintas:active {
+  transform: scale(0.96);
+}
+
+/* Baris antrean: sorotan garis kiri saat disorot. */
+.baris-antrean {
+  position: relative;
+}
+.baris-antrean::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-aksen);
+  transform: scaleY(0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.baris-antrean:hover::before {
+  transform: scaleY(1);
+}
+
+/* Kepala sambutan: pola garis miring 31° dari logo, bergeser pelan. */
+.sambutan {
+  position: relative;
+  overflow: hidden;
+  background: #0e1a33;
+  color: #fff;
+}
+.sambutan::before {
+  content: "";
+  position: absolute;
+  inset: -40px -40px -40px 45%;
+  background-image: repeating-linear-gradient(-59deg, rgba(255, 255, 255, 0.06) 0 14px, transparent 14px 34px);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+  animation: garis-geser 18s linear infinite;
+}
+.sambutan::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -80px;
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(21, 73, 154, 0.55), transparent 70%);
+}
+@keyframes garis-geser {
+  to {
+    transform: translateX(-68px);
+  }
+}
+
+/* Sorotan menu sidebar yang meluncur ke menu aktif. */
+.sorot-menu {
+  transition:
+    transform 380ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    height 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halaman-masuk > *,
+  .bertahap > *,
+  .sambutan::before {
+    animation: none;
+  }
+  .sorot-menu,
+  .baris-antrean::before,
+  .ubin-pintas svg {
+    transition: none;
+  }
+}
+
+/* Notifikasi (toast): muncul memantul dari bawah, centang tergambar. */
 .kabar {
-  animation: kabar-masuk 200ms var(--ease-expo) both;
+  animation: kabar-masuk 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .kabar-keluar {
-  animation: kabar-keluar 140ms ease-out both;
+  animation: kabar-keluar 280ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 .kabar-centang {
   stroke-dasharray: 16;
-  animation: centang-gambar 240ms 60ms var(--ease-settle) both;
+  animation: centang-gambar 360ms 160ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 @keyframes kabar-masuk {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(16px) scale(0.94);
   }
 }
 @keyframes kabar-keluar {
   to {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(8px) scale(0.97);
   }
 }
 @keyframes centang-gambar {
@@ -267,56 +504,69 @@ body {
   }
 }
 
-/* Baris antrean yang selesai diputuskan */
+/* Baris antrean yang sudah diputuskan: meluncur ke kanan lalu menutup. */
 .baris-keluar {
-  animation: baris-keluar 180ms var(--ease-ui) forwards;
+  animation: baris-keluar 460ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  overflow: hidden;
   pointer-events: none;
 }
 @keyframes baris-keluar {
-  to {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 320px;
+  }
+  45% {
+    opacity: 0;
+    transform: translateX(40px);
+    max-height: 320px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(40px);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* Jendela pencarian cepat */
+.palet-latar {
+  animation: pudar-masuk 180ms ease both;
+}
+.palet-kotak {
+  animation: palet-masuk 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+@keyframes pudar-masuk {
+  from {
     opacity: 0;
   }
 }
-
-/* Jendela pencarian cepat (Ctrl+K) */
-.palet-latar {
-  transition: opacity 160ms var(--ease-ui);
+@keyframes palet-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
 }
-.palet-latar[data-state="open"] {
-  opacity: 1;
-}
-.palet-latar[data-state="closed"] {
-  opacity: 0;
-  transition-duration: 130ms;
-}
-
-.palet-kotak {
-  transition:
-    opacity 180ms var(--ease-expo),
-    transform 180ms var(--ease-expo);
-}
-.palet-kotak[data-state="open"] {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-.palet-kotak[data-state="closed"] {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.99);
-  transition-duration: 130ms;
-  transition-timing-function: ease-out;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .kilau,
   .kabar,
   .kabar-keluar,
   .kabar-centang,
-  .baris-keluar {
-    animation: none !important;
-  }
-  .lembar-naik,
+  .baris-keluar,
+  .palet-latar,
   .palet-kotak {
-    transition: opacity 120ms ease-out !important;
-    transform: none !important;
+    animation-duration: 1ms;
+  }
+}
+
+/* Sorotan tab halaman meluncur ke tab aktif */
+.sorot-tab {
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sorot-tab {
+    transition: none;
   }
 }

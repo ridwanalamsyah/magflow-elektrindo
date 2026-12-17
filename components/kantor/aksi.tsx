@@ -108,7 +108,7 @@ export function TombolAksi({
               type={alasan.tipe === "waktu" ? "datetime-local" : "date"}
               value={teks}
               onChange={(e) => setTeks(e.target.value)}
-              className="h-10 w-full rounded-tombol border border-garis px-3 text-label tabular-nums focus:border-aksen focus:outline-none"
+              className="h-10 w-full rounded-lg border border-garis px-3 text-label tabular-nums focus:border-aksen focus:outline-none"
             />
           </label>
         ) : (
@@ -120,7 +120,7 @@ export function TombolAksi({
           onChange={(e) => setTeks(e.target.value)}
           placeholder={alasan.label}
           aria-label={alasan.label}
-          className="w-full resize-none rounded-tombol border border-garis px-3 py-2 text-label focus:border-aksen focus:outline-none"
+          className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-label focus:border-aksen focus:outline-none"
         />
         )}
         {galat && <p className="text-[12px] text-bahaya">{galat}</p>}
@@ -261,7 +261,7 @@ function IsiFormAksi({
               <select
                 value={nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
-                className="h-10 w-full rounded-tombol border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
+                className="h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
               >
                 {!i.bawaan && <option value="">Pilih…</option>}
                 {i.opsi?.map((o) => (
@@ -275,7 +275,7 @@ function IsiFormAksi({
                 rows={3}
                 value={nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
-                className="w-full resize-none rounded-tombol border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none"
+                className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none"
               />
             ) : i.tipe === "berkas" ? (
               <input
@@ -286,7 +286,7 @@ function IsiFormAksi({
                   const teks = f ? await f.text() : "";
                   setNilai((n) => ({ ...n, [i.nama]: teks }));
                 }}
-                className="block w-full text-label text-teks-2 file:mr-3 file:rounded-tombol file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
+                className="block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
               />
             ) : i.tipe === "centang" ? (
               <span className="flex h-10 items-center gap-2">
@@ -304,7 +304,7 @@ function IsiFormAksi({
                 inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : undefined}
                 value={i.tipe === "rupiah" && nilai[i.nama] ? Number(nilai[i.nama].replace(/\D/g, "") || 0).toLocaleString("id-ID") : nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: i.tipe === "rupiah" ? e.target.value.replace(/\D/g, "") : e.target.value }))}
-                className="h-10 w-full rounded-tombol border border-garis px-3 text-isi tabular-nums focus:border-aksen focus:outline-none"
+                className="h-10 w-full rounded-lg border border-garis px-3 text-isi tabular-nums focus:border-aksen focus:outline-none"
               />
             )}
             {i.petunjuk && i.tipe !== "centang" && <span className="block text-[12px] text-samar">{i.petunjuk}</span>}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MagflowBrandLockup } from "@/components/logo";
+import { LogoNama } from "@/components/logo";
 import { KodeQr } from "@/components/kode-qr";
 import { TombolCetakSertifikat } from "@/components/tombol-cetak";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
@@ -54,7 +54,7 @@ async function cariRekamUjiNyata(kode: string): Promise<DataVerifikasi | null> {
 
 /**
  * Halaman verifikasi publik QR untuk laporan uji & dokumen PDF (PRD Fase 2):
- * Membaca langsung dari tabel test_records di Cloudflare SQLite DO (tanpa data palsu).
+ * Membaca langsung dari tabel test_records di Cloudflare D1 (tanpa data palsu).
  */
 export default async function HalamanVerifikasiPublik({
   params,
@@ -67,96 +67,81 @@ export default async function HalamanVerifikasiPublik({
   const siteBase = urlDasarSitus();
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F4F6FA] text-[#0B192F]">
-      <header className="border-b border-white/12 bg-[#0B1A33] text-white print:hidden">
-        <div className="mx-auto flex h-[58px] max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="inline-flex min-h-[44px] items-center">
-            <MagflowBrandLockup mode="navy-surface" size="header" />
-          </Link>
-          <span className="border border-[#8AB8FF]/35 bg-[#15499A]/35 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#8AB8FF] uppercase">
-            Sertifikat Uji QR
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 bg-latar px-4 py-8">
+      <div className="flex items-center justify-between">
+        <LogoNama />
+        <span className="text-label text-samar">Verifikasi QR</span>
+      </div>
+
+      {!dok ? (
+        <section className="kartu space-y-3 p-5">
+          <span className="inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-[12px] font-semibold text-bahaya">
+            Dokumen tidak ditemukan
           </span>
-        </div>
-      </header>
-
-      <main className="animasi-masuk mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:py-12">
-        {!dok ? (
-          <section className="space-y-3 border border-[#15499A]/20 bg-white p-6 sm:p-8">
-            <span className="inline-block border border-bahaya/30 bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-bahaya uppercase">
-              Dokumen tidak ditemukan
+          <h1 className="text-[20px] leading-7 font-semibold text-teks">
+            Kode {bersih} belum terdaftar pada catatan pengujian resmi
+          </h1>
+          <p className="text-label text-teks-2">
+            Pastikan kode QR berasal dari dokumen resmi PT. Magflow Elektrindo Persada. Hubungi tim
+            komisioning bila diperlukan konfirmasi manual.
+          </p>
+        </section>
+      ) : (
+        <section className="kartu space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <span className="rounded-full bg-[#E8F5EC] px-3 py-1 text-[12px] font-semibold text-baik">
+              Dokumen asli terverifikasi
             </span>
-            <h1 className="text-[21px] leading-7 font-semibold text-[#0B192F]">
-              Kode {bersih} belum terdaftar pada arsip pengujian resmi
-            </h1>
-            <p className="text-label leading-relaxed text-[#243247]">
-              Pastikan kode QR berasal dari lembar hasil uji resmi PT. Magflow Elektrindo Persada.
-              Hubungi tim komisioning bila diperlukan pemeriksaan manual.
-            </p>
-          </section>
-        ) : (
-          <section className="space-y-6 border border-[#15499A]/22 bg-white p-6 shadow-[0_16px_40px_-24px_rgba(11,26,51,0.22)] sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/14 pb-4">
-              <span className="inline-flex items-center gap-1.5 bg-[#15499A] px-3 py-1 text-[11.5px] font-semibold tracking-wide text-white uppercase">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                  <path d="M3 8.5l3.2 3.2L13 4.8" />
-                </svg>
-                Dokumen asli terverifikasi
-              </span>
-              <span className="font-mono text-[12.5px] font-semibold text-[#15499A] tabular-nums">
-                {dok.kode}
-              </span>
+            <span className="text-label font-semibold text-teks">{dok.kode}</span>
+          </div>
+
+          <h1 className="text-[20px] leading-7 font-semibold text-teks">{dok.judul}</h1>
+
+          <dl className="daftar text-label">
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Nomor laporan</dt>
+              <dd className="font-semibold text-teks">{dok.kode}</dd>
             </div>
-
-            <h1 className="text-[22px] leading-7 font-semibold text-[#0B192F]">{dok.judul}</h1>
-
-            <dl className="divide-y divide-[#15499A]/12 border border-[#15499A]/16 bg-[#F8FAFD] text-label">
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Nomor laporan</dt>
-                <dd className="text-right font-mono font-semibold text-[#0B192F] tabular-nums">
-                  {dok.kode}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Tanggal uji</dt>
-                <dd className="text-right font-medium text-[#0B192F] tabular-nums">{dok.tanggal}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Lokasi gardu / site</dt>
-                <dd className="text-right text-[#0B192F]">{dok.site}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Instrumen uji</dt>
-                <dd className="text-right text-[#0B192F]">{dok.alat}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Saksi lapangan</dt>
-                <dd className="text-right text-[#0B192F]">{dok.saksi}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <dt className="shrink-0 whitespace-nowrap text-[#475569]">Status hasil</dt>
-                <dd className={`text-right font-semibold ${dok.lulus ? "text-baik" : "text-bahaya"}`}>
-                  {dok.lulus ? "Lulus standar IEC / SPLN" : "Perlu tindak lanjut"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex justify-center border border-[#15499A]/12 bg-[#F6F5F0] py-4">
-              <KodeQr nilai={`${siteBase}/verifikasi/${dok.kode}`} ukuran={116} />
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Tanggal uji</dt>
+              <dd className="font-medium text-teks">{dok.tanggal}</dd>
             </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Lokasi</dt>
+              <dd className="text-right text-teks">{dok.site}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Alat uji</dt>
+              <dd className="text-right text-teks">{dok.alat}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Saksi</dt>
+              <dd className="text-right text-teks">{dok.saksi}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-3.5 py-2.5">
+              <dt className="text-samar">Hasil</dt>
+              <dd className={`font-semibold ${dok.lulus ? "text-baik" : "text-bahaya"}`}>
+                {dok.lulus ? "Lulus standar" : "Perlu tindak lanjut"}
+              </dd>
+            </div>
+          </dl>
 
-            <TombolCetakSertifikat kode={dok.kode} />
-          </section>
-        )}
+          <div className="flex justify-center pt-1">
+            <KodeQr nilai={`${siteBase}/verifikasi/${dok.kode}`} ukuran={110} />
+          </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#15499A]/16 pt-4 text-label font-medium text-[#15499A] print:hidden">
-          <Link href="/#verifikasi" className="inline-flex min-h-[40px] items-center hover:text-[#0B1A33]">
-            ← Cek nomor laporan lain
-          </Link>
-          <Link href="/portal-masuk" className="inline-flex min-h-[40px] items-center hover:text-[#0B1A33]">
-            Masuk Portal →
-          </Link>
-        </div>
-      </main>
-    </div>
+          <TombolCetakSertifikat kode={dok.kode} />
+        </section>
+      )}
+
+      <div className="flex items-center justify-center gap-5 text-label font-medium text-aksen print:hidden">
+        <Link href="/tc" className="hover:underline">
+          ← Cek laporan uji lain
+        </Link>
+        <Link href="/portal-masuk" className="hover:underline">
+          Masuk Portal
+        </Link>
+      </div>
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
 
 export interface BagianPortal {
@@ -29,6 +29,8 @@ export function IkonPortal({ nama, className = "size-[18px]" }: { nama: string; 
 export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
   const [aktif, setAktif] = useState(bagian[0]?.id);
   const chip = useRef<HTMLDivElement>(null);
+  const daftar = useRef<HTMLUListElement>(null);
+  const [sorot, setSorot] = useState<{ y: number; h: number; siap: boolean } | null>(null);
 
   useEffect(() => {
     const el = bagian.map((b) => document.getElementById(b.id)).filter(Boolean) as HTMLElement[];
@@ -43,7 +45,9 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
     return () => io.disconnect();
   }, [bagian]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const el = daftar.current?.querySelector<HTMLElement>(`[data-bagian="${aktif}"]`);
+    if (el) setSorot((s) => ({ y: el.offsetTop, h: el.offsetHeight, siap: s !== null }));
     chip.current?.querySelector<HTMLElement>(`[data-chip="${aktif}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [aktif]);
 
@@ -56,8 +60,17 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
 
   return (
     <>
-      <nav aria-label="Bagian portal" className="sticky top-[72px] hidden self-start lg:block">
-        <ul className="space-y-0.5">
+      <nav aria-label="Bagian portal" className="sticky top-24 hidden self-start lg:block">
+        <ul ref={daftar} className="relative space-y-0.5">
+          {sorot && (
+            <span
+              aria-hidden
+              className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+              style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
+            >
+              <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-aksen" />
+            </span>
+          )}
           {bagian.map((b) => {
             const ini = b.id === aktif;
             return (
@@ -67,16 +80,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                   data-bagian={b.id}
                   onClick={pergi(b.id)}
                   aria-current={ini ? "location" : undefined}
-                  className={`flex items-center gap-2.5 rounded-tombol px-2.5 py-1.5 text-[13.5px] transition-colors duration-120 ${
-                    ini
-                      ? "bg-kartu font-medium text-teks shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-kartu-garis"
-                      : "text-teks-2 hover:bg-[#E9ECF2]/75 hover:text-teks"
-                  }`}
+                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-kartu hover:text-teks"}`}
                 >
-                  <IkonPortal nama={b.ikon} className={`size-4 shrink-0 ${ini ? "text-aksen" : "text-samar"}`} />
-                  <span className="flex-1 truncate">{b.label}</span>
+                  <IkonPortal nama={b.ikon} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar"}`} />
+                  <span className="flex-1">{b.label}</span>
                   {b.jumlah ? (
-                    <span className="rounded-[3px] bg-[#E2E6EE] px-1.5 py-0.5 text-[11px] leading-none font-medium text-teks tabular-nums">{b.jumlah}</span>
+                    <span className="rounded-full bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
                   ) : null}
                 </a>
               </li>
@@ -85,8 +94,8 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
         </ul>
       </nav>
 
-      <div className="sticky top-[52px] z-20 -mx-4 border-b border-garis bg-[#FAFBFD] sm:-mx-6 lg:hidden">
-        <div ref={chip} className="geser-pudar flex gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-6">
+      <div className="sticky top-[57px] z-20 -mx-4 border-b border-garis bg-latar/90 backdrop-blur-md sm:-mx-6 lg:hidden">
+        <div ref={chip} className="geser-pudar flex gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
           {bagian.map((b) => {
             const ini = b.id === aktif;
             return (
@@ -95,12 +104,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                 href={`#${b.id}`}
                 data-chip={b.id}
                 onClick={pergi(b.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-tombol px-2.5 py-1.5 text-[12.5px] whitespace-nowrap transition-colors duration-120 ${
-                  ini ? "bg-kartu font-medium text-aksen ring-1 ring-kartu-garis" : "text-teks-2 hover:text-teks"
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 ${
+                  ini ? "bg-aksen font-medium text-white" : "bg-kartu text-teks-2 ring-1 ring-kartu-garis"
                 }`}
               >
                 {b.label}
-                {b.jumlah ? <span className="rounded-[3px] bg-[#E2E6EE] px-1.5 py-0.5 text-[10.5px] font-medium text-teks tabular-nums">{b.jumlah}</span> : null}
+                {b.jumlah ? <span className={`rounded-full px-1.5 text-[11px] font-semibold ${ini ? "bg-white/25" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
               </a>
             );
           })}

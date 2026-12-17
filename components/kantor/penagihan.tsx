@@ -6,10 +6,10 @@ import { kirimMutasiDb } from "@/lib/db-mutasi";
 import { formatRupiah } from "@/lib/format";
 import { hitungTermin, JENIS_ARSIP, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 
-const KELAS = "h-10 w-full rounded-tombol border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
-const KELAS_KECIL = "h-9 w-full rounded-tombol border border-garis bg-kartu px-2.5 text-label tabular-nums focus:border-aksen focus:outline-none";
+const KELAS = "h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
+const KELAS_KECIL = "h-9 w-full rounded-lg border border-garis bg-kartu px-2.5 text-label tabular-nums focus:border-aksen focus:outline-none";
 const KELAS_BERKAS =
-  "block w-full text-label text-teks-2 file:mr-3 file:rounded-tombol file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks";
+  "block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks";
 
 /** "5,45" → 5.45; "1.250.000" → 1250000; "0.4" → 0.4 */
 export function angkaId(s: string): number {
@@ -130,7 +130,7 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
             <input className={`${KELAS} uppercase`} maxLength={10} value={v.klienKode ?? ""} onChange={ubah("klienKode")} placeholder="SEI" />
           </Isian>
           <Isian label="Alamat penagihan (boleh beberapa baris)" lebar>
-            <textarea rows={3} className="w-full resize-none rounded-tombol border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none" value={v.klienAlamat ?? ""} onChange={ubah("klienAlamat")} placeholder={"Arkadia Office Park, Tower F, 18th Floor\nJl. TB. Simatupang Kav.88\n12520 Jakarta"} />
+            <textarea rows={3} className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none" value={v.klienAlamat ?? ""} onChange={ubah("klienAlamat")} placeholder={"Arkadia Office Park, Tower F, 18th Floor\nJl. TB. Simatupang Kav.88\n12520 Jakarta"} />
           </Isian>
           <Isian label="Kontak (CP)" opsional>
             <input className={KELAS} value={v.kontakNama ?? ""} onChange={ubah("kontakNama")} />
@@ -308,7 +308,7 @@ export function FormTermin({
         </Isian>
         <div className="space-y-1">
           <span className="text-label text-teks-2">Nomor invoice</span>
-          <p className="flex h-10 items-center rounded-tombol bg-latar px-3 text-isi font-medium tabular-nums">{nomor}</p>
+          <p className="flex h-10 items-center rounded-lg bg-latar px-3 text-isi font-medium tabular-nums">{nomor}</p>
         </div>
         <Isian label="Progres termin ini (%) sesuai BAPP">
           <input inputMode="decimal" className={KELAS} value={persen} onChange={(e) => setPersen(e.target.value)} placeholder="19,62" />

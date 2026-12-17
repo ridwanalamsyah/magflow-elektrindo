@@ -18,11 +18,11 @@ export default async function LayoutKantor({ children }: { children: React.React
       <Suspense fallback={null}>
         <ProgresNavigasi />
       </Suspense>
-      <Suspense fallback={<div className="h-13 border-b border-garis bg-kartu md:ml-[228px]" />}>
+      <Suspense fallback={<div className="h-14 border-b border-garis bg-kartu md:ml-[248px] md:h-16" />}>
         <NavKantor menu={menu} nama={ctx.pegawai.nama} jabatan={ctx.pegawai.jabatan} antrean={antrean} />
       </Suspense>
-      <div className="md:ml-[228px]">
-        <main className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(84px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:pb-10 lg:px-8">
+      <div className="md:ml-[248px]">
+        <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 md:pb-10 lg:px-8">
           <HalamanMasuk>{children}</HalamanMasuk>
         </main>
       </div>

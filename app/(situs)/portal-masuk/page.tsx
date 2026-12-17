@@ -1,22 +1,19 @@
 "use client";
 
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { MagflowBrandLockup } from "@/components/logo";
+import { useRouter } from "next/navigation";
+import { Logo, LogoNama } from "@/components/logo";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 
 function FormPortalMasuk() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const dariKlien = searchParams.get("tab") === "klien";
 
   const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
   const [lihatSandi, setLihatSandi] = useState(false);
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
 
   async function masuk(e: React.FormEvent) {
     e.preventDefault();
@@ -35,138 +32,124 @@ function FormPortalMasuk() {
         galat?: string;
       };
       if (!res.ok || !data.ok) {
-        setGalat(
-          data.galat ??
-            "Email atau kata sandi tidak sesuai. Periksa kembali atau hubungi HR bila lupa kata sandi.",
-        );
-        emailRef.current?.focus();
+        setGalat(data.galat ?? "Email atau kata sandi tidak sesuai.");
         return;
       }
-      router.push(data.tujuan ?? (dariKlien ? "/portal" : "/kantor"));
+      router.push(data.tujuan ?? "/kantor");
       router.refresh();
     } catch {
-      setGalat("Koneksi terputus. Periksa jaringan internet Anda lalu coba kembali.");
+      setGalat("Gagal terhubung. Periksa koneksi internet Anda.");
     } finally {
       setMemuat(false);
     }
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F5F6F8] font-sans text-[#0F172A]">
-      <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" className="inline-flex min-h-[40px] items-center" aria-label="Beranda PT. Magflow Elektrindo Persada">
-          <MagflowBrandLockup mode="original" size="compact" />
-        </Link>
-        <Link
-          href="/"
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-[#475569] transition-colors duration-150 hover:text-[#0F172A]"
-        >
-          <span aria-hidden="true">←</span>
-          <span>Kembali ke situs</span>
-        </Link>
-      </header>
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <div className="flex flex-col justify-between bg-kartu p-6 sm:p-12">
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/">
+            <LogoNama />
+          </Link>
+          <Link href="/" className="text-label font-medium text-samar transition hover:text-teks">
+            ← Beranda
+          </Link>
+        </div>
 
-      <main id="konten-utama" className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[392px]">
-          <div className="rounded-[4px] border border-[#DCE1EA] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <div className="border-b border-[#EEF1F6] px-7 pt-6 pb-5">
-              <h1 className="text-[19px] leading-snug font-semibold tracking-[-0.015em] text-[#0F172A]">
-                Masuk ke sistem
-              </h1>
-              <p className="mt-1 text-[13.5px] leading-normal text-[#64748B]">
-                Panel Kantor dan Portal Klien Proyek
-              </p>
-            </div>
-
-            <form onSubmit={masuk} className="space-y-4 px-7 py-6">
-              {galat && (
-                <div
-                  role="alert"
-                  className="rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] leading-snug text-[#991B1B]"
-                >
-                  {galat}
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label htmlFor="portal-email" className="block text-[13px] font-medium text-[#1E293B]">
-                  Alamat email
-                </label>
-                <input
-                  ref={emailRef}
-                  id="portal-email"
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  spellCheck={false}
-                  placeholder={dariKlien ? "nama@perusahaan.co.id" : "nama@magflow.co.id"}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-10 w-full rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-base text-[#0F172A] transition-[border-color,box-shadow] duration-150 placeholder:text-[#94A3B8] focus:border-[#15499A] focus:ring-2 focus:ring-[#15499A]/12 focus:outline-none sm:text-[14px]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="portal-sandi" className="block text-[13px] font-medium text-[#1E293B]">
-                    Kata sandi
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setLihatSandi((v) => !v)}
-                    className="text-[12.5px] font-medium text-[#64748B] transition-colors duration-150 hover:text-[#0F172A]"
-                  >
-                    {lihatSandi ? "Sembunyikan" : "Tampilkan"}
-                  </button>
-                </div>
-                <input
-                  id="portal-sandi"
-                  name="password"
-                  type={lihatSandi ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={sandi}
-                  onChange={(e) => setSandi(e.target.value)}
-                  className="h-10 w-full rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-base text-[#0F172A] transition-[border-color,box-shadow] duration-150 placeholder:text-[#94A3B8] focus:border-[#15499A] focus:ring-2 focus:ring-[#15499A]/12 focus:outline-none sm:text-[14px]"
-                />
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="submit"
-                  disabled={memuat}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-[4px] bg-[#15499A] px-4 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#0D3677] active:bg-[#0A2B60] disabled:cursor-not-allowed disabled:opacity-55"
-                >
-                  {memuat ? "Memeriksa akun…" : "Masuk"}
-                </button>
-              </div>
-            </form>
-
-            <div className="border-t border-[#E8ECF2] bg-[#FAFBFD] px-7 py-3.5 text-[12.5px] leading-normal text-[#64748B]">
-              Teknisi lapangan masuk melalui{" "}
-              <a
-                href={APK_DOWNLOAD_URL}
-                className="font-medium text-[#15499A] hover:underline"
-              >
-                aplikasi Android FieldOps
+        <form onSubmit={masuk} className="mx-auto my-10 w-full max-w-sm space-y-5">
+          <div>
+            <h1 className="text-[28px] leading-9 font-semibold text-teks">Masuk</h1>
+            <p className="mt-1.5 text-label text-teks-2">
+              Untuk admin kantor, manajemen, dan klien. Teknisi lapangan masuk lewat{" "}
+              <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
+                aplikasi Android
               </a>
               .
-            </div>
+            </p>
           </div>
 
-          <p className="mt-4 text-center text-[12px] leading-relaxed text-[#64748B] tabular-nums">
-            Kendala akses atau lupa kata sandi: hubungi HR &amp; Administrasi Proyek di +62 812-1061-6143.
+          {galat && (
+            <div
+              role="alert"
+              className="rounded-daftar border border-bahaya/25 bg-[#FEF2F2] px-3.5 py-2.5 text-label text-bahaya"
+            >
+              {galat}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="portal-email" className="block text-label text-samar">
+              Email
+            </label>
+            <input
+              id="portal-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="nama@magflow.co.id"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="portal-sandi" className="block text-label text-samar">
+                Kata sandi
+              </label>
+              <button
+                type="button"
+                onClick={() => setLihatSandi((v) => !v)}
+                className="text-[12px] font-medium text-aksen hover:underline"
+              >
+                {lihatSandi ? "Sembunyikan" : "Tampilkan"}
+              </button>
+            </div>
+            <input
+              id="portal-sandi"
+              type={lihatSandi ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              placeholder="Masukkan kata sandi"
+              value={sandi}
+              onChange={(e) => setSandi(e.target.value)}
+              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none"
+            />
+          </div>
+
+          <button type="submit" disabled={memuat} className="tombol tombol-utama w-full disabled:opacity-60">
+            {memuat ? "Memeriksa..." : "Masuk"}
+          </button>
+        </form>
+
+        <p className="text-[12px] text-samar">
+          Lupa kata sandi atau kendala akun? Hubungi HR di +62 812-1061-6143.
+        </p>
+      </div>
+
+      {/* Panel biru gelap kanan selaras kanvas hal-43 */}
+      <div className="relative hidden flex-col justify-end overflow-hidden bg-pita p-14 text-white lg:flex">
+        <Logo
+          aria-hidden
+          className="pointer-events-none absolute -right-16 top-16 h-[420px] w-auto opacity-10"
+        />
+
+        <div className="relative z-10 max-w-md space-y-2.5">
+          <p className="text-[24px] leading-8 font-semibold">
+            Absen, laporan, persetujuan, dan tagihan dari seluruh site dalam satu tempat
           </p>
+          <p className="text-label text-white/65">PT. Magflow Elektrindo Persada</p>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
+/** Halaman masuk Panel Kantor & Portal Klien (otomatis mengarahkan sesuai jenis akun). */
 export default function PortalMasuk() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#F5F6F8]" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-kartu" />}>
       <FormPortalMasuk />
     </Suspense>
   );

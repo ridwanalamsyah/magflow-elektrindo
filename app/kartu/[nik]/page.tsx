@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MagflowBrandLockup } from "@/components/logo";
+import { LogoNama } from "@/components/logo";
 import { buatKlienAnon } from "@/lib/cloudflare/client";
 import { formatTanggal } from "@/lib/format";
 
@@ -49,124 +49,96 @@ export default async function HalamanKartuIdentitas({
   const kartu = await ambilKartu(decodeURIComponent(nik));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F4F6FA] text-[#0B192F]">
-      <header className="border-b border-white/12 bg-[#0B1A33] text-white">
-        <div className="mx-auto flex h-[58px] max-w-2xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="inline-flex min-h-[44px] items-center">
-            <MagflowBrandLockup mode="navy-surface" size="header" />
-          </Link>
-          <span className="border border-[#8AB8FF]/35 bg-[#15499A]/35 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#8AB8FF] uppercase">
-            Identitas Personel
-          </span>
-        </div>
-      </header>
+    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 bg-latar px-4 py-6">
+      <div className="flex items-center justify-between">
+        <LogoNama />
+        <span className="text-label text-samar">Verifikasi kartu</span>
+      </div>
 
-      <main className="animasi-masuk mx-auto flex w-full max-w-[520px] flex-1 flex-col gap-5 px-4 py-8 sm:py-10">
-        {!kartu || !kartu.aktif ? (
-          <section className="space-y-2.5 border border-[#15499A]/20 bg-white p-6">
-            <span className="inline-block border border-bahaya/30 bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-bahaya uppercase">
-              Personel tidak terdaftar
+      {!kartu || !kartu.aktif ? (
+        <section className="kartu p-5">
+          <h1 className="text-isi-lg font-semibold text-teks">Kartu tidak ditemukan</h1>
+          <p className="mt-1 text-label text-teks-2">
+            NIK {nik} tidak terdaftar atau sudah tidak aktif di PT. Magflow Elektrindo Persada.
+          </p>
+        </section>
+      ) : (
+        <>
+          <section className="kartu space-y-2 p-5">
+            <span className="inline-block rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-[12px] font-medium text-baik">
+              Karyawan aktif
             </span>
-            <h1 className="text-[20px] leading-7 font-semibold text-[#0B192F]">
-              Kartu identitas tidak aktif
-            </h1>
-            <p className="text-label leading-relaxed text-[#243247]">
-              NIK <span className="font-mono font-semibold tabular-nums">{nik}</span> tidak terdaftar
-              atau sudah tidak aktif di PT. Magflow Elektrindo Persada.
+            <h1 className="text-[24px] leading-8 font-semibold text-teks">{kartu.nama}</h1>
+            <p className="text-isi text-teks-2">
+              {kartu.jabatan ?? "Teknisi"} · NIK {kartu.nik}
             </p>
           </section>
-        ) : (
-          <>
-            <section className="border border-[#15499A]/22 bg-white p-6 shadow-[0_16px_40px_-24px_rgba(11,26,51,0.22)]">
-              <div className="flex items-center justify-between gap-2 border-b border-[#15499A]/14 pb-3.5">
-                <span className="inline-flex items-center gap-1.5 bg-[#E8F5EC] px-2.5 py-1 text-[11.5px] font-semibold text-baik uppercase">
-                  <span className="size-1.5 bg-baik" aria-hidden="true" />
-                  Personel Aktif Terverifikasi
-                </span>
-                <span className="font-mono text-[12.5px] font-semibold text-[#15499A] tabular-nums">
-                  {kartu.nik}
-                </span>
-              </div>
-              <h1 className="mt-4 text-[24px] leading-8 font-semibold text-[#0B192F]">
-                {kartu.nama}
-              </h1>
-              <p className="mt-1 text-isi text-[#243247]">
-                {kartu.jabatan ?? "Teknisi Lapangan"} · PT. Magflow Elektrindo Persada
-              </p>
-            </section>
 
-            <section className="space-y-2">
-              <h2 className="text-[12px] font-semibold tracking-wider text-[#15499A] uppercase">
-                Penugasan Site Hari Ini
-              </h2>
-              <div className="border border-[#15499A]/18 bg-white p-5">
-                {kartu.proyek_hari_ini ? (
-                  <div className="space-y-1">
-                    <p className="text-isi font-semibold text-[#0B192F]">
-                      {kartu.proyek_hari_ini.site}
-                    </p>
-                    <p className="text-label text-[#243247]">{kartu.proyek_hari_ini.proyek}</p>
-                    <p className="pt-1 font-mono text-[12px] text-[#475569] tabular-nums">
-                      {kartu.proyek_hari_ini.kode}
-                      {kartu.proyek_hari_ini.klien ? ` · ${kartu.proyek_hari_ini.klien}` : ""} ·
-                      Shift {kartu.proyek_hari_ini.shift}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-label text-[#475569]">Tidak ada penugasan gardu/site hari ini.</p>
-                )}
-              </div>
-            </section>
+          <section>
+            <h2 className="mb-1.5 px-1 text-label text-samar">Proyek hari ini</h2>
+            <div className="kartu p-4">
+              {kartu.proyek_hari_ini ? (
+                <div className="space-y-1">
+                  <p className="text-isi font-semibold text-teks">{kartu.proyek_hari_ini.site}</p>
+                  <p className="text-label text-teks-2">{kartu.proyek_hari_ini.proyek}</p>
+                  <p className="text-label text-samar">
+                    {kartu.proyek_hari_ini.kode}
+                    {kartu.proyek_hari_ini.klien ? ` · ${kartu.proyek_hari_ini.klien}` : ""} · Shift{" "}
+                    {kartu.proyek_hari_ini.shift}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-label text-samar">Tidak ada penugasan site hari ini.</p>
+              )}
+            </div>
+          </section>
 
-            <section className="space-y-2">
-              <h2 className="text-[12px] font-semibold tracking-wider text-[#15499A] uppercase">
-                Sertifikasi Kompetensi &amp; K3
-              </h2>
-              <div className="divide-y divide-[#15499A]/12 border border-[#15499A]/18 bg-white">
-                {kartu.sertifikat.length === 0 ? (
-                  <p className="p-5 text-label text-[#475569]">Belum ada sertifikat tercatat.</p>
-                ) : (
-                  kartu.sertifikat.map((s) => (
-                    <div
-                      key={`${s.jenis}-${s.nomor ?? ""}`}
-                      className="flex items-center justify-between gap-3 px-5 py-3.5"
-                    >
-                      <div>
-                        <p className="text-isi font-medium text-[#0B192F]">{s.jenis}</p>
-                        <p className="text-label text-[#475569] tabular-nums">
-                          {s.nomor ? `No. ${s.nomor}` : "Terdaftar"}
-                          {s.berlaku_sampai
-                            ? ` · s.d. ${formatTanggal(s.berlaku_sampai, "Asia/Jakarta", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}`
-                            : ""}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 px-2.5 py-0.5 text-[12px] font-semibold ${
-                          s.berlaku ? "bg-[#E8F5EC] text-baik" : "bg-[#FEF2F2] text-bahaya"
-                        }`}
-                      >
-                        {s.berlaku ? "Berlaku" : "Kedaluwarsa"}
-                      </span>
+          <section>
+            <h2 className="mb-1.5 px-1 text-label text-samar">Sertifikat</h2>
+            <div className="daftar">
+              {kartu.sertifikat.length === 0 ? (
+                <p className="p-4 text-label text-samar">Belum ada sertifikat tercatat.</p>
+              ) : (
+                kartu.sertifikat.map((s) => (
+                  <div
+                    key={`${s.jenis}-${s.nomor ?? ""}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5"
+                  >
+                    <div>
+                      <p className="text-isi font-medium text-teks">{s.jenis}</p>
+                      <p className="text-label text-samar">
+                        {s.nomor ? `No. ${s.nomor}` : "Terdaftar"}
+                        {s.berlaku_sampai
+                          ? ` · s.d. ${formatTanggal(s.berlaku_sampai, "Asia/Jakarta", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}`
+                          : ""}
+                      </p>
                     </div>
-                  ))
-                )}
-              </div>
-            </section>
-          </>
-        )}
+                    <span
+                      className={`shrink-0 text-label font-medium ${
+                        s.berlaku ? "text-baik" : "text-bahaya"
+                      }`}
+                    >
+                      {s.berlaku ? "Berlaku" : "Kedaluwarsa"}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        </>
+      )}
 
-        <p className="mt-auto border-t border-[#15499A]/14 pt-4 text-center text-label text-[#475569]">
-          Konfirmasi penugasan personel dapat dihubungi melalui{" "}
-          <Link href="/kontak" className="font-medium text-[#15499A] hover:underline">
-            kantor pusat PT. Magflow Elektrindo Persada
-          </Link>
-          .
-        </p>
-      </main>
-    </div>
+      <p className="mt-auto text-center text-label text-samar">
+        Ragu dengan kartu ini? Hubungi kantor PT. Magflow Elektrindo Persada lewat{" "}
+        <Link href="/kontak" className="text-aksen">
+          halaman kontak
+        </Link>
+        .
+      </p>
+    </main>
   );
 }

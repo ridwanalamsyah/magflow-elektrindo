@@ -38,9 +38,9 @@ export function WadahKabar() {
         <div
           key={k.id}
           role="status"
-          className={`kabar pointer-events-auto flex items-center gap-2.5 rounded-kartu border border-[#8AB8FF]/25 bg-pita py-2.5 pr-4 pl-3 text-label font-medium text-white shadow-[0_14px_32px_-12px_rgba(11,26,51,0.65)] ${k.keluar ? "kabar-keluar" : ""}`}
+          className={`kabar pointer-events-auto flex items-center gap-2.5 rounded-xl bg-pita py-2.5 pr-4 pl-3 text-label font-medium text-white shadow-[0_12px_32px_-12px_rgba(14,26,51,0.6)] ${k.keluar ? "kabar-keluar" : ""}`}
         >
-          <span className={`grid size-6 place-items-center rounded-tombol ${k.nada === "baik" ? "bg-[#15803D]" : "bg-bahaya"}`}>
+          <span className={`grid size-6 place-items-center rounded-full ${k.nada === "baik" ? "bg-[#22A55B]" : "bg-bahaya"}`}>
             <svg viewBox="0 0 20 20" aria-hidden className="size-3.5">
               {k.nada === "baik" ? (
                 <path className="kabar-centang" d="M5 10.5l3 3 7-7" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />

@@ -149,13 +149,16 @@ export function MagflowBrandLockup({
   );
 }
 
-/** Logo + nama lengkap arsitektural di seluruh halaman sistem. */
-export function LogoNama({
-  className = "",
-  mode = "original",
-}: {
-  className?: string;
-  mode?: "hero-top" | "original" | "navy-surface";
-}) {
-  return <MagflowBrandLockup mode={mode} size="header" className={className} />;
+/** Logo + nama lengkap, seperti header kanvas. */
+export function LogoNama({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <Logo className="h-6 w-auto" />
+      <span className="text-label leading-tight font-semibold text-aksen">
+        PT. Magflow
+        <br />
+        Elektrindo Persada
+      </span>
+    </span>
+  );
 }

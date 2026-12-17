@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { TabGeser } from "@/components/kantor/gerak";
+import { Hitung, TabGeser } from "@/components/kantor/gerak";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
 
 export function Kepala({ judul, keterangan, aksi }: { judul: string; keterangan?: React.ReactNode; aksi?: React.ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.015em] text-teks sm:text-judul">{judul}</h1>
-        {keterangan && <p className="mt-1 max-w-2xl text-[13px] leading-normal text-samar">{keterangan}</p>}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-judul">{judul}</h1>
+        {keterangan && <p className="mt-1 max-w-2xl text-label text-teks-2">{keterangan}</p>}
       </div>
-      {aksi && <div className="flex flex-wrap items-center gap-2">{aksi}</div>}
+      {aksi && <div className="flex flex-wrap gap-2">{aksi}</div>}
     </div>
   );
 }
@@ -32,12 +32,12 @@ export function Bagian({
   id?: string;
 }) {
   return (
-    <section id={id} className={`kartu ${rapat ? "" : "p-4 sm:p-5"} min-w-0`}>
+    <section id={id} className={`kartu ${rapat ? "" : "p-5"} min-w-0`}>
       {(judul || aksi) && (
-        <div className={`flex flex-wrap items-start justify-between gap-3 ${rapat ? "border-b border-garis px-4 py-3 sm:px-5" : "mb-3.5"}`}>
+        <div className={`flex flex-wrap items-start justify-between gap-3 ${rapat ? "px-5 pt-5" : ""} mb-4`}>
           <div className="min-w-0">
-            {judul && <h2 className="text-[14px] leading-snug font-semibold text-teks">{judul}</h2>}
-            {keterangan && <p className="mt-0.5 text-[12.5px] text-samar">{keterangan}</p>}
+            {judul && <h2 className="text-isi-lg font-semibold text-teks">{judul}</h2>}
+            {keterangan && <p className="mt-0.5 text-label text-samar">{keterangan}</p>}
           </div>
           {aksi}
         </div>
@@ -49,29 +49,35 @@ export function Bagian({
 
 export function Kosong({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-daftar border border-dashed border-garis bg-[#FAFBFD] px-4 py-7 text-center">
-      <p className="mx-auto max-w-sm text-[13px] text-samar">{children}</p>
+    <div className="flex flex-col items-center gap-2.5 rounded-daftar border border-dashed border-garis bg-latar/50 px-4 py-8 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-kartu text-samar ring-1 ring-kartu-garis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5">
+          <path d="M3 13h5l1.5 2.5h5L16 13h5M5.5 5h13l2.5 8v5a1 1 0 01-1 1H4a1 1 0 01-1-1v-5l2.5-8z" />
+        </svg>
+      </span>
+      <p className="max-w-sm text-label text-teks-2">{children}</p>
     </div>
   );
 }
 
 export type Nada = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const KELAS_NADA: Record<Nada, string> = {
-  netral: "border-[#DCE1EA] bg-[#F8FAFC] text-[#475569]",
-  baik: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]",
-  peringatan: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
-  bahaya: "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]",
-  aksen: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]",
+  netral: "bg-latar text-teks-2",
+  baik: "bg-[#E8F5EC] text-baik",
+  peringatan: "bg-[#FDF3E1] text-peringatan",
+  bahaya: "bg-[#FDECEC] text-bahaya",
+  aksen: "bg-[#EAF0F9] text-aksen",
 };
 
 export function Lencana({ nada = "netral", children }: { nada?: Nada; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[11.5px] leading-tight font-medium whitespace-nowrap ${KELAS_NADA[nada]}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${KELAS_NADA[nada]}`}>
       {children}
     </span>
   );
 }
 
+/** Sisipkan label kolom ke tiap sel agar di ponsel baris tampil sebagai kartu berlabel. */
 function beriLabel(children: React.ReactNode, kepala: string[]): React.ReactNode {
   return Children.map(children, (baris) => {
     if (!isValidElement<{ children?: React.ReactNode }>(baris)) return baris;
@@ -89,18 +95,18 @@ function beriLabel(children: React.ReactNode, kepala: string[]): React.ReactNode
 
 export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; children: React.ReactNode; kanan?: number[] }) {
   return (
-    <div className="tabel-tumpuk -mx-4 overflow-x-auto sm:-mx-5">
-      <table className="w-full border-collapse text-[13.5px] sm:min-w-[640px]">
+    <div className="tabel-tumpuk -mx-5 overflow-x-auto">
+      <table className="w-full border-collapse text-label sm:min-w-[640px]">
         <thead>
-          <tr className="border-b border-garis bg-[#FAFBFD] text-left text-[12px] text-samar">
+          <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
             {kepala.map((k, i) => (
-              <th key={k + i} scope="col" className={`px-4 py-2.5 font-medium sm:px-5 ${kanan.includes(i) ? "text-right" : ""}`}>
+              <th key={k + i} scope="col" className={`px-5 py-2 font-medium ${kanan.includes(i) ? "text-right" : ""}`}>
                 {k}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr]:duration-100 [&>tr:hover]:bg-[#FAFBFD]">{beriLabel(children, kepala)}</tbody>
+        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr:hover]:bg-[#FAFAFA]">{beriLabel(children, kepala)}</tbody>
       </table>
     </div>
   );
@@ -118,7 +124,7 @@ export function Sel({
   "data-label"?: string;
 }) {
   return (
-    <td data-label={label} className={`px-4 py-2.5 align-top text-teks sm:px-5 ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
+    <td data-label={label} className={`px-5 py-3 align-top text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
       <div className="isi-sel min-w-0">{children}</div>
     </td>
   );
@@ -128,6 +134,7 @@ export function Sub({ children }: { children: React.ReactNode }) {
   return <span className="mt-0.5 block text-[12px] text-samar">{children}</span>;
 }
 
+/** Ikon garis 24 px untuk kartu angka dan judul bagian. */
 export const IKON_PANEL = {
   antrean: "M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   hadir: "M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3 3 0 100-6 3 3 0 000 6zM17 11l2 2 4-4",
@@ -147,20 +154,41 @@ export const IKON_PANEL = {
 } as const;
 export type NamaIkon = keyof typeof IKON_PANEL;
 
-export function IkonPanel({ nama, className = "size-4" }: { nama: NamaIkon; className?: string }) {
+export function IkonPanel({ nama, className = "size-5" }: { nama: NamaIkon; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <path d={IKON_PANEL[nama]} />
     </svg>
   );
 }
 
-/** Sel metrik tipografis murni tanpa kotak ikon pastel atau animasi odometer. */
+const CIP_NADA: Record<Nada, string> = {
+  netral: "bg-latar text-teks-2",
+  baik: "bg-[#E8F5EC] text-baik",
+  peringatan: "bg-[#FDF3E1] text-peringatan",
+  bahaya: "bg-[#FDECEC] text-bahaya",
+  aksen: "bg-[#EAF0F9] text-aksen",
+};
+
+/** Ikon bawaan kartu angka ditebak dari labelnya agar semua halaman konsisten. */
+function tebakIkon(label: string): NamaIkon | undefined {
+  const l = label.toLowerCase();
+  if (/sos|insiden|cedera/.test(l)) return "insiden";
+  if (/menunggu|draf/.test(l)) return "antrean";
+  if (/hadir|karyawan/.test(l)) return "hadir";
+  if (/proyek|kontrak/.test(l)) return "proyek";
+  if (/penawaran|prospek|menang/.test(l)) return "opname";
+  if (/rp|nilai|piutang|tagih|bayar|cair|kasbon|bruto|potongan|transfer|lunas|tempo|po\b/.test(l)) return "uang";
+  if (/selesai/.test(l)) return "laporan";
+  return undefined;
+}
+
 export function Angka({
   label,
   nilai,
   ket,
   nada,
+  ikon,
   href,
 }: {
   label: string;
@@ -170,35 +198,30 @@ export function Angka({
   ikon?: NamaIkon;
   href?: string;
 }) {
-  const warna =
-    nada === "bahaya"
-      ? "text-bahaya"
-      : nada === "peringatan"
-        ? "text-peringatan"
-        : "text-teks";
-
+  const warna = nada === "bahaya" ? "text-bahaya" : nada === "peringatan" ? "text-peringatan" : nada === "baik" ? "text-baik" : "text-teks";
+  ikon ??= tebakIkon(label);
   const isi = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-[12.5px] font-medium text-samar">{label}</p>
-        {href && (
-          <span aria-hidden="true" className="text-[12px] text-samar transition-colors group-hover:text-aksen">
-            →
+      <div className="flex items-center gap-2.5">
+        {ikon && (
+          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${CIP_NADA[nada ?? "aksen"]}`}>
+            <IkonPanel nama={ikon} className="size-[17px]" />
           </span>
         )}
+        <p className="min-w-0 text-label leading-tight text-teks-2">{label}</p>
       </div>
-      <p className={`mt-1.5 text-[22px] leading-tight font-semibold tracking-[-0.02em] tabular-nums ${warna}`}>
-        {nilai}
+      <p className={`${ikon ? "mt-3" : "mt-1"} text-[28px] leading-none font-semibold tracking-tight tabular-nums ${warna}`}>
+        {typeof nilai === "string" || typeof nilai === "number" ? <Hitung teks={String(nilai)} /> : nilai}
       </p>
-      {ket && <p className="mt-1 truncate text-[12px] text-samar">{ket}</p>}
+      {ket && <p className="mt-2 text-[12px] text-samar">{ket}</p>}
     </>
   );
   return href ? (
-    <Link prefetch={false} href={href} className="kartu group block px-4 py-3.5 hover:border-[#CBD5E1] hover:bg-[#FAFBFD]">
+    <Link prefetch={false} href={href} className="kartu kartu-angkat group block p-4 sm:p-5">
       {isi}
     </Link>
   ) : (
-    <div className="kartu px-4 py-3.5">{isi}</div>
+    <div className="kartu p-4 sm:p-5">{isi}</div>
   );
 }
 

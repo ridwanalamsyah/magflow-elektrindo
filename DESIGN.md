@@ -27,10 +27,6 @@ Dokumen arah desain resmi situs publik & portal **PT. Magflow Elektrindo Persada
 - **Dilarang**: Gambar buatan AI/CGI palsu, *font* monospace dekoratif untuk label pemasaran, *eyebrow*/*kicker* bernomor (`01 / ...`, `SCOPE 01`, `PROJECT BRIEF`), gradasi teks, warna ungu/violet, *noise* `feTurbulence`, garis dekorasi satu sisi (`border-l-2`), angka/testimoni karangan, serta tanda pisah *em-dash* (`—`) berlebihan pada kalimat.
 - **Wajib**: Foto & video proyek nyata, format Rupiah standar Indonesia tanpa spasi (`Rp12.500.000`, `Rp15 jt`), target sentuh minimal `44×44px`, `:focus-visible` jelas, *skip link* keyboard, kontrol jeda pada video berulang, serta pesan galat yang menjelaskan cara memperbaiki input (bukan menghakimi `"tidak valid"`).
 
-## 5. Pemisahan Tegas Mode `Persuade` vs `Operate` (Anti-Slop Product UI)
-- **Situs Publik (`app/(situs)/*`, kecuali `/portal-masuk`) — Mode `Persuade`**:
-  - Sudut tajam `0px`, ritme vertikal longgar, tipografi display `Archivo` variabel (`wdth 116`) + `Inter`, *line-masked entrance* pada Hero, dan dua *dealt moments* di beranda.
-- **Gerbang Masuk (`/portal-masuk`), Panel Kantor (`/kantor/*`), & Portal Klien (`/portal`) — Mode `Operate`**:
-  - Satu keluarga huruf **`Inter`** untuk judul halaman (`20px–21px`), tabel (`13.5px`), label (`12.5px–13px`), dan angka (`tabular-nums` langsung tanpa animasi *count-up* `900ms`).
-  - Kanvas batu-netral tenang (`#F5F6F8` latar, `#F4F5F8` sidebar `228px`, `#FFFFFF` lembar kerja, `#DCE1EA` / `#E2E6EE` garis `1px`), sudut seragam **`4px`** pada seluruh kartu, input, *select*, tombol (`36px`), dan dialog, serta logo asli dua warna `MagflowBrandLockup`.
-  - **Larangan Khusus Mode `Operate`**: Dilarang memasang brosur pemasaran 2 kolom atau tab peran semu pada halaman login, *banner* sapaan gelap (`.sambutan` *"Selamat siang..."*), kotak ikon warna-warni pastel pada kartu angka KPI, avatar inisial warna-warni pelangi pada daftar persetujuan, animasi *odometer* angka saat pindah menu, maupun grid ubin pintasan yang menduplikasi menu *sidebar*.
+## 5. Batas Cakupan Situs Publik vs Aplikasi Operasional (Kanvas PRD)
+- **Situs Publik (`app/(situs)/*`, kecuali `/portal-masuk`)**: Memakai sistem arsitektural Antora Energy + Magflow Blue (`0px`, `Archivo` variabel `wdth 116` + `Inter`, video hero gardu, transisi logo putih-transparan ke warna asli, serta koreografi *zero-bounce motion*).
+- **Panel Kantor (`app/(kantor)/*`), Portal Klien (`app/portal/*`), Halaman Masuk (`/portal-masuk`), & Kartu/Verifikasi (`app/kartu`, `app/verifikasi`)**: Wajib mempertahankan **1:1 desain kanvas aplikasi resmi PRD (`f36e629` / kanvas hal-43)** sebagaimana sebelum migrasi ke Cloudflare, tanpa diubah oleh *styling* situs publik.

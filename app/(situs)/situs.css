@@ -64,10 +64,10 @@
 
     background-color: #ffffff;
     color: var(--mf-ink);
-    font-family: var(--font-inter), Helvetica, Arial, sans-serif;
+    font-family: var(--font-geist), var(--font-inter), system-ui, -apple-system, sans-serif;
     font-size: 1rem;
-    line-height: 1.45;
-    letter-spacing: 0;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
     font-kerning: normal;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
@@ -117,22 +117,19 @@
     outline-offset: -4px;
   }
 
-  /* Extended Uppercase Industrial Display Type (Archivo variable wdth 116) */
+  /* Swiss Neo-Grotesk Display & Heading Scale (Geist, 100% natural width, zero Barlow stretch/all-caps) */
   .u-pilat,
   .u-hero,
   .u-h3,
   .u-h4,
   .u-pilat-20,
-  .u-pilat-15,
   .ant-display,
   .ant-display-hero,
   .ant-title {
-    font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
-    font-weight: 600;
-    font-stretch: 116%;
-    font-variation-settings: "wdth" 116;
-    text-transform: uppercase;
-    word-spacing: 0.06em;
+    font-family: var(--font-geist), var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-stretch: 100%;
+    text-transform: none;
+    word-spacing: normal;
   }
 
   .u-hero,
@@ -145,29 +142,33 @@
 
   .u-hero,
   .ant-display-hero {
-    font-size: clamp(2.05rem, 8vw, 7.125rem);
-    line-height: 0.94;
-    letter-spacing: -0.03em;
+    font-weight: 500;
+    font-size: clamp(2.35rem, 6.8vw, 5.75rem);
+    line-height: 1.03;
+    letter-spacing: -0.042em;
   }
 
   .u-h3,
   .ant-display {
-    font-size: clamp(1.5rem, 4.2vw, 3.125rem);
-    line-height: 1.04;
-    letter-spacing: -0.015em;
+    font-weight: 500;
+    font-size: clamp(1.75rem, 3.5vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
   }
 
   .u-h4 {
-    font-size: clamp(1.25rem, 2.15vw, 1.875rem);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    font-size: clamp(1.325rem, 2.05vw, 1.875rem);
+    line-height: 1.16;
+    letter-spacing: -0.025em;
   }
 
   .u-pilat-20,
   .ant-title {
+    font-weight: 600;
     font-size: 1.125rem;
-    line-height: 1.22;
-    letter-spacing: 0;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
   }
 
   @media (min-width: 640px) {
@@ -179,15 +180,14 @@
 
   .u-pilat-15,
   .ant-mono {
-    font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
+    font-family: var(--font-geist), var(--font-inter), system-ui, -apple-system, sans-serif;
     font-weight: 600;
-    font-stretch: 114%;
-    font-variation-settings: "wdth" 114;
+    font-stretch: 100%;
     font-size: 0.8125rem;
-    line-height: 1.32;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    word-spacing: 0.06em;
+    line-height: 1.35;
+    letter-spacing: -0.008em;
+    text-transform: none;
+    word-spacing: normal;
   }
 
   @media (min-width: 640px) {
@@ -248,13 +248,13 @@
   }
 
   /* =====================================================================
-     1. SNAPPY HERO & HEADER ENTRANCE (~260ms, GPU-only, zero blur lag)
+     1. SNAPPY HERO & HEADER ENTRANCE (~260ms, GPU-only, descender-safe)
      ===================================================================== */
   .ant-line-mask {
     display: block;
     overflow: hidden;
-    padding-bottom: 0.06em;
-    margin-bottom: -0.06em;
+    padding-bottom: 0.16em;
+    margin-bottom: -0.14em;
   }
 
   .ant-line-inner {
@@ -488,7 +488,7 @@
     min-height: 48px;
     max-width: 100%;
     border-radius: 0;
-    font-family: var(--font-inter), Helvetica, sans-serif;
+    font-family: var(--font-geist), var(--font-inter), system-ui, -apple-system, sans-serif;
     font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.3;
@@ -578,16 +578,16 @@
   .ant-button--header-top .ant-button-text {
     padding: 0 24px;
     font-size: 0.875rem;
-    background: rgba(255, 255, 255, 0.92);
+    background: #ffffff;
     color: #0b1a33;
-    border: 1px solid rgba(255, 255, 255, 0.92);
+    border: 1px solid #ffffff;
     border-right: 0;
   }
   .ant-button--header-top .ant-button-icon {
     margin-left: 1px;
-    background: rgba(255, 255, 255, 0.92);
+    background: #ffffff;
     color: #0b1a33;
-    border: 1px solid rgba(255, 255, 255, 0.92);
+    border: 1px solid #ffffff;
   }
 
   /* Header Scrolled White Theme (Magflow Royal Blue CTA with 1px white gap) */

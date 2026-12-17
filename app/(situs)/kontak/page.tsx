@@ -70,7 +70,7 @@ export default function HalamanKontak() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "SPEAK WITH OUR ENGINEERS" : "DISKUSIKAN KEBUTUHAN PROYEK ANDA"}
+        title={isEn ? "Speak with Our Engineers" : "Diskusikan Kebutuhan Proyek Anda"}
         description={
           isEn
             ? "1×24 hour response from our commissioning team for tenders, substation T&C, solar PV surveys, or calibrated equipment dispatch."

@@ -11,33 +11,33 @@ import { MITRA_LIST, PROYEK_LIST, WA_NUMBER, type ProyekItem } from "./data";
 const SEKTOR_MARQUEE = [
   {
     img: "/assets/generated/img-13f06096ee3641a2.jpg",
-    id: "GARDU INDUK 70–500 KV",
-    en: "70–500 KV SUBSTATIONS",
+    id: "Gardu Induk 70–500 kV",
+    en: "70–500 kV Substations",
   },
   {
     img: "/assets/generated/img-69238ca7f2343e93.jpg",
-    id: "PLTS SKALA UTILITAS",
-    en: "UTILITY-SCALE SOLAR PV",
+    id: "PLTS Skala Utilitas",
+    en: "Utility-Scale Solar PV",
   },
   {
     img: "/assets/generated/img-c5772c64764fdec8.jpg",
-    id: "PANEL MV/LV & PROTEKSI",
-    en: "MV/LV SWITCHGEAR & RELAYS",
+    id: "Panel MV/LV & Proteksi",
+    en: "MV/LV Switchgear & Relays",
   },
   {
     img: "/assets/generated/img-5272f6841272ec39.jpg",
-    id: "MANUFAKTUR & KAWASAN INDUSTRI",
-    en: "INDUSTRIAL MANUFACTURING",
+    id: "Manufaktur & Kawasan Industri",
+    en: "Industrial Manufacturing",
   },
   {
     img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
-    id: "OVERHAUL TRAFO DAYA",
-    en: "POWER TRANSFORMER OVERHAUL",
+    id: "Overhaul Trafo Daya",
+    en: "Power Transformer Overhaul",
   },
   {
     img: "/assets/generated/img-347402af3b67d3ea.jpg",
-    id: "SCADA & OTOMASI GARDU",
-    en: "SCADA & SUBSTATION AUTOMATION",
+    id: "SCADA & Otomasi Gardu",
+    en: "SCADA & Substation Automation",
   },
 ];
 
@@ -90,7 +90,6 @@ export function BerandaUtama() {
   const trackProyekRef = useRef<HTMLDivElement>(null);
   const [proyekDipilih, setProyekDipilih] = useState<ProyekItem | null>(null);
   const [modalTerbuka, setModalTerbuka] = useState(false);
-  const [videoDijeda, setVideoDijeda] = useState(false);
 
   function bukaProyek(p: ProyekItem) {
     setProyekDipilih(p);
@@ -114,20 +113,36 @@ export function BerandaUtama() {
     };
   }, [proyekDipilih]);
 
+  // 100% automatic muted background video playback across desktop & mobile (zero manual Play button)
   useEffect(() => {
     const v = videoHeroRef.current;
     if (!v) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
-      v.pause();
-      setVideoDijeda(true);
-      return;
-    }
-    v.defaultMuted = true;
-    v.muted = true;
-    if (v.paused) {
-      void v.play().catch(() => {});
-    }
+    const putarOtomatis = () => {
+      v.defaultMuted = true;
+      v.muted = true;
+      v.playsInline = true;
+      if (v.paused) {
+        void v.play().catch(() => {});
+      }
+    };
+    putarOtomatis();
+    const saatVisibilitas = () => {
+      if (document.visibilityState === "visible") putarOtomatis();
+    };
+    v.addEventListener("loadeddata", putarOtomatis);
+    v.addEventListener("canplay", putarOtomatis);
+    document.addEventListener("visibilitychange", saatVisibilitas);
+    window.addEventListener("pointerdown", putarOtomatis, { passive: true, once: true });
+    window.addEventListener("touchstart", putarOtomatis, { passive: true, once: true });
+    window.addEventListener("scroll", putarOtomatis, { passive: true, once: true });
+    return () => {
+      v.removeEventListener("loadeddata", putarOtomatis);
+      v.removeEventListener("canplay", putarOtomatis);
+      document.removeEventListener("visibilitychange", saatVisibilitas);
+      window.removeEventListener("pointerdown", putarOtomatis);
+      window.removeEventListener("touchstart", putarOtomatis);
+      window.removeEventListener("scroll", putarOtomatis);
+    };
   }, []);
 
   // Dealt Moment 1 (rAF DOM word-highlight, zero React re-renders) & Dealt Moment 2 (GPU photo reveal)
@@ -202,16 +217,6 @@ export function BerandaUtama() {
     };
   }, [isEn]);
 
-  function toggleVideoHero() {
-    const v = videoHeroRef.current;
-    if (!v) return;
-    if (v.paused) {
-      void v.play().catch(() => {});
-    } else {
-      v.pause();
-    }
-  }
-
   const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
     isEn
       ? "Hello PT. Magflow Elektrindo Persada, I would like to consult on a substation, Testing & Commissioning, or solar PV project."
@@ -236,7 +241,7 @@ export function BerandaUtama() {
     <ShellSitus heroPenuh>
       <div ref={akarRef}>
         {/* =================================================================
-            1. HERO — Line-Masked Entrance + Settling Aerial Video + 1x1 Icon Swap
+            1. HERO — Line-Masked Entrance + Automatic Aerial Substation Video
             ================================================================= */}
         <section className="ant-mb relative flex min-h-[86svh] w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white sm:min-h-dvh">
           <video
@@ -248,10 +253,8 @@ export function BerandaUtama() {
             playsInline
             preload="auto"
             poster="/assets/generated/img-e58d3287bac51485.jpg"
-            onPlay={() => setVideoDijeda(false)}
-            onPause={() => setVideoDijeda(true)}
             aria-hidden="true"
-            className="ant-hero-media absolute inset-0 h-full w-full object-cover object-center"
+            className="ant-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
           <div
             aria-hidden="true"
@@ -260,8 +263,8 @@ export function BerandaUtama() {
 
           <h1 className="u-hero relative z-10 mx-4 text-center text-white sm:mx-6 lg:mx-8">
             {(isEn
-              ? ["HIGH-VOLTAGE", "GRID & SOLAR", "ON SCHEDULE"]
-              : ["GARDU INDUK", "500 KV & PLTS", "TEPAT JADWAL"]
+              ? ["High-Voltage Grid", "& Industrial Solar,", "On Schedule"]
+              : ["Gardu Induk 500 kV", "& PLTS Industri,", "Tepat Jadwal"]
             ).map((baris) => (
               <span key={baris} className="ant-line-mask">
                 <span className="ant-line-inner">{baris}</span>
@@ -269,40 +272,10 @@ export function BerandaUtama() {
             ))}
           </h1>
 
-          <div className="ant-hero-follow absolute inset-x-0 bottom-0 z-10 flex items-end justify-between p-4 sm:p-6 lg:p-8">
+          <div className="ant-hero-follow absolute inset-x-0 bottom-0 z-10 flex items-end justify-start p-4 sm:p-6 lg:p-8">
             <AntoraBtn href="#intro" variant="white-outline" direction="down">
               {isEn ? "Explore" : "Jelajahi"}
             </AntoraBtn>
-
-            <button
-              type="button"
-              onClick={toggleVideoHero}
-              aria-pressed={videoDijeda}
-              aria-label={
-                videoDijeda
-                  ? isEn
-                    ? "Play background video"
-                    : "Putar video latar"
-                  : isEn
-                    ? "Pause background video"
-                    : "Jeda video latar"
-              }
-              className="inline-flex h-[48px] w-[48px] items-center justify-center border border-white/60 bg-[#0B1A33]/35 text-white transition-[background-color,border-color,transform] duration-150 hover:border-[#15499A] hover:bg-[#15499A] active:scale-[0.96] sm:h-[44px] sm:w-[44px]"
-            >
-              <span className="ant-icon-swap" aria-hidden="true">
-                <span className={`ant-icon-layer ${videoDijeda ? "is-shown" : "is-hidden"}`}>
-                  <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
-                    <path d="M2.5 1.5L11.5 7L2.5 12.5V1.5Z" />
-                  </svg>
-                </span>
-                <span className={`ant-icon-layer ${videoDijeda ? "is-hidden" : "is-shown"}`}>
-                  <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
-                    <rect x="1.5" y="2" width="3" height="10" />
-                    <rect x="7.5" y="2" width="3" height="10" />
-                  </svg>
-                </span>
-              </span>
-            </button>
           </div>
         </section>
 
@@ -314,15 +287,15 @@ export function BerandaUtama() {
             <h2 className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
                 <>
-                  RELIABLE POWER,
+                  Reliable Power,
                   <br />
-                  VERIFIED TO 500 KV
+                  Verified to 500 kV
                 </>
               ) : (
                 <>
-                  DAYA ANDAL,
+                  Daya Andal,
                   <br />
-                  TERUJI HINGGA 500 KV
+                  Teruji hingga 500 kV
                 </>
               )}
             </h2>
@@ -461,15 +434,15 @@ export function BerandaUtama() {
             <h2 className="u-h3 text-[#0B192F] lg:col-span-8">
               {isEn ? (
                 <>
-                  VERIFIED ENERGIZATION
+                  Verified Energization
                   <br />
-                  AT ANY VOLTAGE SCALE
+                  at Any Voltage Scale
                 </>
               ) : (
                 <>
-                  KOMISIONING TERUKUR
+                  Komisioning Terukur
                   <br />
-                  DI SETIAP SKALA TEGANGAN
+                  di Setiap Skala Tegangan
                 </>
               )}
             </h2>
@@ -484,7 +457,7 @@ export function BerandaUtama() {
                 </span>
                 <div className="min-w-0">
                   <p className="u-pilat-15 text-[#0B192F]">
-                    {isEn ? "70–500 KV SWITCHYARD & PV" : "GARDU INDUK 70–500 KV & PLTS"}
+                    {isEn ? "70–500 kV Switchyard & Solar PV" : "Gardu Induk 70–500 kV & PLTS"}
                   </p>
                   <p className="mt-1 text-[13.5px] leading-[1.45] text-[#243247]">
                     {isEn
@@ -510,7 +483,7 @@ export function BerandaUtama() {
                 </span>
                 <div className="min-w-0">
                   <p className="u-pilat-15 text-[#0B192F]">
-                    {isEn ? "CALIBRATED TESTING & ITP" : "PENGUJIAN PRIMER & SEKUNDER"}
+                    {isEn ? "Calibrated Testing & ITP" : "Pengujian Primer & Sekunder"}
                   </p>
                   <p className="mt-1 text-[13.5px] leading-[1.45] text-[#243247]">
                     Omicron CPC 100 · CMC 356 · Kocos ACTAS P260 · Megger DLRO 200
@@ -531,7 +504,7 @@ export function BerandaUtama() {
             <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <div className="border border-[#15499A]/20 bg-[#EBF3FC] p-4">
                 <p className="u-pilat-15 text-[#15499A]">
-                  {isEn ? "WITNESSED ENERGIZATION" : "GARDU SIAP ENERGIZE"}
+                  {isEn ? "Witnessed Energization" : "Gardu Siap Energize"}
                 </p>
                 <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#243247]">
                   {isEn
@@ -541,7 +514,7 @@ export function BerandaUtama() {
               </div>
               <div className="border border-[#0B1A33]/14 bg-[#F6F5F0] p-4">
                 <p className="u-pilat-15 text-[#0B192F]">
-                  {isEn ? "QR DOSSIER & PORTAL" : "LAPORAN BER-QR & BAST"}
+                  {isEn ? "QR Dossier & Client Portal" : "Laporan Ber-QR & BAST"}
                 </p>
                 <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#243247]">
                   {isEn
@@ -622,12 +595,12 @@ export function BerandaUtama() {
                   x="190"
                   y="302"
                   textAnchor="middle"
-                  fontSize="14"
+                  fontSize="14.5"
                   fontWeight="600"
-                  letterSpacing="0.06em"
+                  letterSpacing="-0.01em"
                   fill="#0B192F"
                 >
-                  {isEn ? "70–500 KV SWITCHYARD & PV" : "GARDU INDUK 70–500 KV & PLTS"}
+                  {isEn ? "70–500 kV Switchyard & Solar PV" : "Gardu Induk 70–500 kV & PLTS"}
                 </text>
                 <text x="190" y="324" textAnchor="middle" fontSize="13" fill="#475569">
                   {isEn ? "Transformers, GIS, PMT & Cabling" : "Trafo Daya, GIS, PMT & Jaringan"}
@@ -701,12 +674,12 @@ export function BerandaUtama() {
                   x="146"
                   y="296"
                   textAnchor="middle"
-                  fontSize="14"
+                  fontSize="14.5"
                   fontWeight="600"
-                  letterSpacing="0.06em"
+                  letterSpacing="-0.01em"
                   fill="#0B192F"
                 >
-                  {isEn ? "CALIBRATED TESTING & ITP" : "PENGUJIAN PRIMER & SEKUNDER"}
+                  {isEn ? "Calibrated Testing & ITP" : "Pengujian Primer & Sekunder"}
                 </text>
                 <text x="146" y="318" textAnchor="middle" fontSize="13" fill="#475569">
                   Omicron CPC 100 · CMC 356 · Kocos · Megger
@@ -755,12 +728,12 @@ export function BerandaUtama() {
                 <text
                   x="152"
                   y="62"
-                  fontSize="14"
+                  fontSize="14.5"
                   fontWeight="600"
-                  letterSpacing="0.06em"
+                  letterSpacing="-0.01em"
                   fill="#0B192F"
                 >
-                  {isEn ? "WITNESSED ENERGIZATION" : "GARDU SIAP ENERGIZE"}
+                  {isEn ? "Witnessed Energization" : "Gardu Siap Energize"}
                 </text>
                 <text x="152" y="88" fontSize="13.5" fill="#243247">
                   {isEn
@@ -803,12 +776,12 @@ export function BerandaUtama() {
                 <text
                   x="152"
                   y="62"
-                  fontSize="14"
+                  fontSize="14.5"
                   fontWeight="600"
-                  letterSpacing="0.06em"
+                  letterSpacing="-0.01em"
                   fill="#0B192F"
                 >
-                  {isEn ? "QR DOSSIER & CLIENT PORTAL" : "LAPORAN BER-QR & BAST"}
+                  {isEn ? "QR Dossier & Client Portal" : "Laporan Ber-QR & BAST"}
                 </text>
                 <text x="152" y="88" fontSize="13.5" fill="#243247">
                   {isEn
@@ -864,15 +837,15 @@ export function BerandaUtama() {
                 <h2 className="u-h3 text-white sm:col-span-6">
                   {isEn ? (
                     <>
-                      CIRATA 145 MWAC
+                      Cirata 145 MWac
                       <br />
-                      FLOATING SOLAR
+                      Floating Solar
                     </>
                   ) : (
                     <>
-                      PLTS TERAPUNG
+                      PLTS Terapung
                       <br />
-                      CIRATA 145 MWAC
+                      Cirata 145 MWac
                     </>
                   )}
                 </h2>
@@ -912,7 +885,7 @@ export function BerandaUtama() {
           <div className="ant-section relative z-10 lg:grid lg:grid-cols-12">
             <div className="mb-12 lg:col-span-4 lg:mb-0">
               <h2 className="u-h3 mb-6 text-white sm:mb-[40px]">
-                {isEn ? "OUR EDGE" : "KEUNGGULAN KAMI"}
+                {isEn ? "Our Edge" : "Keunggulan Kami"}
               </h2>
               <p className="mb-7 text-[16px] leading-[1.45] text-[#C7DCFA] sm:mb-[40px] sm:text-[18px] sm:leading-[1.4]">
                 {isEn
@@ -927,25 +900,25 @@ export function BerandaUtama() {
             <div className="lg:col-span-5 lg:col-start-8">
               {[
                 {
-                  j: isEn ? "CALIBRATED" : "TERKALIBRASI",
+                  j: isEn ? "Calibrated" : "Terkalibrasi",
                   d: isEn
                     ? "In-house Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, and Megger instruments ready for immediate site dispatch."
                     : "Armada Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, dan Megger milik sendiri dengan kalibrasi aktif siap dimobilisasi.",
                 },
                 {
-                  j: isEn ? "RELIABLE" : "ANDAL",
+                  j: isEn ? "Reliable" : "Andal",
                   d: isEn
                     ? "65+ completed substation and industrial power projects with zero-accident HSE discipline alongside PLN, Siemens, and Pertamina."
                     : "65+ proyek gardu induk dan kelistrikan industri tuntas dengan disiplin K3 zero-accident bersama PLN, Siemens, dan Pertamina.",
                 },
                 {
-                  j: isEn ? "TRACEABLE" : "TERVERIFIKASI",
+                  j: isEn ? "Traceable" : "Terverifikasi",
                   d: isEn
                     ? "Every commissioning test sheet carries an official QR code linked to witness records and instrument serial numbers."
                     : "Setiap lembar hasil uji memiliki kode QR resmi yang membuktikan keaslian pengukuran, saksi lapangan, dan seri alat uji.",
                 },
                 {
-                  j: isEn ? "AT ANY SCALE" : "SKALA PENUH",
+                  j: isEn ? "At Any Scale" : "Skala Penuh",
                   d: isEn
                     ? "One engineering crew covering 20 kV factory switchgear and rooftop PV up to 500 kV extra-high-voltage switchyards."
                     : "Satu tim rekayasa mulai dari distribusi pabrik 20 kV dan PLTS atap hingga switchyard GITET 500 kV.",
@@ -973,7 +946,7 @@ export function BerandaUtama() {
         <section className="ant-mb">
           <div className="ant-section mb-8 flex flex-wrap items-center justify-between gap-4 sm:mb-[104px]">
             <h2 className="u-h3 text-[#0B192F] sm:w-8/12">
-              {isEn ? "BUILT FOR EVERY SECTOR" : "TERUJI DI BERBAGAI SEKTOR"}
+              {isEn ? "Built for Every Sector" : "Teruji di Berbagai Sektor"}
             </h2>
             <div className="flex items-center gap-[8px]">
               <button
@@ -1031,15 +1004,15 @@ export function BerandaUtama() {
           <h2 className="u-h3 col-span-12 text-[#0B192F] sm:col-span-8 lg:col-span-7">
             {isEn ? (
               <>
-                INSIDE OUR FIELD
+                Inside Our Field
                 <br />
-                OPERATIONS
+                Operations
               </>
             ) : (
               <>
-                DI LAPANGAN &amp;
+                Di Lapangan &amp;
                 <br />
-                GARDU INDUK
+                Gardu Induk
               </>
             )}
           </h2>
@@ -1092,7 +1065,7 @@ export function BerandaUtama() {
           ================================================================= */}
       <section className="ant-section ant-mb overflow-hidden">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
-          <h2 className="u-h3 text-[#0B192F]">{isEn ? "SELECTED PROJECTS" : "PEKERJAAN TERBARU"}</h2>
+          <h2 className="u-h3 text-[#0B192F]">{isEn ? "Selected Projects" : "Pekerjaan Terbaru"}</h2>
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:gap-6">
             <div className="flex items-center gap-[8px]">
               <button
@@ -1166,15 +1139,15 @@ export function BerandaUtama() {
             <h2 className="u-h3 text-[#0B192F]">
               {isEn ? (
                 <>
-                  QR-VERIFIED
+                  QR-Verified
                   <br />
-                  TEST RECORDS
+                  Test Records
                 </>
               ) : (
                 <>
-                  VERIFIKASI
+                  Verifikasi
                   <br />
-                  HASIL UJI QR
+                  Hasil Uji QR
                 </>
               )}
             </h2>
@@ -1192,8 +1165,8 @@ export function BerandaUtama() {
         <div className="mt-16 sm:mt-[140px] lg:mt-[208px]">
           <h3 className="u-pilat-15 mb-10 text-center text-[#15499A] sm:mb-[104px]">
             {isEn
-              ? "TRUSTED BY UTILITIES, GLOBAL EPCS & INDUSTRIAL LEADERS"
-              : "DIPERCAYA UTILITAS KELISTRIKAN, EPC GLOBAL & PEMILIK INDUSTRI"}
+              ? "Trusted by Utilities, Global EPCs & Industrial Leaders"
+              : "Dipercaya Utilitas Kelistrikan, EPC Global & Pemilik Industri"}
           </h3>
 
           <div className="grid grid-cols-2 items-center gap-x-6 gap-y-10 sm:grid-cols-4 sm:gap-x-12 sm:gap-y-20 lg:gap-x-[64px] lg:gap-y-[96px]">
@@ -1233,8 +1206,8 @@ export function BerandaUtama() {
         <div className="relative z-10 lg:col-span-4 lg:col-start-2">
           <h2 className="u-h4 mb-7 max-w-sm text-white sm:mb-[40px]">
             {isEn
-              ? "HAVE AN ENERGIZATION SCHEDULE TO HIT?"
-              : "PUNYA TARGET TANGGAL ENERGIZE?"}
+              ? "Have an Energization Schedule to Hit?"
+              : "Punya Target Tanggal Energize?"}
           </h2>
           <AntoraBtn href={waUrl} variant="white-solid" external>
             {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}

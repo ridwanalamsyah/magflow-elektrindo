@@ -81,7 +81,7 @@ export default function HalamanTc() {
             <h1 className="u-h3 text-white">
               <span className="ant-line-mask">
                 <span className="ant-line-inner">
-                  {isEn ? "TESTING & COMMISSIONING HUB" : "PUSAT TESTING & COMMISSIONING"}
+                  {isEn ? "Testing & Commissioning Hub" : "Pusat Testing & Commissioning"}
                 </span>
               </span>
             </h1>
@@ -136,7 +136,7 @@ export default function HalamanTc() {
             <div className="space-y-10">
               <div>
                 <h2 className="u-h3 text-[#0B192F]">
-                  {isEn ? "ITP & ACCEPTANCE MATRIX" : "MATRIKS STANDAR PENGUJIAN & ITP"}
+                  {isEn ? "ITP & Acceptance Matrix" : "Matriks Standar Pengujian & ITP"}
                 </h2>
                 <p className="mt-3 max-w-2xl text-[15.5px] leading-[1.55] text-[#243247]">
                   {isEn
@@ -207,7 +207,7 @@ export default function HalamanTc() {
           {tab === "kasus" && (
             <div className="space-y-8">
               <h2 className="u-h3 text-[#0B192F]">
-                {isEn ? "T&C ENGINEERING CASE STUDIES" : "STUDI KASUS TESTING & COMMISSIONING"}
+                {isEn ? "T&C Engineering Case Studies" : "Studi Kasus Testing & Commissioning"}
               </h2>
 
               <div className="grid gap-6 md:grid-cols-2">

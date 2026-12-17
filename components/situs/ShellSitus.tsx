@@ -179,12 +179,12 @@ export function ShellSitus({
 
   useEffect(() => {
     const cek = () => {
-      setTergulir(window.scrollY > 48);
+      setTergulir(window.scrollY > 32);
     };
     cek();
     window.addEventListener("scroll", cek, { passive: true });
     return () => window.removeEventListener("scroll", cek);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!menuMounted) return;
@@ -207,7 +207,7 @@ export function ShellSitus({
     router.push(`/verifikasi/${encodeURIComponent(bersih)}`);
   }
 
-  const transparanDiHero = heroPenuh && !tergulir;
+  const diPuncak = !tergulir;
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-[#0B192F]">
@@ -219,19 +219,21 @@ export function ShellSitus({
         className={`${
           heroPenuh ? "fixed" : "sticky"
         } inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          transparanDiHero
-            ? "bg-[#07152B]/15 text-white"
+          diPuncak
+            ? heroPenuh
+              ? "bg-transparent text-white"
+              : "bg-[#0B1A33] text-white"
             : "bg-white/98 text-[#0B192F] shadow-[0_1px_0_rgba(21,73,154,0.12)] backdrop-blur-md"
         }`}
       >
         <div
           className={`relative flex min-w-0 flex-1 items-center justify-between transition-colors duration-150 ${
-            transparanDiHero ? "border-b border-white/15" : "border-b border-[#15499A]/12"
+            diPuncak ? "border-b border-white/16" : "border-b border-[#15499A]/12"
           }`}
         >
           <Link href="/" className="ml-4 flex min-h-[44px] shrink-0 items-center sm:ml-6 lg:ml-8">
             <MagflowBrandLockup
-              mode={transparanDiHero ? "hero-top" : "original"}
+              mode={diPuncak ? "hero-top" : "original"}
               size="header"
             />
           </Link>
@@ -249,10 +251,10 @@ export function ShellSitus({
                       href={item.href}
                       aria-current={aktif ? "page" : undefined}
                       className={`ant-nav-link inline-flex min-h-[44px] items-center whitespace-nowrap text-[14px] leading-[1.35] transition-colors duration-150 ${
-                        transparanDiHero
+                        diPuncak
                           ? aktif
                             ? "font-medium text-white"
-                            : "text-white/80 hover:text-white"
+                            : "text-white/85 hover:text-white"
                           : aktif
                             ? "font-semibold text-[#15499A]"
                             : "text-[#0B192F]/85 hover:text-[#15499A]"
@@ -295,7 +297,7 @@ export function ShellSitus({
         <Link
           href="/kontak"
           className={`ant-button ant-header-cta hidden sm:inline-flex ${
-            transparanDiHero ? "ant-button--header-top" : "ant-button--header-scrolled"
+            diPuncak ? "ant-button--header-top" : "ant-button--header-scrolled"
           }`}
         >
           <span className="ant-button-text">{isEn ? "Get in Touch" : "Hubungi Kami"}</span>

@@ -84,7 +84,7 @@ export default function HalamanKarier() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "JOIN OUR COMMISSIONING CREWS" : "BERGABUNG BERSAMA TIM LAPANGAN"}
+        title={isEn ? "Join Our Commissioning Crews" : "Bergabung Bersama Tim Lapangan"}
         description={
           isEn
             ? "We recruit T&C protection engineers, HSE officers, and project-based field technicians for 70–500 kV substations and industrial solar PV."

@@ -186,7 +186,7 @@ export function KalkulatorPltsEnterprise({
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <h2 className="u-h3 text-[#0B192F]">
-                {isEn ? "SOLAR PV CAPACITY & PAYBACK" : "KAPASITAS & BALIK MODAL PLTS"}
+                {isEn ? "Solar PV Capacity & Payback" : "Kapasitas & Balik Modal PLTS"}
               </h2>
               <p className="mt-3 text-[16px] leading-[1.45] text-[#243247]">
                 {isEn

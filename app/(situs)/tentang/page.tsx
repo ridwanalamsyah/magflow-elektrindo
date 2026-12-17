@@ -15,8 +15,8 @@ export default function HalamanTentang() {
       <AntoraPageHeader
         title={
           isEn
-            ? "FIELD DISCIPLINE, TRIPLE ISO & PARTNER TRUST"
-            : "DISIPLIN REKAYASA, TRIPLE ISO & APRESIASI MITRA"
+            ? "Field Discipline, Triple ISO & Partner Trust"
+            : "Disiplin Rekayasa, Triple ISO & Apresiasi Mitra"
         }
         description={
           isEn
@@ -176,7 +176,7 @@ export default function HalamanTentang() {
       <section className="border-b border-[#15499A]/15 bg-[#F6F5F0] py-16 lg:py-24">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-2xl text-[#0B192F]">
-            {isEn ? "CRITICAL SECTORS WE SERVE" : "SEKTOR INFRASTRUKTUR YANG KAMI LAYANI"}
+            {isEn ? "Critical Sectors We Serve" : "Sektor Infrastruktur yang Kami Layani"}
           </h2>
 
           <div className="mt-10 grid border-t border-l border-[#15499A]/16 bg-white sm:grid-cols-2 lg:grid-cols-5">
@@ -198,8 +198,8 @@ export default function HalamanTentang() {
         <div className="ant-shell">
           <h2 className="u-h3 max-w-2xl text-[#0B192F]">
             {isEn
-              ? "OFFICIAL LETTERS OF RECOGNITION"
-              : "SURAT PENGHARGAAN RESMI MITRA STRATEGIS"}
+              ? "Official Letters of Recognition"
+              : "Surat Penghargaan Resmi Mitra Strategis"}
           </h2>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2">

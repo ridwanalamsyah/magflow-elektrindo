@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter } from "next/font/google";
+import { Geist, Inter } from "next/font/google";
 import { BersihkanPwaLama } from "@/components/bersihkan-pwa-lama";
 import { PenyediaBahasa } from "@/lib/bahasa";
 import "./globals.css";
@@ -11,10 +11,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const archivo = Archivo({
-  variable: "--font-pilat",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
-  axes: ["wdth"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -47,7 +47,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
-      <body className={`${inter.variable} ${archivo.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} ${geist.variable} font-sans antialiased`}>
         <PenyediaBahasa>{children}</PenyediaBahasa>
         <BersihkanPwaLama />
       </body>

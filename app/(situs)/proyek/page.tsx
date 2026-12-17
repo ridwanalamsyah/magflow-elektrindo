@@ -50,7 +50,7 @@ export default function HalamanProyek() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "65+ COMPLETED GRID & SOLAR DEPLOYMENTS" : "REKAM JEJAK 65+ PROYEK GARDU & PLTS"}
+        title={isEn ? "65+ Completed Grid & Solar Deployments" : "Rekam Jejak 65+ Proyek Gardu & PLTS"}
         description={
           isEn
             ? "Documented 70–500 kV substations, floating and industrial solar PV installations, relay maintenance, and SCADA upgrades across Indonesia."
@@ -188,8 +188,8 @@ export default function HalamanProyek() {
             <div>
               <h2 className="u-h4 text-white">
                 {isEn
-                  ? "PLANNING A SUBSTATION OR SOLAR PROJECT?"
-                  : "MERENCANAKAN PROYEK GARDU INDUK ATAU PLTS?"}
+                  ? "Planning a Substation or Solar Project?"
+                  : "Merencanakan Proyek Gardu Induk atau PLTS?"}
               </h2>
               <p className="mt-2 text-[15px] text-white/80">
                 {isEn

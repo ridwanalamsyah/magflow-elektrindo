@@ -57,62 +57,28 @@ export function MagflowBrandLockup({
 }) {
   const iconCls =
     size === "footer"
-      ? "h-[30px] sm:h-[36px] w-auto shrink-0"
+      ? "h-[24px] sm:h-[28px] w-auto shrink-0"
       : size === "compact"
-        ? "h-[20px] w-auto shrink-0"
-        : "h-[20px] sm:h-[24px] w-auto shrink-0";
-  const titleSize =
+        ? "h-[18px] w-auto shrink-0"
+        : "h-[19px] sm:h-[22px] w-auto shrink-0";
+
+  const textCls =
     size === "footer"
-      ? "text-[20px] sm:text-[23px]"
+      ? "text-[15.5px] sm:text-[18px] tracking-[-0.02em]"
       : size === "compact"
-        ? "text-[13.5px]"
-        : "text-[13.5px] sm:text-[15.5px]";
-  const subSize =
-    size === "footer"
-      ? "mt-[3px] sm:mt-[4px] text-[9.5px] sm:text-[10.5px] tracking-[0.13em] sm:tracking-[0.15em]"
-      : size === "compact"
-        ? "mt-[2px] text-[7.5px] tracking-[0.12em]"
-        : "mt-[2px] sm:mt-[2.5px] text-[7.5px] sm:text-[8.5px] tracking-[0.11em] sm:tracking-[0.14em]";
+        ? "text-[13px] tracking-[-0.015em]"
+        : "text-[13px] sm:text-[14.5px] tracking-[-0.015em]";
 
-  const fillBiru =
-    mode === "hero-top"
-      ? "#FFFFFF"
-      : mode === "navy-surface"
-        ? "#4C92FF"
-        : LOGO_WARNA.biru;
-  const fillMerah =
-    mode === "hero-top"
-      ? "#FFFFFF"
-      : mode === "navy-surface"
-        ? "#E44841"
-        : LOGO_WARNA.merah;
-
-  const warnaUtama =
-    mode === "hero-top"
-      ? "text-white"
-      : mode === "navy-surface"
-        ? "text-white"
-        : "text-[#0549A4]";
-  const warnaSub =
-    mode === "hero-top"
-      ? "text-white/90"
-      : mode === "navy-surface"
-        ? "text-[#8AB8FF]"
-        : "text-[#0B1A33]";
-
-  const displayStyle = {
-    fontFamily: "var(--font-pilat), Helvetica, Arial, sans-serif",
-    fontWeight: 600,
-    fontStretch: "116%",
-    fontVariationSettings: '"wdth" 116',
-  } as const;
+  // Monochrome white at hero-top and on dark navy; exact original company colors (#0549A4 + #B6302A) on white navbar
+  const putihSemua = mode === "hero-top" || mode === "navy-surface";
+  const fillBiru = putihSemua ? "#FFFFFF" : LOGO_WARNA.biru;
+  const fillMerah = putihSemua ? "#FFFFFF" : LOGO_WARNA.merah;
+  const warnaTeks = putihSemua ? "text-white" : "text-[#0B192F]";
 
   return (
     <span
       translate="no"
-      className={`inline-flex items-center gap-2 sm:gap-2.5 transition-opacity duration-150 ${
-        mode === "hero-top" ? "opacity-80 hover:opacity-100" : "opacity-100"
-      } ${className}`.trim()}
+      className={`inline-flex items-center gap-2 sm:gap-2.5 ${className}`.trim()}
     >
       <svg
         viewBox={LOGO_VIEWBOX}
@@ -131,19 +97,16 @@ export function MagflowBrandLockup({
           ))}
         </g>
       </svg>
-      <span className="flex flex-col">
-        <span
-          style={displayStyle}
-          className={`block leading-[0.95] tracking-[0.06em] whitespace-nowrap uppercase transition-colors duration-150 ${titleSize} ${warnaUtama}`}
-        >
-          MAGFLOW
-        </span>
-        <span
-          style={displayStyle}
-          className={`block leading-none whitespace-nowrap uppercase transition-colors duration-150 ${subSize} ${warnaSub}`}
-        >
-          {sublabel ?? "ELEKTRINDO PERSADA"}
-        </span>
+      <span
+        className={`leading-none font-semibold whitespace-nowrap transition-colors duration-150 ${textCls} ${warnaTeks}`}
+      >
+        {sublabel ? (
+          sublabel
+        ) : (
+          <>
+            <span className="hidden min-[420px]:inline">PT. </span>Magflow Elektrindo Persada
+          </>
+        )}
       </span>
     </span>
   );

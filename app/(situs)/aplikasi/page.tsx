@@ -21,7 +21,7 @@ export default function HalamanAplikasi() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title="OPERASI LAPANGAN LEWAT APLIKASI ANDROID"
+        title="Operasi Lapangan lewat Aplikasi Android"
         description="Absensi geofence, laporan harian berfoto, K3, lembar hasil uji, dan serah terima alat berjalan di aplikasi Magflow FieldOps serta tetap tersimpan luring di gardu tanpa sinyal."
       >
         <div className="flex flex-wrap items-center gap-5">
@@ -42,7 +42,7 @@ export default function HalamanAplikasi() {
 
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell max-w-4xl">
-          <h2 className="u-h3 text-[#0B192F]">PANDUAN PEMASANGAN PERANGKAT</h2>
+          <h2 className="u-h3 text-[#0B192F]">Panduan Pemasangan Perangkat</h2>
           <ol className="mt-8 divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F8FAFD]">
             {LANGKAH.map((l, i) => (
               <li

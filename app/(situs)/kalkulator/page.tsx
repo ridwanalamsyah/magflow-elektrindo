@@ -10,11 +10,11 @@ export default function HalamanKalkulator() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        eyebrow={isEn ? "SOLAR ENGINEERING · 3D SIMULATION" : "REKAYASA ENERGI SURYA · SIMULASI 3D"}
+        eyebrow={isEn ? "Solar Engineering · 3D Simulation" : "Rekayasa Energi Surya · Simulasi 3D"}
         title={
           isEn
-            ? "SOLAR PV CALCULATOR & LIVE 3D ROOFTOP"
-            : "KALKULATOR PLTS & TAMPILAN 3D PANEL ATAP"
+            ? "Solar PV Calculator & Live 3D Rooftop"
+            : "Kalkulator PLTS & Tampilan 3D Panel Atap"
         }
         description={
           isEn

@@ -21,8 +21,8 @@ export default function HalamanLayanan() {
           <div className="lg:col-span-6">
             <h1 className="u-h3 text-white">
               {isEn
-                ? "SUBSTATION, T&C & SOLAR EXECUTION"
-                : "INSTALASI GARDU, KOMISIONING & ALAT UJI"}
+                ? "Substation, T&C & Solar Execution"
+                : "Instalasi Gardu, Komisioning & Alat Uji"}
             </h1>
             <p className="mt-5 max-w-lg text-[16px] leading-[1.5] text-white/85">
               {isEn
@@ -95,7 +95,7 @@ export default function HalamanLayanan() {
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <h2 className="u-h3 text-white">
-              {isEn ? "4-STAGE IEC & SPLN WORKFLOW" : "ALUR PENGUJIAN 4 TAHAP IEC & SPLN"}
+              {isEn ? "4-Stage IEC & SPLN Workflow" : "Alur Pengujian 4 Tahap IEC & SPLN"}
             </h2>
             <p className="mt-4 text-[15.5px] leading-[1.55] text-white/80">
               {isEn
@@ -163,7 +163,7 @@ export default function HalamanLayanan() {
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="u-h3 text-[#0B192F]">
-              {isEn ? "CIRATA 145 MWAC FLOATING SOLAR" : "PLTS TERAPUNG CIRATA 145 MWAC"}
+              {isEn ? "Cirata 145 MWac Floating Solar" : "PLTS Terapung Cirata 145 MWac"}
             </h2>
             <p className="text-[15.5px] leading-[1.55] text-[#243247]">
               {isEn
@@ -229,8 +229,8 @@ export default function HalamanLayanan() {
             <div className="lg:col-span-7">
               <h2 className="u-h3 text-[#0B192F]">
                 {isEn
-                  ? "CALIBRATED FLEET READY FOR DISPATCH"
-                  : "ARMADA OMICRON, KOCOS & MEGGER"}
+                  ? "Calibrated Fleet Ready for Dispatch"
+                  : "Armada Omicron, Kocos & Megger"}
               </h2>
             </div>
             <p className="text-[15.5px] leading-[1.55] text-[#243247] lg:col-span-5">

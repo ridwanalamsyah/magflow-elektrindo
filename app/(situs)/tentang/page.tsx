@@ -44,13 +44,13 @@ export default function HalamanTentang() {
             <div
               role="tablist"
               aria-label={isEn ? "Company sections" : "Bagian profil perusahaan"}
-              className="inline-flex flex-wrap border-t border-l border-[#15499A]/20"
+              className="grid w-full grid-cols-3 border-t border-l border-[#15499A]/20 sm:inline-flex sm:w-auto"
             >
               {(
                 [
                   { id: "visi", label: isEn ? "Vision & Mission" : "Visi & Misi" },
                   { id: "nilai", label: isEn ? "Core Values" : "Nilai Kerja" },
-                  { id: "legal", label: isEn ? "Certifications & ISO" : "Sertifikasi & ISO" },
+                  { id: "legal", label: isEn ? "Certifications" : "Sertifikasi & ISO" },
                 ] as const
               ).map((t) => (
                 <button
@@ -59,7 +59,7 @@ export default function HalamanTentang() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`min-h-[44px] border-r border-b border-[#15499A]/20 px-5 text-[13.5px] font-medium transition-colors ${
+                  className={`min-h-[44px] border-r border-b border-[#15499A]/20 px-2.5 text-[12.5px] font-medium transition-colors sm:px-5 sm:text-[13.5px] ${
                     tab === t.id
                       ? "bg-[#15499A] text-white"
                       : "bg-white text-[#243247] hover:bg-[#EBF3FC] hover:text-[#0B192F]"

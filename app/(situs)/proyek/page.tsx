@@ -15,14 +15,12 @@ export default function HalamanProyek() {
 
   function bukaModal(p: ProyekItem) {
     setTerpilih(p);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setModalTerbuka(true));
-    });
+    requestAnimationFrame(() => setModalTerbuka(true));
   }
 
   function tutupModal() {
     setModalTerbuka(false);
-    window.setTimeout(() => setTerpilih(null), 170);
+    window.setTimeout(() => setTerpilih(null), 120);
   }
 
   useEffect(() => {
@@ -59,8 +57,8 @@ export default function HalamanProyek() {
             : "Dokumentasi proyek gardu induk 70–500 kV, PLTS terapung dan atap industri, pemeliharaan proteksi, serta integrasi SCADA di seluruh Indonesia."
         }
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap border-t border-l border-white/25">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+          <div className="grid w-full grid-cols-2 border-t border-l border-white/25 sm:flex sm:w-auto sm:flex-wrap">
             {(
               [
                 { k: "all", id: "Semua", en: "All" },
@@ -76,7 +74,7 @@ export default function HalamanProyek() {
                 type="button"
                 aria-pressed={filter === f.k}
                 onClick={() => setFilter(f.k)}
-                className={`min-h-[44px] border-r border-b border-white/25 px-4 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
+                className={`min-h-[44px] border-r border-b border-white/25 px-3.5 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] sm:px-4 ${
                   filter === f.k
                     ? "bg-white text-[#0B1A33]"
                     : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
@@ -87,7 +85,7 @@ export default function HalamanProyek() {
             ))}
           </div>
 
-          <div className="w-full max-w-xs">
+          <div className="w-full sm:max-w-xs">
             <label htmlFor="cari-proyek-input" className="sr-only">
               {isEn ? "Search projects" : "Cari proyek"}
             </label>

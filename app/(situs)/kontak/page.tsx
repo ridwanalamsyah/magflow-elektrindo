@@ -78,17 +78,17 @@ export default function HalamanKontak() {
         }
       />
 
-      <section className="bg-white py-16 lg:py-24">
-        <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
+      <section className="bg-white py-12 sm:py-16 lg:py-24">
+        <div className="ant-shell grid items-start gap-8 sm:gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F6F5F0] text-[14.5px]">
               <a
                 href={`https://wa.me/${WA_NUMBER}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[64px] items-center justify-between px-6 py-5 transition-colors hover:bg-white"
+                className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-white sm:px-6 sm:py-5"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
                     WhatsApp / {isEn ? "Phone" : "Telepon"}
                   </p>
@@ -96,21 +96,27 @@ export default function HalamanKontak() {
                     +62 812-1061-6143 (Imadudin, S.T.)
                   </p>
                 </div>
-                <span className="text-[13px] font-semibold text-[#15499A]">Chat →</span>
+                <span className="shrink-0 text-[13px] font-semibold whitespace-nowrap text-[#15499A]">
+                  Chat →
+                </span>
               </a>
               <a
                 href="mailto:magflow.e.persada@gmail.com"
-                className="flex min-h-[64px] items-center justify-between px-6 py-5 transition-colors hover:bg-white"
+                className="flex min-h-[64px] items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-white sm:px-6 sm:py-5"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
                     {isEn ? "Official Email" : "Email Resmi"}
                   </p>
-                  <p className="mt-1 font-medium text-[#0B192F]">magflow.e.persada@gmail.com</p>
+                  <p className="mt-1 font-medium break-all text-[#0B192F] sm:break-normal">
+                    magflow.e.persada@gmail.com
+                  </p>
                 </div>
-                <span className="text-[13px] font-semibold text-[#15499A]">Email →</span>
+                <span className="shrink-0 text-[13px] font-semibold whitespace-nowrap text-[#15499A]">
+                  Email →
+                </span>
               </a>
-              <div className="px-6 py-5">
+              <div className="px-4 py-4 sm:px-6 sm:py-5">
                 <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
                   {isEn ? "Headquarters" : "Kantor Pusat"}
                 </p>
@@ -135,7 +141,7 @@ export default function HalamanKontak() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-6 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-4 py-3 sm:px-6">
               <a
                 href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
                 download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
@@ -156,7 +162,7 @@ export default function HalamanKontak() {
             <form
               onSubmit={(e) => void handleSubmit(e)}
               noValidate
-              className="border border-[#15499A]/18 bg-white p-7 sm:p-10"
+              className="border border-[#15499A]/18 bg-white p-5 sm:p-10"
             >
               <h2 className="u-pilat-20 text-[#0B192F]">
                 {isEn ? "Send a Project Inquiry" : "Kirim Rincian Kebutuhan Proyek"}

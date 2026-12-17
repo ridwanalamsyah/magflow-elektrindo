@@ -260,15 +260,15 @@ body {
   }
 }
 .muncul-naik {
-  animation: naik-masuk 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: naik-masuk 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.muncul-naik:nth-child(2) { animation-delay: 70ms; }
-.muncul-naik:nth-child(3) { animation-delay: 140ms; }
-.muncul-naik:nth-child(4) { animation-delay: 210ms; }
+.muncul-naik:nth-child(2) { animation-delay: 30ms; }
+.muncul-naik:nth-child(3) { animation-delay: 60ms; }
+.muncul-naik:nth-child(4) { animation-delay: 90ms; }
 .muncul-skala {
-  animation: skala-masuk 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  animation: skala-masuk 300ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
 }
-.muncul-skala + .muncul-naik { animation-delay: 520ms; }
+.muncul-skala + .muncul-naik { animation-delay: 120ms; }
 
 /* Semua gerak dimatikan bila pengguna memilih kurangi gerak */
 @media (prefers-reduced-motion: reduce) {
@@ -327,8 +327,8 @@ body {
 /* Lembar bawah menu ponsel */
 @keyframes lembar-naik { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes lembar-pudar { from { opacity: 0; } to { opacity: 1; } }
-.lembar-naik { animation: lembar-naik 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.lembar-latar { animation: lembar-pudar 200ms ease-out both; }
+.lembar-naik { animation: lembar-naik 190ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lembar-latar { animation: lembar-pudar 140ms ease-out both; }
 
 /* Kerangka pemuatan berkilau untuk panel (loading.tsx). */
 .kilau {
@@ -347,7 +347,7 @@ body {
 /* Batang grafik panel tumbuh dari bawah saat muncul */
 .batang-tumbuh {
   transform-origin: bottom;
-  animation: batang-tumbuh 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: batang-tumbuh 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes batang-tumbuh {
   from {
@@ -361,28 +361,28 @@ body {
 }
 
 /* ===== Gerak Panel Kantor ===== */
-/* Bagian halaman muncul bertahap: naik 10 px + pudar, jeda 60 ms per bagian. */
+/* Bagian halaman muncul sigap (~190 ms, jeda ringan maks 90 ms). */
 .halaman-masuk > *,
 .bertahap > * {
-  animation: naik-masuk 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: naik-masuk 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.halaman-masuk > :nth-child(2) { animation-delay: 60ms; }
-.halaman-masuk > :nth-child(3) { animation-delay: 120ms; }
-.halaman-masuk > :nth-child(4) { animation-delay: 180ms; }
-.halaman-masuk > :nth-child(5) { animation-delay: 240ms; }
-.halaman-masuk > :nth-child(n + 6) { animation-delay: 300ms; }
-.bertahap > :nth-child(1) { animation-delay: calc(var(--jeda, 0ms) + 0ms); }
-.bertahap > :nth-child(2) { animation-delay: calc(var(--jeda, 0ms) + 50ms); }
-.bertahap > :nth-child(3) { animation-delay: calc(var(--jeda, 0ms) + 100ms); }
-.bertahap > :nth-child(4) { animation-delay: calc(var(--jeda, 0ms) + 150ms); }
-.bertahap > :nth-child(5) { animation-delay: calc(var(--jeda, 0ms) + 200ms); }
-.bertahap > :nth-child(6) { animation-delay: calc(var(--jeda, 0ms) + 250ms); }
-.bertahap > :nth-child(7) { animation-delay: calc(var(--jeda, 0ms) + 300ms); }
-.bertahap > :nth-child(n + 8) { animation-delay: calc(var(--jeda, 0ms) + 350ms); }
+.halaman-masuk > :nth-child(2) { animation-delay: 20ms; }
+.halaman-masuk > :nth-child(3) { animation-delay: 40ms; }
+.halaman-masuk > :nth-child(4) { animation-delay: 60ms; }
+.halaman-masuk > :nth-child(5) { animation-delay: 75ms; }
+.halaman-masuk > :nth-child(n + 6) { animation-delay: 90ms; }
+.bertahap > :nth-child(1) { animation-delay: 0ms; }
+.bertahap > :nth-child(2) { animation-delay: 15ms; }
+.bertahap > :nth-child(3) { animation-delay: 30ms; }
+.bertahap > :nth-child(4) { animation-delay: 45ms; }
+.bertahap > :nth-child(5) { animation-delay: 60ms; }
+.bertahap > :nth-child(6) { animation-delay: 75ms; }
+.bertahap > :nth-child(7) { animation-delay: 85ms; }
+.bertahap > :nth-child(n + 8) { animation-delay: 95ms; }
 @keyframes naik-masuk {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 }
 
@@ -395,7 +395,7 @@ body {
   transform: translateY(0) scale(0.99);
 }
 .ubin-pintas svg {
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ubin-pintas:hover svg {
   transform: translateY(-3px) scale(1.08);
@@ -418,7 +418,7 @@ body {
   border-radius: 0 3px 3px 0;
   background: var(--color-aksen);
   transform: scaleY(0);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .baris-antrean:hover::before {
   transform: scaleY(1);
@@ -458,8 +458,8 @@ body {
 /* Sorotan menu sidebar yang meluncur ke menu aktif. */
 .sorot-menu {
   transition:
-    transform 380ms cubic-bezier(0.34, 1.3, 0.64, 1),
-    height 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -475,27 +475,27 @@ body {
   }
 }
 
-/* Notifikasi (toast): muncul memantul dari bawah, centang tergambar. */
+/* Notifikasi (toast): muncul sigap dari bawah, centang tergambar. */
 .kabar {
-  animation: kabar-masuk 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: kabar-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .kabar-keluar {
-  animation: kabar-keluar 280ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: kabar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 .kabar-centang {
   stroke-dasharray: 16;
-  animation: centang-gambar 360ms 160ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: centang-gambar 220ms 70ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 @keyframes kabar-masuk {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.94);
+    transform: translateY(12px) scale(0.96);
   }
 }
 @keyframes kabar-keluar {
   to {
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(6px) scale(0.98);
   }
 }
 @keyframes centang-gambar {
@@ -506,7 +506,7 @@ body {
 
 /* Baris antrean yang sudah diputuskan: meluncur ke kanan lalu menutup. */
 .baris-keluar {
-  animation: baris-keluar 460ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: baris-keluar 220ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
   overflow: hidden;
   pointer-events: none;
 }
@@ -532,10 +532,10 @@ body {
 
 /* Jendela pencarian cepat */
 .palet-latar {
-  animation: pudar-masuk 180ms ease both;
+  animation: pudar-masuk 130ms ease both;
 }
 .palet-kotak {
-  animation: palet-masuk 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation: palet-masuk 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes pudar-masuk {
   from {
@@ -545,7 +545,7 @@ body {
 @keyframes palet-masuk {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.97);
+    transform: translateY(-6px) scale(0.98);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -562,8 +562,8 @@ body {
 /* Sorotan tab halaman meluncur ke tab aktif */
 .sorot-tab {
   transition:
-    transform 360ms cubic-bezier(0.34, 1.25, 0.64, 1),
-    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .sorot-tab {

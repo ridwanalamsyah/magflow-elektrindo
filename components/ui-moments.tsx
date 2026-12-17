@@ -14,7 +14,7 @@ export function OdometerAngka({
   format,
   desimal = 0,
   akhiran = "",
-  durasiMs = 450,
+  durasiMs = 220,
   className = "",
 }: {
   nilai: number;
@@ -87,7 +87,7 @@ export function TombolSalin({
     <button
       type="button"
       onClick={salin}
-      className={`inline-flex items-center gap-1.5 rounded-tombol border px-2.5 py-1 text-[12px] font-medium transition-all duration-200 active:scale-95 ${
+      className={`inline-flex items-center gap-1.5 rounded-tombol border px-2.5 py-1 text-[12px] font-medium transition-all duration-150 active:scale-95 ${
         tersalin
           ? "border-baik/30 bg-[#E8F5EC] text-baik"
           : "border-garis bg-kartu text-teks-2 hover:border-aksen/40 hover:text-aksen"
@@ -111,7 +111,7 @@ export function ProgresMiring({
   return (
     <div className={`h-2 w-full overflow-hidden rounded-full bg-garis ${className}`}>
       <div
-        className="h-full rounded-full bg-aksen transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="h-full rounded-full bg-aksen transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           width: `${aman}%`,
           backgroundImage:

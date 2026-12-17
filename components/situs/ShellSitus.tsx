@@ -120,9 +120,9 @@ export function AntoraPageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="ant-carbon-surface border-b border-white/12 pt-16 pb-14 lg:pt-24 lg:pb-20">
+    <section className="ant-carbon-surface border-b border-white/12 pt-10 pb-10 sm:pt-14 sm:pb-14 lg:pt-24 lg:pb-20">
       <div className="ant-section">
-        <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="grid items-start gap-5 sm:gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <h1 className="u-h3 text-white">
               <span className="ant-line-mask">
@@ -131,11 +131,15 @@ export function AntoraPageHeader({
             </h1>
           </div>
           <div className="ant-hero-follow lg:col-span-5 lg:justify-self-end lg:text-right">
-            <p className="max-w-[508px] text-[18px] leading-[1.4] text-white/85">{description}</p>
+            <p className="max-w-[508px] text-[15.5px] leading-[1.45] text-white/85 sm:text-[18px] sm:leading-[1.4]">
+              {description}
+            </p>
           </div>
         </div>
         {children && (
-          <div className="ant-hero-follow mt-12 border-t border-white/15 pt-8">{children}</div>
+          <div className="ant-hero-follow mt-8 border-t border-white/15 pt-6 sm:mt-12 sm:pt-8">
+            {children}
+          </div>
         )}
       </div>
     </section>
@@ -160,14 +164,12 @@ export function ShellSitus({
 
   function bukaMenu() {
     setMenuMounted(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setMenuVisible(true));
-    });
+    requestAnimationFrame(() => setMenuVisible(true));
   }
 
   function tutupMenu() {
     setMenuVisible(false);
-    window.setTimeout(() => setMenuMounted(false), 190);
+    window.setTimeout(() => setMenuMounted(false), 120);
   }
 
   useEffect(() => {
@@ -216,18 +218,18 @@ export function ShellSitus({
       <header
         className={`${
           heroPenuh ? "fixed" : "sticky"
-        } inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch transition-[background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        } inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           transparanDiHero
             ? "bg-[#07152B]/15 text-white"
             : "bg-white/98 text-[#0B192F] shadow-[0_1px_0_rgba(21,73,154,0.12)] backdrop-blur-md"
         }`}
       >
         <div
-          className={`relative flex flex-1 items-center justify-between transition-colors duration-300 ${
+          className={`relative flex min-w-0 flex-1 items-center justify-between transition-colors duration-150 ${
             transparanDiHero ? "border-b border-white/15" : "border-b border-[#15499A]/12"
           }`}
         >
-          <Link href="/" className="ml-4 flex min-h-[44px] items-center sm:ml-6 lg:ml-8">
+          <Link href="/" className="ml-4 flex min-h-[44px] shrink-0 items-center sm:ml-6 lg:ml-8">
             <MagflowBrandLockup
               mode={transparanDiHero ? "hero-top" : "original"}
               size="header"
@@ -246,7 +248,7 @@ export function ShellSitus({
                     <Link
                       href={item.href}
                       aria-current={aktif ? "page" : undefined}
-                      className={`ant-nav-link inline-flex min-h-[44px] items-center whitespace-nowrap text-[14px] leading-[1.35] transition-colors duration-200 ${
+                      className={`ant-nav-link inline-flex min-h-[44px] items-center whitespace-nowrap text-[14px] leading-[1.35] transition-colors duration-150 ${
                         transparanDiHero
                           ? aktif
                             ? "font-medium text-white"
@@ -273,9 +275,9 @@ export function ShellSitus({
             aria-expanded={menuVisible}
             aria-controls="menu-navigasi-mobile"
             aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
-            className="mr-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 px-2.5 text-[13px] font-medium transition-transform duration-150 active:scale-[0.96] xl:hidden"
+            className="mr-2 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 px-2.5 text-[13px] font-medium transition-transform duration-150 active:scale-[0.96] sm:mr-3 xl:hidden"
           >
-            <span className="hidden xs:inline">Menu</span>
+            <span className="hidden min-[380px]:inline">Menu</span>
             <svg
               width="22"
               height="22"
@@ -292,7 +294,7 @@ export function ShellSitus({
 
         <Link
           href="/kontak"
-          className={`ant-button hidden sm:inline-flex ${
+          className={`ant-button ant-header-cta hidden sm:inline-flex ${
             transparanDiHero ? "ant-button--header-top" : "ant-button--header-scrolled"
           }`}
         >
@@ -316,7 +318,7 @@ export function ShellSitus({
           aria-modal="true"
           data-state={menuVisible ? "open" : "closed"}
           aria-label={isEn ? "Site navigation" : "Menu navigasi situs"}
-          className="ant-carbon-surface ant-drawer-panel fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain p-6 sm:p-8"
+          className="ant-carbon-surface ant-drawer-panel fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain p-5 sm:p-8"
         >
           <div className="flex items-center justify-between">
             <Link href="/" className="flex min-h-[44px] items-center">
@@ -332,11 +334,11 @@ export function ShellSitus({
             </button>
           </div>
 
-          <ul className="my-10 space-y-4">
+          <ul className="my-6 space-y-2.5 sm:my-10 sm:space-y-4">
             <li>
               <Link
                 href="/"
-                className="u-h4 block py-1 text-white transition-colors duration-200 hover:text-[#8AB8FF]"
+                className="u-h4 block py-1 text-white transition-colors duration-150 hover:text-[#8AB8FF]"
               >
                 {isEn ? "Home" : "Beranda"}
               </Link>
@@ -345,7 +347,7 @@ export function ShellSitus({
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="u-h4 block py-1 text-white transition-colors duration-200 hover:text-[#8AB8FF]"
+                  className="u-h4 block py-1 text-white transition-colors duration-150 hover:text-[#8AB8FF]"
                 >
                   {isEn ? item.en : item.id}
                 </Link>
@@ -354,14 +356,14 @@ export function ShellSitus({
             <li>
               <Link
                 href="/kontak"
-                className="u-h4 block py-1 text-white transition-colors duration-200 hover:text-[#8AB8FF]"
+                className="u-h4 block py-1 text-white transition-colors duration-150 hover:text-[#8AB8FF]"
               >
                 {isEn ? "Contact" : "Kontak"}
               </Link>
             </li>
           </ul>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5">
             <AntoraBtn href="/kontak" variant="white-solid">
               {isEn ? "Get in Touch" : "Hubungi Kami"}
             </AntoraBtn>
@@ -380,8 +382,8 @@ export function ShellSitus({
         {children}
       </main>
 
-      <footer className="ant-carbon-surface overflow-hidden py-[96px] lg:py-[148px]">
-        <div className="ant-section grid gap-y-16 lg:grid-cols-12 lg:gap-x-[8px] lg:gap-y-0">
+      <footer className="ant-carbon-surface overflow-hidden py-14 sm:py-20 lg:py-[148px]">
+        <div className="ant-section grid gap-y-10 sm:gap-y-14 lg:grid-cols-12 lg:gap-x-[8px] lg:gap-y-0">
           <div className="lg:col-span-6 lg:col-start-2 lg:mb-[104px]">
             <Link href="/" className="inline-flex min-h-[44px] items-center">
               <MagflowBrandLockup mode="navy-surface" size="footer" />
@@ -391,7 +393,7 @@ export function ShellSitus({
           <div className="lg:col-span-4 lg:col-start-8 lg:mb-[104px]">
             <label
               htmlFor="input-cek-qr-footer"
-              className="u-pilat-15 mb-8 block text-[#8AB8FF] lg:mb-12"
+              className="u-pilat-15 mb-5 block text-[#8AB8FF] sm:mb-8 lg:mb-12"
             >
               {isEn ? "Verify QR Test Report" : "Cek Sertifikat Uji QR"}
             </label>
@@ -405,7 +407,7 @@ export function ShellSitus({
                 value={kodeFooter}
                 onChange={(e) => setKodeFooter(e.target.value)}
                 placeholder="UJI-2026-081…"
-                className="w-full rounded-none border-0 border-b border-white/70 bg-transparent py-3 pr-11 text-[16px] text-white transition-colors duration-200 placeholder:text-white/45 focus:border-[#8AB8FF] focus:outline-none"
+                className="w-full rounded-none border-0 border-b border-white/70 bg-transparent py-3 pr-11 text-[16px] text-white transition-colors duration-150 placeholder:text-white/45 focus:border-[#8AB8FF] focus:outline-none"
               />
               <button
                 type="submit"
@@ -462,13 +464,13 @@ export function ShellSitus({
                 </svg>
               </a>
             </div>
-            <p className="mt-12 text-[14px] leading-[1.35] text-white/85">
+            <p className="mt-8 text-[14px] leading-[1.35] text-white/85 lg:mt-12">
               ©2026 PT. Magflow Elektrindo Persada
             </p>
           </div>
 
           <div className="lg:col-span-3 lg:col-start-8 lg:self-end">
-            <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-[14px] leading-[1.35] text-white sm:grid-flow-col sm:grid-cols-none sm:grid-rows-4">
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[14px] leading-[1.35] text-white sm:grid-cols-3 sm:gap-x-8 sm:gap-y-3 lg:grid-flow-col lg:grid-cols-none lg:grid-rows-4">
               <li>
                 <Link href="/layanan" className="ant-nav-link ant-nav-link--tight inline-block py-1 transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Services" : "Layanan"}

@@ -17,7 +17,7 @@ export function HalamanMasuk({ children }: { children: React.ReactNode }) {
 }
 
 /** Angka naik dari nol saat pertama tampil; format (Rp, titik ribuan, koma desimal, satuan) dipertahankan. */
-export function Hitung({ teks, durasi = 900 }: { teks: string; durasi?: number }) {
+export function Hitung({ teks, durasi = 260 }: { teks: string; durasi?: number }) {
   const cocok = teks.match(/\d[\d.]*(?:,\d+)?/);
   const [tampil, setTampil] = useState(teks);
   const sudah = useRef(false);
@@ -77,7 +77,7 @@ export function ProgresNavigasi() {
 
   useEffect(() => {
     setTahap((t) => (t === "jalan" ? "selesai" : t));
-    const id = setTimeout(() => setTahap((t) => (t === "selesai" ? "diam" : t)), 400);
+    const id = setTimeout(() => setTahap((t) => (t === "selesai" ? "diam" : t)), 240);
     return () => clearTimeout(id);
   }, [pathname, cari]);
 
@@ -89,7 +89,11 @@ export function ProgresNavigasi() {
           width: tahap === "diam" ? "0%" : tahap === "jalan" ? "85%" : "100%",
           opacity: tahap === "selesai" ? 0 : tahap === "diam" ? 0 : 1,
           transition:
-            tahap === "jalan" ? "width 8s cubic-bezier(0.1, 0.7, 0.2, 1)" : tahap === "selesai" ? "width 200ms ease, opacity 300ms ease 150ms" : "none",
+            tahap === "jalan"
+              ? "width 1.6s cubic-bezier(0.1, 0.7, 0.2, 1)"
+              : tahap === "selesai"
+                ? "width 120ms ease, opacity 160ms ease 60ms"
+                : "none",
         }}
       />
     </div>
@@ -126,7 +130,7 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
               href={t.href}
               scroll={false}
               aria-current={ini ? "page" : undefined}
-              className={`relative rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors duration-300 ${
+              className={`relative rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors duration-150 ${
                 ini ? (pos ? "text-white" : "bg-aksen text-white") : "text-teks-2 hover:bg-latar hover:text-teks"
               }`}
             >

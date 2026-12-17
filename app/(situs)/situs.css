@@ -1,227 +1,27 @@
 /* =====================================================================
    Antora Spatial & Typographic System — PT. Magflow Elektrindo Persada
    (#0549A4 / #15499A Royal Cobalt Blue & #0B1A33 Deep Electrical Navy)
+   Wrapped in @layer components so Tailwind v4 responsive utilities
+   (hidden, sm:inline-flex, md:block, md:hidden, w-full, etc.) always win.
    ===================================================================== */
-
-.situs-magflow {
-  --mf-royal: #15499a;
-  --mf-royal-hover: #0d3677;
-  --mf-logo-blue: #0549a4;
-  --mf-navy: #0b1a33;
-  --mf-ink: #0b192f;
-  --mf-body: #243247;
-  --mf-ice: #ebf3fc;
-  --mf-ice-hover: #d6e7fb;
-  --mf-sand: #f6f5f0;
-  --mf-sand-hover: #ece9df;
-
-  /* Zero-bounce precision motion curves (better-motion + design-taste-frontend) */
-  --ant-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --ant-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ant-ease-ui: cubic-bezier(0.2, 0, 0, 1);
-
-  background-color: #ffffff;
-  color: var(--mf-ink);
-  font-family: var(--font-inter), Helvetica, Arial, sans-serif;
-  font-size: 1rem;
-  line-height: 1.45;
-  letter-spacing: 0;
-  font-kerning: normal;
-  text-rendering: optimizeLegibility;
-  scroll-behavior: smooth;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.situs-magflow ::selection {
-  background-color: #15499a;
-  color: #ffffff;
-}
-
-.situs-magflow p {
-  text-wrap: pretty;
-}
-
-/* Keyboard Focus Ring (Visible immediately on keyboard focus, zero lag) */
-.situs-magflow :focus-visible {
-  outline: 2px solid #15499a;
-  outline-offset: 2px;
-}
-
-.ant-carbon-surface :focus-visible {
-  outline-color: #8ab8ff;
-}
-
-/* Skip Link (First keyboard stop, never hidden under sticky header) */
-.ant-skip-link {
-  position: fixed;
-  top: 8px;
-  left: 8px;
-  z-index: 100;
-  padding: 12px 18px;
-  background: #15499a;
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  transform: translateY(-140%);
-  transition: transform 160ms var(--ant-ease-ui);
-}
-
-.ant-skip-link:focus,
-.ant-skip-link:focus-visible {
-  transform: translateY(0);
-  outline: 2px solid #ffffff;
-  outline-offset: -4px;
-}
-
-/* Extended Uppercase Industrial Display Type (Archivo variable wdth 116) */
-.u-pilat,
-.u-hero,
-.u-h3,
-.u-h4,
-.u-pilat-20,
-.u-pilat-15,
-.ant-display,
-.ant-display-hero,
-.ant-title {
-  font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
-  font-weight: 600;
-  font-stretch: 116%;
-  font-variation-settings: "wdth" 116;
-  text-transform: uppercase;
-  word-spacing: 0.08em;
-}
-
-.u-hero,
-.u-h3,
-.u-h4,
-.ant-display,
-.ant-display-hero {
-  text-wrap: balance;
-}
-
-.u-hero,
-.ant-display-hero {
-  font-size: clamp(2.625rem, 8vw, 7.125rem);
-  line-height: 0.92;
-  letter-spacing: -0.03em;
-}
-
-.u-h3,
-.ant-display {
-  font-size: clamp(1.875rem, 3.5vw, 3.125rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-}
-
-.u-h4 {
-  font-size: clamp(1.5rem, 2.15vw, 1.875rem);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-}
-
-.u-pilat-20,
-.ant-title {
-  font-size: 1.25rem;
-  line-height: 1.22;
-  letter-spacing: 0;
-}
-
-.u-pilat-15,
-.ant-mono {
-  font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
-  font-weight: 600;
-  font-stretch: 114%;
-  font-variation-settings: "wdth" 114;
-  font-size: 0.875rem;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  word-spacing: 0.08em;
-}
-
-@media (min-width: 1024px) {
-  .u-pilat-15 {
-    font-size: 0.9375rem;
-  }
-}
-
-/* Antora .Section Horizontal Gutter (32px at >=1024px, equal left/right edges) */
-.ant-section,
-.ant-shell {
-  width: 100%;
-  max-width: 1680px;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-@media (min-width: 640px) {
-  .ant-section,
-  .ant-shell {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .ant-section,
-  .ant-shell {
-    padding-left: 32px;
-    padding-right: 32px;
-  }
-}
-
-/* Antora Vertical Section Breathing Room (208px on desktop) */
-.ant-mb {
-  margin-bottom: 104px;
-}
-
-@media (min-width: 640px) {
-  .ant-mb {
-    margin-bottom: 160px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .ant-mb {
-    margin-bottom: 208px;
-  }
-}
-
-/* =====================================================================
-   1. AUTHORED HERO & HEADER ENTRANCE (Once on load, ~1.05s, visible by default)
-   ===================================================================== */
-.ant-line-mask {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.06em;
-  margin-bottom: -0.06em;
-}
-
-.ant-line-inner {
-  display: block;
-}
 
 @keyframes ant-line-rise {
   from {
     opacity: 0;
-    transform: translateY(108%);
+    transform: translateY(104%);
   }
 }
 
 @keyframes ant-follow-rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
-    filter: blur(3px);
+    transform: translateY(8px);
   }
 }
 
 @keyframes ant-hero-media-settle {
   from {
-    transform: scale(1.045);
+    transform: scale(1.03);
   }
 }
 
@@ -231,517 +31,761 @@
   }
 }
 
-.ant-line-inner {
-  animation: ant-fade-only 260ms ease-out both;
-}
-
-.ant-hero-follow {
-  animation: ant-fade-only 280ms ease-out 100ms both;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ant-line-inner {
-    animation: ant-line-rise 680ms var(--ant-ease-enter) both;
-  }
-  .ant-line-mask:nth-child(2) .ant-line-inner {
-    animation-delay: 80ms;
-  }
-  .ant-line-mask:nth-child(3) .ant-line-inner {
-    animation-delay: 160ms;
-  }
-  .ant-line-mask:nth-child(4) .ant-line-inner {
-    animation-delay: 240ms;
-  }
-  .ant-hero-follow {
-    animation: ant-follow-rise 520ms var(--ant-ease-enter) 180ms both;
-  }
-  .ant-hero-media {
-    animation: ant-hero-media-settle 1180ms var(--ant-ease-enter) both;
-  }
-}
-
-/* =====================================================================
-   2. DEALT MOMENTS (Film Photo Develop, Statement Illumination, Bus Pulse)
-   ===================================================================== */
-@media (prefers-reduced-motion: no-preference) {
-  .ant-film-develop.is-armed {
-    filter: grayscale(0.55) contrast(1.06);
-    transform: scale(1.028);
-    transition:
-      filter 1350ms var(--ant-ease-enter),
-      transform 1350ms var(--ant-ease-enter);
-  }
-  .ant-film-develop.is-armed.is-developed {
-    filter: grayscale(0) contrast(1);
-    transform: scale(1);
-  }
-}
-
-.ant-word {
-  transition: opacity 220ms var(--ant-ease-ui);
-}
-
 @keyframes ant-bus-flow {
   to {
     stroke-dashoffset: -36;
   }
 }
 
-.ant-bus-pulse {
-  stroke-dasharray: 8 10;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ant-bus-pulse {
-    animation: ant-bus-flow 3.2s linear infinite;
-  }
-}
-
-/* =====================================================================
-   3. LEFT-IN / RIGHT-OUT ARCHITECTURAL DRAWN UNDERLINES & ICON SWAPS
-   ===================================================================== */
-.ant-nav-link {
-  position: relative;
-}
-
-.ant-nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  height: 1.5px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 220ms var(--ant-ease-enter);
-}
-
-.ant-nav-link--tight::after {
-  bottom: 1px;
-}
-
-.ant-nav-link[aria-current="page"]::after {
-  transform: scaleX(1);
-  transform-origin: left center;
-}
-
-.ant-draw-link {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 2px;
-  text-decoration: none;
-}
-
-.ant-draw-link::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.28;
-}
-
-.ant-draw-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1.5px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 240ms var(--ant-ease-enter);
-}
-
-.ant-arrow-step {
-  transition: transform 180ms var(--ant-ease-ui);
-}
-
-/* Contextual 1x1 Grid Icon Cross-Fade (better-motion icon-transitions.md) */
-.ant-icon-swap {
-  display: inline-grid;
-  place-items: center;
-}
-
-.ant-icon-layer {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  transition:
-    opacity 260ms var(--ant-ease-ui),
-    transform 260ms var(--ant-ease-ui),
-    filter 260ms var(--ant-ease-ui);
-}
-
-.ant-icon-layer.is-shown {
-  opacity: 1;
-  transform: scale(1);
-  filter: blur(0px);
-}
-
-.ant-icon-layer.is-hidden {
-  opacity: 0;
-  transform: scale(0.25);
-  filter: blur(4px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ant-icon-layer {
-    transition: opacity 150ms ease-out;
-  }
-  .ant-icon-layer.is-hidden {
-    transform: scale(1);
-    filter: blur(0px);
-  }
-}
-
-/* =====================================================================
-   4. OVERLAY, DRAWER, MODAL & TAB PANEL ENTER / EXIT CHOREOGRAPHY
-   ===================================================================== */
-.ant-overlay-backdrop {
-  transition: opacity 220ms var(--ant-ease-ui);
-}
-.ant-overlay-backdrop[data-state="open"] {
-  opacity: 1;
-}
-.ant-overlay-backdrop[data-state="closed"] {
-  opacity: 0;
-  transition-duration: 160ms;
-}
-
-.ant-drawer-panel {
-  transition:
-    opacity 300ms var(--ant-ease-expo),
-    transform 300ms var(--ant-ease-expo);
-}
-.ant-drawer-panel[data-state="open"] {
-  opacity: 1;
-  transform: translateY(0);
-}
-.ant-drawer-panel[data-state="closed"] {
-  opacity: 0;
-  transform: translateY(-12px);
-  transition-duration: 180ms;
-  transition-timing-function: ease-out;
-}
-
-.ant-modal-panel {
-  transition:
-    opacity 280ms var(--ant-ease-expo),
-    transform 280ms var(--ant-ease-expo);
-}
-.ant-modal-panel[data-state="open"] {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-.ant-modal-panel[data-state="closed"] {
-  opacity: 0;
-  transform: translateY(10px) scale(0.985);
-  transition-duration: 160ms;
-  transition-timing-function: ease-out;
-}
-
 @keyframes ant-panel-settle {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 
-.ant-tab-panel {
-  animation: ant-fade-only 160ms ease-out both;
-}
+@layer components {
+  .situs-magflow {
+    --mf-royal: #15499a;
+    --mf-royal-hover: #0d3677;
+    --mf-logo-blue: #0549a4;
+    --mf-navy: #0b1a33;
+    --mf-ink: #0b192f;
+    --mf-body: #243247;
+    --mf-ice: #ebf3fc;
+    --mf-ice-hover: #d6e7fb;
+    --mf-sand: #f6f5f0;
+    --mf-sand-hover: #ece9df;
 
-@media (prefers-reduced-motion: no-preference) {
-  .ant-tab-panel {
-    animation: ant-panel-settle 200ms var(--ant-ease-ui) both;
+    /* Snappy zero-bounce precision motion curves */
+    --ant-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+    --ant-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ant-ease-ui: cubic-bezier(0.2, 0, 0, 1);
+
+    background-color: #ffffff;
+    color: var(--mf-ink);
+    font-family: var(--font-inter), Helvetica, Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .ant-drawer-panel,
+  .situs-magflow ::selection {
+    background-color: #15499a;
+    color: #ffffff;
+  }
+
+  .situs-magflow p {
+    text-wrap: pretty;
+  }
+
+  /* Keyboard Focus Ring */
+  .situs-magflow :focus-visible {
+    outline: 2px solid #15499a;
+    outline-offset: 2px;
+  }
+
+  .ant-carbon-surface :focus-visible {
+    outline-color: #8ab8ff;
+  }
+
+  /* Skip Link */
+  .ant-skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: #15499a;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-140%);
+    transition: transform 140ms var(--ant-ease-ui);
+  }
+
+  .ant-skip-link:focus,
+  .ant-skip-link:focus-visible {
+    transform: translateY(0);
+    outline: 2px solid #ffffff;
+    outline-offset: -4px;
+  }
+
+  /* Extended Uppercase Industrial Display Type (Archivo variable wdth 116) */
+  .u-pilat,
+  .u-hero,
+  .u-h3,
+  .u-h4,
+  .u-pilat-20,
+  .u-pilat-15,
+  .ant-display,
+  .ant-display-hero,
+  .ant-title {
+    font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    font-stretch: 116%;
+    font-variation-settings: "wdth" 116;
+    text-transform: uppercase;
+    word-spacing: 0.06em;
+  }
+
+  .u-hero,
+  .u-h3,
+  .u-h4,
+  .ant-display,
+  .ant-display-hero {
+    text-wrap: balance;
+  }
+
+  .u-hero,
+  .ant-display-hero {
+    font-size: clamp(2.05rem, 8vw, 7.125rem);
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+  }
+
+  .u-h3,
+  .ant-display {
+    font-size: clamp(1.5rem, 4.2vw, 3.125rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+  }
+
+  .u-h4 {
+    font-size: clamp(1.25rem, 2.15vw, 1.875rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .u-pilat-20,
+  .ant-title {
+    font-size: 1.125rem;
+    line-height: 1.22;
+    letter-spacing: 0;
+  }
+
+  @media (min-width: 640px) {
+    .u-pilat-20,
+    .ant-title {
+      font-size: 1.25rem;
+    }
+  }
+
+  .u-pilat-15,
+  .ant-mono {
+    font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    font-stretch: 114%;
+    font-variation-settings: "wdth" 114;
+    font-size: 0.8125rem;
+    line-height: 1.32;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    word-spacing: 0.06em;
+  }
+
+  @media (min-width: 640px) {
+    .u-pilat-15,
+    .ant-mono {
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .u-pilat-15 {
+      font-size: 0.9375rem;
+    }
+  }
+
+  /* Antora .Section Horizontal Gutter (16px phone, 24px tablet, 32px desktop) */
+  .ant-section,
+  .ant-shell {
+    width: 100%;
+    max-width: 1680px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .ant-section,
+    .ant-shell {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ant-section,
+    .ant-shell {
+      padding-left: 32px;
+      padding-right: 32px;
+    }
+  }
+
+  /* Antora Vertical Section Breathing Room (64px mobile -> 128px tablet -> 208px desktop) */
+  .ant-mb {
+    margin-bottom: 64px;
+  }
+
+  @media (min-width: 640px) {
+    .ant-mb {
+      margin-bottom: 128px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ant-mb {
+      margin-bottom: 208px;
+    }
+  }
+
+  /* =====================================================================
+     1. SNAPPY HERO & HEADER ENTRANCE (~260ms, GPU-only, zero blur lag)
+     ===================================================================== */
+  .ant-line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.06em;
+    margin-bottom: -0.06em;
+  }
+
+  .ant-line-inner {
+    display: block;
+    animation: ant-fade-only 160ms ease-out both;
+  }
+
+  .ant-hero-follow {
+    animation: ant-fade-only 180ms ease-out 40ms both;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ant-line-inner {
+      animation: ant-line-rise 260ms var(--ant-ease-enter) both;
+    }
+    .ant-line-mask:nth-child(2) .ant-line-inner {
+      animation-delay: 35ms;
+    }
+    .ant-line-mask:nth-child(3) .ant-line-inner {
+      animation-delay: 70ms;
+    }
+    .ant-line-mask:nth-child(4) .ant-line-inner {
+      animation-delay: 105ms;
+    }
+    .ant-hero-follow {
+      animation: ant-follow-rise 220ms var(--ant-ease-enter) 45ms both;
+    }
+    .ant-hero-media {
+      animation: ant-hero-media-settle 460ms var(--ant-ease-enter) both;
+    }
+  }
+
+  /* =====================================================================
+     2. DEALT MOMENTS (GPU-Composited Photo Reveal, Word Illumination, Bus Pulse)
+     ===================================================================== */
+  @media (prefers-reduced-motion: no-preference) {
+    .ant-film-develop.is-armed {
+      opacity: 0.86;
+      transform: scale(1.016);
+      transition:
+        opacity 280ms var(--ant-ease-enter),
+        transform 280ms var(--ant-ease-enter);
+    }
+    .ant-film-develop.is-armed.is-developed {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .ant-word {
+    transition: opacity 110ms linear;
+  }
+
+  .ant-bus-pulse {
+    stroke-dasharray: 8 10;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ant-bus-pulse {
+      animation: ant-bus-flow 3.2s linear infinite;
+    }
+  }
+
+  /* =====================================================================
+     3. LEFT-IN / RIGHT-OUT ARCHITECTURAL DRAWN UNDERLINES & ICON SWAPS
+     ===================================================================== */
+  .ant-nav-link {
+    position: relative;
+  }
+
+  .ant-nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 180ms var(--ant-ease-enter);
+  }
+
+  .ant-nav-link--tight::after {
+    bottom: 1px;
+  }
+
+  .ant-nav-link[aria-current="page"]::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  .ant-draw-link {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 2px;
+    text-decoration: none;
+  }
+
+  .ant-draw-link::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.28;
+  }
+
+  .ant-draw-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 180ms var(--ant-ease-enter);
+  }
+
+  .ant-arrow-step {
+    transition: transform 150ms var(--ant-ease-ui);
+  }
+
+  /* Contextual 1x1 Grid Icon Cross-Fade (GPU-only opacity + scale) */
+  .ant-icon-swap {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .ant-icon-layer {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    transition:
+      opacity 160ms var(--ant-ease-ui),
+      transform 160ms var(--ant-ease-ui);
+  }
+
+  .ant-icon-layer.is-shown {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .ant-icon-layer.is-hidden {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ant-icon-layer {
+      transition: opacity 100ms ease-out;
+    }
+    .ant-icon-layer.is-hidden {
+      transform: scale(1);
+    }
+  }
+
+  /* =====================================================================
+     4. FAST OVERLAY, DRAWER, MODAL & TAB PANEL CHOREOGRAPHY (180ms / 120ms)
+     ===================================================================== */
+  .ant-overlay-backdrop {
+    transition: opacity 150ms var(--ant-ease-ui);
+  }
+  .ant-overlay-backdrop[data-state="open"] {
+    opacity: 1;
+  }
+  .ant-overlay-backdrop[data-state="closed"] {
+    opacity: 0;
+    transition-duration: 110ms;
+  }
+
+  .ant-drawer-panel {
+    transition:
+      opacity 180ms var(--ant-ease-expo),
+      transform 180ms var(--ant-ease-expo);
+  }
+  .ant-drawer-panel[data-state="open"] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .ant-drawer-panel[data-state="closed"] {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
   .ant-modal-panel {
-    transform: none !important;
+    transition:
+      opacity 180ms var(--ant-ease-expo),
+      transform 180ms var(--ant-ease-expo);
   }
-}
+  .ant-modal-panel[data-state="open"] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .ant-modal-panel[data-state="closed"] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
 
-/* =====================================================================
-   5. 58PX SPLIT-BOX BUTTONS & GROUPED CARDS WITH POINTER HOVER GATE
-   ===================================================================== */
-.ant-button,
-.ant-btn {
-  display: inline-flex;
-  align-items: stretch;
-  height: 58px;
-  border-radius: 0;
-  font-family: var(--font-inter), Helvetica, sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.35;
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 150ms var(--ant-ease-ui);
-}
+  .ant-tab-panel {
+    animation: ant-fade-only 120ms ease-out both;
+  }
 
-.ant-button:not(:disabled):active,
-.ant-btn:not(:disabled):active {
-  transform: translateY(0) scale(0.97);
-  transition-duration: 100ms;
-}
+  @media (prefers-reduced-motion: no-preference) {
+    .ant-tab-panel {
+      animation: ant-panel-settle 140ms var(--ant-ease-ui) both;
+    }
+  }
 
-.ant-button-text,
-.ant-btn-label {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 44px 0 22px;
-  white-space: nowrap;
-  transition:
-    background-color 180ms var(--ant-ease-ui),
-    color 180ms var(--ant-ease-ui),
-    border-color 180ms var(--ant-ease-ui);
-}
+  @media (prefers-reduced-motion: reduce) {
+    .ant-drawer-panel,
+    .ant-modal-panel {
+      transform: none !important;
+    }
+  }
 
-@media (min-width: 640px) {
+  /* =====================================================================
+     5. SPLIT-BOX BUTTONS (48px on mobile phones, 58px on >=640px) & CARDS
+     ===================================================================== */
+  .ant-button,
+  .ant-btn {
+    display: inline-flex;
+    align-items: stretch;
+    min-height: 48px;
+    max-width: 100%;
+    border-radius: 0;
+    font-family: var(--font-inter), Helvetica, sans-serif;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 140ms var(--ant-ease-ui);
+  }
+
+  @media (min-width: 640px) {
+    .ant-button,
+    .ant-btn {
+      height: 58px;
+      min-height: 58px;
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+  }
+
+  .ant-button:not(:disabled):active,
+  .ant-btn:not(:disabled):active {
+    transform: translateY(0) scale(0.975);
+    transition-duration: 90ms;
+  }
+
   .ant-button-text,
   .ant-btn-label {
-    padding: 0 62px 0 24px;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 10px 16px;
+    text-align: left;
+    white-space: normal;
+    transition:
+      background-color 150ms var(--ant-ease-ui),
+      color 150ms var(--ant-ease-ui),
+      border-color 150ms var(--ant-ease-ui);
   }
-}
 
-.ant-button-icon,
-.ant-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  flex-shrink: 0;
-  transition:
-    background-color 180ms var(--ant-ease-ui),
-    color 180ms var(--ant-ease-ui),
-    border-color 180ms var(--ant-ease-ui);
-}
-
-.ant-button-icon svg,
-.ant-btn-icon svg {
-  transition: transform 180ms var(--ant-ease-ui);
-}
-
-/* Header Flush CTA at Top Over Hero Video */
-.ant-button--header-top .ant-button-text {
-  padding: 0 24px;
-  font-size: 0.875rem;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0b1a33;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-right: 0;
-}
-.ant-button--header-top .ant-button-icon {
-  margin-left: 1px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0b1a33;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-}
-
-/* Header Scrolled White Theme (Magflow Royal Blue CTA with 1px white gap) */
-.ant-button--header-scrolled .ant-button-text {
-  padding: 0 24px;
-  font-size: 0.875rem;
-  background: #15499a;
-  color: #ffffff;
-}
-.ant-button--header-scrolled .ant-button-icon {
-  margin-left: 1px;
-  background: #15499a;
-  color: #ffffff;
-}
-
-/* Solid White Split Button */
-.ant-button--white-solid .ant-button-text,
-.ant-btn-solid-light .ant-btn-label {
-  background: #ffffff;
-  color: #0b1a33;
-  border: 1px solid #ffffff;
-  border-right: 0;
-}
-.ant-button--white-solid .ant-button-icon,
-.ant-btn-solid-light .ant-btn-icon {
-  margin-left: 1px;
-  background: #ffffff;
-  color: #0b1a33;
-  border: 1px solid #ffffff;
-}
-
-/* Outlined White Split Button */
-.ant-button--white-outline .ant-button-text,
-.ant-btn-ghost-light .ant-btn-label {
-  background: rgba(11, 26, 51, 0.24);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-right: 0;
-}
-.ant-button--white-outline .ant-button-icon,
-.ant-btn-ghost-light .ant-btn-icon {
-  background: rgba(11, 26, 51, 0.24);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-}
-
-/* Outlined Magflow Blue Split Button */
-.ant-button--black-outline .ant-button-text,
-.ant-btn-outline-ink .ant-btn-label {
-  background: transparent;
-  color: #15499a;
-  border: 1px solid #15499a;
-  border-right: 0;
-}
-.ant-button--black-outline .ant-button-icon,
-.ant-btn-outline-ink .ant-btn-icon {
-  background: transparent;
-  color: #15499a;
-  border: 1px solid #15499a;
-}
-
-/* Solid Magflow Royal Blue Split Button */
-.ant-button--black-solid .ant-button-text,
-.ant-btn-solid-ink .ant-btn-label {
-  background: #15499a;
-  color: #ffffff;
-  border: 1px solid #15499a;
-  border-right: 0;
-}
-.ant-button--black-solid .ant-button-icon,
-.ant-btn-solid-ink .ant-btn-icon {
-  margin-left: 1px;
-  background: #15499a;
-  color: #ffffff;
-  border: 1px solid #15499a;
-}
-
-/* Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
-.ant-card-sand {
-  background-color: #f6f5f0;
-  border: 1px solid rgba(11, 26, 51, 0.1);
-  transition:
-    background-color 200ms var(--ant-ease-ui),
-    border-color 200ms var(--ant-ease-ui),
-    transform 200ms var(--ant-ease-ui),
-    box-shadow 220ms var(--ant-ease-ui);
-}
-
-.ant-card-ice {
-  background-color: #ebf3fc;
-  border: 1px solid rgba(21, 73, 154, 0.16);
-  transition:
-    background-color 200ms var(--ant-ease-ui),
-    border-color 200ms var(--ant-ease-ui),
-    transform 200ms var(--ant-ease-ui),
-    box-shadow 220ms var(--ant-ease-ui);
-}
-
-.ant-photo-zoom {
-  transition: transform 580ms var(--ant-ease-enter);
-}
-
-/* Gate all hover styling behind hover-capable pointers (better-ui) */
-@media (hover: hover) {
-  .ant-nav-link:hover::after {
-    transform: scaleX(1);
-    transform-origin: left center;
+  @media (min-width: 640px) {
+    .ant-button-text,
+    .ant-btn-label {
+      padding: 0 56px 0 24px;
+      white-space: nowrap;
+    }
   }
-  .ant-draw-link:hover::after,
-  .group:hover .ant-draw-link::after {
-    transform: scaleX(1);
-    transform-origin: left center;
+
+  .ant-button-icon,
+  .ant-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    min-height: 48px;
+    flex-shrink: 0;
+    transition:
+      background-color 150ms var(--ant-ease-ui),
+      color 150ms var(--ant-ease-ui),
+      border-color 150ms var(--ant-ease-ui);
   }
-  .group:hover .ant-arrow-step,
-  a:hover .ant-arrow-step {
-    transform: translateX(3px);
+
+  @media (min-width: 640px) {
+    .ant-button-icon,
+    .ant-btn-icon {
+      width: 58px;
+      height: 58px;
+      min-height: 58px;
+    }
   }
-  .group:hover .ant-photo-zoom {
-    transform: scale(1.028);
+
+  .ant-button-icon svg,
+  .ant-btn-icon svg {
+    transition: transform 150ms var(--ant-ease-ui);
   }
-  .ant-button:hover:not(:active) {
-    transform: translateY(-1px);
+
+  /* Header Flush CTA at Top Over Hero Video (hidden on mobile phones <640px) */
+  .ant-header-cta {
+    display: none;
   }
-  .ant-button:hover .ant-button-icon svg {
-    transform: translateX(3px);
+
+  @media (min-width: 640px) {
+    .ant-header-cta {
+      display: inline-flex;
+    }
   }
-  .ant-button[data-dir="down"]:hover .ant-button-icon svg {
-    transform: translateY(3px);
+
+  .ant-button--header-top .ant-button-text {
+    padding: 0 24px;
+    font-size: 0.875rem;
+    background: rgba(255, 255, 255, 0.92);
+    color: #0b1a33;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-right: 0;
   }
-  .ant-button--header-top:hover .ant-button-text,
-  .ant-button--header-top:hover .ant-button-icon {
-    background: #15499a;
-    border-color: #15499a;
-    color: #ffffff;
+  .ant-button--header-top .ant-button-icon {
+    margin-left: 1px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #0b1a33;
+    border: 1px solid rgba(255, 255, 255, 0.92);
   }
-  .ant-button--header-scrolled:hover .ant-button-text,
-  .ant-button--header-scrolled:hover .ant-button-icon {
-    background: #0d3677;
-    color: #ffffff;
-  }
-  .ant-button--white-solid:hover .ant-button-text,
-  .ant-button--white-solid:hover .ant-button-icon,
-  .ant-btn-solid-light:hover .ant-btn-label,
-  .ant-btn-solid-light:hover .ant-btn-icon {
+
+  /* Header Scrolled White Theme (Magflow Royal Blue CTA with 1px white gap) */
+  .ant-button--header-scrolled .ant-button-text {
+    padding: 0 24px;
+    font-size: 0.875rem;
     background: #15499a;
     color: #ffffff;
-    border-color: #15499a;
   }
-  .ant-button--white-outline:hover .ant-button-text,
-  .ant-button--white-outline:hover .ant-button-icon,
-  .ant-btn-ghost-light:hover .ant-btn-label,
-  .ant-btn-ghost-light:hover .ant-btn-icon {
+  .ant-button--header-scrolled .ant-button-icon {
+    margin-left: 1px;
     background: #15499a;
     color: #ffffff;
-    border-color: #15499a;
   }
-  .ant-button--black-outline:hover .ant-button-text,
-  .ant-button--black-outline:hover .ant-button-icon,
-  .ant-btn-outline-ink:hover .ant-btn-label,
-  .ant-btn-outline-ink:hover .ant-btn-icon {
+
+  /* Solid White Split Button */
+  .ant-button--white-solid .ant-button-text,
+  .ant-btn-solid-light .ant-btn-label {
+    background: #ffffff;
+    color: #0b1a33;
+    border: 1px solid #ffffff;
+    border-right: 0;
+  }
+  .ant-button--white-solid .ant-button-icon,
+  .ant-btn-solid-light .ant-btn-icon {
+    margin-left: 1px;
+    background: #ffffff;
+    color: #0b1a33;
+    border: 1px solid #ffffff;
+  }
+
+  /* Outlined White Split Button */
+  .ant-button--white-outline .ant-button-text,
+  .ant-btn-ghost-light .ant-btn-label {
+    background: rgba(11, 26, 51, 0.24);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-right: 0;
+  }
+  .ant-button--white-outline .ant-button-icon,
+  .ant-btn-ghost-light .ant-btn-icon {
+    background: rgba(11, 26, 51, 0.24);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+  }
+
+  /* Outlined Magflow Blue Split Button */
+  .ant-button--black-outline .ant-button-text,
+  .ant-btn-outline-ink .ant-btn-label {
+    background: transparent;
+    color: #15499a;
+    border: 1px solid #15499a;
+    border-right: 0;
+  }
+  .ant-button--black-outline .ant-button-icon,
+  .ant-btn-outline-ink .ant-btn-icon {
+    background: transparent;
+    color: #15499a;
+    border: 1px solid #15499a;
+  }
+
+  /* Solid Magflow Royal Blue Split Button */
+  .ant-button--black-solid .ant-button-text,
+  .ant-btn-solid-ink .ant-btn-label {
     background: #15499a;
     color: #ffffff;
-    border-color: #15499a;
+    border: 1px solid #15499a;
+    border-right: 0;
   }
-  .ant-button--black-solid:hover .ant-button-text,
-  .ant-button--black-solid:hover .ant-button-icon,
-  .ant-btn-solid-ink:hover .ant-btn-label,
-  .ant-btn-solid-ink:hover .ant-btn-icon {
-    background: #0b1a33;
+  .ant-button--black-solid .ant-button-icon,
+  .ant-btn-solid-ink .ant-btn-icon {
+    margin-left: 1px;
+    background: #15499a;
     color: #ffffff;
-    border-color: #0b1a33;
+    border: 1px solid #15499a;
   }
-  .ant-card-sand:hover {
-    background-color: #ece9df;
-    border-color: rgba(21, 73, 154, 0.32);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);
-  }
-  .ant-card-ice:hover {
-    background-color: #d6e7fb;
-    border-color: rgba(21, 73, 154, 0.38);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px -18px rgba(21, 73, 154, 0.24);
-  }
-}
 
-/* Deep Electrical Navy Architectural Surface (Zero synthetic feTurbulence noise) */
-.ant-carbon-surface {
-  background-color: #0b1a33;
-  color: #ffffff;
-}
+  /* Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
+  .ant-card-sand {
+    background-color: #f6f5f0;
+    border: 1px solid rgba(11, 26, 51, 0.1);
+    transition:
+      background-color 160ms var(--ant-ease-ui),
+      border-color 160ms var(--ant-ease-ui),
+      transform 160ms var(--ant-ease-ui),
+      box-shadow 180ms var(--ant-ease-ui);
+  }
 
-/* Hide Horizontal Scrollbar on Industry Strip */
-.ant-no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.ant-no-scrollbar::-webkit-scrollbar {
-  display: none;
+  .ant-card-ice {
+    background-color: #ebf3fc;
+    border: 1px solid rgba(21, 73, 154, 0.16);
+    transition:
+      background-color 160ms var(--ant-ease-ui),
+      border-color 160ms var(--ant-ease-ui),
+      transform 160ms var(--ant-ease-ui),
+      box-shadow 180ms var(--ant-ease-ui);
+  }
+
+  .ant-photo-zoom {
+    transition: transform 320ms var(--ant-ease-enter);
+  }
+
+  /* Gate all hover styling behind hover-capable pointers */
+  @media (hover: hover) {
+    .ant-nav-link:hover::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+    .ant-draw-link:hover::after,
+    .group:hover .ant-draw-link::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+    .group:hover .ant-arrow-step,
+    a:hover .ant-arrow-step {
+      transform: translateX(3px);
+    }
+    .group:hover .ant-photo-zoom {
+      transform: scale(1.024);
+    }
+    .ant-button:hover:not(:active) {
+      transform: translateY(-1px);
+    }
+    .ant-button:hover .ant-button-icon svg {
+      transform: translateX(3px);
+    }
+    .ant-button[data-dir="down"]:hover .ant-button-icon svg {
+      transform: translateY(3px);
+    }
+    .ant-button--header-top:hover .ant-button-text,
+    .ant-button--header-top:hover .ant-button-icon {
+      background: #15499a;
+      border-color: #15499a;
+      color: #ffffff;
+    }
+    .ant-button--header-scrolled:hover .ant-button-text,
+    .ant-button--header-scrolled:hover .ant-button-icon {
+      background: #0d3677;
+      color: #ffffff;
+    }
+    .ant-button--white-solid:hover .ant-button-text,
+    .ant-button--white-solid:hover .ant-button-icon,
+    .ant-btn-solid-light:hover .ant-btn-label,
+    .ant-btn-solid-light:hover .ant-btn-icon {
+      background: #15499a;
+      color: #ffffff;
+      border-color: #15499a;
+    }
+    .ant-button--white-outline:hover .ant-button-text,
+    .ant-button--white-outline:hover .ant-button-icon,
+    .ant-btn-ghost-light:hover .ant-btn-label,
+    .ant-btn-ghost-light:hover .ant-btn-icon {
+      background: #15499a;
+      color: #ffffff;
+      border-color: #15499a;
+    }
+    .ant-button--black-outline:hover .ant-button-text,
+    .ant-button--black-outline:hover .ant-button-icon,
+    .ant-btn-outline-ink:hover .ant-btn-label,
+    .ant-btn-outline-ink:hover .ant-btn-icon {
+      background: #15499a;
+      color: #ffffff;
+      border-color: #15499a;
+    }
+    .ant-button--black-solid:hover .ant-button-text,
+    .ant-button--black-solid:hover .ant-button-icon,
+    .ant-btn-solid-ink:hover .ant-btn-label,
+    .ant-btn-solid-ink:hover .ant-btn-icon {
+      background: #0b1a33;
+      color: #ffffff;
+      border-color: #0b1a33;
+    }
+    .ant-card-sand:hover {
+      background-color: #ece9df;
+      border-color: rgba(21, 73, 154, 0.32);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);
+    }
+    .ant-card-ice:hover {
+      background-color: #d6e7fb;
+      border-color: rgba(21, 73, 154, 0.38);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -18px rgba(21, 73, 154, 0.24);
+    }
+  }
+
+  /* Deep Electrical Navy Architectural Surface */
+  .ant-carbon-surface {
+    background-color: #0b1a33;
+    color: #ffffff;
+  }
+
+  /* Hide Horizontal Scrollbar on Industry Strip */
+  .ant-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ant-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }

@@ -57,22 +57,22 @@ export function MagflowBrandLockup({
 }) {
   const iconCls =
     size === "footer"
-      ? "h-[36px] w-auto shrink-0"
+      ? "h-[30px] sm:h-[36px] w-auto shrink-0"
       : size === "compact"
-        ? "h-[21px] w-auto shrink-0"
-        : "h-[24px] w-auto shrink-0";
+        ? "h-[20px] w-auto shrink-0"
+        : "h-[20px] sm:h-[24px] w-auto shrink-0";
   const titleSize =
     size === "footer"
-      ? "text-[23px]"
+      ? "text-[20px] sm:text-[23px]"
       : size === "compact"
-        ? "text-[14px]"
-        : "text-[15.5px]";
+        ? "text-[13.5px]"
+        : "text-[13.5px] sm:text-[15.5px]";
   const subSize =
     size === "footer"
-      ? "mt-[4px] text-[10.5px] tracking-[0.15em]"
+      ? "mt-[3px] sm:mt-[4px] text-[9.5px] sm:text-[10.5px] tracking-[0.13em] sm:tracking-[0.15em]"
       : size === "compact"
-        ? "mt-[2px] text-[8px] tracking-[0.13em]"
-        : "mt-[2.5px] text-[8.5px] tracking-[0.14em]";
+        ? "mt-[2px] text-[7.5px] tracking-[0.12em]"
+        : "mt-[2px] sm:mt-[2.5px] text-[7.5px] sm:text-[8.5px] tracking-[0.11em] sm:tracking-[0.14em]";
 
   const fillBiru =
     mode === "hero-top"
@@ -110,8 +110,8 @@ export function MagflowBrandLockup({
   return (
     <span
       translate="no"
-      className={`inline-flex items-center gap-2.5 transition-opacity duration-300 ${
-        mode === "hero-top" ? "opacity-75 hover:opacity-100" : "opacity-100"
+      className={`inline-flex items-center gap-2 sm:gap-2.5 transition-opacity duration-150 ${
+        mode === "hero-top" ? "opacity-80 hover:opacity-100" : "opacity-100"
       } ${className}`.trim()}
     >
       <svg
@@ -120,12 +120,12 @@ export function MagflowBrandLockup({
         aria-label="PT. Magflow Elektrindo Persada"
         className={iconCls}
       >
-        <g fill={fillBiru} className="transition-colors duration-300">
+        <g fill={fillBiru} className="transition-colors duration-150">
           {LOGO_BIRU.map((d) => (
             <path key={d} d={d} />
           ))}
         </g>
-        <g fill={fillMerah} className="transition-colors duration-300">
+        <g fill={fillMerah} className="transition-colors duration-150">
           {LOGO_MERAH.map((d) => (
             <path key={d} d={d} />
           ))}
@@ -134,13 +134,13 @@ export function MagflowBrandLockup({
       <span className="flex flex-col">
         <span
           style={displayStyle}
-          className={`block leading-[0.95] tracking-[0.06em] uppercase transition-colors duration-300 ${titleSize} ${warnaUtama}`}
+          className={`block leading-[0.95] tracking-[0.06em] whitespace-nowrap uppercase transition-colors duration-150 ${titleSize} ${warnaUtama}`}
         >
           MAGFLOW
         </span>
         <span
           style={displayStyle}
-          className={`block leading-none uppercase transition-colors duration-300 ${subSize} ${warnaSub}`}
+          className={`block leading-none whitespace-nowrap uppercase transition-colors duration-150 ${subSize} ${warnaSub}`}
         >
           {sublabel ?? "ELEKTRINDO PERSADA"}
         </span>

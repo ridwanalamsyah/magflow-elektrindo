@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
 import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
-import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
+import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
 export async function GET() {
@@ -71,7 +71,11 @@ export async function POST(request: Request) {
         { status: 401 },
       );
 
-    if (!cekBatasLaju(`portal:${ipDari(request)}`, 20) || !cekBatasLaju(`portal:${email}`, 8)) {
+    const [lolosIp, lolosEmail] = await Promise.all([
+      cekBatasLajuPersisten(`portal:${ipDari(request)}`, 20),
+      cekBatasLajuPersisten(`portal:${email}`, 8),
+    ]);
+    if (!lolosIp || !lolosEmail) {
       return NextResponse.json(
         { ok: false, galat: "Terlalu banyak percobaan masuk. Tunggu 10 menit lalu coba lagi." },
         { status: 429 },

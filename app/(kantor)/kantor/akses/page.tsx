@@ -20,7 +20,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
     ctx.sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, status, aktif, didaftarkan").order("didaftarkan", { ascending: false }),
     ctx.sb.from("projects").select("id, kode, nama").order("kode"),
     tab === "riwayat"
-      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, waktu").in("tabel", ["user_roles", "employees", "devices"]).order("waktu", { ascending: false }).limit(60)
+      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel"]).order("waktu", { ascending: false }).limit(60)
       : Promise.resolve({ data: [] }),
   ]);
   const namaProyek = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
@@ -31,7 +31,17 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <Kepala judul="Akun dan akses" keterangan="Kata sandi, HP terdaftar, dan peran setiap akun. Semua perubahan tercatat." />
+      <Kepala
+        judul="Akun dan akses"
+        keterangan="Kata sandi, HP terdaftar, dan peran setiap akun. Semua perubahan tercatat."
+        aksi={
+          direktur ? (
+            <a href="/api/kantor/backup" download className="tombol tombol-kedua !min-h-10 text-label">
+              Unduh backup database
+            </a>
+          ) : undefined
+        }
+      />
       <Tab
         aktif={tab}
         item={[

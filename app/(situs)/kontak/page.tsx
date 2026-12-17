@@ -21,8 +21,9 @@ export default function HalamanKontak() {
   const [formOk, setFormOk] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const trap = String(new FormData(e.currentTarget).get("_hp_trap") ?? "");
     const nama = fn.trim();
     const wa = fw.trim();
     if (!nama) {
@@ -49,6 +50,7 @@ export default function HalamanKontak() {
       perusahaan: fc.trim() || undefined,
       layanan: fsel || undefined,
       ringkasan: (fmsg.trim() || `Konsultasi ${fsel || "proyek"}`).slice(0, 300),
+      _hp_trap: trap || undefined,
     });
     setMengirim(false);
     if (galat) {
@@ -162,8 +164,16 @@ export default function HalamanKontak() {
             <form
               onSubmit={(e) => void handleSubmit(e)}
               noValidate
-              className="border border-[#15499A]/18 bg-white p-5 sm:p-10"
+              className="relative border border-[#15499A]/18 bg-white p-5 sm:p-10"
             >
+              <input
+                type="text"
+                name="_hp_trap"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+              />
               <h2 className="u-pilat-20 text-[#0B192F]">
                 {isEn ? "Send a Project Inquiry" : "Kirim Rincian Kebutuhan Proyek"}
               </h2>

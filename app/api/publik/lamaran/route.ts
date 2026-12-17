@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
-import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
+import { cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
+import { kirimNotifikasiLamaran } from "@/lib/server/notifikasi-instan";
 
 /** Mengambil daftar lowongan aktif langsung dari tabel job_openings di Cloudflare D1. */
 export async function GET() {
@@ -46,12 +47,19 @@ const Lamaran = z.object({
   punyaAk3: z.boolean().optional(),
 });
 
-/** POST — lamaran dari halaman /karier, masuk ke Rekrutmen di Panel Kantor. */
+/** POST — lamaran dari halaman /karier, masuk ke Rekrutmen di Panel Kantor + notifikasi HP instan. */
 export async function POST(request: Request) {
-  if (!cekBatasLaju(`lamaran:${ipDari(request)}`, 5, 60 * 60_000)) {
+  if (!(await cekBatasLajuPersisten(`lamaran:${ipDari(request)}`, 5, 60 * 60_000))) {
     return NextResponse.json({ ok: false, galat: "Terlalu banyak kiriman. Coba lagi nanti." }, { status: 429 });
   }
-  const parsed = Lamaran.safeParse(await request.json().catch(() => null));
+
+  const mentah = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const antiSpam = await verifikasiAntiSpamPublik(request, mentah);
+  if (!antiSpam.lolos) {
+    return NextResponse.json({ ok: false, galat: antiSpam.pesan ?? "Permintaan ditolak." }, { status: 422 });
+  }
+
+  const parsed = Lamaran.safeParse(mentah);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, galat: parsed.error.issues[0].message }, { status: 422 });
   }
@@ -66,18 +74,28 @@ export async function POST(request: Request) {
     );
   }
   let openingId: string | null = null;
+  let judulLowongan: string | null = null;
   if (d.openingId) {
-    const { data } = await admin.from("job_openings").select("id").eq("id", d.openingId).eq("aktif", true).maybeSingle();
+    const { data } = await admin
+      .from("job_openings")
+      .select("id, judul")
+      .eq("id", d.openingId)
+      .eq("aktif", true)
+      .maybeSingle();
     openingId = (data?.id as string | undefined) ?? null;
+    judulLowongan = (data?.judul as string | undefined) ?? null;
   }
+  const noHpNormal = d.noHp.replace(/^0/, "+62").replace(/^62/, "+62");
+  const ringkasanPengalaman = [openingId ? null : d.posisi, d.pengalaman].filter(Boolean).join(" · ") || null;
+
   const { data: inserted, error } = await admin
     .from("daily_worker_applications")
     .insert({
       opening_id: openingId,
       nama: d.nama,
-      no_hp: d.noHp.replace(/^0/, "+62").replace(/^62/, "+62"),
+      no_hp: noHpNormal,
       domisili: d.domisili,
-      pengalaman: [openingId ? null : d.posisi, d.pengalaman].filter(Boolean).join(" · ") || null,
+      pengalaman: ringkasanPengalaman,
       punya_ak3: Boolean(d.punyaAk3),
       status: "baru",
     })
@@ -86,5 +104,29 @@ export async function POST(request: Request) {
   if (error || !inserted) {
     return NextResponse.json({ ok: false, galat: "Lamaran gagal tersimpan. Coba lagi sebentar." }, { status: 500 });
   }
+
+  const { data: penerimaHr } = await admin.from("user_roles").select("employee_id").in("role", ["hr", "direktur"]);
+  const keHr = [...new Set((penerimaHr ?? []).map((r) => r.employee_id as string))];
+  if (keHr.length) {
+    await admin.from("notifications").insert(
+      keHr.map((employee_id) => ({
+        employee_id,
+        kategori: "tugas",
+        judul: "Lamaran kerja baru dari website",
+        isi: `${d.nama} (${d.domisili})${judulLowongan ? ` · ${judulLowongan}` : d.posisi ? ` · ${d.posisi}` : ""}`,
+        tautan: "/kantor/rekrutmen",
+      })),
+    );
+  }
+
+  await kirimNotifikasiLamaran({
+    id: String(inserted.id),
+    nama: d.nama,
+    noHp: noHpNormal,
+    domisili: d.domisili,
+    posisi: judulLowongan ?? ringkasanPengalaman,
+    punyaAk3: Boolean(d.punyaAk3),
+  });
+
   return NextResponse.json({ ok: true, id: inserted.id });
 }

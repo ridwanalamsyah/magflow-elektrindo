@@ -14,7 +14,13 @@ export interface DataProspek {
 
 /** Kirim permintaan ke Penjualan. Mengembalikan pesan galat, atau null bila berhasil. */
 export async function kirimProspek(
-  data: DataProspek & { nama: string; noHp: string; perusahaan?: string; email?: string },
+  data: DataProspek & {
+    nama: string;
+    noHp: string;
+    perusahaan?: string;
+    email?: string;
+    _hp_trap?: string;
+  },
 ): Promise<string | null> {
   try {
     const res = await fetch("/api/publik/prospek", {
@@ -87,9 +93,10 @@ export function FormProspek({
     );
   }
 
-  async function kirim(e: React.FormEvent) {
+  async function kirim(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (mengirim) return;
+    const trap = String(new FormData(e.currentTarget).get("_hp_trap") ?? "");
     setMengirim(true);
     setGalat(null);
     const g = await kirimProspek({
@@ -98,6 +105,7 @@ export function FormProspek({
       noHp: noHp.trim(),
       perusahaan: perusahaan.trim() || undefined,
       email: email.trim() || undefined,
+      _hp_trap: trap || undefined,
     });
     setMengirim(false);
     if (g) {
@@ -111,8 +119,16 @@ export function FormProspek({
   return (
     <form
       onSubmit={kirim}
-      className="w-full space-y-4 border border-[#15499A]/20 bg-[#EBF3FC] p-5 sm:p-6"
+      className="relative w-full space-y-4 border border-[#15499A]/20 bg-[#EBF3FC] p-5 sm:p-6"
     >
+      <input
+        type="text"
+        name="_hp_trap"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
       <p className="u-pilat-15 text-[#0B192F]">
         {isEn ? "Where should we send the proposal?" : "Ke mana penawaran resmi kami kirim?"}
       </p>

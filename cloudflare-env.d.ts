@@ -18,6 +18,16 @@ declare global {
     NEXT_PUBLIC_SITE_URL?: string;
     WHATSAPP_API_URL?: string;
     WHATSAPP_API_TOKEN?: string;
+    FONNTE_TOKEN?: string;
+    NOTIF_WA_TUJUAN?: string;
+    TELEGRAM_BOT_TOKEN?: string;
+    TELEGRAM_CHAT_ID?: string;
+    RESEND_API_KEY?: string;
+    NOTIF_EMAIL_TUJUAN?: string;
+    RESEND_FROM_EMAIL?: string;
+    WEBHOOK_NOTIFIKASI_URL?: string;
+    TURNSTILE_SECRET_KEY?: string;
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY?: string;
   }
 }
 

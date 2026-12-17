@@ -43,9 +43,10 @@ export default function HalamanKarier() {
       .finally(() => setMemuatDaftar(false));
   }, []);
 
-  async function kirimLamaran(e: React.FormEvent) {
+  async function kirimLamaran(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (mengirim || !nama.trim() || !noHp.trim() || !domisili.trim()) return;
+    const trap = String(new FormData(e.currentTarget).get("_hp_trap") ?? "");
     setMengirim(true);
     setGalat(null);
     try {
@@ -60,6 +61,7 @@ export default function HalamanKarier() {
           domisili: domisili.trim(),
           pengalaman: pengalaman.trim() || undefined,
           punyaAk3,
+          _hp_trap: trap || undefined,
         }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; galat?: string };
@@ -146,8 +148,16 @@ export default function HalamanKarier() {
           <aside className="lg:col-span-5">
             <form
               onSubmit={kirimLamaran}
-              className="space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8"
+              className="relative space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8"
             >
+              <input
+                type="text"
+                name="_hp_trap"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+              />
               <div className="border-b border-[#15499A]/15 pb-4">
                 <h2 className="u-pilat-20 text-[#0B192F]">
                   {isEn ? "Submit Application" : "Kirim Lamaran Posisi"}

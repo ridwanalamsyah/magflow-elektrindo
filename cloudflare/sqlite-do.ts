@@ -175,7 +175,7 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
     const sql = this.ctx.storage.sql;
     const tabel = sql
       .exec<{ name: string }>(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != '_magflow_meta' ORDER BY name",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT IN ('_magflow_meta', '_rate_limits') ORDER BY name",
       )
       .toArray();
 
@@ -195,6 +195,28 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
       hasil.push({ name, cols, rows });
     }
     return hasil;
+  }
+
+  private cekBatasLajuSqlite(kunci: string, maks: number, jendelaMs: number): boolean {
+    const sql = this.ctx.storage.sql;
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS _rate_limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, sampai INTEGER NOT NULL);",
+    );
+    const kini = Date.now();
+    // Bersihkan entri kedaluwarsa sesekali tanpa membebani setiap panggilan
+    if (Math.random() < 0.05) {
+      sql.exec("DELETE FROM _rate_limits WHERE sampai < ?", kini);
+    }
+    const baris = sql
+      .exec<{ n: number; sampai: number }>("SELECT n, sampai FROM _rate_limits WHERE k = ?", kunci)
+      .toArray()[0];
+    if (!baris || Number(baris.sampai) < kini) {
+      sql.exec("INSERT OR REPLACE INTO _rate_limits (k, n, sampai) VALUES (?, 1, ?)", kunci, kini + jendelaMs);
+      return true;
+    }
+    const baru = Number(baris.n) + 1;
+    sql.exec("UPDATE _rate_limits SET n = ? WHERE k = ?", baru, kunci);
+    return baru <= maks;
   }
 
   private jalankanSatu(item: ItemQuery) {
@@ -229,6 +251,25 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
         this.pastikanSkemaUtama();
       }
       return Response.json({ ok: true, tables: this.buatDump() });
+    }
+
+    if (url.pathname === "/ratelimit") {
+      if (modeApac) {
+        await this.pastikanSkemaDanMigrasiApac();
+      } else {
+        this.pastikanSkemaUtama();
+      }
+      const body = (await request.json().catch(() => ({}))) as {
+        kunci?: string;
+        maks?: number;
+        jendelaMs?: number;
+      };
+      const diizinkan = this.cekBatasLajuSqlite(
+        String(body.kunci ?? "anon"),
+        Number(body.maks ?? 8),
+        Number(body.jendelaMs ?? 600_000),
+      );
+      return Response.json({ ok: true, diizinkan });
     }
 
     if (modeApac) {

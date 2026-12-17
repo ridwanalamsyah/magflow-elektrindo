@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
-import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
+import { cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
+import { kirimNotifikasiProspek } from "@/lib/server/notifikasi-instan";
 
 const Prospek = z.object({
   sumber: z.enum(["kontak", "kalkulator_plts", "estimator_tc"]),
@@ -19,15 +20,22 @@ const Prospek = z.object({
   detail: z.record(z.union([z.string().max(500), z.number(), z.boolean()])).optional(),
 });
 
-/** POST — permintaan konsultasi/penawaran dari website. Masuk ke Penjualan di Panel Kantor. */
+/** POST — permintaan konsultasi/penawaran dari website. Masuk ke Penjualan di Panel Kantor + notifikasi HP instan. */
 export async function POST(request: Request) {
-  if (!cekBatasLaju(`prospek:${ipDari(request)}`, 6, 60 * 60_000)) {
+  if (!(await cekBatasLajuPersisten(`prospek:${ipDari(request)}`, 6, 60 * 60_000))) {
     return NextResponse.json(
       { ok: false, galat: "Terlalu banyak kiriman. Coba lagi nanti atau hubungi kami lewat WhatsApp." },
       { status: 429 },
     );
   }
-  const parsed = Prospek.safeParse(await request.json().catch(() => null));
+
+  const mentah = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const antiSpam = await verifikasiAntiSpamPublik(request, mentah);
+  if (!antiSpam.lolos) {
+    return NextResponse.json({ ok: false, galat: antiSpam.pesan ?? "Permintaan ditolak." }, { status: 422 });
+  }
+
+  const parsed = Prospek.safeParse(mentah);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, galat: parsed.error.issues[0].message }, { status: 422 });
   }
@@ -41,13 +49,14 @@ export async function POST(request: Request) {
     );
   }
   const d = parsed.data;
+  const noHpNormal = d.noHp.replace(/^0/, "+62").replace(/^62/, "+62");
   const { data, error } = await admin
     .from("prospects")
     .insert({
       sumber: d.sumber,
       nama: d.nama,
       perusahaan: d.perusahaan || null,
-      no_hp: d.noHp.replace(/^0/, "+62").replace(/^62/, "+62"),
+      no_hp: noHpNormal,
       email: d.email || null,
       layanan: d.layanan || null,
       ringkasan: d.ringkasan,
@@ -75,5 +84,18 @@ export async function POST(request: Request) {
       })),
     );
   }
+
+  await kirimNotifikasiProspek({
+    id: String(data.id),
+    sumber: d.sumber,
+    nama: d.nama,
+    perusahaan: d.perusahaan || null,
+    noHp: noHpNormal,
+    email: d.email || null,
+    layanan: d.layanan || null,
+    ringkasan: d.ringkasan,
+    estimasiNilai: d.estimasiNilai ?? null,
+  });
+
   return NextResponse.json({ ok: true, id: data.id });
 }

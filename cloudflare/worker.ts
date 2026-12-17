@@ -3,6 +3,7 @@
 import handler from "../.open-next/worker.js";
 import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import { ekstrakBindingDariEnv } from "../lib/cloudflare/env.ts";
+import { buatDanSimpanBackup } from "../lib/server/backup-db.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
 
 export { MagflowSqliteDO };
@@ -10,9 +11,10 @@ export { MagflowSqliteDO };
 /**
  * Custom Cloudflare Worker entrypoint:
  * - Meneruskan seluruh permintaan HTTP Next.js ke handler hasil build `@opennextjs/cloudflare`.
- * - Mengekspor `MagflowSqliteDO` (SQLite Durable Object 69 tabel).
- * - Menjalankan Cron Trigger harian (`15 3 * * *` / 10:15 WIB) untuk retensi 90 hari foto absen
- *   sesuai UU Pelindungan Data Pribadi.
+ * - Mengekspor `MagflowSqliteDO` (SQLite Durable Object 69 tabel di Asia-Pacific).
+ * - Menjalankan Cron Trigger harian (`15 3 * * *` / 10:15 WIB) untuk:
+ *   1. Retensi 90 hari foto absen sesuai UU Pelindungan Data Pribadi.
+ *   2. Pencadangan otomatis seluruh tabel database terkompresi Gzip (`backup/db-YYYY-MM-DD.json.gz`, retensi 14 hari).
  */
 async function hapusMediaAbsenLama(env: CloudflareEnv): Promise<number> {
   const { db, media } = ekstrakBindingDariEnv(env);
@@ -44,12 +46,19 @@ async function hapusMediaAbsenLama(env: CloudflareEnv): Promise<number> {
   return kunciMedia.length + yatim.length;
 }
 
+async function jalankanTugasHarian(env: CloudflareEnv): Promise<void> {
+  await Promise.allSettled([
+    hapusMediaAbsenLama(env),
+    buatDanSimpanBackup(env, "cron-harian"),
+  ]);
+}
+
 const worker = {
   fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return handler.fetch(request, env, ctx);
   },
   async scheduled(_controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext) {
-    ctx.waitUntil(hapusMediaAbsenLama(env));
+    ctx.waitUntil(jalankanTugasHarian(env));
   },
 };
 

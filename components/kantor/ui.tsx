@@ -217,7 +217,7 @@ export function Angka({
     </>
   );
   return href ? (
-    <Link prefetch={false} href={href} className="kartu kartu-angkat group block p-4 sm:p-5">
+    <Link prefetch={true} href={href} className="kartu kartu-angkat group block p-4 sm:p-5">
       {isi}
     </Link>
   ) : (
@@ -234,7 +234,7 @@ export function TanpaAkses() {
     <div className="kartu mx-auto max-w-md space-y-2 p-6 text-center">
       <h1 className="text-isi-lg font-semibold text-teks">Halaman ini bukan untuk peran Anda</h1>
       <p className="text-label text-teks-2">Minta HR atau direktur menambahkan peran bila Anda perlu membuka halaman ini.</p>
-      <Link prefetch={false} href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
+      <Link prefetch={true} href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
         Kembali ke Hari ini
       </Link>
     </div>

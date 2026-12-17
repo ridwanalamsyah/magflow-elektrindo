@@ -47,10 +47,27 @@ const SLOT_HP = 5;
  * Desktop: menu atas. Ponsel: tab bar bawah + lembar "Lainnya" agar semua menu terjangkau ibu jari.
  */
 export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; nama: string; jabatan: string | null; antrean: number }) {
-  const pathname = usePathname();
-  const tab = useSearchParams().get("tab");
+  const pathnameAsli = usePathname();
+  const tabAsli = useSearchParams().get("tab");
+  const [tujuanOptimis, setTujuanOptimis] = useState<{ pathname: string; tab: string | null } | null>(null);
   const [lembar, setLembar] = useState(false);
   const tutupRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setTujuanOptimis(null);
+  }, [pathnameAsli, tabAsli]);
+
+  const pathname = tujuanOptimis?.pathname ?? pathnameAsli;
+  const tab = tujuanOptimis ? tujuanOptimis.tab : tabAsli;
+
+  const tandaiKlik = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const [p, q] = href.split("?");
+    const tBaru = q ? new URLSearchParams(q).get("tab") : null;
+    if (p === pathnameAsli && (tBaru ?? null) === (tabAsli ?? null)) return;
+    setTujuanOptimis({ pathname: p, tab: tBaru });
+    setLembar(false);
+  };
 
   const aktif =
     menu.find((m) => m.sub?.some((s) => s.href.split("?")[0] === pathname)) ??
@@ -62,7 +79,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const aktifDiSisa = sisaHp.some((m) => m.id === aktif?.id);
 
   // Tutup lembar saat pindah halaman; kunci gulir latar saat lembar terbuka.
-  useEffect(() => setLembar(false), [pathname, tab]);
+  useEffect(() => setLembar(false), [pathnameAsli, tabAsli]);
   useEffect(() => {
     if (!lembar) return;
     const awal = document.body.style.overflow;
@@ -105,7 +122,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     <>
       {/* Sidebar (desktop) */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu md:flex">
-        <Link href="/kantor" prefetch={false} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
+        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
           <Logo className="h-6 w-auto shrink-0" />
           <span className="leading-tight">
             <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow</span>
@@ -130,11 +147,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               return (
                 <li key={m.id}>
                   <Link
-                    prefetch={false}
+                    prefetch={true}
                     href={m.href}
+                    onClick={tandaiKlik(m.href)}
                     data-menu={m.id}
                     aria-current={ini && !punyaSub ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-200 ${
+                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-150 ${
                       ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
                     }`}
                   >
@@ -142,7 +160,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                     <span className="flex-1 truncate">{m.label}</span>
                     {lencanaAntrean(m.id, "")}
                     {punyaSub && (
-                      <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-samar transition-transform ${ini ? "rotate-90" : ""}`}>
+                      <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-samar transition-transform duration-150 ${ini ? "rotate-90" : ""}`}>
                         <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}
@@ -154,11 +172,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                         return (
                           <li key={s.href}>
                             <Link
-                              prefetch={false}
+                              prefetch={true}
                               href={s.href}
+                              onClick={tandaiKlik(s.href)}
                               scroll={false}
                               aria-current={a ? "page" : undefined}
-                              className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${a ? "bg-latar font-medium text-teks" : "text-teks-2 hover:text-teks"}`}
+                              className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150 ${a ? "bg-latar font-medium text-teks" : "text-teks-2 hover:text-teks"}`}
                             >
                               {s.label}
                             </Link>
@@ -188,7 +207,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
       <header className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md md:ml-[248px]">
         <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 md:h-16 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link href="/kantor" prefetch={false} className="shrink-0 md:hidden" aria-label="Panel Kantor, halaman Hari ini">
+            <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="shrink-0 md:hidden" aria-label="Panel Kantor, halaman Hari ini">
               <Logo className="h-6 w-auto" />
             </Link>
             <nav aria-label="Lokasi" className="flex min-w-0 items-center gap-1.5 text-label">
@@ -223,7 +242,8 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             {antrean > 0 && (
               <Link
                 href="/kantor"
-                prefetch={false}
+                prefetch={true}
+                onClick={tandaiKlik("/kantor")}
                 className="hidden items-center gap-2 rounded-full bg-[#FDF3E1] px-3 py-1.5 text-[12px] font-medium text-peringatan transition-colors hover:bg-[#FBE9C8] sm:inline-flex"
               >
                 <span className="relative flex size-2">
@@ -251,8 +271,10 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 const ini = subAktif(s);
                 return (
                   <li key={s.href} className="shrink-0">
-                    <Link prefetch={false}
+                    <Link
+                      prefetch={true}
                       href={s.href}
+                      onClick={tandaiKlik(s.href)}
                       scroll={false}
                       aria-current={ini ? "page" : undefined}
                       className={`block rounded-md px-3 py-2 text-label whitespace-nowrap ${ini ? "bg-kartu font-medium text-teks ring-1 ring-kartu-garis" : "text-teks-2 hover:text-teks"}`}
@@ -279,8 +301,10 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             const ini = aktif?.id === m.id;
             return (
               <li key={m.id}>
-                <Link prefetch={false}
+                <Link
+                  prefetch={true}
                   href={m.href}
+                  onClick={tandaiKlik(m.href)}
                   aria-current={ini ? "page" : undefined}
                   className={`relative flex h-15 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2"}`}
                 >
@@ -329,8 +353,10 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 const ini = aktif?.id === m.id;
                 return (
                   <li key={m.id}>
-                    <Link prefetch={false}
+                    <Link
+                      prefetch={true}
                       href={m.href}
+                      onClick={tandaiKlik(m.href)}
                       aria-current={ini ? "page" : undefined}
                       className={`flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl text-[12px] ring-1 transition-colors ${
                         ini ? "bg-aksen/10 font-semibold text-aksen ring-aksen/30" : "bg-latar text-teks ring-transparent active:bg-garis"
@@ -352,7 +378,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                       <p className="text-[12px] font-medium text-samar">{m.label}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {m.sub!.map((s) => (
-                          <Link key={s.href} href={s.href} prefetch={false} className="rounded-full bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
+                          <Link key={s.href} href={s.href} prefetch={true} onClick={tandaiKlik(s.href)} className="rounded-full bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
                             {s.label}
                           </Link>
                         ))}

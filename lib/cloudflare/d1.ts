@@ -633,83 +633,85 @@ export class D1QueryBuilder<Row = BarisDefault, Result = Row[]> implements Promi
     barisInduk: Record<string, unknown>[],
     daftarRelasi: SpekRelasi[],
   ): Promise<void> {
-    for (const r of daftarRelasi) {
-      const metaRel = cariRelasi(tabelInduk, r.namaRelasi);
-      if (!metaRel) continue;
+    await Promise.all(
+      daftarRelasi.map(async (r) => {
+        const metaRel = cariRelasi(tabelInduk, r.namaRelasi);
+        if (!metaRel) return;
 
-      const nilaiKunci = [
-        ...new Set(
-          barisInduk
-            .map((b) => b[metaRel.kolomAsal])
-            .filter((v): v is string | number => v !== null && v !== undefined),
-        ),
-      ];
+        const nilaiKunci = [
+          ...new Set(
+            barisInduk
+              .map((b) => b[metaRel.kolomAsal])
+              .filter((v): v is string | number => v !== null && v !== undefined),
+          ),
+        ];
 
-      if (nilaiKunci.length === 0) {
-        for (const b of barisInduk) {
-          b[r.kunciOutput] = metaRel.jenis === "o2m" ? [] : null;
+        if (nilaiKunci.length === 0) {
+          for (const b of barisInduk) {
+            b[r.kunciOutput] = metaRel.jenis === "o2m" ? [] : null;
+          }
+          return;
         }
-        continue;
-      }
 
-      const spekAnak = uraiSelect(r.spekAnak);
-      const tambahanAnak = new Set<string>();
-      const kolomAnakSql: string[] = [];
-      if (spekAnak.semuaKolom || (spekAnak.kolom.length === 0 && spekAnak.relasi.length === 0)) {
-        kolomAnakSql.push(`${metaRel.target}.*`);
-      } else {
-        const diminta = new Set(spekAnak.kolom);
-        for (const k of diminta) kolomAnakSql.push(`${metaRel.target}.${k}`);
-        if (!diminta.has(metaRel.kolomTarget)) {
-          tambahanAnak.add(metaRel.kolomTarget);
-          kolomAnakSql.push(`${metaRel.target}.${metaRel.kolomTarget}`);
-        }
-        for (const sub of spekAnak.relasi) {
-          const mSub = cariRelasi(metaRel.target, sub.namaRelasi);
-          if (mSub && !diminta.has(mSub.kolomAsal) && !tambahanAnak.has(mSub.kolomAsal)) {
-            tambahanAnak.add(mSub.kolomAsal);
-            kolomAnakSql.push(`${metaRel.target}.${mSub.kolomAsal}`);
+        const spekAnak = uraiSelect(r.spekAnak);
+        const tambahanAnak = new Set<string>();
+        const kolomAnakSql: string[] = [];
+        if (spekAnak.semuaKolom || (spekAnak.kolom.length === 0 && spekAnak.relasi.length === 0)) {
+          kolomAnakSql.push(`${metaRel.target}.*`);
+        } else {
+          const diminta = new Set(spekAnak.kolom);
+          for (const k of diminta) kolomAnakSql.push(`${metaRel.target}.${k}`);
+          if (!diminta.has(metaRel.kolomTarget)) {
+            tambahanAnak.add(metaRel.kolomTarget);
+            kolomAnakSql.push(`${metaRel.target}.${metaRel.kolomTarget}`);
+          }
+          for (const sub of spekAnak.relasi) {
+            const mSub = cariRelasi(metaRel.target, sub.namaRelasi);
+            if (mSub && !diminta.has(mSub.kolomAsal) && !tambahanAnak.has(mSub.kolomAsal)) {
+              tambahanAnak.add(mSub.kolomAsal);
+              kolomAnakSql.push(`${metaRel.target}.${mSub.kolomAsal}`);
+            }
           }
         }
-      }
 
-      const sqlAnak = `SELECT ${kolomAnakSql.join(", ")} FROM ${metaRel.target} WHERE ${metaRel.target}.${metaRel.kolomTarget} IN (${nilaiKunci.map(() => "?").join(", ")})`;
-      const { results: anakMentah } = await this.db
-        .prepare(sqlAnak)
-        .bind(...nilaiKunci)
-        .all<Record<string, unknown>>();
-      const barisAnak = (anakMentah ?? []).map((x) => hidrasiBaris(metaRel.target, x));
+        const sqlAnak = `SELECT ${kolomAnakSql.join(", ")} FROM ${metaRel.target} WHERE ${metaRel.target}.${metaRel.kolomTarget} IN (${nilaiKunci.map(() => "?").join(", ")})`;
+        const { results: anakMentah } = await this.db
+          .prepare(sqlAnak)
+          .bind(...nilaiKunci)
+          .all<Record<string, unknown>>();
+        const barisAnak = (anakMentah ?? []).map((x) => hidrasiBaris(metaRel.target, x));
 
-      if (spekAnak.relasi.length > 0 && barisAnak.length > 0) {
-        await this.muatRelasi(metaRel.target, barisAnak, spekAnak.relasi);
-      }
+        if (spekAnak.relasi.length > 0 && barisAnak.length > 0) {
+          await this.muatRelasi(metaRel.target, barisAnak, spekAnak.relasi);
+        }
 
-      if (metaRel.jenis === "m2o") {
-        const peta = new Map<unknown, Record<string, unknown>>();
-        for (const a of barisAnak) {
-          const k = a[metaRel.kolomTarget];
-          const salin = { ...a };
-          for (const t of tambahanAnak) delete salin[t];
-          peta.set(k, salin);
+        if (metaRel.jenis === "m2o") {
+          const peta = new Map<unknown, Record<string, unknown>>();
+          for (const a of barisAnak) {
+            const k = a[metaRel.kolomTarget];
+            const salin = { ...a };
+            for (const t of tambahanAnak) delete salin[t];
+            peta.set(k, salin);
+          }
+          for (const b of barisInduk) {
+            b[r.kunciOutput] = peta.get(b[metaRel.kolomAsal]) ?? null;
+          }
+        } else {
+          const peta = new Map<unknown, Record<string, unknown>[]>();
+          for (const a of barisAnak) {
+            const k = a[metaRel.kolomTarget];
+            const salin = { ...a };
+            for (const t of tambahanAnak) delete salin[t];
+            const list = peta.get(k) ?? [];
+            list.push(salin);
+            peta.set(k, list);
+          }
+          for (const b of barisInduk) {
+            b[r.kunciOutput] = peta.get(b[metaRel.kolomAsal]) ?? [];
+          }
         }
-        for (const b of barisInduk) {
-          b[r.kunciOutput] = peta.get(b[metaRel.kolomAsal]) ?? null;
-        }
-      } else {
-        const peta = new Map<unknown, Record<string, unknown>[]>();
-        for (const a of barisAnak) {
-          const k = a[metaRel.kolomTarget];
-          const salin = { ...a };
-          for (const t of tambahanAnak) delete salin[t];
-          const list = peta.get(k) ?? [];
-          list.push(salin);
-          peta.set(k, list);
-        }
-        for (const b of barisInduk) {
-          b[r.kunciOutput] = peta.get(b[metaRel.kolomAsal]) ?? [];
-        }
-      }
-    }
+      }),
+    );
   }
 
   private siapkanBarisInsert(mentah: Record<string, unknown>): Record<string, unknown> {

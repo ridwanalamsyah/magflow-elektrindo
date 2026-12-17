@@ -361,24 +361,21 @@ body {
 }
 
 /* ===== Gerak Panel Kantor ===== */
-/* Bagian halaman muncul sigap (~190 ms, jeda ringan maks 90 ms). */
+/* Bagian halaman langsung terbaca sejak frame pertama (100 ms tanpa jeda tunda bertingkat). */
 .halaman-masuk > *,
 .bertahap > * {
-  animation: naik-masuk 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: panel-masuk 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.halaman-masuk > :nth-child(2) { animation-delay: 20ms; }
-.halaman-masuk > :nth-child(3) { animation-delay: 40ms; }
-.halaman-masuk > :nth-child(4) { animation-delay: 60ms; }
-.halaman-masuk > :nth-child(5) { animation-delay: 75ms; }
-.halaman-masuk > :nth-child(n + 6) { animation-delay: 90ms; }
-.bertahap > :nth-child(1) { animation-delay: 0ms; }
-.bertahap > :nth-child(2) { animation-delay: 15ms; }
-.bertahap > :nth-child(3) { animation-delay: 30ms; }
-.bertahap > :nth-child(4) { animation-delay: 45ms; }
-.bertahap > :nth-child(5) { animation-delay: 60ms; }
-.bertahap > :nth-child(6) { animation-delay: 75ms; }
-.bertahap > :nth-child(7) { animation-delay: 85ms; }
-.bertahap > :nth-child(n + 8) { animation-delay: 95ms; }
+@keyframes panel-masuk {
+  from {
+    opacity: 0.88;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes naik-masuk {
   from {
     opacity: 0;
@@ -458,8 +455,8 @@ body {
 /* Sorotan menu sidebar yang meluncur ke menu aktif. */
 .sorot-menu {
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -562,8 +559,8 @@ body {
 /* Sorotan tab halaman meluncur ke tab aktif */
 .sorot-tab {
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .sorot-tab {

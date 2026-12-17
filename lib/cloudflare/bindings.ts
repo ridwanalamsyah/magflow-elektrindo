@@ -7,11 +7,105 @@ interface MetaObjekKv {
 }
 
 /**
- * Membungkus Cloudflare SQLite Durable Object (`SQLITE_DO`) ke antarmuka `D1Database`
- * sehingga seluruh engine query D1 berjalan identik baik memakai D1 maupun Durable Object SQLite.
+ * Counter versi mutasi per-isolate untuk membatalkan cache baca singkat (`konteks` & `jumlahAntrean`)
+ * seketika saat ada perubahan data (`INSERT` / `UPDATE` / `DELETE`).
  */
+let versiMutasiLokal = 1;
+
+export function ambilVersiMutasi(): number {
+  return versiMutasiLokal;
+}
+
+export function naikkanVersiMutasi(): void {
+  versiMutasiLokal += 1;
+}
+
+interface HasilItemBatch {
+  ok: boolean;
+  results?: Record<string, unknown>[];
+  row?: Record<string, unknown> | null;
+  changes?: number;
+  error?: string;
+}
+
+interface TugasBatch {
+  sql: string;
+  params: unknown[];
+  mode: "all" | "first" | "run";
+  selesai: (nilai: HasilItemBatch) => void;
+  gagal: (err: unknown) => void;
+}
+
+const UKURAN_POTONGAN_BATCH = 64;
+
+/**
+ * Membungkus Cloudflare SQLite Durable Object (`SQLITE_DO`) ke antarmuka `D1Database`:
+ * - Menempatkan instans aktif (`magflow-apac-v1`) di Asia-Pacific (`locationHint: "apac"`) dekat Indonesia.
+ * - Menggabungkan seluruh query yang berjalan bersamaan dalam satu giliran microtask (`Promise.all`)
+ *   menjadi satu panggilan HTTP `/batch` ke Durable Object.
+ */
+const cacheD1PerNs = new WeakMap<DurableObjectNamespace, D1Database>();
+
 export function buatD1DariDurableObject(ns: DurableObjectNamespace): D1Database {
-  const ambilStub = () => ns.get(ns.idFromName("magflow-utama"));
+  const sudahAda = cacheD1PerNs.get(ns);
+  if (sudahAda) return sudahAda;
+
+  const ambilStub = () => {
+    const id = ns.idFromName("magflow-apac-v1");
+    try {
+      return ns.get(id, { locationHint: "apac" });
+    } catch {
+      return ns.get(id);
+    }
+  };
+
+  let antrean: TugasBatch[] = [];
+  let terjadwal = false;
+
+  const kirimPotongan = async (potongan: TugasBatch[]) => {
+    try {
+      const res = await ambilStub().fetch("http://sqlite-do/batch", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Magflow-Target": "apac-v1",
+        },
+        body: JSON.stringify({
+          queries: potongan.map((t) => ({ sql: t.sql, params: t.params, mode: t.mode })),
+        }),
+      });
+      const json = (await res.json()) as { ok: boolean; items?: HasilItemBatch[]; error?: string };
+      if (!json.ok || !Array.isArray(json.items) || json.items.length !== potongan.length) {
+        const err = new Error(json.error ?? "D1_ERROR: Eksekusi batch SQL gagal.");
+        for (const t of potongan) t.gagal(err);
+        return;
+      }
+      for (let i = 0; i < potongan.length; i++) {
+        potongan[i].selesai(json.items[i]);
+      }
+    } catch (e) {
+      for (const t of potongan) t.gagal(e);
+    }
+  };
+
+  const kurasAntrean = () => {
+    terjadwal = false;
+    const semua = antrean;
+    antrean = [];
+    for (let i = 0; i < semua.length; i += UKURAN_POTONGAN_BATCH) {
+      void kirimPotongan(semua.slice(i, i + UKURAN_POTONGAN_BATCH));
+    }
+  };
+
+  const jadwalkanQuery = (sql: string, params: unknown[], mode: "all" | "first" | "run"): Promise<HasilItemBatch> =>
+    new Promise((selesai, gagal) => {
+      if (mode === "run") naikkanVersiMutasi();
+      antrean.push({ sql, params, mode, selesai, gagal });
+      if (!terjadwal) {
+        terjadwal = true;
+        queueMicrotask(kurasAntrean);
+      }
+    });
 
   function buatStmt(sql: string, params: unknown[] = []) {
     return {
@@ -19,55 +113,37 @@ export function buatD1DariDurableObject(ns: DurableObjectNamespace): D1Database 
         return buatStmt(sql, args);
       },
       async all<T = Record<string, unknown>>() {
-        const res = await ambilStub().fetch("http://sqlite-do/query", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sql, params, mode: "all" }),
-        });
-        const json = (await res.json()) as { ok: boolean; results?: T[]; error?: string };
-        if (!json.ok) throw new Error(json.error ?? "D1_ERROR: Eksekusi SQL gagal.");
-        return { results: json.results ?? [], success: true, meta: {} };
+        const hasil = await jadwalkanQuery(sql, params, "all");
+        if (!hasil.ok) throw new Error(hasil.error ?? "D1_ERROR: Eksekusi SQL gagal.");
+        return { results: (hasil.results ?? []) as T[], success: true, meta: {} };
       },
       async first<T = Record<string, unknown>>(col?: string) {
-        const res = await ambilStub().fetch("http://sqlite-do/query", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sql, params, mode: "first" }),
-        });
-        const json = (await res.json()) as { ok: boolean; row?: Record<string, unknown> | null; error?: string };
-        if (!json.ok) throw new Error(json.error ?? "D1_ERROR: Eksekusi SQL gagal.");
-        if (!json.row) return null;
-        if (col) return (json.row[col] as T) ?? null;
-        return json.row as T;
+        const hasil = await jadwalkanQuery(sql, params, "first");
+        if (!hasil.ok) throw new Error(hasil.error ?? "D1_ERROR: Eksekusi SQL gagal.");
+        if (!hasil.row) return null;
+        if (col) return (hasil.row[col] as T) ?? null;
+        return hasil.row as T;
       },
       async run() {
-        const res = await ambilStub().fetch("http://sqlite-do/query", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sql, params, mode: "run" }),
-        });
-        const json = (await res.json()) as { ok: boolean; changes?: number; error?: string };
-        if (!json.ok) throw new Error(json.error ?? "D1_ERROR: Eksekusi SQL gagal.");
-        return { results: [], success: true, meta: { changes: json.changes ?? 0 } };
+        const hasil = await jadwalkanQuery(sql, params, "run");
+        if (!hasil.ok) throw new Error(hasil.error ?? "D1_ERROR: Eksekusi SQL gagal.");
+        return { results: [], success: true, meta: { changes: hasil.changes ?? 0 } };
       },
     };
   }
 
-  return {
+  const instans = {
     prepare(sql: string) {
       return buatStmt(sql);
     },
     async exec(sql: string) {
-      const res = await ambilStub().fetch("http://sqlite-do/query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sql, params: [], mode: "run" }),
-      });
-      const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) throw new Error(json.error ?? "D1_ERROR: Eksekusi SQL gagal.");
+      const hasil = await jadwalkanQuery(sql, [], "run");
+      if (!hasil.ok) throw new Error(hasil.error ?? "D1_ERROR: Eksekusi SQL gagal.");
       return { count: 1, duration: 0 };
     },
   } as unknown as D1Database;
+  cacheD1PerNs.set(ns, instans);
+  return instans;
 }
 
 /**

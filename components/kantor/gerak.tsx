@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const kurangiGerak = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Isi halaman masuk bertahap setiap kali pindah halaman (bukan saat ganti tab di halaman yang sama). */
+/** Isi halaman masuk sigap setiap kali pindah halaman (bukan saat ganti tab di halaman yang sama). */
 export function HalamanMasuk({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return (
@@ -16,8 +16,8 @@ export function HalamanMasuk({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Angka naik dari nol saat pertama tampil; format (Rp, titik ribuan, koma desimal, satuan) dipertahankan. */
-export function Hitung({ teks, durasi = 260 }: { teks: string; durasi?: number }) {
+/** Angka naik sigap saat pertama tampil; format (Rp, titik ribuan, koma desimal, satuan) dipertahankan. */
+export function Hitung({ teks, durasi = 140 }: { teks: string; durasi?: number }) {
   const cocok = teks.match(/\d[\d.]*(?:,\d+)?/);
   const [tampil, setTampil] = useState(teks);
   const sudah = useRef(false);
@@ -54,11 +54,15 @@ export function Hitung({ teks, durasi = 260 }: { teks: string; durasi?: number }
   return <span className="tabular-nums">{tampil}</span>;
 }
 
-/** Garis progres tipis di atas layar sejak tautan diklik sampai halaman baru tampil. */
+/**
+ * Garis progres tipis di atas layar hanya bila perpindahan belum selesai setelah 90 ms
+ * (navigasi yang sudah di-prefetch tampil instan tanpa kilatan bilah muat).
+ */
 export function ProgresNavigasi() {
   const pathname = usePathname();
   const cari = useSearchParams().toString();
   const [tahap, setTahap] = useState<"diam" | "jalan" | "selesai">("diam");
+  const tundaRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const klik = (e: MouseEvent) => {
@@ -69,15 +73,23 @@ export function ProgresNavigasi() {
       if (!href.startsWith("/") || href.startsWith("/api/")) return;
       const tujuan = new URL(href, location.href);
       if (tujuan.pathname + tujuan.search === location.pathname + location.search) return;
-      setTahap("jalan");
+      if (tundaRef.current) clearTimeout(tundaRef.current);
+      tundaRef.current = setTimeout(() => setTahap("jalan"), 90);
     };
     document.addEventListener("click", klik);
-    return () => document.removeEventListener("click", klik);
+    return () => {
+      document.removeEventListener("click", klik);
+      if (tundaRef.current) clearTimeout(tundaRef.current);
+    };
   }, []);
 
   useEffect(() => {
-    setTahap((t) => (t === "jalan" ? "selesai" : t));
-    const id = setTimeout(() => setTahap((t) => (t === "selesai" ? "diam" : t)), 240);
+    if (tundaRef.current) {
+      clearTimeout(tundaRef.current);
+      tundaRef.current = null;
+    }
+    setTahap((t) => (t === "jalan" ? "selesai" : "diam"));
+    const id = setTimeout(() => setTahap((t) => (t === "selesai" ? "diam" : t)), 180);
     return () => clearTimeout(id);
   }, [pathname, cari]);
 
@@ -90,9 +102,9 @@ export function ProgresNavigasi() {
           opacity: tahap === "selesai" ? 0 : tahap === "diam" ? 0 : 1,
           transition:
             tahap === "jalan"
-              ? "width 1.6s cubic-bezier(0.1, 0.7, 0.2, 1)"
+              ? "width 900ms cubic-bezier(0.1, 0.7, 0.2, 1)"
               : tahap === "selesai"
-                ? "width 120ms ease, opacity 160ms ease 60ms"
+                ? "width 100ms ease, opacity 130ms ease 40ms"
                 : "none",
         }}
       />
@@ -100,15 +112,21 @@ export function ProgresNavigasi() {
   );
 }
 
-/** Tab halaman dengan sorotan yang meluncur ke tab aktif. */
+/** Tab halaman dengan sorotan yang langsung meluncur seketika saat diklik dan di-prefetch penuh. */
 export function TabGeser({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
   const wadah = useRef<HTMLDivElement>(null);
+  const [aktifTampil, setAktifTampil] = useState(aktif);
   const [pos, setPos] = useState<{ x: number; w: number; siap: boolean } | null>(null);
+
+  useEffect(() => {
+    setAktifTampil(aktif);
+  }, [aktif]);
+
   useLayoutEffect(() => {
-    const el = wadah.current?.querySelector<HTMLElement>(`[data-tab="${aktif}"]`);
+    const el = wadah.current?.querySelector<HTMLElement>(`[data-tab="${aktifTampil}"]`);
     if (!el) return;
     setPos((p) => ({ x: el.offsetLeft, w: el.offsetWidth, siap: p !== null }));
-  }, [aktif]);
+  }, [aktifTampil]);
 
   return (
     <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
@@ -121,16 +139,20 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
           />
         )}
         {item.map((t) => {
-          const ini = t.id === aktif;
+          const ini = t.id === aktifTampil;
           return (
             <Link
-              prefetch={false}
+              prefetch={true}
               key={t.id}
               data-tab={t.id}
               href={t.href}
+              onClick={(e) => {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                setAktifTampil(t.id);
+              }}
               scroll={false}
               aria-current={ini ? "page" : undefined}
-              className={`relative rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors duration-150 ${
+              className={`relative rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors duration-120 ${
                 ini ? (pos ? "text-white" : "bg-aksen text-white") : "text-teks-2 hover:bg-latar hover:text-teks"
               }`}
             >

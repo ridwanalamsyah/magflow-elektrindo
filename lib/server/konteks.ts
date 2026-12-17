@@ -64,7 +64,14 @@ export async function buatAnon(req?: Request): Promise<KlienCloudflare> {
   return buatKlienAnon({ baseUrl: req ? urlDasarSitus(req) : "" });
 }
 
+import { ambilVersiMutasi } from "@/lib/cloudflare/bindings";
+
 const KOLOM_PEGAWAI = "id, nama, nik, jenis, jabatan, no_hp, email, sisa_cuti, persetujuan_pdp_at";
+const TTL_CACHE_KONTEKS_MS = 15_000;
+const cacheKonteksIsolate = new Map<
+  string,
+  { sampai: number; versi: number; pegawai: Pegawai; peran: PeranBaris[] }
+>();
 
 export async function bacaKonteks(
   req: Request,
@@ -101,18 +108,41 @@ export async function bacaKonteks(
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 
-  const { data: baris } = await admin
-    .from("employees")
-    .select(`${KOLOM_PEGAWAI}, user_roles(role, project_id)`)
-    .eq("auth_user_id", user.id)
-    .eq("aktif", true)
-    .maybeSingle();
-  if (!baris) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
+  const versiKini = ambilVersiMutasi();
+  const kini = Date.now();
+  const entriCache = !opsi.wajibPerangkat ? cacheKonteksIsolate.get(user.id) : undefined;
 
-  const { user_roles: peranMentah, ...pegawai } = baris as Record<string, unknown> & {
-    user_roles: PeranBaris[] | null;
-  };
-  const peran = (peranMentah ?? []) as PeranBaris[];
+  let pegawai: Pegawai;
+  let peran: PeranBaris[];
+
+  if (entriCache && entriCache.versi === versiKini && entriCache.sampai > kini) {
+    pegawai = entriCache.pegawai;
+    peran = entriCache.peran;
+  } else {
+    const { data: baris } = await admin
+      .from("employees")
+      .select(`${KOLOM_PEGAWAI}, user_roles(role, project_id)`)
+      .eq("auth_user_id", user.id)
+      .eq("aktif", true)
+      .maybeSingle();
+    if (!baris) throw new GalatApi(403, "Akun tidak aktif. Hubungi HR.", "akun_nonaktif");
+
+    const { user_roles: peranMentah, ...pegawaiMentah } = baris as Record<string, unknown> & {
+      user_roles: PeranBaris[] | null;
+    };
+    pegawai = pegawaiMentah as unknown as Pegawai;
+    peran = (peranMentah ?? []) as PeranBaris[];
+
+    if (!opsi.wajibPerangkat) {
+      if (cacheKonteksIsolate.size > 128) cacheKonteksIsolate.clear();
+      cacheKonteksIsolate.set(user.id, {
+        sampai: kini + TTL_CACHE_KONTEKS_MS,
+        versi: versiKini,
+        pegawai,
+        peran,
+      });
+    }
+  }
 
   const perangkatId = req.headers.get("x-perangkat");
   if (opsi.wajibPerangkat) {
@@ -146,7 +176,7 @@ export async function bacaKonteks(
     user,
     sb,
     admin,
-    pegawai: pegawai as unknown as Pegawai,
+    pegawai,
     peran,
     perangkatId,
   };

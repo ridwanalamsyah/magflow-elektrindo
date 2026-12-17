@@ -292,7 +292,7 @@ export default async function HariIni() {
                 {pintasan.map((m) => (
                   <li key={m.id}>
                     <Link
-                      prefetch={false}
+                      prefetch={true}
                       href={m.href}
                       className="ubin-pintas flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl bg-latar text-[12px] font-medium text-teks-2 transition-colors hover:bg-[#EAF0F9] hover:text-aksen"
                     >

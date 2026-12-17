@@ -215,7 +215,68 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
   return grup.filter((g) => g.butir.length > 0);
 });
 
-export async function jumlahAntrean(ctx: Konteks): Promise<number> {
-  const g = await muatAntrean(ctx);
-  return g.reduce((n, x) => n + x.butir.length, 0);
-}
+const TTL_CACHE_ANTREAN_MS = 10_000;
+const cacheJumlahAntrean = new Map<string, { sampai: number; versi: number; nilai: number }>();
+
+export const jumlahAntrean = cache(async (ctx: Konteks): Promise<number> => {
+  const { ambilVersiMutasi } = await import("@/lib/cloudflare/bindings");
+  const versiKini = ambilVersiMutasi();
+  const kini = Date.now();
+  const kunci = ctx.pegawai.id;
+  const dariCache = cacheJumlahAntrean.get(kunci);
+  if (dariCache && dariCache.versi === versiKini && dariCache.sampai > kini) {
+    return dariCache.nilai;
+  }
+
+  const sb = ctx.sb;
+  const hrDir = punyaGlobal(ctx, ["hr", "direktur"]);
+  const finDir = punyaGlobal(ctx, ["finance", "direktur"]);
+  const pm = punya(ctx, ["pm"]);
+  const dir = punyaGlobal(ctx, ["direktur"]);
+  const hse = punya(ctx, ["hse"]);
+
+  const nol = Promise.resolve({ data: [] as Record<string, unknown>[], count: 0 });
+  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk] = await Promise.all([
+    hrDir || pm ? sb.from("requests").select("employee_id").eq("status", "menunggu") : nol,
+    hrDir || pm ? sb.from("attendance").select("employee_id").eq("status", "menunggu") : nol,
+    finDir || pm ? sb.from("reimbursements").select("employee_id").eq("status", "menunggu") : nol,
+    pm || dir ? sb.from("daily_reports").select("id", { count: "exact", head: true }).eq("status", "dikirim") : nol,
+    hrDir ? sb.from("devices").select("id", { count: "exact", head: true }).eq("status", "menunggu") : nol,
+    dir || finDir
+      ? sb
+          .from("purchase_orders")
+          .select("id", { count: "exact", head: true })
+          .in("status", dir ? ["menunggu", "menunggu_direktur"] : ["menunggu"])
+      : nol,
+    pm || dir ? sb.from("subcon_opnames").select("id", { count: "exact", head: true }).eq("status", "menunggu") : nol,
+    dir ? sb.from("quotations").select("id", { count: "exact", head: true }).eq("status", "menunggu_direktur") : nol,
+    hse || pm || dir
+      ? sb.from("sos_events").select("id", { count: "exact", head: true }).in("status", ["terkirim", "ditangani"])
+      : nol,
+    hse || dir
+      ? sb.from("incidents").select("id", { count: "exact", head: true }).in("status", ["dilaporkan", "diselidiki"])
+      : nol,
+    pm || dir ? sb.from("service_tickets").select("id", { count: "exact", head: true }).eq("status", "terbuka") : nol,
+  ]);
+
+  const hitungBukanSaya = (r: { data: Record<string, unknown>[] | null }) =>
+    (r.data ?? []).filter((b) => b.employee_id !== ctx.pegawai.id).length;
+  const hitungHead = (r: { count?: number | null }) => Number(r.count ?? 0);
+
+  const total =
+    hitungBukanSaya(rq) +
+    hitungBukanSaya(at) +
+    hitungBukanSaya(rb) +
+    hitungHead(dr) +
+    hitungHead(dv) +
+    hitungHead(po) +
+    hitungHead(op) +
+    hitungHead(qt) +
+    hitungHead(sos) +
+    hitungHead(ins) +
+    hitungHead(tk);
+
+  if (cacheJumlahAntrean.size > 128) cacheJumlahAntrean.clear();
+  cacheJumlahAntrean.set(kunci, { sampai: kini + TTL_CACHE_ANTREAN_MS, versi: versiKini, nilai: total });
+  return total;
+});

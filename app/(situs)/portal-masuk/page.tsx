@@ -32,13 +32,16 @@ function FormPortalMasuk() {
         galat?: string;
       };
       if (!res.ok || !data.ok) {
-        setGalat(data.galat ?? "Email atau kata sandi tidak sesuai.");
+        setGalat(
+          data.galat ??
+            "Periksa kembali alamat email dan kata sandi Anda, atau hubungi HR bila lupa sandi.",
+        );
         return;
       }
       router.push(data.tujuan ?? "/kantor");
       router.refresh();
     } catch {
-      setGalat("Gagal terhubung. Periksa koneksi internet Anda.");
+      setGalat("Koneksi terputus. Periksa jaringan internet Anda lalu coba masuk kembali.");
     } finally {
       setMemuat(false);
     }
@@ -48,105 +51,115 @@ function FormPortalMasuk() {
     <main className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col justify-between bg-kartu p-6 sm:p-12">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/">
+          <Link href="/" className="inline-flex min-h-[44px] items-center">
             <LogoNama />
           </Link>
-          <Link href="/" className="text-label font-medium text-samar transition hover:text-teks">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center text-label font-medium text-samar transition-colors hover:text-teks"
+          >
             ← Beranda
           </Link>
         </div>
 
         <form onSubmit={masuk} className="mx-auto my-10 w-full max-w-sm space-y-5">
           <div>
-            <h1 className="text-[28px] leading-9 font-semibold text-teks">Masuk</h1>
+            <h1 className="text-[28px] leading-9 font-semibold text-teks">Masuk Portal</h1>
             <p className="mt-1.5 text-label text-teks-2">
-              Untuk admin kantor, manajemen, dan klien. Teknisi lapangan masuk lewat{" "}
+              Untuk staf kantor, manajemen, dan pemilik proyek. Teknisi lapangan masuk melalui{" "}
               <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
-                aplikasi Android
+                aplikasi Android FieldOps
               </a>
               .
             </p>
           </div>
 
-          {galat && (
-            <div
-              role="alert"
-              className="rounded-daftar border border-bahaya/25 bg-[#FEF2F2] px-3.5 py-2.5 text-label text-bahaya"
-            >
-              {galat}
-            </div>
-          )}
+          <div aria-live="polite">
+            {galat && (
+              <div
+                role="alert"
+                className="rounded-daftar border border-bahaya/25 bg-[#FEF2F2] px-3.5 py-2.5 text-label text-bahaya"
+              >
+                {galat}
+              </div>
+            )}
+          </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="portal-email" className="block text-label text-samar">
+            <label htmlFor="portal-email" className="block text-label font-medium text-teks">
               Email
             </label>
             <input
               id="portal-email"
+              name="email"
               type="email"
               required
               autoComplete="email"
-              placeholder="nama@magflow.co.id"
+              spellCheck={false}
+              placeholder="nama@magflow.co.id…"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none"
+              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-base text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none sm:text-isi"
             />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="portal-sandi" className="block text-label text-samar">
+              <label htmlFor="portal-sandi" className="block text-label font-medium text-teks">
                 Kata sandi
               </label>
               <button
                 type="button"
                 onClick={() => setLihatSandi((v) => !v)}
-                className="text-[12px] font-medium text-aksen hover:underline"
+                className="inline-flex min-h-[36px] items-center px-1 text-[12.5px] font-medium text-aksen hover:underline"
               >
                 {lihatSandi ? "Sembunyikan" : "Tampilkan"}
               </button>
             </div>
             <input
               id="portal-sandi"
+              name="password"
               type={lihatSandi ? "text" : "password"}
               required
               autoComplete="current-password"
-              placeholder="Masukkan kata sandi"
+              placeholder="••••••••"
               value={sandi}
               onChange={(e) => setSandi(e.target.value)}
-              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-isi text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none"
+              className="h-12 w-full rounded-tombol border border-garis bg-white px-3.5 text-base text-teks placeholder:text-samar/60 focus:border-aksen focus:outline-none sm:text-isi"
             />
           </div>
 
-          <button type="submit" disabled={memuat} className="tombol tombol-utama w-full disabled:opacity-60">
-            {memuat ? "Memeriksa..." : "Masuk"}
+          <button
+            type="submit"
+            disabled={memuat}
+            className="tombol tombol-utama w-full disabled:opacity-60"
+          >
+            {memuat ? "Memeriksa…" : "Masuk Portal"}
           </button>
         </form>
 
-        <p className="text-[12px] text-samar">
+        <p className="text-[12.5px] text-samar tabular-nums">
           Lupa kata sandi atau kendala akun? Hubungi HR di +62 812-1061-6143.
         </p>
       </div>
 
-      {/* Panel biru gelap kanan selaras kanvas hal-43 */}
       <div className="relative hidden flex-col justify-end overflow-hidden bg-pita p-14 text-white lg:flex">
         <Logo
-          aria-hidden
+          aria-hidden="true"
           className="pointer-events-none absolute -right-16 top-16 h-[420px] w-auto opacity-10"
         />
 
         <div className="relative z-10 max-w-md space-y-2.5">
           <p className="text-[24px] leading-8 font-semibold">
-            Absen, laporan, persetujuan, dan tagihan dari seluruh site dalam satu tempat
+            Absensi lapangan, lembar uji ber-QR, persetujuan K3, dan tagihan proyek dalam satu portal
           </p>
-          <p className="text-label text-white/65">PT. Magflow Elektrindo Persada</p>
+          <p className="text-label text-white/70">PT. Magflow Elektrindo Persada</p>
         </div>
       </div>
     </main>
   );
 }
 
-/** Halaman masuk Panel Kantor & Portal Klien (otomatis mengarahkan sesuai jenis akun). */
 export default function PortalMasuk() {
   return (
     <Suspense fallback={<main className="min-h-dvh bg-kartu" />}>

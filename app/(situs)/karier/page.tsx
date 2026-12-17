@@ -22,7 +22,7 @@ export default function HalamanKarier() {
   const [noHp, setNoHp] = useState("");
   const [domisili, setDomisili] = useState("");
   const [pengalaman, setPengalaman] = useState("");
-  const [punyaAk3, setPunyaAk3] = useState(true);
+  const [punyaAk3, setPunyaAk3] = useState(false);
   const [terkirim, setTerkirim] = useState(false);
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -64,7 +64,9 @@ export default function HalamanKarier() {
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; galat?: string };
       if (!res.ok || !body.ok) {
-        setGalat(body.galat ?? "Lamaran belum terkirim. Coba lagi beberapa saat lagi.");
+        setGalat(
+          body.galat ?? "Lamaran belum terkirim. Periksa koneksi internet Anda lalu kirim ulang.",
+        );
         return;
       }
       setTerkirim(true);
@@ -73,7 +75,7 @@ export default function HalamanKarier() {
       setDomisili("");
       setPengalaman("");
     } catch {
-      setGalat("Koneksi terputus. Periksa internet Anda lalu kirim ulang.");
+      setGalat("Koneksi terputus. Periksa jaringan internet Anda lalu kirim ulang.");
     } finally {
       setMengirim(false);
     }
@@ -82,29 +84,29 @@ export default function HalamanKarier() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        eyebrow={isEn ? "CAREERS · FIELD ENGINEERING" : "KARIER · REKRUTMEN TIM REKAYASA LAPANGAN"}
         title={isEn ? "JOIN OUR COMMISSIONING CREWS" : "BERGABUNG BERSAMA TIM LAPANGAN"}
         description={
           isEn
             ? "We recruit T&C protection engineers, HSE officers, and project-based field technicians for 70–500 kV substations and industrial solar PV."
-            : "Kami membuka rekrutmen engineer proteksi T&C, HSE officer, dan teknisi proyek untuk gardu induk 70–500 kV serta PLTS industri."
+            : "Kami membuka rekrutmen engineer proteksi T&C, petugas K3, dan teknisi proyek untuk gardu induk 70–500 kV serta PLTS industri."
         }
       />
 
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
-            <p className="ant-mono text-[#15499A]/80">
-              {isEn ? "OPEN POSITIONS" : "POSISI TERBUKA"}
-            </p>
+            <h2 className="u-pilat-20 text-[#0B192F]">
+              {isEn ? "Open Positions" : "Posisi Terbuka"}
+            </h2>
             {memuatDaftar ? (
-              <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-6 text-xs text-[#243247]">
-                Memuat daftar lowongan aktif...
+              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14px] text-[#243247]">
+                {isEn ? "Loading open positions…" : "Memuat daftar lowongan aktif…"}
               </div>
             ) : lowongan.length === 0 ? (
-              <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-6 text-xs text-[#243247]">
-                Saat ini seluruh kuota proyek sedang penuh. Anda tetap dapat mengirim lamaran umum
-                di formulir sebelah kanan.
+              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14.5px] leading-[1.55] text-[#243247]">
+                {isEn
+                  ? "No specific project openings are listed today. Submit a general field engineering application using the form on the right."
+                  : "Belum ada lowongan proyek spesifik hari ini. Kirimkan profil lamaran umum Anda melalui formulir di samping untuk jadwal mobilisasi berikutnya."}
               </div>
             ) : (
               lowongan.map((l) => {
@@ -113,27 +115,28 @@ export default function HalamanKarier() {
                   <button
                     key={l.id}
                     type="button"
+                    aria-pressed={aktif}
                     onClick={() => {
                       setPosisi(l.judul);
                       setLowonganId(l.id);
                       setTerkirim(false);
                     }}
-                    className={`w-full cursor-pointer border p-6 text-left transition ${
+                    className={`w-full cursor-pointer border p-6 text-left transition-colors ${
                       aktif
                         ? "border-[#15499A] bg-[#EBF3FC]"
                         : "border-[#15499A]/16 bg-white hover:border-[#15499A]/55"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <h2 className="ant-title text-[19px] text-[#0B192F]">{l.judul}</h2>
-                      <span className="ant-mono shrink-0 bg-[#15499A] px-2.5 py-1 text-[10px] text-white">
+                      <h3 className="u-pilat-20 text-[#0B192F]">{l.judul}</h3>
+                      <span className="shrink-0 bg-[#15499A] px-2.5 py-1 text-[12px] font-medium text-white">
                         {l.kuota}
                       </span>
                     </div>
-                    <p className="ant-mono mt-1.5 text-[10.5px] text-[#15499A]/80">
+                    <p className="mt-1.5 text-[13px] font-medium text-[#15499A]">
                       {l.jenis} · {l.lokasi}
                     </p>
-                    <p className="mt-3 text-[13.5px] leading-[1.55] text-[#243247]">{l.syarat}</p>
+                    <p className="mt-3 text-[14.5px] leading-[1.55] text-[#243247]">{l.syarat}</p>
                   </button>
                 );
               })
@@ -143,98 +146,129 @@ export default function HalamanKarier() {
           <aside className="lg:col-span-5">
             <form
               onSubmit={kirimLamaran}
-              className="space-y-5 border border-[#15499A]/18 bg-[#F4F2ED] p-6 sm:p-8"
+              className="space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8"
             >
               <div className="border-b border-[#15499A]/15 pb-4">
-                <p className="ant-mono text-[#15499A]/80">APPLICATION FORM</p>
-                <h2 className="ant-title mt-1.5 text-xl text-[#0B192F]">
-                  {isEn ? "Apply for this role" : "Lamar posisi ini"}
+                <h2 className="u-pilat-20 text-[#0B192F]">
+                  {isEn ? "Submit Application" : "Kirim Lamaran Posisi"}
                 </h2>
-                <p className="mt-1 text-xs font-medium text-[#243247]">
-                  {posisi || "Lamaran umum tim lapangan"}
+                <p className="mt-1 text-[13.5px] font-medium text-[#15499A]">
+                  {posisi || (isEn ? "General field engineering crew" : "Lamaran umum tim lapangan")}
                 </p>
               </div>
 
-              {terkirim && (
-                <div
-                  role="status"
-                  className="border border-[#15499A]/25 bg-[#EBF3FC] p-4 text-xs font-medium text-[#0B192F]"
-                >
-                  Lamaran Anda sudah kami terima. Tim HR akan menghubungi lewat WhatsApp bila profil
-                  Anda sesuai.
-                </div>
-              )}
+              <div aria-live="polite">
+                {terkirim && (
+                  <div
+                    role="status"
+                    className="border border-[#15499A]/25 bg-[#EBF3FC] p-4 text-[13.5px] font-medium text-[#0B192F]"
+                  >
+                    {isEn
+                      ? "Application saved. HR will reach out via WhatsApp when your profile matches an upcoming mobilization."
+                      : "Lamaran Anda sudah tercatat. Tim HR akan menghubungi lewat WhatsApp apabila kualifikasi Anda sesuai jadwal proyek."}
+                  </div>
+                )}
+              </div>
 
-              <div className="space-y-4 text-xs">
+              <div className="space-y-4">
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
-                    Nama lengkap *
+                  <label
+                    htmlFor="karier-nama"
+                    className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                  >
+                    {isEn ? "Full name *" : "Nama lengkap *"}
                   </label>
                   <input
                     id="karier-nama"
+                    name="nama_pelamar"
                     type="text"
+                    autoComplete="name"
                     required
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
+                    placeholder="Andi Pratama…"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
-                    Nomor WhatsApp *
+                  <label
+                    htmlFor="karier-wa"
+                    className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                  >
+                    {isEn ? "WhatsApp number *" : "Nomor WhatsApp *"}
                   </label>
                   <input
                     id="karier-wa"
+                    name="whatsapp_pelamar"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     value={noHp}
                     onChange={(e) => setNoHp(e.target.value)}
-                    placeholder="0812 xxxx xxxx"
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
+                    placeholder="081210616143…"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
-                    Domisili *
+                  <label
+                    htmlFor="karier-domisili"
+                    className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                  >
+                    {isEn ? "Current city *" : "Kota domisili *"}
                   </label>
                   <input
                     id="karier-domisili"
+                    name="domisili"
                     type="text"
+                    autoComplete="address-level2"
                     required
                     value={domisili}
                     onChange={(e) => setDomisili(e.target.value)}
-                    placeholder="mis. Bandung / Lampung / Tangerang"
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
+                    placeholder="Bandung…"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
-                    Ringkasan pengalaman
+                  <label
+                    htmlFor="karier-pengalaman"
+                    className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                  >
+                    {isEn ? "Relevant field experience" : "Ringkasan pengalaman proyek"}
                   </label>
                   <textarea
                     id="karier-pengalaman"
+                    name="pengalaman"
                     rows={3}
                     value={pengalaman}
                     onChange={(e) => setPengalaman(e.target.value)}
-                    placeholder="Proyek gardu induk, T&C, atau PLTS yang pernah ditangani"
-                    className="w-full border border-[#15499A]/25 bg-white p-3.5 text-sm outline-none focus:border-[#15499A]"
+                    placeholder={
+                      isEn
+                        ? "e.g. 3 years 150 kV relay testing with Omicron CMC 356…"
+                        : "mis. 3 tahun komisioning relay GI 150 kV memakai Omicron CMC 356…"
+                    }
+                    className="w-full border border-[#15499A]/25 bg-white p-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
                   />
                 </div>
-                <label className="flex cursor-pointer items-center gap-2.5 pt-1">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[14px] text-[#0B192F]">
                   <input
                     type="checkbox"
                     checked={punyaAk3}
                     onChange={(e) => setPunyaAk3(e.target.checked)}
                     className="h-4 w-4 accent-[#15499A]"
                   />
-                  <span className="text-[#0B192F]">Saya memiliki sertifikat AK3 / K3 aktif</span>
+                  <span>
+                    {isEn
+                      ? "I hold an active AK3 / Electrical HSE certificate"
+                      : "Saya memiliki sertifikat AK3 / K3 Listrik aktif"}
+                  </span>
                 </label>
               </div>
 
               {galat && (
                 <p
                   role="alert"
-                  className="border border-red-300 bg-red-50 p-3.5 text-xs font-medium text-red-800"
+                  className="border border-red-300 bg-red-50 p-3.5 text-[13.5px] font-medium text-red-800"
                 >
                   {galat}
                 </p>
@@ -246,9 +280,17 @@ export default function HalamanKarier() {
                 className="ant-btn ant-btn-solid-ink w-full justify-between disabled:opacity-50"
               >
                 <span className="ant-btn-label">
-                  {mengirim ? "Mengirim lamaran..." : "Kirim Lamaran ke HR"}
+                  {mengirim
+                    ? isEn
+                      ? "Submitting application…"
+                      : "Mengirim lamaran…"
+                    : isEn
+                      ? "Send Application to HR"
+                      : "Kirim Lamaran ke HR"}
                 </span>
-                <span className="ant-btn-icon ant-btn-icon-right">→</span>
+                <span className="ant-btn-icon" aria-hidden="true">
+                  →
+                </span>
               </button>
             </form>
           </aside>

@@ -24,19 +24,15 @@ export async function kirimProspek(
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; galat?: string };
     if (res.ok && body.ok) return null;
-    return body.galat ?? "Permintaan belum terkirim. Coba lagi beberapa saat lagi.";
+    return body.galat ?? "Permintaan belum terkirim. Periksa jaringan Anda lalu kirim ulang.";
   } catch {
-    return "Koneksi terputus. Periksa internet Anda lalu kirim ulang.";
+    return "Koneksi terputus. Periksa jaringan internet Anda lalu kirim ulang.";
   }
 }
 
 const kelasIsian =
-  "h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none transition focus:border-[#15499A]";
+  "h-11 w-full border border-[#15499A]/25 bg-white px-3 text-base text-[#0B192F] transition-colors focus:border-[#15499A] sm:text-sm";
 
-/**
- * Isian kontak singkat setelah pengunjung menghitung estimasi.
- * Hasil hitungan ikut terkirim sehingga tim penjualan tidak perlu bertanya ulang.
- */
 export function FormProspek({
   data,
   isEn,
@@ -59,10 +55,13 @@ export function FormProspek({
 
   if (selesai) {
     return (
-      <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <p
+        role="status"
+        className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3.5 text-[14px] font-medium text-[#0B192F]"
+      >
         {isEn
-          ? "Thank you. Our engineer will contact you on WhatsApp within one working day."
-          : "Terima kasih. Engineer kami akan menghubungi Anda lewat WhatsApp dalam satu hari kerja."}
+          ? "Proposal request saved. Our engineer will reach out on WhatsApp within one working day."
+          : "Permintaan penawaran tercatat. Engineer kami akan menghubungi lewat WhatsApp dalam satu hari kerja."}
       </p>
     );
   }
@@ -72,9 +71,18 @@ export function FormProspek({
       <button
         type="button"
         onClick={() => setBuka(true)}
-        className="inline-flex h-11 items-center justify-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D]"
+        className="ant-button ant-button--black-solid"
       >
-        {labelTombol}
+        <span className="ant-button-text">{labelTombol}</span>
+        <span className="ant-button-icon" aria-hidden="true">
+          <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+            <path
+              d="M0.75 5H10.5M10.5 5L6.5 1M10.5 5L6.5 9"
+              stroke="currentColor"
+              strokeWidth="1.35"
+            />
+          </svg>
+        </span>
       </button>
     );
   }
@@ -101,51 +109,97 @@ export function FormProspek({
   }
 
   return (
-    <form onSubmit={kirim} className="w-full space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 sm:p-5">
-      <p className="text-sm font-semibold text-zinc-950">
-        {isEn ? "Where should we send the proposal?" : "Ke mana penawaran kami kirim?"}
+    <form
+      onSubmit={kirim}
+      className="w-full space-y-4 border border-[#15499A]/20 bg-[#EBF3FC] p-5 sm:p-6"
+    >
+      <p className="u-pilat-15 text-[#0B192F]">
+        {isEn ? "Where should we send the proposal?" : "Ke mana penawaran resmi kami kirim?"}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-zinc-700">
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        <label className="block text-[13px] font-medium text-[#0B192F]">
           {isEn ? "Full name *" : "Nama lengkap *"}
-          <input required minLength={2} value={nama} onChange={(e) => setNama(e.target.value)} className={`mt-1 ${kelasIsian}`} autoComplete="name" />
+          <input
+            required
+            minLength={2}
+            name="nama_prospek"
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="Budi Santoso…"
+            className={`mt-1 ${kelasIsian}`}
+            autoComplete="name"
+          />
         </label>
-        <label className="block text-xs font-medium text-zinc-700">
+        <label className="block text-[13px] font-medium text-[#0B192F]">
           {isEn ? "WhatsApp number *" : "Nomor WhatsApp *"}
           <input
             required
             type="tel"
+            name="wa_prospek"
             inputMode="tel"
             value={noHp}
             onChange={(e) => setNoHp(e.target.value)}
-            placeholder="0812 xxxx xxxx"
-            className={`mt-1 ${kelasIsian}`}
+            placeholder="081210616143…"
+            className={`mt-1 tabular-nums ${kelasIsian}`}
             autoComplete="tel"
           />
         </label>
-        <label className="block text-xs font-medium text-zinc-700">
+        <label className="block text-[13px] font-medium text-[#0B192F]">
           {isEn ? "Company" : "Perusahaan"}
-          <input value={perusahaan} onChange={(e) => setPerusahaan(e.target.value)} className={`mt-1 ${kelasIsian}`} autoComplete="organization" />
+          <input
+            name="perusahaan_prospek"
+            value={perusahaan}
+            onChange={(e) => setPerusahaan(e.target.value)}
+            placeholder="PT. Contoh Industri…"
+            className={`mt-1 ${kelasIsian}`}
+            autoComplete="organization"
+          />
         </label>
-        <label className="block text-xs font-medium text-zinc-700">
+        <label className="block text-[13px] font-medium text-[#0B192F]">
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`mt-1 ${kelasIsian}`} autoComplete="email" />
+          <input
+            type="email"
+            name="email_prospek"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nama@perusahaan.co.id…"
+            className={`mt-1 ${kelasIsian}`}
+            autoComplete="email"
+          />
         </label>
       </div>
-      {galat && (
-        <p role="alert" className="text-xs font-medium text-red-700">
-          {galat}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div aria-live="polite">
+        {galat && (
+          <p role="alert" className="text-[13px] font-medium text-red-700">
+            {galat}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-4 pt-1">
         <button
           type="submit"
           disabled={mengirim}
-          className="inline-flex h-10 items-center justify-center rounded-xl bg-[#15499A] px-5 text-sm font-medium text-white transition hover:bg-[#0F3A7D] disabled:opacity-60"
+          className="ant-button ant-button--black-solid disabled:opacity-60"
         >
-          {mengirim ? (isEn ? "Sending…" : "Mengirim…") : isEn ? "Send request" : "Kirim permintaan"}
+          <span className="ant-button-text">
+            {mengirim
+              ? isEn
+                ? "Sending…"
+                : "Mengirim…"
+              : isEn
+                ? "Send Proposal Request"
+                : "Kirim Permintaan Penawaran"}
+          </span>
+          <span className="ant-button-icon" aria-hidden="true">
+            →
+          </span>
         </button>
-        <button type="button" onClick={() => setBuka(false)} className="text-xs font-medium text-zinc-500 hover:text-zinc-900">
+        <button
+          type="button"
+          onClick={() => setBuka(false)}
+          className="min-h-[44px] px-3 text-[13.5px] font-medium text-[#243247] hover:text-[#0B192F]"
+        >
           {isEn ? "Cancel" : "Batal"}
         </button>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
@@ -10,6 +10,8 @@ import { kirimProspek } from "@/components/situs/FormProspek";
 export default function HalamanKontak() {
   const { isEn } = useBahasa();
 
+  const namaRef = useRef<HTMLInputElement>(null);
+  const waRef = useRef<HTMLInputElement>(null);
   const [fn, setFn] = useState("");
   const [fw, setFw] = useState("");
   const [fc, setFc] = useState("");
@@ -24,15 +26,17 @@ export default function HalamanKontak() {
     const nama = fn.trim();
     const wa = fw.trim();
     if (!nama) {
-      setFormErr(isEn ? "Full name is required." : "Nama lengkap wajib diisi.");
+      setFormErr(isEn ? "Enter your full name to continue." : "Isi nama lengkap Anda terlebih dahulu.");
+      namaRef.current?.focus();
       return;
     }
     if (!/^(\+62|08)\d{8,13}$/.test(wa.replace(/[\s-]/g, ""))) {
       setFormErr(
         isEn
-          ? "Enter a valid WhatsApp number (08xx or +62xx)."
-          : "Masukkan nomor WhatsApp yang valid (08xx atau +62xx).",
+          ? "Start your WhatsApp number with 08 or +62 (10–15 digits)."
+          : "Awali nomor WhatsApp dengan 08 atau +62 (10–15 digit).",
       );
+      waRef.current?.focus();
       return;
     }
     if (mengirim) return;
@@ -66,51 +70,56 @@ export default function HalamanKontak() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        eyebrow={isEn ? "ENGINEERING DISPATCH & RFQ" : "KONSULTASI TEKNIS & PENAWARAN PROYEK"}
-        title={isEn ? "GET IN TOUCH WITH OUR ENGINEERS" : "DISKUSIKAN KEBUTUHAN PROYEK ANDA"}
+        title={isEn ? "SPEAK WITH OUR ENGINEERS" : "DISKUSIKAN KEBUTUHAN PROYEK ANDA"}
         description={
           isEn
-            ? "1×24 hour response from our commissioning team for tenders, substation T&C, solar PV surveys, or calibrated equipment mobilization."
-            : "Respons 1×24 jam dari tim engineering kami untuk tender, Testing & Commissioning gardu induk, survei PLTS, maupun mobilisasi alat uji."
+            ? "1×24 hour response from our commissioning team for tenders, substation T&C, solar PV surveys, or calibrated equipment dispatch."
+            : "Respons dalam 1×24 jam hari kerja dari tim engineering kami untuk tender, Testing & Commissioning gardu induk, survei PLTS, maupun sewa alat uji."
         }
       />
 
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F4F2ED] text-sm">
+            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F6F5F0] text-[14.5px]">
               <a
                 href={`https://wa.me/${WA_NUMBER}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between px-6 py-5 transition hover:bg-white"
+                className="flex min-h-[64px] items-center justify-between px-6 py-5 transition-colors hover:bg-white"
               >
                 <div>
-                  <p className="ant-mono text-[10px] text-[#15499A]/80">WHATSAPP / TELEPON</p>
-                  <p className="mt-1 font-medium text-[#0B192F]">
+                  <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
+                    WhatsApp / {isEn ? "Phone" : "Telepon"}
+                  </p>
+                  <p className="mt-1 font-medium text-[#0B192F] tabular-nums">
                     +62 812-1061-6143 (Imadudin, S.T.)
                   </p>
                 </div>
-                <span className="ant-mono text-[10.5px] font-semibold text-[#0B192F]">CHAT →</span>
+                <span className="text-[13px] font-semibold text-[#15499A]">Chat →</span>
               </a>
               <a
                 href="mailto:magflow.e.persada@gmail.com"
-                className="flex items-center justify-between px-6 py-5 transition hover:bg-white"
+                className="flex min-h-[64px] items-center justify-between px-6 py-5 transition-colors hover:bg-white"
               >
                 <div>
-                  <p className="ant-mono text-[10px] text-[#15499A]/80">EMAIL RESMI</p>
+                  <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
+                    {isEn ? "Official Email" : "Email Resmi"}
+                  </p>
                   <p className="mt-1 font-medium text-[#0B192F]">magflow.e.persada@gmail.com</p>
                 </div>
-                <span className="ant-mono text-[10.5px] font-semibold text-[#0B192F]">EMAIL →</span>
+                <span className="text-[13px] font-semibold text-[#15499A]">Email →</span>
               </a>
               <div className="px-6 py-5">
-                <p className="ant-mono text-[10px] text-[#15499A]/80">
-                  {isEn ? "HEADQUARTERS" : "KANTOR PUSAT"}
+                <p className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
+                  {isEn ? "Headquarters" : "Kantor Pusat"}
                 </p>
                 <p className="mt-1 font-medium text-[#0B192F]">
                   Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375
                 </p>
-                <p className="mt-1 text-xs text-[#15499A]/80">Senin – Jumat, 08.00 – 17.00 WIB</p>
+                <p className="mt-1 text-[13px] text-[#243247]">
+                  {isEn ? "Monday – Friday, 08.00 – 17.00 WIB" : "Senin – Jumat, 08.00 – 17.00 WIB"}
+                </p>
               </div>
             </div>
 
@@ -122,23 +131,23 @@ export default function HalamanKontak() {
                 style={{ border: 0 }}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="Lokasi PT. Magflow Elektrindo Persada"
+                title="Lokasi Kantor Pusat PT. Magflow Elektrindo Persada di Kabupaten Bandung"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-6 py-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-6 py-3">
               <a
                 href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
                 download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
-                className="ant-mono text-[10.5px] font-semibold text-[#0B192F] underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center text-[13.5px] font-semibold text-[#15499A] underline underline-offset-4"
               >
-                {isEn ? "COMPANY PROFILE (PDF)" : "PROFIL PERUSAHAAN (PDF)"}
+                {isEn ? "Download Company Profile (PDF)" : "Unduh Profil Perusahaan (PDF)"}
               </a>
               <Link
                 href="/karier"
-                className="ant-mono text-[10.5px] text-[#243247] hover:text-[#0B192F]"
+                className="inline-flex min-h-[44px] items-center text-[13.5px] font-medium text-[#0B192F] hover:text-[#15499A]"
               >
-                {isEn ? "CAREERS →" : "KARIER →"}
+                {isEn ? "Open Roles →" : "Lowongan Karier →"}
               </Link>
             </div>
           </div>
@@ -146,127 +155,157 @@ export default function HalamanKontak() {
           <div className="lg:col-span-7">
             <form
               onSubmit={(e) => void handleSubmit(e)}
+              noValidate
               className="border border-[#15499A]/18 bg-white p-7 sm:p-10"
             >
-              <p className="ant-mono text-[#15499A]/80">PROJECT BRIEF</p>
-              <h2 className="ant-title mt-2 text-2xl text-[#0B192F]">
-                {isEn ? "Send a project inquiry" : "Kirim rincian kebutuhan proyek"}
+              <h2 className="u-pilat-20 text-[#0B192F]">
+                {isEn ? "Send a Project Inquiry" : "Kirim Rincian Kebutuhan Proyek"}
               </h2>
-              <p className="mt-1.5 text-xs text-[#15499A]/80">
+              <p className="mt-2 text-[14px] text-[#243247]">
                 {isEn
-                  ? "Our engineering team replies on WhatsApp within one working day."
-                  : "Tim teknik kami membalas lewat WhatsApp dalam satu hari kerja."}
+                  ? "Our engineering team replies via WhatsApp within one working day."
+                  : "Tim teknik kami menindaklanjuti lewat WhatsApp pada hari kerja yang sama atau berikutnya."}
               </p>
 
               <div className="mt-7 space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="ant-mono mb-1.5 block text-[10.5px] text-[#243247]">
+                    <label
+                      htmlFor="kontak-nama"
+                      className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                    >
                       {isEn ? "Full name *" : "Nama lengkap *"}
                     </label>
                     <input
+                      ref={namaRef}
                       id="kontak-nama"
+                      name="nama_lengkap"
                       type="text"
+                      autoComplete="name"
+                      required
                       value={fn}
                       onChange={(e) => setFn(e.target.value)}
-                      placeholder={isEn ? "Your name" : "Nama lengkap Anda"}
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#FAFAFA] px-3.5 text-sm outline-none transition focus:border-[#15499A] focus:bg-white"
+                      placeholder="Budi Santoso…"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="ant-mono mb-1.5 block text-[10.5px] text-[#243247]">
+                    <label
+                      htmlFor="kontak-wa"
+                      className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                    >
                       WhatsApp *
                     </label>
                     <input
+                      ref={waRef}
                       id="kontak-wa"
+                      name="whatsapp"
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
                       value={fw}
                       onChange={(e) => setFw(e.target.value)}
-                      placeholder="08xxxxxxxxxx"
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#FAFAFA] px-3.5 text-sm outline-none transition focus:border-[#15499A] focus:bg-white"
+                      placeholder="081210616143…"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] tabular-nums transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="ant-mono mb-1.5 block text-[10.5px] text-[#243247]">
+                    <label
+                      htmlFor="kontak-perusahaan"
+                      className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                    >
                       {isEn ? "Company" : "Perusahaan"}
                     </label>
                     <input
                       id="kontak-perusahaan"
+                      name="perusahaan"
                       type="text"
+                      autoComplete="organization"
                       value={fc}
                       onChange={(e) => setFc(e.target.value)}
-                      placeholder={isEn ? "Optional" : "Nama perusahaan (opsional)"}
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#FAFAFA] px-3.5 text-sm outline-none transition focus:border-[#15499A] focus:bg-white"
+                      placeholder="PT. Contoh Industri…"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="ant-mono mb-1.5 block text-[10.5px] text-[#243247]">
-                      {isEn ? "Service needed" : "Layanan dibutuhkan"}
+                    <label
+                      htmlFor="kontak-layanan"
+                      className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                    >
+                      {isEn ? "Service scope" : "Layanan dibutuhkan"}
                     </label>
                     <select
                       id="kontak-layanan"
+                      name="layanan"
                       value={fsel}
                       onChange={(e) => setFsel(e.target.value)}
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#FAFAFA] px-3 text-sm outline-none transition focus:border-[#15499A] focus:bg-white"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
                     >
-                      <option value="">{isEn ? "Select service" : "Pilih layanan"}</option>
+                      <option value="">{isEn ? "Select service…" : "Pilih layanan…"}</option>
                       <option value="Testing & Commissioning">Testing &amp; Commissioning</option>
                       <option value="Gardu Induk 70-500 kV">Gardu Induk 70–500 kV</option>
-                      <option value="Solar Panel / PLTS">Solar Panel / PLTS</option>
+                      <option value="Solar Panel / PLTS">Pembangkit Surya / PLTS</option>
                       <option value="Instalasi Listrik Industri">Instalasi Listrik Industri</option>
-                      <option value="Preventive Maintenance">Preventive Maintenance</option>
+                      <option value="Preventive Maintenance">Pemeliharaan Preventif &amp; Overhaul</option>
                       <option value="Sewa Alat Uji">Sewa &amp; Mobilisasi Alat Uji</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10.5px] text-[#243247]">
+                  <label
+                    htmlFor="kontak-ringkasan"
+                    className="mb-1.5 block text-[13px] font-medium text-[#0B192F]"
+                  >
                     {isEn ? "Project summary" : "Ringkasan proyek"}
                   </label>
                   <textarea
                     id="kontak-ringkasan"
+                    name="ringkasan"
                     rows={4}
                     value={fmsg}
                     onChange={(e) => setFmsg(e.target.value)}
                     placeholder={
                       isEn
-                        ? "Site location, voltage/kWp capacity, and target timeline..."
-                        : "Lokasi proyek, kapasitas tegangan/kWp, dan perkiraan jadwal..."
+                        ? "e.g. Cikarang 150/20 kV bay transformer testing, target outage June 2026…"
+                        : "mis. Pengujian bay trafo 150/20 kV Cikarang, jadwal padam Juni 2026…"
                     }
-                    className="w-full border border-[#15499A]/25 bg-[#FAFAFA] p-3.5 text-sm outline-none transition focus:border-[#15499A] focus:bg-white"
+                    className="w-full border border-[#15499A]/25 bg-[#F8FAFD] p-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
                   />
                 </div>
 
-                {formErr && (
-                  <p
-                    role="alert"
-                    className="border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
-                  >
-                    {formErr}
-                  </p>
-                )}
-                {formOk && (
-                  <p
-                    role="status"
-                    className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3 text-xs font-medium text-[#0B192F]"
-                  >
-                    {isEn
-                      ? "Thank you, your inquiry has been logged. "
-                      : "Terima kasih, permintaan Anda sudah tercatat. "}
-                    <a
-                      href={formOk}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold underline underline-offset-4"
+                <div aria-live="polite">
+                  {formErr && (
+                    <p
+                      role="alert"
+                      className="border border-red-300 bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-800"
                     >
-                      {isEn ? "Continue on WhatsApp →" : "Lanjut chat di WhatsApp →"}
-                    </a>
-                  </p>
-                )}
+                      {formErr}
+                    </p>
+                  )}
+                  {formOk && (
+                    <p
+                      role="status"
+                      className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3 text-[13.5px] font-medium text-[#0B192F]"
+                    >
+                      {isEn
+                        ? "Your project inquiry has been saved. "
+                        : "Permintaan konsultasi Anda sudah tercatat. "}
+                      <a
+                        href={formOk}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#15499A] underline underline-offset-4"
+                      >
+                        {isEn ? "Continue on WhatsApp →" : "Lanjutkan chat di WhatsApp →"}
+                      </a>
+                    </p>
+                  )}
+                </div>
 
                 <div className="flex justify-end pt-2">
                   <button
@@ -280,10 +319,12 @@ export default function HalamanKontak() {
                           ? "Sending…"
                           : "Mengirim…"
                         : isEn
-                          ? "Submit Project Brief"
-                          : "Kirim Permintaan"}
+                          ? "Send Project Inquiry"
+                          : "Kirim Permintaan Proyek"}
                     </span>
-                    <span className="ant-btn-icon ant-btn-icon-right">→</span>
+                    <span className="ant-btn-icon" aria-hidden="true">
+                      →
+                    </span>
                   </button>
                 </div>
               </div>

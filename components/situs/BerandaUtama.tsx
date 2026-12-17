@@ -45,11 +45,11 @@ const ID_SOROTAN = ["tanjung-sauh", "unilever-trafo", "indofood", "pertamina-ep"
 
 function PanahKecil() {
   return (
-    <svg width="11" height="9" viewBox="0 0 11 9" fill="none" aria-hidden>
+    <svg width="11" height="9" viewBox="0 0 11 9" fill="none" aria-hidden="true">
       <path
         d="M0.5 4.5H10M10 4.5L6.25 0.75M10 4.5L6.25 8.25"
         stroke="currentColor"
-        strokeWidth="1.25"
+        strokeWidth="1.35"
       />
     </svg>
   );
@@ -63,12 +63,12 @@ function PanahPanjang({ kiri = false }: { kiri?: boolean }) {
       viewBox="0 0 31 9"
       fill="none"
       className={kiri ? "rotate-180" : ""}
-      aria-hidden
+      aria-hidden="true"
     >
       <path
         d="M0.5 4.5H29.75M29.75 4.5L26 0.75M29.75 4.5L26 8.25"
         stroke="currentColor"
-        strokeWidth="1.2"
+        strokeWidth="1.25"
       />
     </svg>
   );
@@ -76,15 +76,37 @@ function PanahPanjang({ kiri = false }: { kiri?: boolean }) {
 
 export function BerandaUtama() {
   const { isEn } = useBahasa();
+  const videoHeroRef = useRef<HTMLVideoElement>(null);
   const trackSektorRef = useRef<HTMLDivElement>(null);
   const trackProyekRef = useRef<HTMLDivElement>(null);
   const [proyekDipilih, setProyekDipilih] = useState<ProyekItem | null>(null);
+  const [videoDijeda, setVideoDijeda] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setProyekDipilih(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches && videoHeroRef.current) {
+      videoHeroRef.current.pause();
+      setVideoDijeda(true);
+    }
+  }, []);
+
+  function toggleVideoHero() {
+    const v = videoHeroRef.current;
+    if (!v) return;
+    if (v.paused) {
+      void v.play();
+      setVideoDijeda(false);
+    } else {
+      v.pause();
+      setVideoDijeda(true);
+    }
+  }
 
   const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
     isEn
@@ -104,29 +126,24 @@ export function BerandaUtama() {
   return (
     <ShellSitus heroPenuh>
       {/* =================================================================
-          1. HERO (1:1 Antora section.Hero with Looping Aerial Video Background,
-             Deep Magflow Navy Blue atmospheric screen, centered 114px uppercase H1,
-             bottom-left "Jelajahi | ↓" split button, 208px bottom margin)
+          1. HERO — Looping Aerial Video Background + Accessible Pause Control
           ================================================================= */}
-      <section className="ant-mb relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white">
+      <section className="ant-mb relative flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white">
         <video
+          ref={videoHeroRef}
           autoPlay
           muted
           loop
           playsInline
           preload="auto"
           poster="/assets/generated/img-e58d3287bac51485.jpg"
-          aria-label={
-            isEn
-              ? "Aerial footage of high-voltage PLN substation, 500 kV transmission corridor, and utility solar array"
-              : "Video udara gardu induk tegangan tinggi PLN, jalur transmisi 500 kV, dan pembangkit surya"
-          }
+          aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center"
         >
           <source src="/assets/hero-gardu.mp4" type="video/mp4" />
         </video>
         <div
-          aria-hidden
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[#071833]/44"
         />
 
@@ -150,18 +167,42 @@ export function BerandaUtama() {
           )}
         </h1>
 
-        <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-6 lg:p-8">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between p-4 sm:p-6 lg:p-8">
           <AntoraBtn href="#intro" variant="white-outline" direction="down">
             {isEn ? "Explore" : "Jelajahi"}
           </AntoraBtn>
+
+          <button
+            type="button"
+            onClick={toggleVideoHero}
+            aria-pressed={videoDijeda}
+            aria-label={
+              videoDijeda
+                ? isEn
+                  ? "Play background video"
+                  : "Putar video latar"
+                : isEn
+                  ? "Pause background video"
+                  : "Jeda video latar"
+            }
+            className="inline-flex h-[44px] w-[44px] items-center justify-center border border-white/60 bg-[#0B1A33]/35 text-white transition-colors hover:border-[#15499A] hover:bg-[#15499A]"
+          >
+            {videoDijeda ? (
+              <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
+                <path d="M2 1.5L11 7L2 12.5V1.5Z" />
+              </svg>
+            ) : (
+              <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
+                <rect x="1.5" y="2" width="3" height="10" />
+                <rect x="7.5" y="2" width="3" height="10" />
+              </svg>
+            )}
+          </button>
         </div>
       </section>
 
       {/* =================================================================
-          2. GROUPED LINK CARDS (1:1 Antora section#intro in Magflow Blue:
-             Left 50px H2 + Right-aligned 18px paragraph, 80px gap,
-             ENERGI SURYA group [1 #F6F5F0 card] + 48px gap +
-             TEGANGAN TINGGI group [2 #EBF3FC Magflow Ice-Blue cards])
+          2. GROUPED LINK CARDS (Destination-Specific Action Links, Zero Bare "Learn More")
           ================================================================= */}
       <section id="intro" className="ant-section ant-mb scroll-mt-20">
         <div className="mb-14 grid items-start gap-8 sm:mb-[80px] lg:grid-cols-12">
@@ -181,26 +222,25 @@ export function BerandaUtama() {
             )}
           </h2>
           <div className="lg:col-span-5 lg:col-start-8 lg:max-w-[508px] lg:justify-self-end lg:text-right">
-            <p className="text-[18px] leading-[1.35] text-[#1E2D42]">
+            <p className="text-[18px] leading-[1.4] text-[#1E2D42]">
               {isEn
-                ? "PT. Magflow Elektrindo Persada executes 70–500 kV substation installations, calibrated IEC/SPLN protection testing, and industrial solar plants across Indonesia on schedule."
-                : "PT. Magflow Elektrindo Persada melaksanakan instalasi gardu induk 70–500 kV, pengujian proteksi terkalibrasi standar IEC/SPLN, serta pembangkit surya industri di seluruh Indonesia tepat jadwal."}
+                ? "PT. Magflow Elektrindo Persada executes 70–500 kV substation installations, calibrated IEC and SPLN protection testing, and industrial solar plants across Indonesia on schedule."
+                : "PT. Magflow Elektrindo Persada melaksanakan instalasi gardu induk 70–500 kV, pengujian proteksi terkalibrasi standar IEC dan SPLN, serta pembangkit surya industri di seluruh Indonesia tepat jadwal."}
             </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-[48px]">
-          {/* Group 1: PLTS / Solar (flex: 1, #F6F5F0 Warm Sand) */}
           <div className="flex flex-col lg:flex-1">
-            <div className="mb-[20px] flex items-center gap-[8px] text-[#0B192F]/60">
+            <div className="mb-[20px] flex items-center gap-[8px] text-[#0B192F]/65">
               <svg
                 width="24"
                 height="24"
                 viewBox="0 0 28 28"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.25"
-                aria-hidden
+                strokeWidth="1.35"
+                aria-hidden="true"
               >
                 <circle cx="14" cy="14" r="5" />
                 <path d="M14 3v3.5M14 21.5V25M3 14h3.5M21.5 14H25M6.2 6.2l2.5 2.5M19.3 19.3l2.5 2.5M21.8 6.2l-2.5 2.5M8.7 19.3l-2.5 2.5" />
@@ -219,21 +259,20 @@ export function BerandaUtama() {
                     : "PLTS Industri & Terapung 145 MWac"}
                 </h3>
               </div>
-              <p className="text-[15px] leading-[22px] text-[#243247]">
+              <p className="text-[15px] leading-[1.5] text-[#243247]">
                 {isEn
-                  ? "Turns factory rooftops and utility reservoirs into dependable clean power, from 500 kWp industrial arrays to Cirata 145 MWac predictive maintenance."
-                  : "Instalasi PLTS atap kawasan industri, sistem hybrid terpencil, hingga pemeliharaan prediktif PLTS Terapung Cirata 145 MWac."}
+                  ? "We install industrial rooftop arrays, remote solar-diesel hybrids, and run onshore and offshore predictive maintenance at Cirata 145 MWac."
+                  : "Kami memasang PLTS atap kawasan industri, sistem hybrid terpencil, serta menjalankan pemeliharaan prediktif PLTS Terapung Cirata 145 MWac."}
               </p>
               <span className="mt-auto flex items-center gap-[10px] pt-[32px] text-[15px] leading-[22px] font-medium text-[#15499A]">
                 <span className="underline underline-offset-[3px]">
-                  {isEn ? "Learn more" : "Pelajari lebih lanjut"}
+                  {isEn ? "Open solar PV calculator" : "Hitung estimasi PLTS"}
                 </span>
                 <PanahKecil />
               </span>
             </Link>
           </div>
 
-          {/* Group 2: Power / High-Voltage (flex: 2, 2 cards with 16px gap, #EBF3FC Magflow Ice Blue) */}
           <div className="flex flex-col lg:flex-[2]">
             <div className="mb-[20px] flex items-center gap-[8px] text-[#15499A]">
               <svg
@@ -242,8 +281,8 @@ export function BerandaUtama() {
                 viewBox="0 0 28 28"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.35"
-                aria-hidden
+                strokeWidth="1.4"
+                aria-hidden="true"
               >
                 <path d="M15.5 3.5L7.5 15h6l-1 9.5 8-11.5h-6l1-9.5Z" />
               </svg>
@@ -262,14 +301,14 @@ export function BerandaUtama() {
                     {isEn ? "70–500 kV Substations & GIS" : "Gardu Induk & GIS 70–500 kV"}
                   </h3>
                 </div>
-                <p className="text-[15px] leading-[22px] text-[#243247]">
+                <p className="text-[15px] leading-[1.5] text-[#243247]">
                   {isEn
-                    ? "Pairs engineering discipline with utility compliance for bay erections, power transformers, 150 kV GIS, and 500 kV IEEE 80 earthing grids."
-                    : "Ereksi bay baru, instalasi trafo daya, GIS 150 kV perkotaan, panel MV/LV industri, hingga pembumian IEEE 80 pada GITET 500 kV."}
+                    ? "Our field crews execute new bay erections, power transformers, 150 kV urban GIS, MV/LV switchgear, and 500 kV IEEE 80 earthing grids."
+                    : "Tim lapangan kami menangani ereksi bay baru, trafo daya, GIS 150 kV perkotaan, panel MV/LV industri, hingga pembumian IEEE 80 pada GITET 500 kV."}
                 </p>
                 <span className="mt-auto flex items-center gap-[10px] pt-[32px] text-[15px] leading-[22px] font-medium text-[#15499A]">
                   <span className="underline underline-offset-[3px]">
-                    {isEn ? "Learn more" : "Pelajari lebih lanjut"}
+                    {isEn ? "Explore substation services" : "Lihat layanan gardu"}
                   </span>
                   <PanahKecil />
                 </span>
@@ -286,14 +325,14 @@ export function BerandaUtama() {
                       : "Testing, Proteksi & Sertifikat QR"}
                   </h3>
                 </div>
-                <p className="text-[15px] leading-[22px] text-[#243247]">
+                <p className="text-[15px] leading-[1.5] text-[#243247]">
                   {isEn
-                    ? "Delivers witnessed primary-secondary testing, IEC 61850 relay commissioning, and QR-verified reports using calibrated Omicron and Kocos fleets."
-                    : "Pengujian primer-sekunder, proteksi relay IEC 61850, dan timing PMT memakai Omicron & Kocos terkalibrasi dengan laporan ber-QR."}
+                    ? "Engineers run witnessed primary-secondary tests, IEC 61850 relay settings, and CB timing with calibrated Omicron and Kocos instruments."
+                    : "Engineer kami menjalankan uji primer-sekunder, proteksi relay IEC 61850, dan timing PMT memakai Omicron serta Kocos terkalibrasi berstempel QR."}
                 </p>
                 <span className="mt-auto flex items-center gap-[10px] pt-[32px] text-[15px] leading-[22px] font-medium text-[#15499A]">
                   <span className="underline underline-offset-[3px]">
-                    {isEn ? "Learn more" : "Pelajari lebih lanjut"}
+                    {isEn ? "Open testing & QR hub" : "Buka pusat pengujian"}
                   </span>
                   <PanahKecil />
                 </span>
@@ -305,7 +344,6 @@ export function BerandaUtama() {
 
       {/* =================================================================
           3. HEADLINE + ARCHITECTURAL ISOMETRIC SYSTEM ILLUSTRATION
-             (1:1 Antora Section 3 in Magflow Cobalt Blue & Deep Navy)
           ================================================================= */}
       <section className="ant-section ant-mb">
         <div className="mb-14 grid lg:mb-[104px] lg:grid-cols-12">
@@ -337,7 +375,6 @@ export function BerandaUtama() {
                 : "Diagram alur sistem komisioning Magflow dari gardu induk menuju energize jaringan dan sertifikat ber-QR"
             }
           >
-            {/* STAGE 1: Isometric High-Voltage Transmission Tower & Switchyard */}
             <g transform="translate(36, 70)">
               <polygon
                 points="120,210 230,155 305,192 195,247"
@@ -357,7 +394,6 @@ export function BerandaUtama() {
                 stroke="#0B1A33"
                 strokeWidth="1.2"
               />
-              {/* Lattice Transmission Tower */}
               <g stroke="#0B1A33" strokeWidth="1.3" fill="none">
                 <path d="M160,205 L182,42 L198,42 L220,205" />
                 <path d="M150,90 L230,90 M142,126 L238,126" />
@@ -370,7 +406,6 @@ export function BerandaUtama() {
                 <line x1="142" y1="126" x2="142" y2="140" />
                 <line x1="238" y1="126" x2="238" y2="140" />
               </g>
-              {/* Isometric Step-Up Transformer */}
               <g transform="translate(215, 128)">
                 <polygon
                   points="0,30 36,12 68,28 32,46"
@@ -410,7 +445,6 @@ export function BerandaUtama() {
               </text>
             </g>
 
-            {/* FLOW ARROW 1 -> 2 (Magflow Cobalt Blue Arrow) */}
             <g transform="translate(362, 224)">
               <line x1="0" y1="0" x2="94" y2="0" stroke="#15499A" strokeWidth="2" />
               <polyline
@@ -423,7 +457,6 @@ export function BerandaUtama() {
               <path d="M48,-6 L41,1 H46 L44,7 L51,-1 H46 Z" fill="#15499A" />
             </g>
 
-            {/* STAGE 2: Isometric Calibrated Diagnostic Modules (Magflow Blue Core) */}
             <g transform="translate(476, 76)">
               <polygon
                 points="20,196 146,133 272,196 146,259"
@@ -431,7 +464,6 @@ export function BerandaUtama() {
                 stroke="#0B1A33"
                 strokeWidth="1.2"
               />
-              {/* Magflow Royal Blue reference calibration core */}
               <g transform="translate(64, 92)">
                 <polygon
                   points="0,26 42,5 84,26 42,47"
@@ -452,7 +484,6 @@ export function BerandaUtama() {
                   strokeWidth="1.2"
                 />
               </g>
-              {/* White Modular Diagnostic Test Unit */}
               <g transform="translate(128, 114)">
                 <polygon
                   points="0,26 46,3 92,26 46,49"
@@ -492,7 +523,6 @@ export function BerandaUtama() {
               </text>
             </g>
 
-            {/* SPLIT BRANCH ARROWS 2 -> 3A & 3B */}
             <g strokeWidth="2" fill="none">
               <path d="M766,196 C815,196 815,118 874,118" stroke="#15499A" />
               <polyline points="864,111 875,118 864,125" stroke="#15499A" />
@@ -500,7 +530,6 @@ export function BerandaUtama() {
               <polyline points="864,315 875,322 864,329" stroke="#B6302A" />
             </g>
 
-            {/* OUTPUT 3A (TOP): #EBF3FC Energized Grid & Protection */}
             <g transform="translate(892, 34)">
               <rect
                 x="0"
@@ -553,7 +582,6 @@ export function BerandaUtama() {
               </text>
             </g>
 
-            {/* OUTPUT 3B (BOTTOM): #F6F5F0 QR-Verified Handover & Solar O&M */}
             <g transform="translate(892, 238)">
               <rect
                 x="0"
@@ -592,12 +620,12 @@ export function BerandaUtama() {
               </text>
               <text x="152" y="88" fontSize="13.5" fill="#243247">
                 {isEn
-                  ? "Cryptographic QR authenticity stamp"
+                  ? "QR verification code on every test"
                   : "Setiap lembar hasil uji berstempel QR"}
               </text>
               <text x="152" y="108" fontSize="13.5" fill="#243247">
                 {isEn
-                  ? "and permanent archive in FieldOps Portal."
+                  ? "sheet, archived in FieldOps Portal."
                   : "dan tersimpan permanen di Portal Klien."}
               </text>
             </g>
@@ -606,9 +634,7 @@ export function BerandaUtama() {
       </section>
 
       {/* =================================================================
-          4. NOTCHED FLAGSHIP DEPLOYMENT (1:1 Antora NotchedImage:
-             10 of 12 columns centered, real Cirata 145 MWac photo,
-             Deep Magflow Navy screen, white top-left & bottom-right triangle notches)
+          4. NOTCHED FLAGSHIP DEPLOYMENT — PLTS Terapung Cirata 145 MWac
           ================================================================= */}
       <section className="ant-section ant-mb">
         <div className="lg:grid lg:grid-cols-12 lg:gap-x-[8px]">
@@ -617,24 +643,24 @@ export function BerandaUtama() {
               <img
                 src="/assets/generated/img-69238ca7f2343e93.jpg"
                 alt="PLTS Terapung Cirata 145 MWac"
+                width={780}
+                height={490}
                 loading="lazy"
                 className="block h-full w-full object-cover"
               />
-              <div aria-hidden className="absolute inset-0 bg-[#071833]/44" />
+              <div aria-hidden="true" className="absolute inset-0 bg-[#071833]/44" />
 
-              {/* Exact White Top-Left Corner Cutout Triangle */}
               <svg
                 viewBox="0 0 151 110"
-                aria-hidden
+                aria-hidden="true"
                 className="pointer-events-none absolute -top-px -left-px h-auto w-[20%] sm:w-[15%]"
               >
                 <polygon points="0,0 151,0 0,110" fill="#FFFFFF" />
               </svg>
 
-              {/* Exact White Bottom-Right Corner Cutout Triangle */}
               <svg
                 viewBox="0 0 151 110"
-                aria-hidden
+                aria-hidden="true"
                 className="pointer-events-none absolute -right-px -bottom-px h-auto w-[20%] sm:w-[15%]"
               >
                 <polygon points="151,0 151,110 0,110" fill="#FFFFFF" />
@@ -659,14 +685,14 @@ export function BerandaUtama() {
               </h2>
 
               <div className="sm:col-span-4 lg:col-span-3 lg:col-start-7">
-                <p className="text-[16px] leading-[1.35] text-white/95">
+                <p className="text-[16px] leading-[1.4] text-white/95">
                   {isEn
-                    ? "Entrusted by PT. PowerChina International Indonesia for onshore and offshore predictive maintenance at Southeast Asia's largest floating solar plant."
-                    : "Dipercaya PT. PowerChina International Indonesia dalam pemeliharaan prediktif onshore & offshore pada PLTS terapung terbesar di Asia Tenggara."}
+                    ? "PT. PowerChina International Indonesia entrusted our engineers with onshore and offshore predictive maintenance at Southeast Asia's largest floating solar plant."
+                    : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
                 </p>
                 <div className="mt-[32px]">
                   <AntoraBtn href="/proyek" variant="white-solid">
-                    {isEn ? "Learn more" : "Lihat Proyek"}
+                    {isEn ? "View project portfolio" : "Lihat Portofolio Proyek"}
                   </AntoraBtn>
                 </div>
               </div>
@@ -682,24 +708,26 @@ export function BerandaUtama() {
         <img
           src="/assets/generated/img-95ea868c93ba0fbe.jpg"
           alt=""
-          aria-hidden
+          aria-hidden="true"
+          width={1280}
+          height={1280}
           loading="lazy"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22 mix-blend-luminosity contrast-125"
         />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#0A1B38]/76" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#0A1B38]/76" />
 
         <div className="ant-section relative z-10 lg:grid lg:grid-cols-12">
           <div className="mb-14 lg:col-span-4 lg:mb-0">
             <h2 className="u-h3 mb-[40px] text-white">
               {isEn ? "OUR EDGE" : "KEUNGGULAN KAMI"}
             </h2>
-            <p className="mb-[40px] text-[18px] leading-[1.35] text-[#C7DCFA]">
+            <p className="mb-[40px] text-[18px] leading-[1.4] text-[#C7DCFA]">
               {isEn
-                ? "Magflow Elektrindo Persada delivers zero-accident high-voltage execution backed by our own calibrated test fleet and verifiable digital reports."
-                : "Magflow Elektrindo Persada menghadirkan eksekusi tegangan tinggi tepat jadwal dengan armada alat uji milik sendiri dan laporan digital terverifikasi."}
+                ? "Magflow Elektrindo Persada executes high-voltage commissioning on schedule with our own calibrated test instruments and QR-verified field reports."
+                : "Magflow Elektrindo Persada mengeksekusi proyek tegangan tinggi tepat jadwal dengan armada alat uji milik sendiri dan laporan digital berstempel QR."}
             </p>
             <AntoraBtn href="/tc" variant="white-outline">
-              {isEn ? "Testing Hub" : "Pengujian"}
+              {isEn ? "Explore Testing Hub" : "Pusat Pengujian"}
             </AntoraBtn>
           </div>
 
@@ -708,26 +736,26 @@ export function BerandaUtama() {
               {
                 j: isEn ? "CALIBRATED" : "TERKALIBRASI",
                 d: isEn
-                  ? "In-house Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, and Megger instruments ready for immediate mobilization."
+                  ? "In-house Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, and Megger instruments ready for immediate site dispatch."
                   : "Armada Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, dan Megger milik sendiri dengan kalibrasi aktif siap dimobilisasi.",
               },
               {
                 j: isEn ? "RELIABLE" : "ANDAL",
                 d: isEn
-                  ? "65+ completed substation and industrial power projects with zero-accident HSE discipline and strict LOTO compliance."
+                  ? "65+ completed substation and industrial power projects with zero-accident HSE discipline alongside PLN, Siemens, and Pertamina."
                   : "65+ proyek gardu induk dan kelistrikan industri tuntas dengan disiplin K3 zero-accident bersama PLN, Siemens, dan Pertamina.",
               },
               {
                 j: isEn ? "TRACEABLE" : "TERVERIFIKASI",
                 d: isEn
-                  ? "Every commissioning test sheet carries an authentic QR code linked to witness records and calibration validity."
+                  ? "Every commissioning test sheet carries an official QR code linked to witness records and instrument serial numbers."
                   : "Setiap lembar hasil uji memiliki kode QR resmi yang membuktikan keaslian pengukuran, saksi lapangan, dan seri alat uji.",
               },
               {
                 j: isEn ? "AT ANY SCALE" : "SKALA PENUH",
                 d: isEn
-                  ? "One engineering partner from 20 kV factory switchgear and rooftop PV up to 500 kV extra-high-voltage switchyards."
-                  : "Satu mitra rekayasa mulai dari distribusi pabrik 20 kV dan PLTS atap hingga switchyard GITET 500 kV.",
+                  ? "One engineering crew covering 20 kV factory switchgear and rooftop PV up to 500 kV extra-high-voltage switchyards."
+                  : "Satu tim rekayasa mulai dari distribusi pabrik 20 kV dan PLTS atap hingga switchyard GITET 500 kV.",
               },
             ].map((item, idx, arr) => (
               <div
@@ -737,7 +765,7 @@ export function BerandaUtama() {
                 }`}
               >
                 <h3 className="u-pilat-15 text-[#8AB8FF] sm:col-span-2 lg:col-span-1">{item.j}</h3>
-                <p className="text-[16px] leading-[1.35] text-white sm:col-span-3 lg:col-span-3 lg:col-start-3">
+                <p className="text-[16px] leading-[1.4] text-white sm:col-span-3 lg:col-span-3 lg:col-start-3">
                   {item.d}
                 </p>
               </div>
@@ -747,7 +775,7 @@ export function BerandaUtama() {
       </section>
 
       {/* =================================================================
-          6. "TERUJI DI BERBAGAI SEKTOR" (1:1 Antora Section 6 with Blue Controls)
+          6. "TERUJI DI BERBAGAI SEKTOR" (44px Mobile Tap-Safe Pill Controls)
           ================================================================= */}
       <section className="ant-mb">
         <div className="ant-section mb-12 flex flex-wrap items-center justify-between gap-4 sm:mb-[104px]">
@@ -759,7 +787,7 @@ export function BerandaUtama() {
               type="button"
               onClick={() => geser(trackSektorRef, -1)}
               aria-label={isEn ? "Previous sector" : "Sektor sebelumnya"}
-              className="inline-flex h-[35px] w-[81px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white"
+              className="inline-flex h-[44px] w-[81px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white sm:h-[38px]"
             >
               <PanahPanjang kiri />
             </button>
@@ -767,7 +795,7 @@ export function BerandaUtama() {
               type="button"
               onClick={() => geser(trackSektorRef, 1)}
               aria-label={isEn ? "Next sector" : "Sektor berikutnya"}
-              className="inline-flex h-[35px] w-[81px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white"
+              className="inline-flex h-[44px] w-[81px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white sm:h-[38px]"
             >
               <PanahPanjang />
             </button>
@@ -784,10 +812,12 @@ export function BerandaUtama() {
               href="/layanan"
               className="group w-[72vw] shrink-0 sm:w-[42vw] lg:w-[calc(25vw-6px)]"
             >
-              <div className="mb-[16px] aspect-square w-full overflow-hidden bg-[#EBF3FC]">
+              <div className="mb-[16px] aspect-square w-full overflow-hidden bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10">
                 <img
                   src={s.img}
                   alt={isEn ? s.en : s.id}
+                  width={900}
+                  height={900}
                   loading="lazy"
                   className="block h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
@@ -801,7 +831,7 @@ export function BerandaUtama() {
       </section>
 
       {/* =================================================================
-          7. "DI LAPANGAN & GARDU INDUK" (1:1 Antora 3-Photo Field Collage)
+          7. "DI LAPANGAN & GARDU INDUK" (3-Photo Field Collage, Zero Captions)
           ================================================================= */}
       <section className="ant-section ant-mb">
         <div className="mb-12 grid grid-cols-12 items-start border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
@@ -822,32 +852,38 @@ export function BerandaUtama() {
           </h2>
           <div className="col-span-12 mt-6 sm:col-span-4 sm:mt-0 sm:justify-self-end lg:col-span-5">
             <AntoraBtn href="/tentang" variant="black-outline">
-              {isEn ? "Learn More" : "Profil Kami"}
+              {isEn ? "Company Profile" : "Profil Perusahaan"}
             </AntoraBtn>
           </div>
         </div>
 
         <div className="grid grid-cols-12 gap-[4px] sm:gap-[8px] lg:h-[630px] lg:overflow-hidden">
-          <div className="relative col-span-12 aspect-[1.3/1] sm:col-span-8 sm:row-span-2 lg:aspect-auto">
+          <div className="relative col-span-12 aspect-[1.3/1] outline-1 -outline-offset-1 outline-black/10 sm:col-span-8 sm:row-span-2 lg:aspect-auto">
             <img
               src="/assets/generated/img-1442c51ec5df0d6a.jpg"
               alt="Gardu Induk 150 kV PLN Sukarame"
+              width={1200}
+              height={800}
               loading="lazy"
               className="absolute inset-0 block h-full w-full object-cover"
             />
           </div>
-          <div className="relative col-span-6 aspect-[1.3/1] sm:col-span-4 sm:col-start-9 lg:aspect-auto">
+          <div className="relative col-span-6 aspect-[1.3/1] outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
             <img
               src="/assets/generated/img-2d5e8b343abf1b48.jpg"
               alt="Pemasangan struktur dan modul PLTS lapangan oleh tim Magflow"
+              width={1200}
+              height={800}
               loading="lazy"
               className="absolute inset-0 block h-full w-full object-cover"
             />
           </div>
-          <div className="relative col-span-6 aspect-[1.3/1] sm:col-span-4 sm:col-start-9 lg:aspect-auto">
+          <div className="relative col-span-6 aspect-[1.3/1] outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
             <img
               src="/assets/generated/img-32ae3cdc287f6d2e.jpg"
               alt="Teknisi tegangan tinggi bekerja pada bushing transformator gardu induk"
+              width={960}
+              height={720}
               loading="lazy"
               className="absolute inset-0 block h-full w-full object-cover"
             />
@@ -856,7 +892,7 @@ export function BerandaUtama() {
       </section>
 
       {/* =================================================================
-          8. RECENT PROJECTS SLIDER (Magflow Royal Blue Top-Left Client Badge)
+          8. RECENT PROJECTS SLIDER
           ================================================================= */}
       <section className="ant-section ant-mb overflow-hidden">
         <div className="mb-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
@@ -866,25 +902,25 @@ export function BerandaUtama() {
               <button
                 type="button"
                 onClick={() => geser(trackProyekRef, -1)}
-                aria-label="Sebelumnya"
-                className="inline-flex h-[35px] w-[81px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white"
+                aria-label={isEn ? "Previous project" : "Proyek sebelumnya"}
+                className="inline-flex h-[44px] w-[81px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white sm:h-[38px]"
               >
                 <PanahPanjang kiri />
               </button>
               <button
                 type="button"
                 onClick={() => geser(trackProyekRef, 1)}
-                aria-label="Berikutnya"
-                className="inline-flex h-[35px] w-[81px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white"
+                aria-label={isEn ? "Next project" : "Proyek berikutnya"}
+                className="inline-flex h-[44px] w-[81px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-colors hover:bg-[#15499A] hover:text-white sm:h-[38px]"
               >
                 <PanahPanjang />
               </button>
             </div>
             <Link
               href="/proyek"
-              className="inline-flex items-center gap-2 text-[16px] font-medium text-[#15499A] hover:opacity-70"
+              className="inline-flex min-h-[44px] items-center gap-2 text-[16px] font-medium text-[#15499A] hover:opacity-70"
             >
-              <span>{isEn ? "View All" : "Semua Proyek"}</span>
+              <span>{isEn ? "View All Projects" : "Semua Proyek"}</span>
               <PanahKecil />
             </Link>
           </div>
@@ -903,18 +939,20 @@ export function BerandaUtama() {
                 onClick={() => setProyekDipilih(p)}
                 className="group flex w-[80vw] shrink-0 flex-col text-left sm:w-[44vw] lg:w-[31%]"
               >
-                <div className="relative mb-[24px] aspect-square w-full overflow-hidden bg-[#EBF3FC]">
+                <div className="relative mb-[24px] aspect-square w-full overflow-hidden bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10">
                   <img
                     src={p.img}
                     alt={t.title}
+                    width={900}
+                    height={900}
                     loading="lazy"
                     className="block h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <span className="absolute top-0 left-0 bg-[#15499A] px-4 py-3 text-[13px] font-medium text-white">
+                  <span className="absolute top-0 left-0 bg-[#15499A] px-4 py-3 text-[13px] font-medium text-white tabular-nums">
                     {p.client} · {p.year}
                   </span>
                 </div>
-                <h3 className="u-pilat-20 grow border-l-2 border-[#15499A]/20 pt-6 pr-[12%] pl-5 text-[#0B192F] transition-colors group-hover:border-[#15499A] group-hover:text-[#15499A]">
+                <h3 className="u-pilat-20 grow pt-2 pr-[8%] text-[#0B192F] transition-colors group-hover:text-[#15499A]">
                   {t.title}
                 </h3>
               </button>
@@ -944,10 +982,10 @@ export function BerandaUtama() {
                 </>
               )}
             </h2>
-            <p className="mt-6 max-w-md text-[16px] leading-[1.35] text-[#243247]">
+            <p className="mt-6 max-w-md text-[16px] leading-[1.45] text-[#243247]">
               {isEn
-                ? "Every PT. Magflow Elektrindo Persada commissioning report and technician badge can be verified online by project owners and PLN supervisors."
-                : "Setiap laporan pengujian PT. Magflow Elektrindo Persada dan kartu identitas teknisi lapangan dapat dicek keasliannya secara langsung oleh pemilik proyek maupun pengawas PLN."}
+                ? "Project owners and PLN supervisors can verify the authenticity of every PT. Magflow Elektrindo Persada commissioning report and technician badge online."
+                : "Pemilik proyek dan pengawas PLN dapat memeriksa langsung keaslian setiap laporan pengujian PT. Magflow Elektrindo Persada serta kartu identitas teknisi lapangan."}
             </p>
           </div>
           <div className="lg:col-span-6 lg:col-start-7">
@@ -955,13 +993,12 @@ export function BerandaUtama() {
           </div>
         </div>
 
-        {/* Borderless Partner Logo Grid */}
         <div className="mt-[120px] sm:mt-[208px]">
-          <h5 className="u-pilat-15 mb-14 text-center text-[#15499A] sm:mb-[104px]">
+          <h3 className="u-pilat-15 mb-14 text-center text-[#15499A] sm:mb-[104px]">
             {isEn
               ? "TRUSTED BY UTILITIES, GLOBAL EPCS & INDUSTRIAL LEADERS"
               : "DIPERCAYA UTILITAS KELISTRIKAN, EPC GLOBAL & PEMILIK INDUSTRI"}
-          </h5>
+          </h3>
 
           <div className="grid grid-cols-2 items-center gap-x-8 gap-y-12 sm:grid-cols-4 sm:gap-x-12 sm:gap-y-20 lg:gap-x-[64px] lg:gap-y-[96px]">
             {MITRA_LIST.map((m) => (
@@ -972,6 +1009,8 @@ export function BerandaUtama() {
                 <img
                   src={m.img}
                   alt={m.name}
+                  width={180}
+                  height={60}
                   loading="lazy"
                   className="h-full max-h-[40px] w-full object-contain opacity-80 grayscale transition duration-200 hover:opacity-100 hover:grayscale-0"
                 />
@@ -988,55 +1027,63 @@ export function BerandaUtama() {
         <img
           src="/assets/generated/img-13f06096ee3641a2.jpg"
           alt="Transformator daya dan struktur gardu induk tegangan tinggi"
+          width={900}
+          height={600}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#071833]/38" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#071833]/38" />
 
         <div className="relative z-10 lg:col-span-4 lg:col-start-2">
-          <h4 className="u-h4 mb-[40px] max-w-sm text-white">
+          <h2 className="u-h4 mb-[40px] max-w-sm text-white">
             {isEn
               ? "HAVE AN ENERGIZATION SCHEDULE TO HIT?"
               : "PUNYA TARGET TANGGAL ENERGIZE?"}
-          </h4>
+          </h2>
           <AntoraBtn href={waUrl} variant="white-solid" external>
-            {isEn ? "Get in Touch" : "Hubungi Kami"}
+            {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}
           </AntoraBtn>
         </div>
       </section>
 
-      {/* Modal Detail Proyek */}
+      {/* Modal Detail Proyek (overscroll-contain + clean Escape close) */}
       {proyekDipilih && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
           onClick={() => setProyekDipilih(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07152B]/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#07152B]/75 p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain bg-white"
           >
             <div className="relative aspect-[16/10] bg-[#0B1A33]">
-              <img src={proyekDipilih.img} alt="" className="h-full w-full object-cover" />
+              <img
+                src={proyekDipilih.img}
+                alt={isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
+                width={960}
+                height={600}
+                className="h-full w-full object-cover"
+              />
               <button
                 type="button"
                 onClick={() => setProyekDipilih(null)}
-                aria-label={isEn ? "Close" : "Tutup"}
+                aria-label={isEn ? "Close project dialog" : "Tutup detail proyek"}
                 className="absolute top-0 right-0 grid h-12 w-12 place-items-center bg-white text-xl text-[#0B192F] hover:bg-[#EBF3FC]"
               >
                 ×
               </button>
             </div>
             <div className="p-6 sm:p-8">
-              <p className="text-[14px] font-medium text-[#15499A]">
+              <p className="text-[14px] font-medium text-[#15499A] tabular-nums">
                 {proyekDipilih.client} · {proyekDipilih.year}
               </p>
               <h3 className="u-pilat-20 mt-2 text-[#0B192F]">
                 {isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
               </h3>
-              <p className="mt-4 text-[16px] leading-[1.45] text-[#243247]">
+              <p className="mt-4 text-[16px] leading-[1.5] text-[#243247]">
                 {isEn ? proyekDipilih.enText.desc : proyekDipilih.idText.desc}
               </p>
               <div className="mt-8 flex justify-end border-t border-[#15499A]/15 pt-6">

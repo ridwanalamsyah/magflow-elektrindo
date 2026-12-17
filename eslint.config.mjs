@@ -19,6 +19,7 @@ const eslintConfig = [
       "build/**",
       ".open-next/**",
       ".wrangler/**",
+      ".agents/**",
       "next-env.d.ts",
       "cloudflare-env.d.ts",
     ],

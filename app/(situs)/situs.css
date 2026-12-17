@@ -1,7 +1,6 @@
 /* =====================================================================
-   Exact Antora Spatial & Typographic System — Adapted to Magflow Blue
-   PT. Magflow Elektrindo Persada (#0549A4 / #15499A Royal Cobalt Blue &
-   #0B1A33 Deep Electrical Navy), 208px vertical rhythm, 58px split buttons.
+   Antora Spatial & Typographic System — PT. Magflow Elektrindo Persada
+   (#0549A4 / #15499A Royal Cobalt Blue & #0B1A33 Deep Electrical Navy)
    ===================================================================== */
 
 .situs-magflow {
@@ -19,16 +18,58 @@
   background-color: #ffffff;
   color: var(--mf-ink);
   font-family: var(--font-inter), Helvetica, Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.35;
+  font-size: 1rem;
+  line-height: 1.45;
   letter-spacing: 0;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Extended Uppercase Industrial Display Type (Pilat-Demi 600 match via Archivo wdth 116) */
+.situs-magflow ::selection {
+  background-color: #15499a;
+  color: #ffffff;
+}
+
+.situs-magflow p {
+  text-wrap: pretty;
+}
+
+/* Keyboard Focus Ring (Visible only on keyboard navigation, themed to surface) */
+.situs-magflow :focus-visible {
+  outline: 2px solid #15499a;
+  outline-offset: 2px;
+}
+
+.ant-carbon-surface :focus-visible {
+  outline-color: #8ab8ff;
+}
+
+/* Skip Link (First keyboard stop, never hidden under sticky header) */
+.ant-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 18px;
+  background: #15499a;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-140%);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ant-skip-link:focus,
+.ant-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+/* Extended Uppercase Industrial Display Type (Archivo variable wdth 116) */
 .u-pilat,
 .u-hero,
 .u-h3,
@@ -41,35 +82,43 @@
   font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
   font-weight: 600;
   font-stretch: 116%;
-  font-variation-settings: "wdth" 116, "wght" 600;
+  font-variation-settings: "wdth" 116;
   text-transform: uppercase;
   word-spacing: 0.08em;
 }
 
 .u-hero,
+.u-h3,
+.u-h4,
+.ant-display,
 .ant-display-hero {
-  font-size: clamp(42px, 8vw, 114px);
-  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.u-hero,
+.ant-display-hero {
+  font-size: clamp(2.625rem, 8vw, 7.125rem);
+  line-height: 0.92;
   letter-spacing: -0.03em;
 }
 
 .u-h3,
 .ant-display {
-  font-size: clamp(30px, 3.5vw, 50px);
-  line-height: 1;
-  letter-spacing: -0.5px;
+  font-size: clamp(1.875rem, 3.5vw, 3.125rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
 }
 
 .u-h4 {
-  font-size: clamp(24px, 2.15vw, 30px);
-  line-height: 1.05;
-  letter-spacing: -0.15px;
+  font-size: clamp(1.5rem, 2.15vw, 1.875rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
 }
 
 .u-pilat-20,
 .ant-title {
-  font-size: 20px;
-  line-height: 24px;
+  font-size: 1.25rem;
+  line-height: 1.22;
   letter-spacing: 0;
 }
 
@@ -78,21 +127,21 @@
   font-family: var(--font-pilat), Helvetica, Arial, sans-serif;
   font-weight: 600;
   font-stretch: 114%;
-  font-variation-settings: "wdth" 114, "wght" 600;
-  font-size: 14px;
+  font-variation-settings: "wdth" 114;
+  font-size: 0.875rem;
   line-height: 1.3;
-  letter-spacing: 0.05px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   word-spacing: 0.08em;
 }
 
 @media (min-width: 1024px) {
   .u-pilat-15 {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 
-/* Antora .Section Horizontal Gutter (32px at >=1024px) */
+/* Antora .Section Horizontal Gutter (32px at >=1024px, equal left/right edges) */
 .ant-section,
 .ant-shell {
   width: 100%;
@@ -119,18 +168,24 @@
   }
 }
 
-/* Antora Vertical Section Breathing Room (208px on desktop, ZERO horizontal dividers) */
+/* Antora Vertical Section Breathing Room (208px on desktop) */
 .ant-mb {
-  margin-bottom: 112px;
+  margin-bottom: 104px;
 }
 
 @media (min-width: 640px) {
+  .ant-mb {
+    margin-bottom: 160px;
+  }
+}
+
+@media (min-width: 1024px) {
   .ant-mb {
     margin-bottom: 208px;
   }
 }
 
-/* Exact 58px Split-Box Buttons (.Button) with Magflow Blue Adaptation */
+/* 58px Split-Box Buttons (.Button) with Tactile Press & Hover Gate */
 .ant-button,
 .ant-btn {
   display: inline-flex;
@@ -138,30 +193,36 @@
   height: 58px;
   border-radius: 0;
   font-family: var(--font-inter), Helvetica, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.35;
   text-decoration: none;
   cursor: pointer;
-  user-select: none;
+  touch-action: manipulation;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ant-button:active:not(:disabled),
+.ant-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .ant-button-text,
 .ant-btn-label {
   display: inline-flex;
   align-items: center;
-  padding: 0 56px 0 24px;
+  padding: 0 44px 0 22px;
   white-space: nowrap;
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    color 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (min-width: 640px) {
   .ant-button-text,
   .ant-btn-label {
-    padding: 0 64px 0 24px;
+    padding: 0 62px 0 24px;
   }
 }
 
@@ -174,15 +235,20 @@
   height: 58px;
   flex-shrink: 0;
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    color 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Header Flush CTA at Top Over Hero Video (Semi-translucent crisp white -> Magflow Blue hover) */
+.ant-button-icon svg,
+.ant-btn-icon svg {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Header Flush CTA at Top Over Hero Video */
 .ant-button--header-top .ant-button-text {
   padding: 0 24px;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: rgba(255, 255, 255, 0.92);
   color: #0b1a33;
   border: 1px solid rgba(255, 255, 255, 0.92);
@@ -194,17 +260,11 @@
   color: #0b1a33;
   border: 1px solid rgba(255, 255, 255, 0.92);
 }
-.ant-button--header-top:hover .ant-button-text,
-.ant-button--header-top:hover .ant-button-icon {
-  background: #15499a;
-  border-color: #15499a;
-  color: #ffffff;
-}
 
 /* Header Scrolled White Theme (Magflow Royal Blue CTA with 1px white gap) */
 .ant-button--header-scrolled .ant-button-text {
   padding: 0 24px;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: #15499a;
   color: #ffffff;
 }
@@ -213,13 +273,8 @@
   background: #15499a;
   color: #ffffff;
 }
-.ant-button--header-scrolled:hover .ant-button-text,
-.ant-button--header-scrolled:hover .ant-button-icon {
-  background: #0d3677;
-  color: #ffffff;
-}
 
-/* Solid White Split Button (on Dark Navy Sections, 1px gap -> Magflow Blue hover) */
+/* Solid White Split Button */
 .ant-button--white-solid .ant-button-text,
 .ant-btn-solid-light .ant-btn-label {
   background: #ffffff;
@@ -234,16 +289,8 @@
   color: #0b1a33;
   border: 1px solid #ffffff;
 }
-.ant-button--white-solid:hover .ant-button-text,
-.ant-button--white-solid:hover .ant-button-icon,
-.ant-btn-solid-light:hover .ant-btn-label,
-.ant-btn-solid-light:hover .ant-btn-icon {
-  background: #15499a;
-  color: #ffffff;
-  border-color: #15499a;
-}
 
-/* Outlined White Split Button (Hero "Jelajahi | ↓" & Deep Navy "Keunggulan Kami") */
+/* Outlined White Split Button */
 .ant-button--white-outline .ant-button-text,
 .ant-btn-ghost-light .ant-btn-label {
   background: rgba(11, 26, 51, 0.24);
@@ -257,16 +304,8 @@
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.85);
 }
-.ant-button--white-outline:hover .ant-button-text,
-.ant-button--white-outline:hover .ant-button-icon,
-.ant-btn-ghost-light:hover .ant-btn-label,
-.ant-btn-ghost-light:hover .ant-btn-icon {
-  background: #15499a;
-  color: #ffffff;
-  border-color: #15499a;
-}
 
-/* Outlined Magflow Blue Split Button (Light Sections) */
+/* Outlined Magflow Blue Split Button */
 .ant-button--black-outline .ant-button-text,
 .ant-btn-outline-ink .ant-btn-label {
   background: transparent;
@@ -279,14 +318,6 @@
   background: transparent;
   color: #15499a;
   border: 1px solid #15499a;
-}
-.ant-button--black-outline:hover .ant-button-text,
-.ant-button--black-outline:hover .ant-button-icon,
-.ant-btn-outline-ink:hover .ant-btn-label,
-.ant-btn-outline-ink:hover .ant-btn-icon {
-  background: #15499a;
-  color: #ffffff;
-  border-color: #15499a;
 }
 
 /* Solid Magflow Royal Blue Split Button */
@@ -304,44 +335,92 @@
   color: #ffffff;
   border: 1px solid #15499a;
 }
-.ant-button--black-solid:hover .ant-button-text,
-.ant-button--black-solid:hover .ant-button-icon,
-.ant-btn-solid-ink:hover .ant-btn-label,
-.ant-btn-solid-ink:hover .ant-btn-icon {
-  background: #0b1a33;
-  color: #ffffff;
-  border-color: #0b1a33;
-}
 
-/* Antora Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
+/* Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
 .ant-card-sand {
   background-color: #f6f5f0;
   border: 1px solid rgba(11, 26, 51, 0.1);
   transition:
-    background-color 220ms ease,
-    border-color 220ms ease;
-}
-.ant-card-sand:hover {
-  background-color: #ece9df;
-  border-color: rgba(21, 73, 154, 0.28);
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ant-card-ice {
   background-color: #ebf3fc;
   border: 1px solid rgba(21, 73, 154, 0.16);
   transition:
-    background-color 220ms ease,
-    border-color 220ms ease;
-}
-.ant-card-ice:hover {
-  background-color: #d6e7fb;
-  border-color: rgba(21, 73, 154, 0.36);
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Deep Mineral Electrical Navy Texture (Footer, Mobile Drawer & Subpage Headers) */
+/* Gate all hover styling behind hover-capable pointers (better-ui) */
+@media (hover: hover) {
+  .ant-button:hover .ant-button-icon svg {
+    transform: translateX(2px);
+  }
+  .ant-button[data-dir="down"]:hover .ant-button-icon svg {
+    transform: translateY(2px);
+  }
+  .ant-button--header-top:hover .ant-button-text,
+  .ant-button--header-top:hover .ant-button-icon {
+    background: #15499a;
+    border-color: #15499a;
+    color: #ffffff;
+  }
+  .ant-button--header-scrolled:hover .ant-button-text,
+  .ant-button--header-scrolled:hover .ant-button-icon {
+    background: #0d3677;
+    color: #ffffff;
+  }
+  .ant-button--white-solid:hover .ant-button-text,
+  .ant-button--white-solid:hover .ant-button-icon,
+  .ant-btn-solid-light:hover .ant-btn-label,
+  .ant-btn-solid-light:hover .ant-btn-icon {
+    background: #15499a;
+    color: #ffffff;
+    border-color: #15499a;
+  }
+  .ant-button--white-outline:hover .ant-button-text,
+  .ant-button--white-outline:hover .ant-button-icon,
+  .ant-btn-ghost-light:hover .ant-btn-label,
+  .ant-btn-ghost-light:hover .ant-btn-icon {
+    background: #15499a;
+    color: #ffffff;
+    border-color: #15499a;
+  }
+  .ant-button--black-outline:hover .ant-button-text,
+  .ant-button--black-outline:hover .ant-button-icon,
+  .ant-btn-outline-ink:hover .ant-btn-label,
+  .ant-btn-outline-ink:hover .ant-btn-icon {
+    background: #15499a;
+    color: #ffffff;
+    border-color: #15499a;
+  }
+  .ant-button--black-solid:hover .ant-button-text,
+  .ant-button--black-solid:hover .ant-button-icon,
+  .ant-btn-solid-ink:hover .ant-btn-label,
+  .ant-btn-solid-ink:hover .ant-btn-icon {
+    background: #0b1a33;
+    color: #ffffff;
+    border-color: #0b1a33;
+  }
+  .ant-card-sand:hover {
+    background-color: #ece9df;
+    border-color: rgba(21, 73, 154, 0.32);
+    transform: translateY(-2px);
+  }
+  .ant-card-ice:hover {
+    background-color: #d6e7fb;
+    border-color: rgba(21, 73, 154, 0.38);
+    transform: translateY(-2px);
+  }
+}
+
+/* Deep Electrical Navy Architectural Surface (Zero synthetic feTurbulence noise) */
 .ant-carbon-surface {
   background-color: #0b1a33;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
   color: #ffffff;
 }
 

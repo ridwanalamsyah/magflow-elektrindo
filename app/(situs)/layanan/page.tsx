@@ -16,22 +16,18 @@ export default function HalamanLayanan() {
 
   return (
     <ShellSitus>
-      {/* Header Arsitektural Layanan + Visual 3D */}
       <section className="ant-carbon-surface border-b border-white/12 py-14 lg:py-20">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <p className="ant-mono text-white/60">
-              {isEn ? "CAPABILITIES · 70–500 KV & SOLAR" : "KAPABILITAS · GARDU 70–500 KV & PLTS"}
-            </p>
-            <h1 className="ant-display mt-4 text-[34px] text-white sm:text-[46px] lg:text-[54px]">
+            <h1 className="u-h3 text-white">
               {isEn
                 ? "SUBSTATION, T&C & SOLAR EXECUTION"
                 : "INSTALASI GARDU, KOMISIONING & ALAT UJI"}
             </h1>
-            <p className="mt-4 max-w-lg text-[15px] leading-[1.6] text-white/75">
+            <p className="mt-5 max-w-lg text-[16px] leading-[1.5] text-white/85">
               {isEn
-                ? "Every scope is executed by certified field engineers backed by Omicron, Kocos, and Megger calibration-verified instrumentation."
-                : "Setiap pekerjaan ditangani langsung oleh insinyur lapangan bersertifikat dengan dukungan armada alat uji Omicron, Kocos, dan Megger terkalibrasi."}
+                ? "Certified Magflow field engineers execute 70–500 kV switchyards, protection testing, and industrial solar arrays backed by calibrated Omicron, Kocos, and Megger instruments."
+                : "Insinyur lapangan bersertifikat Magflow menangani gardu induk 70–500 kV, pengujian proteksi, serta PLTS industri dengan armada alat uji Omicron, Kocos, dan Megger terkalibrasi."}
             </p>
           </div>
           <div className="lg:col-span-6">
@@ -40,7 +36,7 @@ export default function HalamanLayanan() {
         </div>
       </section>
 
-      {/* 6 Layanan Utama (0px Architectural Cards) */}
+      {/* 6 Layanan Utama */}
       <section className="border-b border-[#15499A]/15 bg-white py-16 lg:py-24">
         <div className="ant-shell">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -57,31 +53,34 @@ export default function HalamanLayanan() {
                 <div
                   key={item.no}
                   className={`group flex flex-col border border-[#15499A]/16 transition-colors hover:border-[#15499A] ${
-                    isSolar ? "bg-[#F4F2ED]" : "bg-[#EBF3FC]/55"
+                    isSolar ? "bg-[#F6F5F0]" : "bg-[#EBF3FC]/60"
                   }`}
                 >
                   <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
                     <img
                       src={item.img}
                       alt={txt.judul}
+                      width={800}
+                      height={500}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-6">
                     <div>
-                      <span className="ant-mono text-[10px] text-[#15499A]/80">SCOPE {item.no}</span>
-                      <h2 className="ant-title mt-2 text-[20px] text-[#0B192F]">{txt.judul}</h2>
-                      <p className="mt-2.5 text-[14px] leading-[1.6] text-[#243247]">
+                      <h2 className="u-pilat-20 text-[#0B192F]">{txt.judul}</h2>
+                      <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
                         {txt.deskripsi}
                       </p>
                     </div>
                     <Link
                       href={targetHref}
-                      className="ant-mono mt-6 inline-flex items-center justify-between border-t border-[#15499A]/15 pt-4 text-[11px] text-[#0B192F]"
+                      className="mt-6 inline-flex min-h-[44px] items-center justify-between border-t border-[#15499A]/15 pt-4 text-[14px] font-medium text-[#15499A]"
                     >
                       <span>{txt.cta}</span>
-                      <span className="transition-transform group-hover:translate-x-1">→</span>
+                      <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">
+                        →
+                      </span>
                     </Link>
                   </div>
                 </div>
@@ -91,21 +90,20 @@ export default function HalamanLayanan() {
         </div>
       </section>
 
-      {/* Laboratorium Interaktif Testing & Commissioning */}
+      {/* Alur 4 Tahap Testing & Commissioning */}
       <section id="tc-section" className="ant-carbon-surface border-b border-white/12 py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <p className="ant-mono text-white/60">TESTING &amp; COMMISSIONING · LV – EHV 500 KV</p>
-            <h2 className="ant-display mt-3 text-[30px] text-white sm:text-[40px]">
-              {isEn ? "4-STAGE IEC & IEEE WORKFLOW" : "ALUR PENGUJIAN 4 TAHAP IEC & IEEE"}
+            <h2 className="u-h3 text-white">
+              {isEn ? "4-STAGE IEC & SPLN WORKFLOW" : "ALUR PENGUJIAN 4 TAHAP IEC & SPLN"}
             </h2>
-            <p className="mt-3 text-[14.5px] leading-[1.6] text-white/70">
+            <p className="mt-4 text-[15.5px] leading-[1.55] text-white/80">
               {isEn
-                ? "Click each stage to inspect the field verification procedure from pre-commissioning to witnessed energization."
-                : "Klik setiap tahap untuk melihat prosedur verifikasi lapangan mulai dari pra-komisioning hingga serah terima BAST."}
+                ? "Select a stage below to inspect the field verification sequence from pre-commissioning checks to witnessed energization."
+                : "Pilih tahap di bawah untuk melihat urutan verifikasi lapangan mulai dari pemeriksaan fisik hingga serah terima BAST."}
             </p>
 
-            <div className="mt-8 divide-y divide-white/12 border-y border-white/12">
+            <div className="mt-8 divide-y divide-white/15 border-y border-white/15">
               {TC_STEPS.map((st, idx) => {
                 const txt = isEn ? st.en : st.id;
                 const aktif = activeTcStep === idx;
@@ -113,22 +111,23 @@ export default function HalamanLayanan() {
                   <button
                     key={st.no}
                     type="button"
+                    aria-expanded={aktif}
                     onClick={() => setActiveTcStep(idx)}
-                    className="flex w-full items-start gap-4 py-4 text-left transition"
+                    className="flex min-h-[56px] w-full items-start gap-4 py-4 text-left transition-colors"
                   >
                     <span
-                      className={`ant-mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[11px] transition ${
-                        aktif ? "bg-white text-[#0B1A33]" : "border border-white/25 text-white/70"
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[12px] font-semibold tabular-nums transition-colors ${
+                        aktif ? "bg-white text-[#0B1A33]" : "border border-white/30 text-white/75"
                       }`}
                     >
-                      0{st.no}
+                      {st.no}
                     </span>
                     <div>
-                      <h3 className={`text-[15px] font-semibold ${aktif ? "text-white" : "text-white/75"}`}>
+                      <h3 className={`text-[15.5px] font-semibold ${aktif ? "text-white" : "text-white/80"}`}>
                         {txt.title}
                       </h3>
                       {aktif && (
-                        <p className="mt-1.5 text-[13px] leading-[1.55] text-white/70">{txt.desc}</p>
+                        <p className="mt-1.5 text-[14px] leading-[1.55] text-white/75">{txt.desc}</p>
                       )}
                     </div>
                   </button>
@@ -142,14 +141,14 @@ export default function HalamanLayanan() {
               <RelayTestingCanvas />
             </div>
 
-            <div className="border border-white/16 bg-white/[0.03] p-6">
-              <p className="ant-mono text-white/60">
-                {isEn ? "STANDARD T&C TEST SCOPE" : "LINGKUP PENGUJIAN STANDAR"}
-              </p>
+            <div className="border border-white/16 bg-white/[0.04] p-6">
+              <h3 className="u-pilat-15 text-[#8AB8FF]">
+                {isEn ? "Standard T&C Test Scope" : "Lingkup Pengujian Standar"}
+              </h3>
               <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 {TC_SCOPE.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-[13px] text-white/80">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-white" />
+                  <li key={item} className="flex items-start gap-2.5 text-[13.5px] text-white/85">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#8AB8FF]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -160,23 +159,20 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Cirata 145 MWac Interactive Toggle */}
-      <section className="border-b border-[#15499A]/15 bg-[#F4F2ED] py-16 lg:py-24">
+      <section className="border-b border-[#15499A]/15 bg-[#F6F5F0] py-16 lg:py-24">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
-            <p className="ant-mono text-[#15499A]/80">
-              {isEn ? "UTILITY-SCALE SOLAR" : "ENERGI SURYA SKALA UTILITAS"}
-            </p>
-            <h2 className="ant-display text-[32px] text-[#0B192F] sm:text-[42px]">
-              CIRATA 145 MWAC FLOATING SOLAR
+            <h2 className="u-h3 text-[#0B192F]">
+              {isEn ? "CIRATA 145 MWAC FLOATING SOLAR" : "PLTS TERAPUNG CIRATA 145 MWAC"}
             </h2>
-            <p className="text-[14.5px] leading-[1.6] text-[#243247]">
+            <p className="text-[15.5px] leading-[1.55] text-[#243247]">
               {isEn
-                ? "Entrusted by PT. PowerChina International Indonesia for Onshore & Offshore Predictive Maintenance at Southeast Asia's largest floating solar plant."
-                : "Dipercaya PT. PowerChina International Indonesia untuk pelaksanaan Predictive Maintenance Onshore & Offshore pada PLTS terapung terbesar di Asia Tenggara."}
+                ? "PT. PowerChina International Indonesia entrusted our engineers with onshore and offshore predictive maintenance at Southeast Asia's largest floating solar plant."
+                : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
             </p>
             <div className="pt-2">
               <AntoraBtn href="/kalkulator" variant="solid-ink">
-                {isEn ? "Estimate Your Solar PV" : "Hitung Estimasi PLTS Anda"}
+                {isEn ? "Open Solar PV Calculator" : "Hitung Estimasi PLTS"}
               </AntoraBtn>
             </div>
           </div>
@@ -186,15 +182,15 @@ export default function HalamanLayanan() {
               <div className="inline-flex border border-[#15499A]/25 bg-white">
                 {(
                   [
-                    { id: "foto", label: isEn ? "SITE PHOTO" : "FOTO LAPANGAN" },
-                    { id: "simulasi", label: isEn ? "SIMULATION" : "SIMULASI" },
+                    { id: "foto", label: isEn ? "Site Photo" : "Foto Lapangan" },
+                    { id: "simulasi", label: isEn ? "Simulation" : "Simulasi" },
                   ] as const
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setCirataMode(opt.id)}
-                    className={`ant-mono px-4 py-2 text-[10.5px] transition ${
+                    className={`min-h-[44px] px-4 text-[13px] font-medium transition-colors ${
                       cirataMode === opt.id
                         ? "bg-[#15499A] text-white"
                         : "text-[#243247] hover:text-[#0B192F]"
@@ -211,6 +207,8 @@ export default function HalamanLayanan() {
                 <img
                   src="/assets/generated/img-69238ca7f2343e93.jpg"
                   alt="PLTS Terapung Cirata 145 MWac"
+                  width={780}
+                  height={490}
                   loading="lazy"
                   className="aspect-[16/10] w-full object-cover"
                 />
@@ -229,16 +227,15 @@ export default function HalamanLayanan() {
         <div className="ant-shell">
           <div className="mb-12 grid items-end gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <p className="ant-mono text-[#15499A]/80">
-                {isEn ? "CALIBRATED INSTRUMENT FLEET" : "ARMADA PERALATAN UJI TERKALIBRASI"}
-              </p>
-              <h2 className="ant-display mt-3 text-[32px] text-[#0B192F] sm:text-[44px]">
-                {isEn ? "READY FOR NATIONWIDE DISPATCH" : "OMICRON, KOCOS & MEGGER SIAP MOBILISASI"}
+              <h2 className="u-h3 text-[#0B192F]">
+                {isEn
+                  ? "CALIBRATED FLEET READY FOR DISPATCH"
+                  : "ARMADA OMICRON, KOCOS & MEGGER"}
               </h2>
             </div>
-            <p className="text-[14.5px] leading-[1.6] text-[#243247] lg:col-span-5">
+            <p className="text-[15.5px] leading-[1.55] text-[#243247] lg:col-span-5">
               {isEn
-                ? "Available for turnkey commissioning mobilization or short-term project rental with active calibration certificates."
+                ? "Available for turnkey commissioning mobilization or project equipment dispatch with active calibration certificates."
                 : "Tersedia untuk mobilisasi tim pengujian langsung maupun sewa proyek dengan sertifikat kalibrasi aktif."}
             </p>
           </div>
@@ -247,41 +244,43 @@ export default function HalamanLayanan() {
             {PERALATAN_LIST.map((eq) => {
               const txt = isEn ? eq.en : eq.id;
               const waHref = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
-                `Halo PT. Magflow, saya ingin menanyakan ketersediaan sewa/mobilisasi alat uji ${eq.brand} ${txt.title}.`,
+                `Halo PT. Magflow Elektrindo Persada, saya ingin menanyakan ketersediaan sewa/mobilisasi alat uji ${eq.brand} ${txt.title}.`,
               )}`;
               return (
                 <div
                   key={txt.title}
                   className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A]"
                 >
-                  <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#FAFAFA]">
+                  <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#F8FAFD]">
                     <img
                       src={eq.img}
                       alt={txt.title}
+                      width={600}
+                      height={375}
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-6">
-                    <p className="ant-mono text-[10.5px] text-[#15499A]/80">{eq.brand}</p>
-                    <h3 className="ant-title mt-1.5 text-[18px] text-[#0B192F]">{txt.title}</h3>
-                    <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#243247]">
+                    <p className="u-pilat-15 text-[#15499A]">{eq.brand}</p>
+                    <h3 className="u-pilat-20 mt-1.5 text-[#0B192F]">{txt.title}</h3>
+                    <ul className="mt-4 flex-1 space-y-2 text-[14px] leading-[1.5] text-[#243247]">
                       {txt.specs.map((sp) => (
                         <li key={sp} className="flex items-start gap-2.5">
-                          <span className="mt-2 h-1 w-1 shrink-0 bg-[#15499A]" />
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#15499A]" />
                           <span>{sp}</span>
                         </li>
                       ))}
                     </ul>
                     <div className="mt-5 flex items-center justify-between border-t border-[#15499A]/14 pt-4">
-                      <span className="ant-mono text-[10px] text-[#0B192F]">● {txt.avail}</span>
+                      <span className="text-[13px] font-medium text-[#0B192F]">{txt.avail}</span>
                       <a
                         href={waHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ant-mono text-[10.5px] font-semibold text-[#0B192F] underline underline-offset-4"
+                        className="inline-flex min-h-[44px] items-center text-[13.5px] font-semibold text-[#15499A] underline underline-offset-4 sm:min-h-0"
                       >
-                        {isEn ? "REQUEST →" : "AJUKAN →"}
+                        {isEn ? "Request Dispatch →" : "Ajukan Mobilisasi →"}
                       </a>
                     </div>
                   </div>

@@ -6,7 +6,7 @@ import { TandaTanganBast } from "@/components/portal/tanda-tangan-bast";
 import { ProgresMiring } from "@/components/ui-moments";
 import { Angka, Kosong, Lencana, type Nada } from "@/components/kantor/ui";
 import { IkonPortal, NavPortal, type BagianPortal } from "@/components/portal/nav-portal";
-import { Logo } from "@/components/logo";
+import { MagflowBrandLockup } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import {
   formatJam,
@@ -66,7 +66,7 @@ function Bagian({
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {ikon && (
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#EAF0F9] text-aksen">
+            <span className="grid size-9 shrink-0 place-items-center rounded-tombol bg-[#EAF0F9] text-aksen">
               <IkonPortal nama={ikon} />
             </span>
           )}
@@ -99,29 +99,31 @@ export default async function PortalKlien({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/portal" className="flex min-w-0 items-center gap-2.5" aria-label="Portal Klien">
-            <Logo className="h-6 w-auto shrink-0" />
-            <span className="leading-tight">
-              <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow</span>
-              <span className="block text-[11px] text-samar">Portal Klien</span>
-            </span>
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-pita text-white">
+        <div className="mx-auto flex h-[58px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/portal" className="flex min-w-0 items-center" aria-label="Portal Klien PT. Magflow Elektrindo Persada">
+            <MagflowBrandLockup mode="navy-surface" size="compact" sublabel="PORTAL KLIEN" />
           </Link>
           <div className="flex min-w-0 items-center gap-3">
             {d.internal && (
-              <Link href="/kantor" className="hidden rounded-lg px-3 py-1.5 text-label font-medium text-aksen hover:bg-aksen/[0.06] sm:inline-block">
+              <Link
+                href="/kantor"
+                className="hidden rounded-tombol border border-white/15 bg-white/[0.06] px-3 py-1.5 text-label font-medium text-white/90 transition-colors duration-150 hover:bg-white/[0.12] sm:inline-block"
+              >
                 Panel Kantor
               </Link>
             )}
             <span className="hidden min-w-0 text-right md:block">
-              <span className="block truncate text-label font-medium text-teks">{d.nama.split("·")[0].trim()}</span>
-              {d.nama.includes("·") && <span className="block truncate text-[12px] text-samar">{d.nama.split("·").slice(1).join("·").trim()}</span>}
+              <span className="block truncate text-label font-medium text-white">{d.nama.split("·")[0].trim()}</span>
+              {d.nama.includes("·") && <span className="block truncate text-[12px] text-white/60">{d.nama.split("·").slice(1).join("·").trim()}</span>}
             </span>
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white" aria-hidden>
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-tombol bg-aksen text-[12px] font-semibold tracking-wide text-white ring-1 ring-[#8AB8FF]/30"
+              aria-hidden
+            >
               {inisial(d.nama)}
             </span>
-            <TombolKeluar className="rounded-lg px-2 py-1.5 hover:bg-latar" />
+            <TombolKeluar varian="gelap" className="rounded-tombol px-2.5 py-1.5 hover:bg-white/[0.08]" />
           </div>
         </div>
       </header>
@@ -139,10 +141,10 @@ export default async function PortalKlien({
                     key={p.id}
                     href={`/portal?proyek=${p.id}`}
                     aria-current={aktif ? "page" : undefined}
-                    className={`block max-w-[17rem] truncate rounded-full border px-3.5 py-1.5 text-label transition-colors ${
+                    className={`block max-w-[17rem] truncate rounded-tombol border px-3.5 py-1.5 text-label transition-colors duration-150 ${
                       aktif
-                        ? "border-pita bg-pita text-white"
-                        : "border-garis bg-kartu text-teks-2 hover:border-zinc-300"
+                        ? "border-pita bg-pita font-medium text-white"
+                        : "border-garis bg-kartu text-teks-2 hover:border-aksen/40 hover:text-teks"
                     }`}
                   >
                     {p.nama}
@@ -155,8 +157,8 @@ export default async function PortalKlien({
 
         {!d.proyek ? (
           <section className="kartu flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <span className="grid size-14 place-items-center rounded-full bg-[#EAF0F9] text-aksen">
-              <IkonPortal nama="proyek" className="size-7" />
+            <span className="grid size-12 place-items-center rounded-tombol bg-[#EAF0F9] text-aksen">
+              <IkonPortal nama="proyek" className="size-6" />
             </span>
             <h1 className="text-isi-lg font-semibold text-teks">Belum ada proyek yang tertaut ke akun ini</h1>
             <p className="max-w-md text-label text-teks-2">
@@ -201,10 +203,10 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
         <section id="ringkasan" className="sambutan scroll-mt-32 rounded-kartu lg:scroll-mt-24">
           <div className="relative z-10 flex flex-wrap items-end justify-between gap-6 p-6 sm:p-8">
             <div className="max-w-lg min-w-[16rem] flex-1 space-y-2">
-              <p className="text-label text-white/60">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
                 {p.kode} · {p.klien}
               </p>
-              <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] sm:text-[30px]">{p.nama}</h1>
+              <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em] sm:text-[30px]">{p.nama}</h1>
               {(p.mulai || p.selesai) && (
                 <p className="text-label text-white/70">
                   {p.mulai && p.selesai
@@ -220,7 +222,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                 <p className="text-label text-white/70">Progres tampil setelah laporan harian pertama diperiksa.</p>
               ) : (
                 <>
-                  <p className="text-[12px] tracking-wide text-white/60 uppercase sm:text-right">Progres pekerjaan</p>
+                  <p className="text-[11px] font-semibold tracking-[0.12em] text-[#8AB8FF] uppercase sm:text-right">Progres pekerjaan</p>
                   <p className="mt-1 text-[44px] leading-none font-semibold tabular-nums sm:text-right">{d.progres}%</p>
                   <ProgresMiring persen={d.progres} className="mt-3 bg-white/15" />
                   {d.progresDiperbarui && (
@@ -247,7 +249,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           )}
         </section>
 
-        <div className="bertahap grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" style={{ "--jeda": "120ms" } as React.CSSProperties}>
+        <div className="bertahap grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Angka label="Nilai kontrak" nilai={formatRupiahRingkas(p.nilaiKontrak)} ikon="uang" nada="aksen" ket={`${riwayatBast.length} serah terima selesai`} />
           <Angka
             label="Belum dibayar"
@@ -303,7 +305,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                     <li key={k.id} className="relative flex gap-4 pl-6">
                       <span
                         aria-hidden
-                        className={`absolute top-1.5 left-0 size-[11px] rounded-full ring-4 ring-kartu ${i === 0 ? "bg-aksen" : "bg-garis"}`}
+                        className={`absolute top-1.5 left-0 size-[11px] rounded-tombol ring-4 ring-kartu ${i === 0 ? "bg-aksen" : "bg-garis"}`}
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="text-[12px] text-samar">
@@ -315,7 +317,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                       </div>
                       {k.foto ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={k.foto} alt={`Foto lapangan ${k.site}`} loading="lazy" className="h-16 w-20 shrink-0 rounded-lg bg-latar object-cover" />
+                        <img src={k.foto} alt={`Foto lapangan ${k.site}`} loading="lazy" className="h-16 w-20 shrink-0 rounded-tombol bg-latar object-cover" />
                       ) : null}
                     </li>
                   ))}
@@ -361,9 +363,9 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                 <li key={u.kode}>
                   <Link
                     href={`/verifikasi/${encodeURIComponent(u.kode)}`}
-                    className="group flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-latar"
+                    className="group flex items-center gap-3 rounded-tombol px-2 py-2.5 transition-colors duration-150 hover:bg-latar"
                   >
-                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${u.lulus ? "bg-[#E8F5EC] text-baik" : "bg-[#FDECEC] text-bahaya"}`}>
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-tombol ${u.lulus ? "bg-[#E8F5EC] text-baik" : "bg-[#FDECEC] text-bahaya"}`}>
                       <IkonPortal nama="dokumen" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -372,7 +374,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                         {u.kode} · {formatTanggalPendek(u.tanggal)} · {u.lulus ? "Lulus" : "Tidak lulus"}
                       </span>
                     </span>
-                    <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 text-samar transition-transform group-hover:translate-x-0.5 group-hover:text-aksen">
+                    <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 text-samar transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-aksen">
                       <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </Link>
@@ -456,7 +458,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                   </span>
                   <div className="relative w-full max-w-10 flex-1">
                     <div
-                      className="batang-tumbuh absolute inset-x-0 bottom-0 rounded-t-md bg-aksen"
+                      className="batang-tumbuh absolute inset-x-0 bottom-0 rounded-t-[2px] bg-aksen"
                       style={{ height: `${(r.produksi / maksBatang) * 100}%` }}
                       title={`${r.produksi.toLocaleString("id-ID")} kWh`}
                     />

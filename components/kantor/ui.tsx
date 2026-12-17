@@ -49,8 +49,8 @@ export function Bagian({
 
 export function Kosong({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-daftar border border-dashed border-garis bg-latar/50 px-4 py-8 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-kartu text-samar ring-1 ring-kartu-garis">
+    <div className="flex flex-col items-center gap-2.5 rounded-daftar border border-dashed border-garis bg-latar/60 px-4 py-8 text-center">
+      <span className="grid size-11 place-items-center rounded-tombol bg-kartu text-samar ring-1 ring-kartu-garis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5">
           <path d="M3 13h5l1.5 2.5h5L16 13h5M5.5 5h13l2.5 8v5a1 1 0 01-1 1H4a1 1 0 01-1-1v-5l2.5-8z" />
         </svg>
@@ -71,7 +71,7 @@ const KELAS_NADA: Record<Nada, string> = {
 
 export function Lencana({ nada = "netral", children }: { nada?: Nada; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${KELAS_NADA[nada]}`}>
+    <span className={`inline-flex items-center rounded-tombol px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${KELAS_NADA[nada]}`}>
       {children}
     </span>
   );
@@ -98,15 +98,15 @@ export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; chil
     <div className="tabel-tumpuk -mx-5 overflow-x-auto">
       <table className="w-full border-collapse text-label sm:min-w-[640px]">
         <thead>
-          <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
+          <tr className="border-b border-garis bg-[#F4F6FA] text-left text-[11px] font-semibold tracking-[0.06em] text-[#0B192F]/70 uppercase">
             {kepala.map((k, i) => (
-              <th key={k + i} scope="col" className={`px-5 py-2 font-medium ${kanan.includes(i) ? "text-right" : ""}`}>
+              <th key={k + i} scope="col" className={`px-5 py-2.5 font-semibold ${kanan.includes(i) ? "text-right" : ""}`}>
                 {k}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr:hover]:bg-[#FAFAFA]">{beriLabel(children, kepala)}</tbody>
+        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr]:duration-150 [&>tr:hover]:bg-[#F8FAFD]">{beriLabel(children, kepala)}</tbody>
       </table>
     </div>
   );
@@ -204,7 +204,7 @@ export function Angka({
     <>
       <div className="flex items-center gap-2.5">
         {ikon && (
-          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${CIP_NADA[nada ?? "aksen"]}`}>
+          <span className={`grid size-8 shrink-0 place-items-center rounded-tombol ${CIP_NADA[nada ?? "aksen"]}`}>
             <IkonPanel nama={ikon} className="size-[17px]" />
           </span>
         )}

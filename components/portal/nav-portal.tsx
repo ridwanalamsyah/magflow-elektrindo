@@ -65,10 +65,10 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
           {sorot && (
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+              className={`pointer-events-none absolute inset-x-0 top-0 rounded-tombol bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
               style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
             >
-              <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-aksen" />
+              <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] bg-aksen" />
             </span>
           )}
           {bagian.map((b) => {
@@ -80,12 +80,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                   data-bagian={b.id}
                   onClick={pergi(b.id)}
                   aria-current={ini ? "location" : undefined}
-                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-kartu hover:text-teks"}`}
+                  className={`relative flex items-center gap-3 rounded-tombol px-3 py-2 text-label transition-colors duration-150 ${ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-kartu hover:text-teks"}`}
                 >
                   <IkonPortal nama={b.ikon} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar"}`} />
                   <span className="flex-1">{b.label}</span>
                   {b.jumlah ? (
-                    <span className="rounded-full bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
+                    <span className="rounded-tombol bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
                   ) : null}
                 </a>
               </li>
@@ -94,7 +94,7 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
         </ul>
       </nav>
 
-      <div className="sticky top-[57px] z-20 -mx-4 border-b border-garis bg-latar/90 backdrop-blur-md sm:-mx-6 lg:hidden">
+      <div className="sticky top-[58px] z-20 -mx-4 border-b border-garis bg-latar/95 backdrop-blur-md sm:-mx-6 lg:hidden">
         <div ref={chip} className="geser-pudar flex gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
           {bagian.map((b) => {
             const ini = b.id === aktif;
@@ -104,12 +104,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                 href={`#${b.id}`}
                 data-chip={b.id}
                 onClick={pergi(b.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 ${
-                  ini ? "bg-aksen font-medium text-white" : "bg-kartu text-teks-2 ring-1 ring-kartu-garis"
+                className={`flex shrink-0 items-center gap-1.5 rounded-tombol px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-150 ${
+                  ini ? "bg-pita font-medium text-white" : "bg-kartu text-teks-2 ring-1 ring-kartu-garis"
                 }`}
               >
                 {b.label}
-                {b.jumlah ? <span className={`rounded-full px-1.5 text-[11px] font-semibold ${ini ? "bg-white/25" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
+                {b.jumlah ? <span className={`rounded-tombol px-1.5 text-[11px] font-semibold ${ini ? "bg-white/20" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
               </a>
             );
           })}

@@ -44,16 +44,118 @@ export function Logo({ bagian = "semua", ...props }: Props) {
   );
 }
 
-/** Logo + nama lengkap, seperti header kanvas. */
-export function LogoNama({ className = "" }: { className?: string }) {
+export function MagflowBrandLockup({
+  mode = "original",
+  size = "header",
+  sublabel,
+  className = "",
+}: {
+  mode?: "hero-top" | "original" | "navy-surface";
+  size?: "header" | "footer" | "compact";
+  sublabel?: string;
+  className?: string;
+}) {
+  const iconCls =
+    size === "footer"
+      ? "h-[36px] w-auto shrink-0"
+      : size === "compact"
+        ? "h-[21px] w-auto shrink-0"
+        : "h-[24px] w-auto shrink-0";
+  const titleSize =
+    size === "footer"
+      ? "text-[23px]"
+      : size === "compact"
+        ? "text-[14px]"
+        : "text-[15.5px]";
+  const subSize =
+    size === "footer"
+      ? "mt-[4px] text-[10.5px] tracking-[0.15em]"
+      : size === "compact"
+        ? "mt-[2px] text-[8px] tracking-[0.13em]"
+        : "mt-[2.5px] text-[8.5px] tracking-[0.14em]";
+
+  const fillBiru =
+    mode === "hero-top"
+      ? "#FFFFFF"
+      : mode === "navy-surface"
+        ? "#4C92FF"
+        : LOGO_WARNA.biru;
+  const fillMerah =
+    mode === "hero-top"
+      ? "#FFFFFF"
+      : mode === "navy-surface"
+        ? "#E44841"
+        : LOGO_WARNA.merah;
+
+  const warnaUtama =
+    mode === "hero-top"
+      ? "text-white"
+      : mode === "navy-surface"
+        ? "text-white"
+        : "text-[#0549A4]";
+  const warnaSub =
+    mode === "hero-top"
+      ? "text-white/90"
+      : mode === "navy-surface"
+        ? "text-[#8AB8FF]"
+        : "text-[#0B1A33]";
+
+  const displayStyle = {
+    fontFamily: "var(--font-pilat), Helvetica, Arial, sans-serif",
+    fontWeight: 600,
+    fontStretch: "116%",
+    fontVariationSettings: '"wdth" 116',
+  } as const;
+
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <Logo className="h-6 w-auto" />
-      <span className="text-label leading-tight font-semibold text-aksen">
-        PT. Magflow
-        <br />
-        Elektrindo Persada
+    <span
+      translate="no"
+      className={`inline-flex items-center gap-2.5 transition-opacity duration-300 ${
+        mode === "hero-top" ? "opacity-75 hover:opacity-100" : "opacity-100"
+      } ${className}`.trim()}
+    >
+      <svg
+        viewBox={LOGO_VIEWBOX}
+        role="img"
+        aria-label="PT. Magflow Elektrindo Persada"
+        className={iconCls}
+      >
+        <g fill={fillBiru} className="transition-colors duration-300">
+          {LOGO_BIRU.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+        <g fill={fillMerah} className="transition-colors duration-300">
+          {LOGO_MERAH.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+      </svg>
+      <span className="flex flex-col">
+        <span
+          style={displayStyle}
+          className={`block leading-[0.95] tracking-[0.06em] uppercase transition-colors duration-300 ${titleSize} ${warnaUtama}`}
+        >
+          MAGFLOW
+        </span>
+        <span
+          style={displayStyle}
+          className={`block leading-none uppercase transition-colors duration-300 ${subSize} ${warnaSub}`}
+        >
+          {sublabel ?? "ELEKTRINDO PERSADA"}
+        </span>
       </span>
     </span>
   );
+}
+
+/** Logo + nama lengkap arsitektural di seluruh halaman sistem. */
+export function LogoNama({
+  className = "",
+  mode = "original",
+}: {
+  className?: string;
+  mode?: "hero-top" | "original" | "navy-surface";
+}) {
+  return <MagflowBrandLockup mode={mode} size="header" className={className} />;
 }

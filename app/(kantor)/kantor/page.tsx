@@ -100,7 +100,13 @@ function inisial(judul: string) {
   );
 }
 
-const WARNA_AVATAR = ["bg-[#EAF0F9] text-aksen", "bg-[#E8F5EC] text-baik", "bg-[#FDF3E1] text-peringatan", "bg-[#F1ECFB] text-[#5B3FA8]", "bg-[#E6F4F7] text-[#0E6A7E]"];
+const WARNA_AVATAR = [
+  "bg-[#EAF0F9] text-aksen",
+  "bg-[#E8F5EC] text-baik",
+  "bg-[#FDF3E1] text-peringatan",
+  "bg-[#EBF3FC] text-[#0B1A33]",
+  "bg-[#E6F4F7] text-[#0E6A7E]",
+];
 function warnaAvatar(teks: string) {
   let h = 0;
   for (const c of teks.split(" · ")[0]) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -118,7 +124,7 @@ function GrafikHadir({ data }: { data: { label: string; nilai: number; hariIni: 
         <div key={d.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
           <span className={`text-[11px] tabular-nums ${d.hariIni ? "font-semibold text-aksen" : "text-samar"}`}>{d.nilai}</span>
           <div
-            className={`batang-tumbuh w-full max-w-9 rounded-md ${d.hariIni ? "bg-aksen" : "bg-aksen/20"}`}
+            className={`batang-tumbuh w-full max-w-9 rounded-tombol ${d.hariIni ? "bg-aksen" : "bg-aksen/20"}`}
             style={{ height: `${Math.max(4, (d.nilai / maks) * 100)}%` }}
           />
           <span className={`text-[11px] ${d.hariIni ? "font-semibold text-teks" : "text-samar"}`}>{d.label}</span>
@@ -164,8 +170,8 @@ export default async function HariIni() {
       <section className="sambutan mb-5 rounded-kartu px-5 py-6 sm:px-7 sm:py-7">
         <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-label text-white/60">{tanggal}</p>
-            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.01em] sm:text-[28px]">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">{tanggal}</p>
+            <h1 className="mt-1.5 text-[24px] leading-tight font-semibold tracking-[-0.015em] sm:text-[28px]">
               {sapa}, {ctx.pegawai.nama.split(" ")[0]}
             </h1>
             <p className="mt-2 max-w-xl text-label text-white/75">
@@ -174,7 +180,7 @@ export default async function HariIni() {
                   Ada <span className="font-semibold text-white">{total} hal</span> yang menunggu keputusan Anda
                   {darurat ? (
                     <>
-                      , termasuk <span className="font-semibold text-[#FF9A9E]">{darurat} darurat</span>
+                      , termasuk <span className="font-semibold text-[#FCA5A5]">{darurat} darurat</span>
                     </>
                   ) : null}
                   .
@@ -187,7 +193,7 @@ export default async function HariIni() {
           {total > 0 && (
             <a
               href="#antrean"
-              className="inline-flex items-center gap-2 rounded-tombol bg-white px-4 py-2.5 text-label font-semibold text-pita transition-transform hover:-translate-y-0.5 active:scale-[0.97]"
+              className="inline-flex items-center gap-2 rounded-tombol bg-white px-4 py-2.5 text-label font-semibold text-pita transition-[background-color,color,transform] duration-150 hover:bg-[#EBF3FC] active:scale-[0.98]"
             >
               Mulai tinjau
               <svg viewBox="0 0 20 20" aria-hidden className="size-4">
@@ -198,7 +204,7 @@ export default async function HariIni() {
         </div>
       </section>
 
-      <div className="bertahap mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" style={{ "--jeda": "120ms" } as React.CSSProperties}>
+      <div className="bertahap mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Angka label="Menunggu keputusan" nilai={total} ikon="antrean" nada={total ? "peringatan" : "baik"} ket={total ? "Perlu ditindaklanjuti" : "Semua beres"} />
         <Angka
           label="Hadir hari ini"
@@ -228,8 +234,8 @@ export default async function HariIni() {
           {antrean.length === 0 ? (
             <Bagian>
               <div className="flex flex-col items-center py-10 text-center">
-                <span className="mb-4 grid size-14 place-items-center rounded-full bg-[#E8F5EC] text-baik">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-7">
+                <span className="mb-4 grid size-12 place-items-center rounded-tombol border border-baik/20 bg-[#E8F5EC] text-baik">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-6">
                     <path d="M5 12l5 5L20 7" />
                   </svg>
                 </span>
@@ -243,17 +249,17 @@ export default async function HariIni() {
               return (
                 <section key={g.id} className="kartu min-w-0 overflow-hidden">
                   <div className="flex items-center gap-3 border-b border-garis px-5 py-4">
-                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${merah ? "bg-[#FDECEC] text-bahaya" : "bg-[#EAF0F9] text-aksen"}`}>
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-tombol ${merah ? "bg-[#FDECEC] text-bahaya" : "bg-[#EAF0F9] text-aksen"}`}>
                       <IkonPanel nama={IKON_GRUP[g.id]} className="size-[18px]" />
                     </span>
                     <h2 className="flex-1 text-isi font-semibold text-teks">{g.judul}</h2>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${merah ? "bg-bahaya text-white" : "bg-latar text-teks-2"}`}>{g.butir.length}</span>
+                    <span className={`rounded-tombol px-2 py-0.5 text-[12px] font-semibold tabular-nums ${merah ? "bg-bahaya text-white" : "bg-latar text-teks-2"}`}>{g.butir.length}</span>
                   </div>
-                  <ul className="bertahap divide-y divide-garis" style={{ "--jeda": "250ms" } as React.CSSProperties}>
+                  <ul className="bertahap divide-y divide-garis">
                     {g.butir.map((b) => (
-                      <li key={b.id} data-baris className="baris-antrean flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFA] md:flex-row md:items-center md:justify-between">
+                      <li key={b.id} data-baris className="baris-antrean flex flex-col gap-3 px-5 py-4 transition-colors duration-150 hover:bg-[#F8FAFD] md:flex-row md:items-center md:justify-between">
                         <div className="flex min-w-0 gap-3">
-                          <span className={`grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${warnaAvatar(b.judul)}`}>{inisial(b.judul)}</span>
+                          <span className={`grid size-10 shrink-0 place-items-center rounded-tombol text-[12px] font-semibold tracking-wide ${warnaAvatar(b.judul)}`}>{inisial(b.judul)}</span>
                           <div className="min-w-0 space-y-0.5">
                             <p className="text-isi font-medium text-teks">{b.judul}</p>
                             {b.rincian && <p className="text-label break-words text-teks-2">{b.rincian}</p>}
@@ -288,15 +294,15 @@ export default async function HariIni() {
           </Bagian>
           {pintasan.length > 0 && (
             <Bagian judul="Pintasan">
-              <ul className="bertahap grid grid-cols-3 gap-2" style={{ "--jeda": "300ms" } as React.CSSProperties}>
+              <ul className="bertahap grid grid-cols-3 gap-2">
                 {pintasan.map((m) => (
                   <li key={m.id}>
                     <Link
                       prefetch={false}
                       href={m.href}
-                      className="ubin-pintas flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl bg-latar text-[12px] font-medium text-teks-2 transition-colors hover:bg-[#EAF0F9] hover:text-aksen"
+                      className="ubin-pintas flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-tombol border border-garis/70 bg-latar text-[12px] font-medium text-teks-2 hover:border-aksen/30 hover:bg-[#EAF0F9] hover:text-aksen"
                     >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-[22px]">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-[21px]">
                         <path d={JALUR_IKON[m.id] ?? JALUR_IKON.lainnya} />
                       </svg>
                       {m.label}

@@ -11,14 +11,33 @@ export default function HalamanProyek() {
   const [filter, setFilter] = useState<"all" | ProyekItem["cat"]>("all");
   const [cari, setCari] = useState("");
   const [terpilih, setTerpilih] = useState<ProyekItem | null>(null);
+  const [modalTerbuka, setModalTerbuka] = useState(false);
+
+  function bukaModal(p: ProyekItem) {
+    setTerpilih(p);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setModalTerbuka(true));
+    });
+  }
+
+  function tutupModal() {
+    setModalTerbuka(false);
+    window.setTimeout(() => setTerpilih(null), 170);
+  }
 
   useEffect(() => {
+    if (!terpilih) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setTerpilih(null);
+      if (e.key === "Escape") tutupModal();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [terpilih]);
 
   const daftar = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -57,7 +76,7 @@ export default function HalamanProyek() {
                 type="button"
                 aria-pressed={filter === f.k}
                 onClick={() => setFilter(f.k)}
-                className={`min-h-[44px] border-r border-b border-white/25 px-4 text-[13px] font-medium transition-colors ${
+                className={`min-h-[44px] border-r border-b border-white/25 px-4 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
                   filter === f.k
                     ? "bg-white text-[#0B1A33]"
                     : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
@@ -82,7 +101,7 @@ export default function HalamanProyek() {
               placeholder={
                 isEn ? "Search client, city, or voltage…" : "Cari klien, kota, atau tegangan…"
               }
-              className="h-11 w-full border border-white/30 bg-white px-3.5 text-base text-[#0B192F] placeholder:text-[#243247]/55 focus:border-[#8AB8FF] sm:text-sm"
+              className="h-11 w-full border border-white/30 bg-white px-3.5 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
             />
           </div>
         </div>
@@ -91,7 +110,7 @@ export default function HalamanProyek() {
       <section className="bg-white py-14 lg:py-20">
         <div className="ant-shell">
           {daftar.length === 0 ? (
-            <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">
+            <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">
               <p className="u-pilat-20 text-[#0B192F]">
                 {isEn
                   ? `No projects match “${cari || filter}”`
@@ -108,21 +127,21 @@ export default function HalamanProyek() {
                   setFilter("all");
                   setCari("");
                 }}
-                className="mt-5 inline-flex min-h-[44px] items-center bg-[#15499A] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#0B1A33]"
+                className="mt-5 inline-flex min-h-[44px] items-center bg-[#15499A] px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0B1A33] active:scale-[0.97]"
               >
                 {isEn ? "Clear Filters" : "Tampilkan Semua Proyek"}
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div key={filter} className="ant-tab-panel grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {daftar.map((p) => {
                 const txt = isEn ? p.enText : p.idText;
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setTerpilih(p)}
-                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-colors hover:border-[#15499A]"
+                    onClick={() => bukaModal(p)}
+                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#15499A] hover:shadow-[0_14px_28px_-18px_rgba(21,73,154,0.25)] active:translate-y-0 active:scale-[0.99]"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#15499A]/14 bg-[#F6F5F0]">
                       <img
@@ -131,7 +150,7 @@ export default function HalamanProyek() {
                         width={800}
                         height={600}
                         loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                        className="ant-photo-zoom h-full w-full object-cover"
                       />
                       <span className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 text-[12px] font-medium text-[#0B192F]">
                         {p.badge}
@@ -143,7 +162,7 @@ export default function HalamanProyek() {
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
                         <p className="text-[13px] font-medium text-[#15499A]">{p.client}</p>
-                        <h2 className="u-pilat-20 mt-1.5 text-[#0B192F] transition-colors group-hover:text-[#15499A]">
+                        <h2 className="u-pilat-20 mt-1.5 text-[#0B192F] transition-colors duration-200 group-hover:text-[#15499A]">
                           {txt.title}
                         </h2>
                         <p className="mt-2.5 text-[14px] leading-[1.55] text-[#243247]">
@@ -191,13 +210,15 @@ export default function HalamanProyek() {
         <div
           role="dialog"
           aria-modal="true"
+          data-state={modalTerbuka ? "open" : "closed"}
           aria-label={isEn ? terpilih.enText.title : terpilih.idText.title}
-          onClick={() => setTerpilih(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#07152B]/75 p-4"
+          onClick={tutupModal}
+          className="ant-overlay-backdrop fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#07152B]/75 p-4 backdrop-blur-[2px]"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white"
+            data-state={modalTerbuka ? "open" : "closed"}
+            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)]"
           >
             <div className="relative aspect-[16/10] bg-[#0B1A33]">
               <img
@@ -209,9 +230,9 @@ export default function HalamanProyek() {
               />
               <button
                 type="button"
-                onClick={() => setTerpilih(null)}
+                onClick={tutupModal}
                 aria-label={isEn ? "Close project dialog" : "Tutup detail proyek"}
-                className="absolute top-0 right-0 flex h-12 w-12 items-center justify-center bg-white text-xl text-[#0B192F] hover:bg-[#EBF3FC]"
+                className="absolute top-0 right-0 flex h-12 w-12 items-center justify-center bg-white text-xl text-[#0B192F] transition-[background-color,transform] duration-150 hover:bg-[#EBF3FC] active:scale-[0.95]"
               >
                 ×
               </button>

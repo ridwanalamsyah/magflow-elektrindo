@@ -15,6 +15,11 @@
   --mf-sand: #f6f5f0;
   --mf-sand-hover: #ece9df;
 
+  /* Zero-bounce precision motion curves (better-motion + design-taste-frontend) */
+  --ant-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ant-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ant-ease-ui: cubic-bezier(0.2, 0, 0, 1);
+
   background-color: #ffffff;
   color: var(--mf-ink);
   font-family: var(--font-inter), Helvetica, Arial, sans-serif;
@@ -36,7 +41,7 @@
   text-wrap: pretty;
 }
 
-/* Keyboard Focus Ring (Visible only on keyboard navigation, themed to surface) */
+/* Keyboard Focus Ring (Visible immediately on keyboard focus, zero lag) */
 .situs-magflow :focus-visible {
   outline: 2px solid #15499a;
   outline-offset: 2px;
@@ -59,7 +64,7 @@
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-140%);
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 160ms var(--ant-ease-ui);
 }
 
 .ant-skip-link:focus,
@@ -185,7 +190,287 @@
   }
 }
 
-/* 58px Split-Box Buttons (.Button) with Tactile Press & Hover Gate */
+/* =====================================================================
+   1. AUTHORED HERO & HEADER ENTRANCE (Once on load, ~1.05s, visible by default)
+   ===================================================================== */
+.ant-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.ant-line-inner {
+  display: block;
+}
+
+@keyframes ant-line-rise {
+  from {
+    opacity: 0;
+    transform: translateY(108%);
+  }
+}
+
+@keyframes ant-follow-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(3px);
+  }
+}
+
+@keyframes ant-hero-media-settle {
+  from {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes ant-fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
+.ant-line-inner {
+  animation: ant-fade-only 260ms ease-out both;
+}
+
+.ant-hero-follow {
+  animation: ant-fade-only 280ms ease-out 100ms both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ant-line-inner {
+    animation: ant-line-rise 680ms var(--ant-ease-enter) both;
+  }
+  .ant-line-mask:nth-child(2) .ant-line-inner {
+    animation-delay: 80ms;
+  }
+  .ant-line-mask:nth-child(3) .ant-line-inner {
+    animation-delay: 160ms;
+  }
+  .ant-line-mask:nth-child(4) .ant-line-inner {
+    animation-delay: 240ms;
+  }
+  .ant-hero-follow {
+    animation: ant-follow-rise 520ms var(--ant-ease-enter) 180ms both;
+  }
+  .ant-hero-media {
+    animation: ant-hero-media-settle 1180ms var(--ant-ease-enter) both;
+  }
+}
+
+/* =====================================================================
+   2. DEALT MOMENTS (Film Photo Develop, Statement Illumination, Bus Pulse)
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .ant-film-develop.is-armed {
+    filter: grayscale(0.55) contrast(1.06);
+    transform: scale(1.028);
+    transition:
+      filter 1350ms var(--ant-ease-enter),
+      transform 1350ms var(--ant-ease-enter);
+  }
+  .ant-film-develop.is-armed.is-developed {
+    filter: grayscale(0) contrast(1);
+    transform: scale(1);
+  }
+}
+
+.ant-word {
+  transition: opacity 220ms var(--ant-ease-ui);
+}
+
+@keyframes ant-bus-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.ant-bus-pulse {
+  stroke-dasharray: 8 10;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ant-bus-pulse {
+    animation: ant-bus-flow 3.2s linear infinite;
+  }
+}
+
+/* =====================================================================
+   3. LEFT-IN / RIGHT-OUT ARCHITECTURAL DRAWN UNDERLINES & ICON SWAPS
+   ===================================================================== */
+.ant-nav-link {
+  position: relative;
+}
+
+.ant-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 220ms var(--ant-ease-enter);
+}
+
+.ant-nav-link--tight::after {
+  bottom: 1px;
+}
+
+.ant-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.ant-draw-link {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+  text-decoration: none;
+}
+
+.ant-draw-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.ant-draw-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 240ms var(--ant-ease-enter);
+}
+
+.ant-arrow-step {
+  transition: transform 180ms var(--ant-ease-ui);
+}
+
+/* Contextual 1x1 Grid Icon Cross-Fade (better-motion icon-transitions.md) */
+.ant-icon-swap {
+  display: inline-grid;
+  place-items: center;
+}
+
+.ant-icon-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  transition:
+    opacity 260ms var(--ant-ease-ui),
+    transform 260ms var(--ant-ease-ui),
+    filter 260ms var(--ant-ease-ui);
+}
+
+.ant-icon-layer.is-shown {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.ant-icon-layer.is-hidden {
+  opacity: 0;
+  transform: scale(0.25);
+  filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-icon-layer {
+    transition: opacity 150ms ease-out;
+  }
+  .ant-icon-layer.is-hidden {
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* =====================================================================
+   4. OVERLAY, DRAWER, MODAL & TAB PANEL ENTER / EXIT CHOREOGRAPHY
+   ===================================================================== */
+.ant-overlay-backdrop {
+  transition: opacity 220ms var(--ant-ease-ui);
+}
+.ant-overlay-backdrop[data-state="open"] {
+  opacity: 1;
+}
+.ant-overlay-backdrop[data-state="closed"] {
+  opacity: 0;
+  transition-duration: 160ms;
+}
+
+.ant-drawer-panel {
+  transition:
+    opacity 300ms var(--ant-ease-expo),
+    transform 300ms var(--ant-ease-expo);
+}
+.ant-drawer-panel[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+.ant-drawer-panel[data-state="closed"] {
+  opacity: 0;
+  transform: translateY(-12px);
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.ant-modal-panel {
+  transition:
+    opacity 280ms var(--ant-ease-expo),
+    transform 280ms var(--ant-ease-expo);
+}
+.ant-modal-panel[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.ant-modal-panel[data-state="closed"] {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+  transition-duration: 160ms;
+  transition-timing-function: ease-out;
+}
+
+@keyframes ant-panel-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.ant-tab-panel {
+  animation: ant-fade-only 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ant-tab-panel {
+    animation: ant-panel-settle 200ms var(--ant-ease-ui) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-drawer-panel,
+  .ant-modal-panel {
+    transform: none !important;
+  }
+}
+
+/* =====================================================================
+   5. 58PX SPLIT-BOX BUTTONS & GROUPED CARDS WITH POINTER HOVER GATE
+   ===================================================================== */
 .ant-button,
 .ant-btn {
   display: inline-flex;
@@ -199,12 +484,13 @@
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 150ms var(--ant-ease-ui);
 }
 
-.ant-button:active:not(:disabled),
-.ant-btn:active:not(:disabled) {
-  transform: scale(0.98);
+.ant-button:not(:disabled):active,
+.ant-btn:not(:disabled):active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 100ms;
 }
 
 .ant-button-text,
@@ -214,9 +500,9 @@
   padding: 0 44px 0 22px;
   white-space: nowrap;
   transition:
-    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
-    color 180ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    background-color 180ms var(--ant-ease-ui),
+    color 180ms var(--ant-ease-ui),
+    border-color 180ms var(--ant-ease-ui);
 }
 
 @media (min-width: 640px) {
@@ -235,14 +521,14 @@
   height: 58px;
   flex-shrink: 0;
   transition:
-    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
-    color 180ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    background-color 180ms var(--ant-ease-ui),
+    color 180ms var(--ant-ease-ui),
+    border-color 180ms var(--ant-ease-ui);
 }
 
 .ant-button-icon svg,
 .ant-btn-icon svg {
-  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 180ms var(--ant-ease-ui);
 }
 
 /* Header Flush CTA at Top Over Hero Video */
@@ -341,27 +627,52 @@
   background-color: #f6f5f0;
   border: 1px solid rgba(11, 26, 51, 0.1);
   transition:
-    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 200ms cubic-bezier(0.2, 0, 0, 1),
-    transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    background-color 200ms var(--ant-ease-ui),
+    border-color 200ms var(--ant-ease-ui),
+    transform 200ms var(--ant-ease-ui),
+    box-shadow 220ms var(--ant-ease-ui);
 }
 
 .ant-card-ice {
   background-color: #ebf3fc;
   border: 1px solid rgba(21, 73, 154, 0.16);
   transition:
-    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 200ms cubic-bezier(0.2, 0, 0, 1),
-    transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    background-color 200ms var(--ant-ease-ui),
+    border-color 200ms var(--ant-ease-ui),
+    transform 200ms var(--ant-ease-ui),
+    box-shadow 220ms var(--ant-ease-ui);
+}
+
+.ant-photo-zoom {
+  transition: transform 580ms var(--ant-ease-enter);
 }
 
 /* Gate all hover styling behind hover-capable pointers (better-ui) */
 @media (hover: hover) {
+  .ant-nav-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  .ant-draw-link:hover::after,
+  .group:hover .ant-draw-link::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  .group:hover .ant-arrow-step,
+  a:hover .ant-arrow-step {
+    transform: translateX(3px);
+  }
+  .group:hover .ant-photo-zoom {
+    transform: scale(1.028);
+  }
+  .ant-button:hover:not(:active) {
+    transform: translateY(-1px);
+  }
   .ant-button:hover .ant-button-icon svg {
-    transform: translateX(2px);
+    transform: translateX(3px);
   }
   .ant-button[data-dir="down"]:hover .ant-button-icon svg {
-    transform: translateY(2px);
+    transform: translateY(3px);
   }
   .ant-button--header-top:hover .ant-button-text,
   .ant-button--header-top:hover .ant-button-icon {
@@ -410,11 +721,13 @@
     background-color: #ece9df;
     border-color: rgba(21, 73, 154, 0.32);
     transform: translateY(-2px);
+    box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);
   }
   .ant-card-ice:hover {
     background-color: #d6e7fb;
     border-color: rgba(21, 73, 154, 0.38);
     transform: translateY(-2px);
+    box-shadow: 0 14px 28px -18px rgba(21, 73, 154, 0.24);
   }
 }
 

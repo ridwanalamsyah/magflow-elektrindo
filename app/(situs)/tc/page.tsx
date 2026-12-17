@@ -79,9 +79,13 @@ export default function HalamanTc() {
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <h1 className="u-h3 text-white">
-              {isEn ? "TESTING & COMMISSIONING HUB" : "PUSAT TESTING & COMMISSIONING"}
+              <span className="ant-line-mask">
+                <span className="ant-line-inner">
+                  {isEn ? "TESTING & COMMISSIONING HUB" : "PUSAT TESTING & COMMISSIONING"}
+                </span>
+              </span>
             </h1>
-            <p className="mt-5 text-[16px] leading-[1.5] text-white/85">
+            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.5] text-white/85">
               {isEn
                 ? "Estimate substation commissioning duration, inspect IEC and SPLN test matrices, verify QR test certificates, or book calibrated Omicron and Kocos dispatch."
                 : "Hitung estimasi durasi dan tim T&C, pelajari matriks uji standar IEC dan SPLN, cek QR sertifikat hasil uji, hingga mobilisasi alat uji terkalibrasi."}
@@ -90,7 +94,7 @@ export default function HalamanTc() {
             <div
               role="tablist"
               aria-label={isEn ? "Testing tools" : "Fitur pengujian"}
-              className="mt-8 grid grid-cols-2 border-t border-l border-white/25 sm:grid-cols-4"
+              className="ant-hero-follow mt-8 grid grid-cols-2 border-t border-l border-white/25 sm:grid-cols-4"
             >
               {(
                 [
@@ -106,7 +110,7 @@ export default function HalamanTc() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`min-h-[46px] border-r border-b border-white/25 px-3 text-[13px] font-medium transition-colors ${
+                  className={`relative min-h-[46px] border-r border-b border-white/25 px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
                     tab === t.id
                       ? "bg-white text-[#0B1A33]"
                       : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
@@ -118,14 +122,14 @@ export default function HalamanTc() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="ant-hero-follow lg:col-span-6">
             <Gardu3DInteraktif isEn={isEn} modeAwal="relay" />
           </div>
         </div>
       </section>
 
       <section className="bg-white py-14 lg:py-20">
-        <div className="ant-shell">
+        <div key={tab} className="ant-shell ant-tab-panel">
           {tab === "estimator" && <EstimatorTc isEn={isEn} />}
 
           {tab === "standar" && (
@@ -169,14 +173,14 @@ export default function HalamanTc() {
                         type="button"
                         aria-pressed={ok}
                         onClick={() => toggleChecklist(idx)}
-                        className={`flex min-h-[48px] items-start gap-3 border p-3.5 text-left text-[13.5px] leading-[1.5] transition-colors ${
+                        className={`flex min-h-[48px] items-start gap-3 border p-3.5 text-left text-[13.5px] leading-[1.5] transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] ${
                           ok
                             ? "border-[#15499A] bg-[#EBF3FC] text-[#0B192F]"
                             : "border-[#15499A]/18 bg-white text-[#243247] hover:border-[#15499A]/50"
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-semibold ${
+                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-semibold transition-colors ${
                             ok
                               ? "border-[#15499A] bg-[#15499A] text-white"
                               : "border-[#15499A]/35 bg-white"
@@ -210,7 +214,7 @@ export default function HalamanTc() {
                 {STUDI_KASUS_TC.map((sk) => (
                   <div
                     key={sk.judul}
-                    className="flex flex-col border border-[#15499A]/16 bg-white"
+                    className="group flex flex-col border border-[#15499A]/16 bg-white transition-colors duration-200 hover:border-[#15499A]/45"
                   >
                     <div className="aspect-[16/9] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
                       <img
@@ -219,7 +223,7 @@ export default function HalamanTc() {
                         width={800}
                         height={450}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="ant-photo-zoom h-full w-full object-cover"
                       />
                     </div>
                     <div className="flex flex-1 flex-col p-6">

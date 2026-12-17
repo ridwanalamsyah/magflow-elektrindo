@@ -1,9 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { LOGO_BIRU, LOGO_MERAH, LOGO_VIEWBOX, LOGO_WARNA } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
 import { APK_DOWNLOAD_URL, WA_NUMBER } from "./data";
 
@@ -45,7 +45,7 @@ const VARIANT_MAP: Record<NonNullable<AntoraBtnProps["variant"]>, string> = {
   "black-solid": "ant-button--black-solid",
 };
 
-/** Exact 58px Antora Split Button (.Button-text + .Button-icon). */
+/** Exact 58px Antora Split Button (.Button-text + .Button-icon) in Magflow Blue. */
 export function AntoraBtn({
   href,
   children,
@@ -108,8 +108,94 @@ export function AntoraBtn({
   );
 }
 
-/** Clean Subpage Header (Zero numbered eyebrows, clean architectural 12-col split). */
+/**
+ * Identitas Resmi PT. Magflow Elektrindo Persada:
+ * - "hero-top" (paling atas di atas video hero): seluruh ikon + tulisan putih semua & semi-transparan.
+ * - "original" (saat digulir ke bawah / header putih): warna asli logo (#0549A4 biru + #B6302A merah) & teks biru/navy asli.
+ * - "navy-surface" (di atas latar navy gelap footer/drawer): warna biru & merah asli yang tetap kontras tajam (tidak jadi putih polos).
+ */
+function MagflowBrandLockup({
+  mode,
+  size = "header",
+}: {
+  mode: "hero-top" | "original" | "navy-surface";
+  size?: "header" | "footer";
+}) {
+  const iconCls =
+    size === "footer" ? "h-[36px] w-auto shrink-0" : "h-[24px] w-auto shrink-0";
+  const titleCls =
+    size === "footer"
+      ? "u-pilat block text-[23px] leading-[0.95] tracking-[0.06em]"
+      : "u-pilat block text-[15.5px] leading-[0.95] tracking-[0.06em]";
+  const subCls =
+    size === "footer"
+      ? "u-pilat mt-[4px] block text-[10.5px] leading-none tracking-[0.15em]"
+      : "u-pilat mt-[2.5px] block text-[8.5px] leading-none tracking-[0.14em]";
+
+  const fillBiru =
+    mode === "hero-top"
+      ? "#FFFFFF"
+      : mode === "navy-surface"
+        ? "#2E78E6"
+        : LOGO_WARNA.biru;
+  const fillMerah =
+    mode === "hero-top"
+      ? "#FFFFFF"
+      : mode === "navy-surface"
+        ? "#E03B34"
+        : LOGO_WARNA.merah;
+
+  const warnaUtama =
+    mode === "hero-top"
+      ? "text-white"
+      : mode === "navy-surface"
+        ? "text-white"
+        : "text-[#0549A4]";
+  const warnaSub =
+    mode === "hero-top"
+      ? "text-white/90"
+      : mode === "navy-surface"
+        ? "text-[#8AB8FF]"
+        : "text-[#0B1A33]";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2.5 transition-opacity duration-300 ${
+        mode === "hero-top" ? "opacity-75 hover:opacity-100" : "opacity-100"
+      }`}
+    >
+      <svg
+        viewBox={LOGO_VIEWBOX}
+        role="img"
+        aria-label="PT. Magflow Elektrindo Persada"
+        className={iconCls}
+      >
+        <g fill={fillBiru} className="transition-colors duration-300">
+          {LOGO_BIRU.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+        <g fill={fillMerah} className="transition-colors duration-300">
+          {LOGO_MERAH.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+      </svg>
+      <span className="flex flex-col">
+        <span className={`${titleCls} transition-colors duration-300 ${warnaUtama}`}>
+          MAGFLOW
+        </span>
+        <span className={`${subCls} transition-colors duration-300 ${warnaSub}`}>
+          ELEKTRINDO PERSADA
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** Subpage Architectural Header on Deep Magflow Electrical Navy. */
 export function AntoraPageHeader({
+  eyebrow,
   title,
   description,
   children,
@@ -120,17 +206,18 @@ export function AntoraPageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="border-b border-black/10 bg-white pt-16 pb-14 lg:pt-24 lg:pb-20">
+    <section className="ant-carbon-surface border-b border-white/12 pt-16 pb-14 lg:pt-24 lg:pb-20">
       <div className="ant-section">
+        {eyebrow && <p className="u-pilat-15 mb-4 text-[#8AB8FF]">{eyebrow}</p>}
         <div className="grid items-start gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <h1 className="u-h3 text-black">{title}</h1>
+            <h1 className="u-h3 text-white">{title}</h1>
           </div>
           <div className="lg:col-span-5 lg:justify-self-end lg:text-right">
-            <p className="max-w-[508px] text-[18px] leading-[1.35] text-black">{description}</p>
+            <p className="max-w-[508px] text-[18px] leading-[1.35] text-white/80">{description}</p>
           </div>
         </div>
-        {children && <div className="mt-12 border-t border-black/10 pt-8">{children}</div>}
+        {children && <div className="mt-12 border-t border-white/15 pt-8">{children}</div>}
       </div>
     </section>
   );
@@ -157,7 +244,7 @@ export function ShellSitus({
 
   useEffect(() => {
     const cek = () => {
-      setTergulir(window.scrollY > 80);
+      setTergulir(window.scrollY > 48);
     };
     cek();
     window.addEventListener("scroll", cek, { passive: true });
@@ -174,61 +261,56 @@ export function ShellSitus({
   const transparanDiHero = heroPenuh && !tergulir;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-black">
+    <div className="flex min-h-dvh flex-col bg-white text-[#0B192F]">
       {/* =================================================================
-          1:1 Antora Header:
-          - Over Hero: transparent background, 1px rgba(255,255,255,0.12) bottom border on left bar,
-            centered 14px white nav, flush white right split CTA ("Hubungi Kami | →", hover #F2DC6D).
-          - Scrolled / Subpage: crisp #FFFFFF bar, black logo, centered 14px black nav,
-            flush black right split CTA ("Hubungi Kami | →" with 1px white gap).
+          1:1 Antora Header Adapted for PT. Magflow Elektrindo Persada:
+          - Paling atas di atas video hero: latar transparan, logo + MAGFLOW ELEKTRINDO PERSADA
+            putih semua semi-transparan (opacity-75), navigasi putih semi-transparan.
+          - Saat digulir ke bawah / halaman dalam: latar putih bersih, logo kembali ke warna
+            aslinya (#0549A4 biru + #B6302A merah), tombol kanan biru Magflow (#15499A).
           ================================================================= */}
       <header
-        className={
+        className={`${
+          heroPenuh ? "fixed" : "sticky"
+        } inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch transition-colors duration-300 ${
           transparanDiHero
-            ? "absolute inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch text-white"
-            : `${heroPenuh ? "fixed" : "sticky"} inset-x-0 top-0 z-50 flex h-[58px] w-full items-stretch bg-white text-black`
-        }
+            ? "bg-[#07152B]/15 text-white"
+            : "bg-white/98 text-[#0B192F] shadow-[0_1px_0_rgba(21,73,154,0.12)] backdrop-blur-md"
+        }`}
       >
         <div
-          className={`relative flex flex-1 items-center justify-between ${
-            transparanDiHero ? "border-b border-white/12" : "border-b border-black/10"
+          className={`relative flex flex-1 items-center justify-between transition-colors duration-300 ${
+            transparanDiHero ? "border-b border-white/15" : "border-b border-[#15499A]/12"
           }`}
         >
-          {/* Logo Kiri (32px margin persis .Header-logo Antora) */}
-          <Link
-            href="/"
-            className="ml-4 flex items-center gap-2.5 sm:ml-6 lg:ml-8"
-          >
-            <img
-              src="/assets/logo.png"
-              alt="PT. Magflow Elektrindo Persada"
-              className={`h-[22px] w-auto shrink-0 ${
-                transparanDiHero ? "brightness-0 invert" : "brightness-0"
-              }`}
+          {/* Logo Kiri: Putih semi-transparan di puncak hero -> Warna asli saat digulir ke bawah */}
+          <Link href="/" className="ml-4 flex items-center sm:ml-6 lg:ml-8">
+            <MagflowBrandLockup
+              mode={transparanDiHero ? "hero-top" : "original"}
+              size="header"
             />
-            <span className="u-pilat text-[18px] tracking-[0.06em]">MAGFLOW</span>
           </Link>
 
-          {/* Navigasi Tengah Absolut (14px regular, gap 32px persis .HeaderNav Antora) */}
+          {/* Navigasi Tengah (14px regular) */}
           <nav
             aria-label={isEn ? "Header Navigation" : "Navigasi Utama"}
-            className="hidden xl:block"
-            style={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-            }}
+            className="mx-6 hidden xl:block"
           >
-            <ul className="flex items-center gap-8">
+            <ul className="flex items-center gap-6 2xl:gap-8">
               {NAV_ITEMS.map((item) => {
                 const aktif = pathname.startsWith(item.href);
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className={`whitespace-nowrap text-[14px] leading-[1.35] font-normal transition-opacity ${
-                        aktif ? "opacity-100" : "opacity-85 hover:opacity-55"
+                      className={`whitespace-nowrap text-[14px] leading-[1.35] transition-colors ${
+                        transparanDiHero
+                          ? aktif
+                            ? "font-medium text-white"
+                            : "text-white/80 hover:text-white"
+                          : aktif
+                            ? "font-semibold text-[#15499A]"
+                            : "text-[#0B192F]/85 hover:text-[#15499A]"
                       }`}
                     >
                       {isEn ? item.en : item.id}
@@ -238,6 +320,8 @@ export function ShellSitus({
               })}
             </ul>
           </nav>
+
+          <div className="hidden w-4 xl:block" aria-hidden />
 
           {/* Hamburger Mobile / Tablet */}
           <button
@@ -279,17 +363,12 @@ export function ShellSitus({
         </Link>
       </header>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu (Deep Electrical Navy Surface + Full Color Brand Lockup) */}
       {menuOpen && (
         <div className="ant-carbon-surface fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto p-6 sm:p-8">
           <div className="flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2.5">
-              <img
-                src="/assets/logo.png"
-                alt="PT. Magflow Elektrindo Persada"
-                className="h-[22px] w-auto brightness-0 invert"
-              />
-              <span className="u-pilat text-[18px] tracking-[0.06em] text-white">MAGFLOW</span>
+            <Link href="/" className="flex items-center">
+              <MagflowBrandLockup mode="navy-surface" size="header" />
             </Link>
             <button
               type="button"
@@ -303,19 +382,19 @@ export function ShellSitus({
 
           <ul className="my-10 space-y-5">
             <li>
-              <Link href="/" className="u-h4 block text-white hover:opacity-60">
+              <Link href="/" className="u-h4 block text-white hover:text-[#8AB8FF]">
                 {isEn ? "Home" : "Beranda"}
               </Link>
             </li>
             {NAV_ITEMS.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="u-h4 block text-white hover:opacity-60">
+                <Link href={item.href} className="u-h4 block text-white hover:text-[#8AB8FF]">
                   {isEn ? item.en : item.id}
                 </Link>
               </li>
             ))}
             <li>
-              <Link href="/kontak" className="u-h4 block text-white hover:opacity-60">
+              <Link href="/kontak" className="u-h4 block text-white hover:text-[#8AB8FF]">
                 {isEn ? "Contact" : "Kontak"}
               </Link>
             </li>
@@ -339,25 +418,20 @@ export function ShellSitus({
       <div className="flex-1">{children}</div>
 
       {/* =================================================================
-          1:1 Antora Grainy Charcoal Footer (final_step_29.png exact grid)
+          1:1 Antora 5-Zone Footer on Magflow Deep Electrical Navy (#0B1A33)
           ================================================================= */}
       <footer className="ant-carbon-surface overflow-hidden py-[96px] lg:py-[148px]">
         <div className="ant-section grid gap-y-16 lg:grid-cols-12 lg:gap-x-[8px] lg:gap-y-0">
-          {/* 1. Logo (col 2 / span 6, mb 104px) */}
+          {/* 1. Full Brand Lockup in Dual Blue + Red Colors (col 2 / span 6, mb 104px) */}
           <div className="lg:col-span-6 lg:col-start-2 lg:mb-[104px]">
-            <Link href="/" className="inline-flex items-center gap-3.5">
-              <img
-                src="/assets/logo.png"
-                alt=""
-                className="h-[34px] w-auto brightness-0 invert"
-              />
-              <span className="u-pilat text-[26px] tracking-[0.06em] text-white">MAGFLOW</span>
+            <Link href="/" className="inline-flex items-center">
+              <MagflowBrandLockup mode="navy-surface" size="footer" />
             </Link>
           </div>
 
           {/* 2. White-Underline Input Form (col 8 / span 4, mb 104px) */}
           <div className="lg:col-span-4 lg:col-start-8 lg:mb-[104px]">
-            <h2 className="u-pilat-15 mb-8 text-white lg:mb-12">
+            <h2 className="u-pilat-15 mb-8 text-[#8AB8FF] lg:mb-12">
               {isEn ? "Verify QR Test Report" : "Cek Sertifikat Uji QR"}
             </h2>
             <form onSubmit={cekQrFooter} className="relative">
@@ -369,12 +443,12 @@ export function ShellSitus({
                   isEn ? "Report code (e.g. UJI-2026-081)" : "Nomor laporan (mis. UJI-2026-081)"
                 }
                 aria-label={isEn ? "Report code" : "Nomor laporan"}
-                className="w-full rounded-none border-0 border-b border-white bg-transparent py-3 pr-9 text-[16px] text-white placeholder:text-white/50 outline-none"
+                className="w-full rounded-none border-0 border-b border-white/70 bg-transparent py-3 pr-9 text-[16px] text-white placeholder:text-white/45 outline-none focus:border-[#8AB8FF]"
               />
               <button
                 type="submit"
                 aria-label={isEn ? "Verify report" : "Periksa laporan"}
-                className="absolute top-3 right-0 inline-flex h-6 w-7 items-center justify-end text-white/55 transition-opacity hover:text-white"
+                className="absolute top-3 right-0 inline-flex h-6 w-7 items-center justify-end text-white/65 transition-colors hover:text-[#8AB8FF]"
               >
                 <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden>
                   <path
@@ -395,7 +469,7 @@ export function ShellSitus({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
-                className="inline-flex h-[42px] w-[42px] items-center justify-center border border-white/50 text-white transition-colors hover:border-white hover:bg-white hover:text-black"
+                className="inline-flex h-[42px] w-[42px] items-center justify-center border border-white/40 text-white transition-colors hover:border-[#15499A] hover:bg-[#15499A] hover:text-white"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.1.5.2.5.3.1.2.1.8-.1 1.4Z" />
@@ -404,7 +478,7 @@ export function ShellSitus({
               <a
                 href="mailto:magflow.e.persada@gmail.com"
                 aria-label="Email"
-                className="inline-flex h-[42px] w-[42px] items-center justify-center border border-white/50 text-white transition-colors hover:border-white hover:bg-white hover:text-black"
+                className="inline-flex h-[42px] w-[42px] items-center justify-center border border-white/40 text-white transition-colors hover:border-[#15499A] hover:bg-[#15499A] hover:text-white"
               >
                 <svg
                   width="16"
@@ -420,7 +494,7 @@ export function ShellSitus({
                 </svg>
               </a>
             </div>
-            <p className="mt-12 text-[14px] leading-[1.35] text-white">
+            <p className="mt-12 text-[14px] leading-[1.35] text-white/85">
               ©2026 PT. Magflow Elektrindo Persada
             </p>
           </div>
@@ -429,42 +503,42 @@ export function ShellSitus({
           <div className="lg:col-span-3 lg:col-start-8 lg:self-end">
             <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-[14px] leading-[1.35] text-white sm:grid-flow-col sm:grid-cols-none sm:grid-rows-4">
               <li>
-                <Link href="/layanan" className="transition-opacity hover:opacity-50">
+                <Link href="/layanan" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Services" : "Layanan"}
                 </Link>
               </li>
               <li>
-                <Link href="/tc" className="transition-opacity hover:opacity-50">
+                <Link href="/tc" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Testing" : "Pengujian"}
                 </Link>
               </li>
               <li>
-                <Link href="/proyek" className="transition-opacity hover:opacity-50">
+                <Link href="/proyek" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Projects" : "Proyek"}
                 </Link>
               </li>
               <li>
-                <Link href="/kalkulator" className="transition-opacity hover:opacity-50">
+                <Link href="/kalkulator" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Solar PV" : "Kalkulator PLTS"}
                 </Link>
               </li>
               <li>
-                <Link href="/tentang" className="transition-opacity hover:opacity-50">
+                <Link href="/tentang" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Company" : "Tentang"}
                 </Link>
               </li>
               <li>
-                <Link href="/karier" className="transition-opacity hover:opacity-50">
+                <Link href="/karier" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Careers" : "Karier"}
                 </Link>
               </li>
               <li>
-                <Link href="/kontak" className="transition-opacity hover:opacity-50">
+                <Link href="/kontak" className="transition-colors hover:text-[#8AB8FF]">
                   {isEn ? "Contact" : "Kontak"}
                 </Link>
               </li>
               <li>
-                <Link href="/portal-masuk" className="transition-opacity hover:opacity-50">
+                <Link href="/portal-masuk" className="transition-colors hover:text-[#8AB8FF]">
                   Portal
                 </Link>
               </li>
@@ -472,13 +546,13 @@ export function ShellSitus({
                 <a
                   href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
                   download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
-                  className="transition-opacity hover:opacity-50"
+                  className="transition-colors hover:text-[#8AB8FF]"
                 >
                   {isEn ? "Profile PDF" : "Profil PDF"}
                 </a>
               </li>
               <li>
-                <a href={APK_DOWNLOAD_URL} className="transition-opacity hover:opacity-50">
+                <a href={APK_DOWNLOAD_URL} className="transition-colors hover:text-[#8AB8FF]">
                   Android APK
                 </a>
               </li>
@@ -486,7 +560,7 @@ export function ShellSitus({
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="text-left transition-opacity hover:opacity-50"
+                  className="text-left transition-colors hover:text-[#8AB8FF]"
                 >
                   {lang === "id" ? "English" : "Indonesia"}
                 </button>
@@ -494,7 +568,7 @@ export function ShellSitus({
             </ul>
           </div>
 
-          {/* 5. Monochrome B&W National Flag (col 11 / span 1, self-end) */}
+          {/* 5. National Flag Emblem (col 11 / span 1, self-end) */}
           <div className="lg:col-span-1 lg:col-start-11 lg:flex lg:justify-end lg:self-end">
             <svg
               width="92"
@@ -504,8 +578,8 @@ export function ShellSitus({
               aria-label="Indonesia"
               className="w-[80px] lg:w-[92px]"
             >
-              <rect x="0.5" y="0.5" width="91" height="27.5" fill="#767676" />
-              <rect x="0.5" y="28" width="91" height="27.5" fill="#EBEBEB" />
+              <rect x="0.5" y="0.5" width="91" height="27.5" fill="#C9362F" opacity="0.88" />
+              <rect x="0.5" y="28" width="91" height="27.5" fill="#F1F5F9" />
               <rect x="0.5" y="0.5" width="91" height="55" fill="none" stroke="rgba(255,255,255,0.45)" />
             </svg>
           </div>

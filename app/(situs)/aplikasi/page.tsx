@@ -45,22 +45,22 @@ export default function HalamanAplikasi() {
 
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell max-w-4xl">
-          <p className="ant-mono text-[#6E6E68]">INSTALLATION GUIDE</p>
-          <h2 className="ant-display mt-2 text-[28px] text-[#111111] sm:text-[36px]">
+          <p className="ant-mono text-[#15499A]/80">INSTALLATION GUIDE</p>
+          <h2 className="ant-display mt-2 text-[28px] text-[#0B192F] sm:text-[36px]">
             PANDUAN PEMASANGAN PERANGKAT
           </h2>
-          <ol className="mt-8 divide-y divide-[#111111]/12 border border-[#111111]/16 bg-[#FAFAFA]">
+          <ol className="mt-8 divide-y divide-[#15499A]/12 border border-[#15499A]/16 bg-[#FAFAFA]">
             {LANGKAH.map((l, i) => (
               <li
                 key={l}
-                className="flex items-start gap-5 px-6 py-4 text-[14.5px] leading-[1.6] text-[#444440]"
+                className="flex items-start gap-5 px-6 py-4 text-[14.5px] leading-[1.6] text-[#243247]"
               >
-                <span className="ant-mono mt-1 shrink-0 text-[#111111]">0{i + 1}</span>
+                <span className="ant-mono mt-1 shrink-0 text-[#0B192F]">0{i + 1}</span>
                 <span>{l}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-8 border-l-2 border-[#111111] bg-[#F4F2ED] px-5 py-4 text-[13.5px] leading-[1.6] text-[#444440]">
+          <p className="mt-8 border-l-2 border-[#15499A] bg-[#F4F2ED] px-5 py-4 text-[13.5px] leading-[1.6] text-[#243247]">
             Belum punya kata sandi, ganti HP, atau lupa kata sandi? Hubungi HR. Satu akun hanya
             aktif di satu perangkat terdaftar; perpindahan perangkat disetujui HR dari Panel Kantor.
           </p>

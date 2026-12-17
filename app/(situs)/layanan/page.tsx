@@ -41,7 +41,7 @@ export default function HalamanLayanan() {
       </section>
 
       {/* 6 Layanan Utama (0px Architectural Cards) */}
-      <section className="border-b border-[#111111]/14 bg-white py-16 lg:py-24">
+      <section className="border-b border-[#15499A]/15 bg-white py-16 lg:py-24">
         <div className="ant-shell">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {LAYANAN_LIST.map((item) => {
@@ -56,11 +56,11 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={item.no}
-                  className={`group flex flex-col border border-[#111111]/15 transition-colors hover:border-[#111111] ${
-                    isSolar ? "bg-[#F4F2ED]" : "bg-[#EFF5FA]/55"
+                  className={`group flex flex-col border border-[#15499A]/16 transition-colors hover:border-[#15499A] ${
+                    isSolar ? "bg-[#F4F2ED]" : "bg-[#EBF3FC]/55"
                   }`}
                 >
-                  <div className="aspect-[16/10] overflow-hidden border-b border-[#111111]/12 bg-[#1F2122]">
+                  <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
                     <img
                       src={item.img}
                       alt={txt.judul}
@@ -70,15 +70,15 @@ export default function HalamanLayanan() {
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-6">
                     <div>
-                      <span className="ant-mono text-[10px] text-[#6E6E68]">SCOPE {item.no}</span>
-                      <h2 className="ant-title mt-2 text-[20px] text-[#111111]">{txt.judul}</h2>
-                      <p className="mt-2.5 text-[14px] leading-[1.6] text-[#444440]">
+                      <span className="ant-mono text-[10px] text-[#15499A]/80">SCOPE {item.no}</span>
+                      <h2 className="ant-title mt-2 text-[20px] text-[#0B192F]">{txt.judul}</h2>
+                      <p className="mt-2.5 text-[14px] leading-[1.6] text-[#243247]">
                         {txt.deskripsi}
                       </p>
                     </div>
                     <Link
                       href={targetHref}
-                      className="ant-mono mt-6 inline-flex items-center justify-between border-t border-[#111111]/14 pt-4 text-[11px] text-[#111111]"
+                      className="ant-mono mt-6 inline-flex items-center justify-between border-t border-[#15499A]/15 pt-4 text-[11px] text-[#0B192F]"
                     >
                       <span>{txt.cta}</span>
                       <span className="transition-transform group-hover:translate-x-1">→</span>
@@ -118,7 +118,7 @@ export default function HalamanLayanan() {
                   >
                     <span
                       className={`ant-mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[11px] transition ${
-                        aktif ? "bg-white text-[#111111]" : "border border-white/25 text-white/70"
+                        aktif ? "bg-white text-[#0B1A33]" : "border border-white/25 text-white/70"
                       }`}
                     >
                       0{st.no}
@@ -160,16 +160,16 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Cirata 145 MWac Interactive Toggle */}
-      <section className="border-b border-[#111111]/14 bg-[#F4F2ED] py-16 lg:py-24">
+      <section className="border-b border-[#15499A]/15 bg-[#F4F2ED] py-16 lg:py-24">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
-            <p className="ant-mono text-[#6E6E68]">
+            <p className="ant-mono text-[#15499A]/80">
               {isEn ? "UTILITY-SCALE SOLAR" : "ENERGI SURYA SKALA UTILITAS"}
             </p>
-            <h2 className="ant-display text-[32px] text-[#111111] sm:text-[42px]">
+            <h2 className="ant-display text-[32px] text-[#0B192F] sm:text-[42px]">
               CIRATA 145 MWAC FLOATING SOLAR
             </h2>
-            <p className="text-[14.5px] leading-[1.6] text-[#444440]">
+            <p className="text-[14.5px] leading-[1.6] text-[#243247]">
               {isEn
                 ? "Entrusted by PT. PowerChina International Indonesia for Onshore & Offshore Predictive Maintenance at Southeast Asia's largest floating solar plant."
                 : "Dipercaya PT. PowerChina International Indonesia untuk pelaksanaan Predictive Maintenance Onshore & Offshore pada PLTS terapung terbesar di Asia Tenggara."}
@@ -183,7 +183,7 @@ export default function HalamanLayanan() {
 
           <div className="space-y-4 lg:col-span-7">
             <div className="flex justify-end">
-              <div className="inline-flex border border-[#111111]/25 bg-white">
+              <div className="inline-flex border border-[#15499A]/25 bg-white">
                 {(
                   [
                     { id: "foto", label: isEn ? "SITE PHOTO" : "FOTO LAPANGAN" },
@@ -196,8 +196,8 @@ export default function HalamanLayanan() {
                     onClick={() => setCirataMode(opt.id)}
                     className={`ant-mono px-4 py-2 text-[10.5px] transition ${
                       cirataMode === opt.id
-                        ? "bg-[#111111] text-white"
-                        : "text-[#444440] hover:text-[#111111]"
+                        ? "bg-[#15499A] text-white"
+                        : "text-[#243247] hover:text-[#0B192F]"
                     }`}
                   >
                     {opt.label}
@@ -207,7 +207,7 @@ export default function HalamanLayanan() {
             </div>
 
             {cirataMode === "foto" ? (
-              <div className="overflow-hidden border border-[#111111]/16 bg-white">
+              <div className="overflow-hidden border border-[#15499A]/16 bg-white">
                 <img
                   src="/assets/generated/img-69238ca7f2343e93.jpg"
                   alt="PLTS Terapung Cirata 145 MWac"
@@ -216,7 +216,7 @@ export default function HalamanLayanan() {
                 />
               </div>
             ) : (
-              <div className="overflow-hidden border border-[#111111]/16 bg-[#1F2122] p-2">
+              <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33] p-2">
                 <FloatingSolarCanvas />
               </div>
             )}
@@ -229,14 +229,14 @@ export default function HalamanLayanan() {
         <div className="ant-shell">
           <div className="mb-12 grid items-end gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <p className="ant-mono text-[#6E6E68]">
+              <p className="ant-mono text-[#15499A]/80">
                 {isEn ? "CALIBRATED INSTRUMENT FLEET" : "ARMADA PERALATAN UJI TERKALIBRASI"}
               </p>
-              <h2 className="ant-display mt-3 text-[32px] text-[#111111] sm:text-[44px]">
+              <h2 className="ant-display mt-3 text-[32px] text-[#0B192F] sm:text-[44px]">
                 {isEn ? "READY FOR NATIONWIDE DISPATCH" : "OMICRON, KOCOS & MEGGER SIAP MOBILISASI"}
               </h2>
             </div>
-            <p className="text-[14.5px] leading-[1.6] text-[#444440] lg:col-span-5">
+            <p className="text-[14.5px] leading-[1.6] text-[#243247] lg:col-span-5">
               {isEn
                 ? "Available for turnkey commissioning mobilization or short-term project rental with active calibration certificates."
                 : "Tersedia untuk mobilisasi tim pengujian langsung maupun sewa proyek dengan sertifikat kalibrasi aktif."}
@@ -252,9 +252,9 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={txt.title}
-                  className="flex flex-col border border-[#111111]/16 bg-white transition-colors hover:border-[#111111]"
+                  className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A]"
                 >
-                  <div className="aspect-[16/10] overflow-hidden border-b border-[#111111]/12 bg-[#FAFAFA]">
+                  <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#FAFAFA]">
                     <img
                       src={eq.img}
                       alt={txt.title}
@@ -263,23 +263,23 @@ export default function HalamanLayanan() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-6">
-                    <p className="ant-mono text-[10.5px] text-[#6E6E68]">{eq.brand}</p>
-                    <h3 className="ant-title mt-1.5 text-[18px] text-[#111111]">{txt.title}</h3>
-                    <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#444440]">
+                    <p className="ant-mono text-[10.5px] text-[#15499A]/80">{eq.brand}</p>
+                    <h3 className="ant-title mt-1.5 text-[18px] text-[#0B192F]">{txt.title}</h3>
+                    <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#243247]">
                       {txt.specs.map((sp) => (
                         <li key={sp} className="flex items-start gap-2.5">
-                          <span className="mt-2 h-1 w-1 shrink-0 bg-[#111111]" />
+                          <span className="mt-2 h-1 w-1 shrink-0 bg-[#15499A]" />
                           <span>{sp}</span>
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-5 flex items-center justify-between border-t border-[#111111]/12 pt-4">
-                      <span className="ant-mono text-[10px] text-[#111111]">● {txt.avail}</span>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#15499A]/14 pt-4">
+                      <span className="ant-mono text-[10px] text-[#0B192F]">● {txt.avail}</span>
                       <a
                         href={waHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ant-mono text-[10.5px] font-semibold text-[#111111] underline underline-offset-4"
+                        className="ant-mono text-[10.5px] font-semibold text-[#0B192F] underline underline-offset-4"
                       >
                         {isEn ? "REQUEST →" : "AJUKAN →"}
                       </a>

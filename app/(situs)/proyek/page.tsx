@@ -59,7 +59,7 @@ export default function HalamanProyek() {
                 onClick={() => setFilter(f.k)}
                 className={`ant-mono border-r border-b border-white/20 px-4 py-2.5 text-[10.5px] transition-colors ${
                   filter === f.k
-                    ? "bg-white text-[#111111]"
+                    ? "bg-white text-[#0B1A33]"
                     : "bg-white/[0.03] text-white/78 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -76,7 +76,7 @@ export default function HalamanProyek() {
             placeholder={
               isEn ? "Search client, city, or voltage..." : "Cari klien, lokasi, atau tegangan..."
             }
-            className="h-10 w-full max-w-xs border border-white/25 bg-white px-3.5 text-sm text-[#111111] placeholder:text-[#6E6E68] outline-none focus:border-white"
+            className="h-10 w-full max-w-xs border border-white/25 bg-white px-3.5 text-sm text-[#0B192F] placeholder:text-[#15499A]/80 outline-none focus:border-white"
           />
         </div>
       </AntoraPageHeader>
@@ -84,8 +84,8 @@ export default function HalamanProyek() {
       <section className="bg-white py-14 lg:py-20">
         <div className="ant-shell">
           {daftar.length === 0 ? (
-            <div className="border border-[#111111]/16 bg-[#F4F2ED] p-12 text-center">
-              <p className="ant-title text-lg text-[#111111]">
+            <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-12 text-center">
+              <p className="ant-title text-lg text-[#0B192F]">
                 {isEn ? "No matching projects found" : "Tidak ada proyek yang cocok"}
               </p>
               <button
@@ -94,7 +94,7 @@ export default function HalamanProyek() {
                   setFilter("all");
                   setCari("");
                 }}
-                className="ant-mono mt-3 text-[11px] text-[#111111] underline underline-offset-4"
+                className="ant-mono mt-3 text-[11px] text-[#0B192F] underline underline-offset-4"
               >
                 {isEn ? "RESET FILTER" : "TAMPILKAN SEMUA PROYEK"}
               </button>
@@ -108,37 +108,37 @@ export default function HalamanProyek() {
                     key={p.id}
                     type="button"
                     onClick={() => setTerpilih(p)}
-                    className="group flex cursor-pointer flex-col justify-start border border-[#111111]/16 bg-white text-left transition-colors hover:border-[#111111]"
+                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-colors hover:border-[#15499A]"
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#111111]/12 bg-[#F4F2ED]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#15499A]/14 bg-[#F4F2ED]">
                       <img
                         src={p.img}
                         alt={txt.title}
                         loading="lazy"
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                       />
-                      <span className="ant-mono absolute top-3 left-3 bg-white/95 px-2.5 py-0.5 text-[10px] text-[#111111]">
+                      <span className="ant-mono absolute top-3 left-3 bg-white/95 px-2.5 py-0.5 text-[10px] text-[#0B192F]">
                         {p.badge}
                       </span>
-                      <span className="ant-mono absolute top-3 right-3 bg-[#111111]/85 px-2 py-0.5 text-[10px] text-white">
+                      <span className="ant-mono absolute top-3 right-3 bg-[#15499A]/90 px-2 py-0.5 text-[10px] text-white">
                         {p.year}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <p className="ant-mono text-[10px] text-[#6E6E68]">{p.client}</p>
-                        <h2 className="ant-title mt-1.5 text-[18px] text-[#111111] group-hover:underline">
+                        <p className="ant-mono text-[10px] text-[#15499A]/80">{p.client}</p>
+                        <h2 className="ant-title mt-1.5 text-[18px] text-[#0B192F] group-hover:underline">
                           {txt.title}
                         </h2>
-                        <p className="mt-2 text-[13.5px] leading-[1.55] text-[#444440]">
+                        <p className="mt-2 text-[13.5px] leading-[1.55] text-[#243247]">
                           {txt.desc}
                         </p>
                       </div>
-                      <div className="mt-5 flex flex-wrap gap-1.5 border-t border-[#111111]/10 pt-3.5">
+                      <div className="mt-5 flex flex-wrap gap-1.5 border-t border-[#15499A]/12 pt-3.5">
                         {p.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="ant-mono bg-[#F4F2ED] px-2 py-0.5 text-[10px] text-[#444440]"
+                            className="ant-mono bg-[#F4F2ED] px-2 py-0.5 text-[10px] text-[#243247]"
                           >
                             {tag}
                           </span>
@@ -180,9 +180,9 @@ export default function HalamanProyek() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[#111111] bg-white shadow-2xl"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[#15499A] bg-white shadow-2xl"
           >
-            <div className="relative aspect-[16/10] bg-[#1F2122]">
+            <div className="relative aspect-[16/10] bg-[#0B1A33]">
               <img
                 src={terpilih.img}
                 alt={isEn ? terpilih.enText.title : terpilih.idText.title}
@@ -192,32 +192,32 @@ export default function HalamanProyek() {
                 type="button"
                 onClick={() => setTerpilih(null)}
                 aria-label="Tutup modal"
-                className="absolute top-0 right-0 flex h-12 w-12 items-center justify-center bg-white text-xl text-[#111111] hover:bg-[#F4F2ED]"
+                className="absolute top-0 right-0 flex h-12 w-12 items-center justify-center bg-white text-xl text-[#0B192F] hover:bg-[#F4F2ED]"
               >
                 ×
               </button>
             </div>
             <div className="p-6 sm:p-8">
-              <p className="ant-mono text-[#6E6E68]">
+              <p className="ant-mono text-[#15499A]/80">
                 {terpilih.client} · {terpilih.year} · {terpilih.badge}
               </p>
-              <h3 className="ant-title mt-2 text-2xl text-[#111111]">
+              <h3 className="ant-title mt-2 text-2xl text-[#0B192F]">
                 {isEn ? terpilih.enText.title : terpilih.idText.title}
               </h3>
-              <p className="mt-3 text-[15px] leading-[1.6] text-[#444440]">
+              <p className="mt-3 text-[15px] leading-[1.6] text-[#243247]">
                 {isEn ? terpilih.enText.desc : terpilih.idText.desc}
               </p>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {terpilih.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="ant-mono border border-[#111111]/15 bg-[#F4F2ED] px-2.5 py-1 text-[10.5px] text-[#111111]"
+                    className="ant-mono border border-[#15499A]/16 bg-[#F4F2ED] px-2.5 py-1 text-[10.5px] text-[#0B192F]"
                   >
                     {tag}
                   </span>
                 ))}
               </div>
-              <div className="mt-6 flex justify-end gap-3 border-t border-[#111111]/14 pt-5">
+              <div className="mt-6 flex justify-end gap-3 border-t border-[#15499A]/15 pt-5">
                 <AntoraBtn
                   href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
                     `Halo PT. Magflow, saya tertarik berkonsultasi mengenai proyek serupa "${terpilih.idText.title}".`,

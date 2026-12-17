@@ -94,15 +94,15 @@ export default function HalamanKarier() {
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
-            <p className="ant-mono text-[#6E6E68]">
+            <p className="ant-mono text-[#15499A]/80">
               {isEn ? "OPEN POSITIONS" : "POSISI TERBUKA"}
             </p>
             {memuatDaftar ? (
-              <div className="border border-[#111111]/16 bg-[#F4F2ED] p-6 text-xs text-[#444440]">
+              <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-6 text-xs text-[#243247]">
                 Memuat daftar lowongan aktif...
               </div>
             ) : lowongan.length === 0 ? (
-              <div className="border border-[#111111]/16 bg-[#F4F2ED] p-6 text-xs text-[#444440]">
+              <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-6 text-xs text-[#243247]">
                 Saat ini seluruh kuota proyek sedang penuh. Anda tetap dapat mengirim lamaran umum
                 di formulir sebelah kanan.
               </div>
@@ -120,20 +120,20 @@ export default function HalamanKarier() {
                     }}
                     className={`w-full cursor-pointer border p-6 text-left transition ${
                       aktif
-                        ? "border-[#111111] bg-[#EFF5FA]"
-                        : "border-[#111111]/16 bg-white hover:border-[#111111]/55"
+                        ? "border-[#15499A] bg-[#EBF3FC]"
+                        : "border-[#15499A]/16 bg-white hover:border-[#15499A]/55"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <h2 className="ant-title text-[19px] text-[#111111]">{l.judul}</h2>
-                      <span className="ant-mono shrink-0 bg-[#111111] px-2.5 py-1 text-[10px] text-white">
+                      <h2 className="ant-title text-[19px] text-[#0B192F]">{l.judul}</h2>
+                      <span className="ant-mono shrink-0 bg-[#15499A] px-2.5 py-1 text-[10px] text-white">
                         {l.kuota}
                       </span>
                     </div>
-                    <p className="ant-mono mt-1.5 text-[10.5px] text-[#6E6E68]">
+                    <p className="ant-mono mt-1.5 text-[10.5px] text-[#15499A]/80">
                       {l.jenis} · {l.lokasi}
                     </p>
-                    <p className="mt-3 text-[13.5px] leading-[1.55] text-[#444440]">{l.syarat}</p>
+                    <p className="mt-3 text-[13.5px] leading-[1.55] text-[#243247]">{l.syarat}</p>
                   </button>
                 );
               })
@@ -143,14 +143,14 @@ export default function HalamanKarier() {
           <aside className="lg:col-span-5">
             <form
               onSubmit={kirimLamaran}
-              className="space-y-5 border border-[#111111]/18 bg-[#F4F2ED] p-6 sm:p-8"
+              className="space-y-5 border border-[#15499A]/18 bg-[#F4F2ED] p-6 sm:p-8"
             >
-              <div className="border-b border-[#111111]/14 pb-4">
-                <p className="ant-mono text-[#6E6E68]">APPLICATION FORM</p>
-                <h2 className="ant-title mt-1.5 text-xl text-[#111111]">
+              <div className="border-b border-[#15499A]/15 pb-4">
+                <p className="ant-mono text-[#15499A]/80">APPLICATION FORM</p>
+                <h2 className="ant-title mt-1.5 text-xl text-[#0B192F]">
                   {isEn ? "Apply for this role" : "Lamar posisi ini"}
                 </h2>
-                <p className="mt-1 text-xs font-medium text-[#444440]">
+                <p className="mt-1 text-xs font-medium text-[#243247]">
                   {posisi || "Lamaran umum tim lapangan"}
                 </p>
               </div>
@@ -158,7 +158,7 @@ export default function HalamanKarier() {
               {terkirim && (
                 <div
                   role="status"
-                  className="border border-[#111111]/25 bg-[#EFF5FA] p-4 text-xs font-medium text-[#111111]"
+                  className="border border-[#15499A]/25 bg-[#EBF3FC] p-4 text-xs font-medium text-[#0B192F]"
                 >
                   Lamaran Anda sudah kami terima. Tim HR akan menghubungi lewat WhatsApp bila profil
                   Anda sesuai.
@@ -167,7 +167,7 @@ export default function HalamanKarier() {
 
               <div className="space-y-4 text-xs">
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#444440]">
+                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
                     Nama lengkap *
                   </label>
                   <input
@@ -176,11 +176,11 @@ export default function HalamanKarier() {
                     required
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
-                    className="h-11 w-full border border-[#111111]/25 bg-white px-3.5 text-sm outline-none focus:border-[#111111]"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#444440]">
+                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
                     Nomor WhatsApp *
                   </label>
                   <input
@@ -190,11 +190,11 @@ export default function HalamanKarier() {
                     value={noHp}
                     onChange={(e) => setNoHp(e.target.value)}
                     placeholder="0812 xxxx xxxx"
-                    className="h-11 w-full border border-[#111111]/25 bg-white px-3.5 text-sm outline-none focus:border-[#111111]"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#444440]">
+                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
                     Domisili *
                   </label>
                   <input
@@ -204,11 +204,11 @@ export default function HalamanKarier() {
                     value={domisili}
                     onChange={(e) => setDomisili(e.target.value)}
                     placeholder="mis. Bandung / Lampung / Tangerang"
-                    className="h-11 w-full border border-[#111111]/25 bg-white px-3.5 text-sm outline-none focus:border-[#111111]"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-sm outline-none focus:border-[#15499A]"
                   />
                 </div>
                 <div>
-                  <label className="ant-mono mb-1.5 block text-[10px] text-[#444440]">
+                  <label className="ant-mono mb-1.5 block text-[10px] text-[#243247]">
                     Ringkasan pengalaman
                   </label>
                   <textarea
@@ -217,7 +217,7 @@ export default function HalamanKarier() {
                     value={pengalaman}
                     onChange={(e) => setPengalaman(e.target.value)}
                     placeholder="Proyek gardu induk, T&C, atau PLTS yang pernah ditangani"
-                    className="w-full border border-[#111111]/25 bg-white p-3.5 text-sm outline-none focus:border-[#111111]"
+                    className="w-full border border-[#15499A]/25 bg-white p-3.5 text-sm outline-none focus:border-[#15499A]"
                   />
                 </div>
                 <label className="flex cursor-pointer items-center gap-2.5 pt-1">
@@ -225,9 +225,9 @@ export default function HalamanKarier() {
                     type="checkbox"
                     checked={punyaAk3}
                     onChange={(e) => setPunyaAk3(e.target.checked)}
-                    className="h-4 w-4 accent-[#111111]"
+                    className="h-4 w-4 accent-[#15499A]"
                   />
-                  <span className="text-[#111111]">Saya memiliki sertifikat AK3 / K3 aktif</span>
+                  <span className="text-[#0B192F]">Saya memiliki sertifikat AK3 / K3 aktif</span>
                 </label>
               </div>
 

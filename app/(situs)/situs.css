@@ -1,12 +1,23 @@
 /* =====================================================================
-   Exact CSS Tokens & Layout Rules — Adapted 1:1 from antora.com/assets/css/main.css
-   Zero monospace tech clichés, exact Pilat-style extended uppercase display type,
-   exact FT-System-style 16px/1.35 body type, 208px vertical section rhythm.
+   Exact Antora Spatial & Typographic System — Adapted to Magflow Blue
+   PT. Magflow Elektrindo Persada (#0549A4 / #15499A Royal Cobalt Blue &
+   #0B1A33 Deep Electrical Navy), 208px vertical rhythm, 58px split buttons.
    ===================================================================== */
 
 .situs-magflow {
+  --mf-royal: #15499a;
+  --mf-royal-hover: #0d3677;
+  --mf-logo-blue: #0549a4;
+  --mf-navy: #0b1a33;
+  --mf-ink: #0b192f;
+  --mf-body: #243247;
+  --mf-ice: #ebf3fc;
+  --mf-ice-hover: #d6e7fb;
+  --mf-sand: #f6f5f0;
+  --mf-sand-hover: #ece9df;
+
   background-color: #ffffff;
-  color: #000000;
+  color: var(--mf-ink);
   font-family: var(--font-inter), Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.35;
@@ -81,7 +92,7 @@
   }
 }
 
-/* Antora .Section Horizontal Gutter (32px at >=1024px, full 1361px rail on 1425px viewport) */
+/* Antora .Section Horizontal Gutter (32px at >=1024px) */
 .ant-section,
 .ant-shell {
   width: 100%;
@@ -108,7 +119,7 @@
   }
 }
 
-/* Antora .mb-11.sm:mb-12 Vertical Section Breathing Room (208px on desktop, ZERO horizontal dividers) */
+/* Antora Vertical Section Breathing Room (208px on desktop, ZERO horizontal dividers) */
 .ant-mb {
   margin-bottom: 112px;
 }
@@ -119,7 +130,7 @@
   }
 }
 
-/* Exact Antora 58px Split-Box Buttons (.Button) */
+/* Exact 58px Split-Box Buttons (.Button) with Magflow Blue Adaptation */
 .ant-button,
 .ant-btn {
   display: inline-flex;
@@ -128,7 +139,7 @@
   border-radius: 0;
   font-family: var(--font-inter), Helvetica, sans-serif;
   font-size: 16px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.35;
   text-decoration: none;
   cursor: pointer;
@@ -168,51 +179,51 @@
     border-color 180ms ease;
 }
 
-/* Header Flush CTA (padding: 0 24px; font-size: 14px; 1px gap; #F2DC6D hover) */
+/* Header Flush CTA at Top Over Hero Video (Semi-translucent crisp white -> Magflow Blue hover) */
 .ant-button--header-top .ant-button-text {
   padding: 0 24px;
   font-size: 14px;
-  background: #ffffff;
-  color: #000000;
-  border: 1px solid #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b1a33;
+  border: 1px solid rgba(255, 255, 255, 0.92);
   border-right: 0;
 }
 .ant-button--header-top .ant-button-icon {
   margin-left: 1px;
-  background: #ffffff;
-  color: #000000;
-  border: 1px solid #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b1a33;
+  border: 1px solid rgba(255, 255, 255, 0.92);
 }
 .ant-button--header-top:hover .ant-button-text,
 .ant-button--header-top:hover .ant-button-icon {
-  background: #f2dc6d;
-  border-color: #f2dc6d;
-  color: #000000;
+  background: #15499a;
+  border-color: #15499a;
+  color: #ffffff;
 }
 
-/* Header Scrolled White Theme (Black CTA with 1px white gap) */
+/* Header Scrolled White Theme (Magflow Royal Blue CTA with 1px white gap) */
 .ant-button--header-scrolled .ant-button-text {
   padding: 0 24px;
   font-size: 14px;
-  background: #000000;
+  background: #15499a;
   color: #ffffff;
 }
 .ant-button--header-scrolled .ant-button-icon {
   margin-left: 1px;
-  background: #000000;
+  background: #15499a;
   color: #ffffff;
 }
 .ant-button--header-scrolled:hover .ant-button-text,
 .ant-button--header-scrolled:hover .ant-button-icon {
-  background: #f2dc6d;
-  color: #000000;
+  background: #0d3677;
+  color: #ffffff;
 }
 
-/* Solid White Split Button (1px transparent gap between text & 58x58 icon box) */
+/* Solid White Split Button (on Dark Navy Sections, 1px gap -> Magflow Blue hover) */
 .ant-button--white-solid .ant-button-text,
 .ant-btn-solid-light .ant-btn-label {
   background: #ffffff;
-  color: #000000;
+  color: #0b1a33;
   border: 1px solid #ffffff;
   border-right: 0;
 }
@@ -220,111 +231,117 @@
 .ant-btn-solid-light .ant-btn-icon {
   margin-left: 1px;
   background: #ffffff;
-  color: #000000;
+  color: #0b1a33;
   border: 1px solid #ffffff;
 }
 .ant-button--white-solid:hover .ant-button-text,
 .ant-button--white-solid:hover .ant-button-icon,
 .ant-btn-solid-light:hover .ant-btn-label,
 .ant-btn-solid-light:hover .ant-btn-icon {
-  background: transparent;
+  background: #15499a;
   color: #ffffff;
-  border-color: #ffffff;
+  border-color: #15499a;
 }
 
-/* Outlined White Split Button (Hero "Jelajahi | ↓" & Dark "Our Edge") */
+/* Outlined White Split Button (Hero "Jelajahi | ↓" & Deep Navy "Keunggulan Kami") */
 .ant-button--white-outline .ant-button-text,
 .ant-btn-ghost-light .ant-btn-label {
-  background: transparent;
+  background: rgba(11, 26, 51, 0.24);
   color: #ffffff;
-  border: 1px solid #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-right: 0;
 }
 .ant-button--white-outline .ant-button-icon,
 .ant-btn-ghost-light .ant-btn-icon {
-  background: transparent;
+  background: rgba(11, 26, 51, 0.24);
   color: #ffffff;
-  border: 1px solid #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.85);
 }
 .ant-button--white-outline:hover .ant-button-text,
 .ant-button--white-outline:hover .ant-button-icon,
 .ant-btn-ghost-light:hover .ant-btn-label,
 .ant-btn-ghost-light:hover .ant-btn-icon {
-  background: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
+  background: #15499a;
+  color: #ffffff;
+  border-color: #15499a;
 }
 
-/* Outlined Black Split Button (Light Sections) */
+/* Outlined Magflow Blue Split Button (Light Sections) */
 .ant-button--black-outline .ant-button-text,
 .ant-btn-outline-ink .ant-btn-label {
   background: transparent;
-  color: #000000;
-  border: 1px solid #000000;
+  color: #15499a;
+  border: 1px solid #15499a;
   border-right: 0;
 }
 .ant-button--black-outline .ant-button-icon,
 .ant-btn-outline-ink .ant-btn-icon {
   background: transparent;
-  color: #000000;
-  border: 1px solid #000000;
+  color: #15499a;
+  border: 1px solid #15499a;
 }
 .ant-button--black-outline:hover .ant-button-text,
 .ant-button--black-outline:hover .ant-button-icon,
 .ant-btn-outline-ink:hover .ant-btn-label,
 .ant-btn-outline-ink:hover .ant-btn-icon {
-  background: #000000;
+  background: #15499a;
   color: #ffffff;
-  border-color: #000000;
+  border-color: #15499a;
 }
 
-/* Solid Black Split Button */
+/* Solid Magflow Royal Blue Split Button */
 .ant-button--black-solid .ant-button-text,
 .ant-btn-solid-ink .ant-btn-label {
-  background: #000000;
+  background: #15499a;
   color: #ffffff;
-  border: 1px solid #000000;
+  border: 1px solid #15499a;
   border-right: 0;
 }
 .ant-button--black-solid .ant-button-icon,
 .ant-btn-solid-ink .ant-btn-icon {
   margin-left: 1px;
-  background: #000000;
+  background: #15499a;
   color: #ffffff;
-  border: 1px solid #000000;
+  border: 1px solid #15499a;
 }
 .ant-button--black-solid:hover .ant-button-text,
 .ant-button--black-solid:hover .ant-button-icon,
 .ant-btn-solid-ink:hover .ant-btn-label,
 .ant-btn-solid-ink:hover .ant-btn-icon {
-  background: transparent;
-  color: #000000;
-  border-color: #000000;
+  background: #0b1a33;
+  color: #ffffff;
+  border-color: #0b1a33;
 }
 
-/* Antora Grouped Link Cards (#F7F5F0 Sand & #EBF5FA Sky-Ice) */
+/* Antora Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
 .ant-card-sand {
-  background-color: #f7f5f0;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  transition: background-color 220ms ease;
+  background-color: #f6f5f0;
+  border: 1px solid rgba(11, 26, 51, 0.1);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease;
 }
 .ant-card-sand:hover {
-  background-color: #ece8dd;
+  background-color: #ece9df;
+  border-color: rgba(21, 73, 154, 0.28);
 }
 
 .ant-card-ice {
-  background-color: #ebf5fa;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  transition: background-color 220ms ease;
+  background-color: #ebf3fc;
+  border: 1px solid rgba(21, 73, 154, 0.16);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease;
 }
 .ant-card-ice:hover {
-  background-color: #cbe6f3;
+  background-color: #d6e7fb;
+  border-color: rgba(21, 73, 154, 0.36);
 }
 
-/* Organic Fine Charcoal Mineral Texture (Footer & Dark Headers — NOT a dot grid) */
+/* Deep Mineral Electrical Navy Texture (Footer, Mobile Drawer & Subpage Headers) */
 .ant-carbon-surface {
-  background-color: #242526;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.075'/%3E%3C/svg%3E");
+  background-color: #0b1a33;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
   color: #ffffff;
 }
 

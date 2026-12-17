@@ -24,7 +24,7 @@ export function KodeQr({
     QRCode.toDataURL(nilai, {
       width: ukuran * 2,
       margin: 1,
-      color: { dark: "#111111", light: "#FFFFFF" },
+      color: { dark: "#0B1A33", light: "#FFFFFF" },
       errorCorrectionLevel: "M",
     })
       .then((url) => {

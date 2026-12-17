@@ -67,63 +67,63 @@ export default async function HalamanVerifikasiPublik({
   const siteBase = urlDasarSitus();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 bg-[#F4F2ED] px-4 py-10">
-      <div className="flex items-center justify-between border-b border-[#111111]/14 pb-4">
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 bg-[#EBF3FC]/65 px-4 py-10">
+      <div className="flex items-center justify-between border-b border-[#15499A]/18 pb-4">
         <Link href="/">
           <LogoNama />
         </Link>
-        <span className="font-mono text-[11px] tracking-wider text-[#6E6E68] uppercase">
-          QR LEDGER
+        <span className="font-mono text-[11px] font-semibold tracking-wider text-[#15499A] uppercase">
+          QR VERIFIED
         </span>
       </div>
 
       {!dok ? (
-        <section className="space-y-3 border border-[#111111]/18 bg-white p-6">
+        <section className="space-y-3 border border-[#15499A]/18 bg-white p-6">
           <span className="inline-block border border-bahaya/30 bg-[#FEF2F2] px-2.5 py-1 font-mono text-[11px] font-semibold text-bahaya uppercase">
             Dokumen tidak ditemukan
           </span>
-          <h1 className="text-[20px] leading-7 font-semibold text-[#111111]">
+          <h1 className="text-[20px] leading-7 font-semibold text-[#0B192F]">
             Kode {bersih} belum terdaftar pada catatan pengujian resmi
           </h1>
-          <p className="text-label text-[#444440]">
+          <p className="text-label text-[#243247]">
             Pastikan kode QR berasal dari dokumen resmi PT. Magflow Elektrindo Persada. Hubungi tim
             komisioning bila diperlukan konfirmasi manual.
           </p>
         </section>
       ) : (
-        <section className="space-y-5 border border-[#111111]/18 bg-white p-6">
-          <div className="flex items-center justify-between gap-2 border-b border-[#111111]/12 pb-3.5">
-            <span className="bg-[#111111] px-2.5 py-1 font-mono text-[11px] font-medium text-white uppercase">
+        <section className="space-y-5 border border-[#15499A]/18 bg-white p-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[#15499A]/14 pb-3.5">
+            <span className="bg-[#15499A] px-2.5 py-1 font-mono text-[11px] font-medium text-white uppercase">
               ✓ Dokumen asli terverifikasi
             </span>
-            <span className="font-mono text-[12px] font-semibold text-[#111111]">{dok.kode}</span>
+            <span className="font-mono text-[12px] font-semibold text-[#15499A]">{dok.kode}</span>
           </div>
 
-          <h1 className="text-[21px] leading-7 font-semibold text-[#111111]">{dok.judul}</h1>
+          <h1 className="text-[21px] leading-7 font-semibold text-[#0B192F]">{dok.judul}</h1>
 
-          <dl className="divide-y divide-[#111111]/12 border border-[#111111]/15 bg-[#FAFAFA] text-label">
+          <dl className="divide-y divide-[#15499A]/12 border border-[#15499A]/15 bg-[#F8FAFD] text-label">
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Nomor laporan</dt>
-              <dd className="text-right font-mono font-semibold text-[#111111]">{dok.kode}</dd>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Nomor laporan</dt>
+              <dd className="text-right font-mono font-semibold text-[#0B192F]">{dok.kode}</dd>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Tanggal uji</dt>
-              <dd className="text-right font-medium text-[#111111]">{dok.tanggal}</dd>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Tanggal uji</dt>
+              <dd className="text-right font-medium text-[#0B192F]">{dok.tanggal}</dd>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Lokasi</dt>
-              <dd className="text-right text-[#111111]">{dok.site}</dd>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Lokasi</dt>
+              <dd className="text-right text-[#0B192F]">{dok.site}</dd>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Alat uji</dt>
-              <dd className="text-right text-[#111111]">{dok.alat}</dd>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Alat uji</dt>
+              <dd className="text-right text-[#0B192F]">{dok.alat}</dd>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Saksi</dt>
-              <dd className="text-right text-[#111111]">{dok.saksi}</dd>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Saksi</dt>
+              <dd className="text-right text-[#0B192F]">{dok.saksi}</dd>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
-              <dt className="shrink-0 whitespace-nowrap text-[#6E6E68]">Hasil</dt>
+              <dt className="shrink-0 whitespace-nowrap text-[#475569]">Hasil</dt>
               <dd className={`text-right font-semibold ${dok.lulus ? "text-baik" : "text-bahaya"}`}>
                 {dok.lulus ? "Lulus standar" : "Perlu tindak lanjut"}
               </dd>
@@ -141,7 +141,7 @@ export default async function HalamanVerifikasiPublik({
         </section>
       )}
 
-      <div className="flex items-center justify-between border-t border-[#111111]/14 pt-4 text-label font-medium text-[#111111] print:hidden">
+      <div className="flex items-center justify-between border-t border-[#15499A]/16 pt-4 text-label font-medium text-[#15499A] print:hidden">
         <Link href="/#verifikasi" className="hover:underline">
           ← Cek laporan uji lain
         </Link>

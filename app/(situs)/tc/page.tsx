@@ -96,7 +96,7 @@ export default function HalamanTc() {
                   onClick={() => setTab(t.id)}
                   className={`ant-mono border-r border-b border-white/20 px-3 py-3 text-[10.5px] transition ${
                     tab === t.id
-                      ? "bg-white text-[#111111]"
+                      ? "bg-white text-[#0B1A33]"
                       : "bg-white/[0.03] text-white/80 hover:bg-white/10 hover:text-white"
                   }`}
                 >
@@ -124,11 +124,11 @@ export default function HalamanTc() {
           {tab === "standar" && (
             <div className="space-y-10">
               <div>
-                <p className="ant-mono text-[#6E6E68]">IEC · IEEE · SPLN</p>
-                <h2 className="ant-display mt-2 text-[28px] text-[#111111] sm:text-[36px]">
+                <p className="ant-mono text-[#15499A]/80">IEC · IEEE · SPLN</p>
+                <h2 className="ant-display mt-2 text-[28px] text-[#0B192F] sm:text-[36px]">
                   {isEn ? "INTERACTIVE ITP MATRIX" : "MATRIKS STANDAR PENGUJIAN & ITP"}
                 </h2>
-                <p className="mt-2 max-w-2xl text-[14.5px] leading-[1.6] text-[#444440]">
+                <p className="mt-2 max-w-2xl text-[14.5px] leading-[1.6] text-[#243247]">
                   {isEn
                     ? "Select primary substation equipment to inspect mandatory tests, acceptance thresholds, hold points, and test instruments."
                     : "Pilih peralatan utama gardu induk untuk melihat item uji wajib, standar acuan, batas lulus, titik saksi PLN, serta alat uji yang digunakan."}
@@ -137,19 +137,19 @@ export default function HalamanTc() {
 
               <MatriksStandarItp isEn={isEn} />
 
-              <div className="border border-[#111111]/16 bg-[#F4F2ED] p-6 sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111111]/14 pb-4">
+              <div className="border border-[#15499A]/16 bg-[#F4F2ED] p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/15 pb-4">
                   <div>
-                    <h3 className="ant-title text-[20px] text-[#111111]">
+                    <h3 className="ant-title text-[20px] text-[#0B192F]">
                       {isEn ? "Pre-Energize Readiness Checklist" : "Daftar Kesiapan Pra-Energize"}
                     </h3>
-                    <p className="mt-1 text-xs text-[#6E6E68]">
+                    <p className="mt-1 text-xs text-[#15499A]/80">
                       {isEn
                         ? "Interactive engineering checklist before PLN witnessing & energization."
                         : "Centang kesiapan dokumen dan pengujian sebelum jadwal energize bersama pengawas PLN."}
                     </p>
                   </div>
-                  <span className="ant-mono bg-[#111111] px-3 py-1.5 text-[11px] text-white tabular-nums">
+                  <span className="ant-mono bg-[#15499A] px-3 py-1.5 text-[11px] text-white tabular-nums">
                     {centang.length} / {CHECKLIST_PRA_ENERGIZE.length} READY
                   </span>
                 </div>
@@ -163,15 +163,15 @@ export default function HalamanTc() {
                         onClick={() => toggleChecklist(idx)}
                         className={`flex items-start gap-3 border p-3.5 text-left text-[13px] leading-[1.5] transition ${
                           ok
-                            ? "border-[#111111] bg-[#EFF5FA] text-[#111111]"
-                            : "border-[#111111]/18 bg-white text-[#444440] hover:border-[#111111]/50"
+                            ? "border-[#15499A] bg-[#EBF3FC] text-[#0B192F]"
+                            : "border-[#15499A]/18 bg-white text-[#243247] hover:border-[#15499A]/50"
                         }`}
                       >
                         <span
                           className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-semibold ${
                             ok
-                              ? "border-[#111111] bg-[#111111] text-white"
-                              : "border-[#111111]/35 bg-white"
+                              ? "border-[#15499A] bg-[#15499A] text-white"
+                              : "border-[#15499A]/35 bg-white"
                           }`}
                         >
                           {ok ? "✓" : ""}
@@ -195,8 +195,8 @@ export default function HalamanTc() {
           {tab === "kasus" && (
             <div className="space-y-8">
               <div>
-                <p className="ant-mono text-[#6E6E68]">FIELD EXECUTION RECORDS</p>
-                <h2 className="ant-display mt-2 text-[28px] text-[#111111] sm:text-[36px]">
+                <p className="ant-mono text-[#15499A]/80">FIELD EXECUTION RECORDS</p>
+                <h2 className="ant-display mt-2 text-[28px] text-[#0B192F] sm:text-[36px]">
                   {isEn ? "T&C ENGINEERING CASE STUDIES" : "STUDI KASUS TESTING & COMMISSIONING"}
                 </h2>
               </div>
@@ -205,26 +205,26 @@ export default function HalamanTc() {
                 {STUDI_KASUS_TC.map((sk) => (
                   <div
                     key={sk.judul}
-                    className="flex flex-col border border-[#111111]/16 bg-white"
+                    className="flex flex-col border border-[#15499A]/16 bg-white"
                   >
-                    <div className="aspect-[16/9] overflow-hidden border-b border-[#111111]/12 bg-[#1F2122]">
+                    <div className="aspect-[16/9] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
                       <img src={sk.img} alt={sk.judul} loading="lazy" className="h-full w-full object-cover" />
                     </div>
                     <div className="flex flex-1 flex-col p-6">
-                      <p className="ant-mono text-[10.5px] text-[#6E6E68]">{sk.klien}</p>
-                      <h3 className="ant-title mt-1.5 text-[20px] text-[#111111]">{sk.judul}</h3>
-                      <dl className="mt-4 space-y-2.5 border-t border-[#111111]/12 pt-4 text-[13px] leading-[1.55]">
+                      <p className="ant-mono text-[10.5px] text-[#15499A]/80">{sk.klien}</p>
+                      <h3 className="ant-title mt-1.5 text-[20px] text-[#0B192F]">{sk.judul}</h3>
+                      <dl className="mt-4 space-y-2.5 border-t border-[#15499A]/14 pt-4 text-[13px] leading-[1.55]">
                         <div>
-                          <dt className="ant-mono text-[10px] text-[#6E6E68]">TANTANGAN</dt>
-                          <dd className="text-[#444440]">{sk.tantangan}</dd>
+                          <dt className="ant-mono text-[10px] text-[#15499A]/80">TANTANGAN</dt>
+                          <dd className="text-[#243247]">{sk.tantangan}</dd>
                         </div>
                         <div>
-                          <dt className="ant-mono text-[10px] text-[#6E6E68]">INSTRUMEN UJI</dt>
-                          <dd className="font-medium text-[#111111]">{sk.alat}</dd>
+                          <dt className="ant-mono text-[10px] text-[#15499A]/80">INSTRUMEN UJI</dt>
+                          <dd className="font-medium text-[#0B192F]">{sk.alat}</dd>
                         </div>
                         <div>
-                          <dt className="ant-mono text-[10px] text-[#6E6E68]">HASIL VERIFIKASI</dt>
-                          <dd className="text-[#111111]">{sk.hasil}</dd>
+                          <dt className="ant-mono text-[10px] text-[#15499A]/80">HASIL VERIFIKASI</dt>
+                          <dd className="text-[#0B192F]">{sk.hasil}</dd>
                         </div>
                       </dl>
                     </div>

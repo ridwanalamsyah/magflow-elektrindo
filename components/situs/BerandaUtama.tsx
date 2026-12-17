@@ -89,10 +89,18 @@ export function BerandaUtama() {
   }, []);
 
   useEffect(() => {
+    const v = videoHeroRef.current;
+    if (!v) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches && videoHeroRef.current) {
-      videoHeroRef.current.pause();
+    if (mq.matches) {
+      v.pause();
       setVideoDijeda(true);
+      return;
+    }
+    v.defaultMuted = true;
+    v.muted = true;
+    if (v.paused) {
+      void v.play().catch(() => {});
     }
   }, []);
 
@@ -100,11 +108,9 @@ export function BerandaUtama() {
     const v = videoHeroRef.current;
     if (!v) return;
     if (v.paused) {
-      void v.play();
-      setVideoDijeda(false);
+      void v.play().catch(() => {});
     } else {
       v.pause();
-      setVideoDijeda(true);
     }
   }
 
@@ -131,17 +137,18 @@ export function BerandaUtama() {
       <section className="ant-mb relative flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white">
         <video
           ref={videoHeroRef}
+          src="/assets/hero-gardu.mp4"
           autoPlay
           muted
           loop
           playsInline
           preload="auto"
           poster="/assets/generated/img-e58d3287bac51485.jpg"
+          onPlay={() => setVideoDijeda(false)}
+          onPause={() => setVideoDijeda(true)}
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center"
-        >
-          <source src="/assets/hero-gardu.mp4" type="video/mp4" />
-        </video>
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[#071833]/44"

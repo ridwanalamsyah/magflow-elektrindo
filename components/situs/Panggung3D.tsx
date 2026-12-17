@@ -20,7 +20,7 @@ export function Kartu3D({
  return (
  <div
  onClick={onClick}
- className={`relative transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-zinc-300 ${className}`}
+ className={`relative transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#15499A]/40 ${className}`}
  >
  {children}
  </div>
@@ -36,7 +36,7 @@ const AtapSurya3D = dynamic(() => import("./AtapSurya3D"), {
 
 const Adegan3D = dynamic(() => import("./Adegan3D"), {
  ssr: false,
- loading: () => <div className="h-full w-full animate-pulse rounded-2xl bg-white/[0.03]" />,
+ loading: () => <div className="h-full w-full animate-pulse bg-white/[0.03]" />,
 });
 
 const KETERANGAN: Record<Mode3D, { id: string; en: string }> = {
@@ -52,9 +52,9 @@ const KETERANGAN: Record<Mode3D, { id: string; en: string }> = {
 export function Gardu3DInteraktif({ isEn = false, modeAwal = "gardu" }: { isEn?: boolean; modeAwal?: Mode3D }) {
  const [mode, setMode] = useState<Mode3D>(modeAwal);
  return (
- <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-3 sm:p-4">
+ <div className="relative overflow-hidden border border-white/18 bg-[#0B1A33] p-3 sm:p-4">
  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
- <div role="tablist" aria-label={isEn ? "3D scene" : "Pilih adegan 3D"} className="inline-flex max-w-full overflow-x-auto rounded-xl border border-white/10 bg-black/30 p-1 text-[12px] font-medium">
+ <div role="tablist" aria-label={isEn ? "3D scene" : "Pilih adegan 3D"} className="inline-flex max-w-full overflow-x-auto border border-white/15 bg-[#071326] p-1 text-[12px] font-medium">
  {(Object.keys(KETERANGAN) as Mode3D[]).map((m) => (
  <button
  key={m}
@@ -62,14 +62,14 @@ export function Gardu3DInteraktif({ isEn = false, modeAwal = "gardu" }: { isEn?:
  role="tab"
  aria-selected={mode === m}
  onClick={() => setMode(m)}
- className={`shrink-0 rounded-lg px-2.5 py-1.5 whitespace-nowrap transition ${mode === m ? "bg-white text-zinc-950" : "text-white/70 hover:text-white"}`}
+ className={`shrink-0 px-3 py-1.5 whitespace-nowrap transition-colors ${mode === m ? "bg-[#15499A] text-white" : "text-white/70 hover:text-white"}`}
  >
  {isEn ? KETERANGAN[m].en : KETERANGAN[m].id}
  </button>
  ))}
  </div>
  </div>
- <div className="h-[320px] overflow-hidden rounded-2xl bg-[#0E1A33] sm:h-[380px]">
+ <div className="h-[320px] overflow-hidden border border-white/12 bg-[#0E1A33] sm:h-[380px]">
  <Adegan3D mode={mode} isEn={isEn} />
  </div>
  </div>
@@ -95,19 +95,19 @@ export function PanelSurya3D({
  const dayaSeketika = kwpActual * 0.85 * faktorSurya;
 
  return (
- <div className="rounded-2xl bg-[#0E1A33] p-5 text-white">
+ <div className="border border-[#15499A]/25 bg-[#0B1A33] p-5 text-white">
  <div className="flex flex-wrap items-center justify-between gap-2">
  <div>
- <p className="text-xs font-medium text-white/75">
+ <p className="text-xs font-medium text-white/80">
  {isEn ? "Interactive 3D Rooftop Preview" : "Pratinjau 3D Susunan Panel Atap"}
  </p>
- <p className="text-xs text-white/60">
+ <p className="text-xs text-white/65 tabular-nums">
  {nPanel} modul · {kwpActual.toLocaleString(isEn ? "en-US" : "id-ID", { maximumFractionDigits: 1 })} kWp ·{" "}
- <strong className="text-emerald-400">{dayaSeketika.toLocaleString(isEn ? "en-US" : "id-ID", { maximumFractionDigits: 1 })} kW</strong>{" "}
+ <strong className="text-[#8AB8FF]">{dayaSeketika.toLocaleString(isEn ? "en-US" : "id-ID", { maximumFractionDigits: 1 })} kW</strong>{" "}
  {isEn ? `at ${jam}:00` : `pada pukul ${String(jam).padStart(2, "0")}.00 WIB`}
  </p>
  </div>
- <div className="flex items-center gap-2 text-xs text-white/75">
+ <div className="flex items-center gap-2 text-xs text-white/80">
  <label htmlFor="slider-jam">{isEn ? "Sun time" : "Matahari"}</label>
  <input
  id="slider-jam"
@@ -117,17 +117,17 @@ export function PanelSurya3D({
  step={1}
  value={jam}
  onChange={(e) => setJam(Number(e.target.value))}
- className="w-24 accent-amber-400"
+ className="w-24 accent-[#8AB8FF]"
  />
  <span className="w-10 text-right tabular-nums">{String(jam).padStart(2, "0")}.00</span>
  </div>
  </div>
 
- <div className="mt-3 h-[260px] overflow-hidden rounded-xl sm:h-[300px]" role="img" aria-label={isEn ? `3D view of ${nPanel} rooftop solar modules` : `Tampilan 3D ${nPanel} modul surya di atap`}>
+ <div className="mt-3 h-[260px] overflow-hidden border border-white/12 sm:h-[300px]" role="img" aria-label={isEn ? `3D view of ${nPanel} rooftop solar modules` : `Tampilan 3D ${nPanel} modul surya di atap`}>
  <AtapSurya3D nPanel={nPanel} jam={jam} />
  </div>
  {nPanel > 160 && (
- <p className="mt-2 text-[11px] text-white/50">
+ <p className="mt-2 text-[11px] text-white/55">
  {isEn ? "Layout shows a representative section of the array." : "Gambar menampilkan sebagian susunan sebagai contoh."}
  </p>
  )}

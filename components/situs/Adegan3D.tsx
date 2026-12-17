@@ -606,31 +606,31 @@ export default function Adegan3D({ mode, isEn }: { mode: Mode3D; isEn: boolean }
         </button>
       ))}
 
-      <div className="absolute top-3 right-3 flex flex-col overflow-hidden rounded-lg border border-white/15 bg-[#0E1A33]/70 backdrop-blur-sm">
-        <button type="button" onClick={() => apiRef.current?.zoom(0.8)} aria-label={isEn ? "Zoom in" : "Perbesar"} className="grid size-8 place-items-center text-white/80 hover:bg-white/10 hover:text-white">
-          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+      <div className="absolute top-3 right-3 flex flex-col overflow-hidden border border-white/18 bg-[#0B1A33]/85 backdrop-blur-sm">
+        <button type="button" onClick={() => apiRef.current?.zoom(0.8)} aria-label={isEn ? "Zoom in" : "Perbesar"} className="grid size-9 place-items-center text-white/80 hover:bg-white/10 hover:text-white">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M8 3v10M3 8h10" />
           </svg>
         </button>
         <span className="h-px bg-white/15" />
-        <button type="button" onClick={() => apiRef.current?.zoom(1.25)} aria-label={isEn ? "Zoom out" : "Perkecil"} className="grid size-8 place-items-center text-white/80 hover:bg-white/10 hover:text-white">
-          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+        <button type="button" onClick={() => apiRef.current?.zoom(1.25)} aria-label={isEn ? "Zoom out" : "Perkecil"} className="grid size-9 place-items-center text-white/80 hover:bg-white/10 hover:text-white">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M3 8h10" />
           </svg>
         </button>
       </div>
 
       {terpilih ? (
-        <div role="status" className="absolute right-3 bottom-3 left-3 rounded-xl border border-white/15 bg-[#0E1A33]/90 p-3.5 text-left backdrop-blur-sm sm:right-auto sm:max-w-[320px]">
+        <div role="status" className="absolute right-3 bottom-3 left-3 border border-white/18 bg-[#0B1A33]/95 p-3.5 text-left backdrop-blur-sm sm:right-auto sm:max-w-[320px]">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[13px] font-semibold text-white">{terpilih.judul[L]}</p>
-            <button type="button" onClick={() => pilih(null)} aria-label={isEn ? "Close" : "Tutup"} className="-mt-1 -mr-1 grid size-6 place-items-center rounded text-white/60 hover:text-white">
-              <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <button type="button" onClick={() => pilih(null)} aria-label={isEn ? "Close" : "Tutup"} className="-mt-1 -mr-1 grid size-8 place-items-center text-white/65 hover:text-white">
+              <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M4 4l8 8M12 4l-8 8" />
               </svg>
             </button>
           </div>
-          <p className="mt-1 text-[12px] leading-relaxed text-white/70">{terpilih.isi[L]}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-white/75">{terpilih.isi[L]}</p>
         </div>
       ) : (
         <p className="pointer-events-none absolute bottom-3 left-3 text-[11px] text-white/50">

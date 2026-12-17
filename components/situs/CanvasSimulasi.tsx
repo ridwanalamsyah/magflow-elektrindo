@@ -642,14 +642,14 @@ export function RelayTestingCanvas() {
 
  return (
  <div className="space-y-2.5">
- <div className="overflow-hidden rounded-lg border border-white/15 bg-[#030916] shadow-2xl">
+ <div className="overflow-hidden border border-white/18 bg-[#030916]">
  <canvas ref={ref} className="block w-full" aria-label="Animasi pengujian relay Proteksi Omicron CMC 356" />
  </div>
  <div className="flex flex-wrap items-center gap-1.5">
  <button
  type="button"
  onClick={() => setSelectedTest(null)}
- className={`rounded px-2.5 py-1 text-[11px] font-semibold transition ${
+ className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
  selectedTest === null
  ? "bg-[#15499A] text-white"
  : "border border-white/15 bg-white/5 text-white/65 hover:text-white"
@@ -662,7 +662,7 @@ export function RelayTestingCanvas() {
  key={t.fn}
  type="button"
  onClick={() => setSelectedTest(i)}
- className={`rounded px-2.5 py-1 text-[11px] font-semibold transition ${
+ className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
  selectedTest === i
  ? "bg-white text-[#15499A]"
  : "border border-white/15 bg-white/5 text-white/65 hover:text-white"
@@ -934,7 +934,7 @@ export function FloatingSolarCanvas() {
  }, []);
 
  return (
- <div className="overflow-hidden rounded-lg border border-white/15 bg-[#060e1a] shadow-2xl">
+ <div className="overflow-hidden border border-white/18 bg-[#060e1a]">
  <canvas ref={ref} className="block w-full" aria-label="Animasi PLTS terapung Cirata 145 MWac" />
  </div>
  );

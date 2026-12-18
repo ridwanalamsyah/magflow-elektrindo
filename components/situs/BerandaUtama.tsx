@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
 import { VerifikasiLaporanPublik } from "./FiturTc";
+import { Gardu3DInteraktif } from "./Panggung3D";
 import { MITRA_LIST, PROYEK_LIST, WA_NUMBER, type ProyekItem } from "./data";
 
 const SEKTOR_MARQUEE = [
@@ -145,17 +146,10 @@ export function BerandaUtama() {
     };
   }, []);
 
-  // Dealt Moment 1 (rAF DOM word-highlight, zero React re-renders) & Dealt Moment 2 (GPU photo reveal)
+  // Dealt Moment 1 (rAF DOM word-highlight), Dealt Moment 2 (GPU photo reveal) & Mobile Touch-Focus Parity
   useEffect(() => {
     const el = statementRef.current;
     const words = Array.from(el?.querySelectorAll<HTMLElement>(".ant-word") ?? []);
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      words.forEach((w) => {
-        w.style.opacity = "1";
-      });
-      return;
-    }
 
     let rafId = 0;
     let ticking = false;
@@ -164,9 +158,9 @@ export function BerandaUtama() {
       const targetEl = statementRef.current;
       if (!targetEl || words.length === 0) return;
       const rect = targetEl.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const start = vh * 0.92;
-      const end = vh * 0.42;
+      const vh = window.innerHeight || 844;
+      const start = vh * 0.88;
+      const end = vh * 0.34;
       const p = Math.max(0, Math.min(1, (start - rect.top) / Math.max(1, start - end)));
       const denom = Math.max(1, words.length - 1);
       for (let i = 0; i < words.length; i++) {
@@ -205,15 +199,35 @@ export function BerandaUtama() {
           }
         }
       },
-      { threshold: 0.14 },
+      { threshold: 0.12 },
     );
     fotos.forEach((f) => io.observe(f));
+
+    // Pada layar sentuh (HP), aktifkan sorotan kartu & animasi garis bawah/panah otomatis saat kartu berada di zona baca tengah
+    let ioSentuh: IntersectionObserver | null = null;
+    if (window.matchMedia("(hover: none)").matches) {
+      const kartuSentuh = Array.from(
+        akarRef.current?.querySelectorAll<HTMLElement>("[data-touch-card]") ?? [],
+      );
+      if (kartuSentuh.length > 0) {
+        ioSentuh = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              entry.target.classList.toggle("is-touch-focus", entry.isIntersecting);
+            }
+          },
+          { rootMargin: "-28% 0px -28% 0px", threshold: 0.25 },
+        );
+        kartuSentuh.forEach((k) => ioSentuh?.observe(k));
+      }
+    }
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", jadwalkan);
       window.removeEventListener("resize", jadwalkan);
       io.disconnect();
+      ioSentuh?.disconnect();
     };
   }, [isEn]);
 
@@ -241,9 +255,9 @@ export function BerandaUtama() {
     <ShellSitus heroPenuh>
       <div ref={akarRef}>
         {/* =================================================================
-            1. HERO — Line-Masked Entrance + Automatic Aerial Substation Video
+            1. HERO — Full-Screen 100svh on Mobile + Line-Masked Entrance + Video
             ================================================================= */}
-        <section className="ant-mb relative flex min-h-[86svh] w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white sm:min-h-dvh">
+        <section className="ant-mb relative flex min-h-[100svh] w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white sm:min-h-dvh">
           <video
             ref={videoHeroRef}
             src="/assets/hero-gardu.mp4"
@@ -272,7 +286,7 @@ export function BerandaUtama() {
             ))}
           </h1>
 
-          <div className="ant-hero-follow absolute inset-x-0 bottom-0 z-10 flex items-end justify-start p-4 sm:p-6 lg:p-8">
+          <div className="ant-hero-follow absolute inset-x-0 bottom-0 z-10 flex items-end justify-start p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
             <AntoraBtn href="#intro" variant="white-outline" direction="down">
               {isEn ? "Explore" : "Jelajahi"}
             </AntoraBtn>
@@ -334,6 +348,7 @@ export function BerandaUtama() {
 
               <Link
                 href="/kalkulator"
+                data-touch-card
                 className="ant-card-sand group flex flex-1 flex-col p-[24px] text-[#0B192F] lg:min-h-[300px]"
               >
                 <div className="mb-8 lg:mb-[58px] lg:min-h-[48px]">
@@ -378,6 +393,7 @@ export function BerandaUtama() {
               <div className="flex flex-1 flex-col gap-[16px] lg:flex-row">
                 <Link
                   href="/layanan"
+                  data-touch-card
                   className="ant-card-ice group flex flex-1 flex-col p-[24px] text-[#0B192F] lg:min-h-[300px]"
                 >
                   <div className="mb-8 lg:mb-[58px] lg:min-h-[48px]">
@@ -400,6 +416,7 @@ export function BerandaUtama() {
 
                 <Link
                   href="/tc"
+                  data-touch-card
                   className="ant-card-ice group flex flex-1 flex-col p-[24px] text-[#0B192F] lg:min-h-[300px]"
                 >
                   <div className="mb-8 lg:mb-[58px] lg:min-h-[48px]">
@@ -427,374 +444,125 @@ export function BerandaUtama() {
         </section>
 
         {/* =================================================================
-            3. HEADLINE + ARCHITECTURAL ISOMETRIC SYSTEM ILLUSTRATION
+            3. SEAMLESS ON.ENERGY X-RAY 3D HARDWARE STAGE (Identical on Mobile & Desktop)
             ================================================================= */}
-        <section className="ant-section ant-mb">
-          <div className="mb-8 grid sm:mb-14 lg:mb-[104px] lg:grid-cols-12">
-            <h2 className="u-h3 text-[#0B192F] lg:col-span-8">
-              {isEn ? (
-                <>
-                  Verified Energization
-                  <br />
-                  at Any Voltage Scale
-                </>
-              ) : (
-                <>
-                  Komisioning Terukur
-                  <br />
-                  di Setiap Skala Tegangan
-                </>
-              )}
-            </h2>
-          </div>
+        <section className="ant-mb bg-[#08152B] py-12 text-white sm:py-16 lg:py-24">
+          <div className="ant-section">
+            <div className="mb-8 grid items-end gap-5 sm:mb-12 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <p className="mb-2.5 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
+                  {isEn
+                    ? "INTERACTIVE X-RAY ENGINEERING STAGE · 70–500 KV"
+                    : "PANGGUNG REKAYASA 3D X-RAY · 70–500 KV"}
+                </p>
+                <h2 className="u-h3 text-white">
+                  {isEn ? (
+                    <>
+                      Verified Energization
+                      <br />
+                      at Any Voltage Scale
+                    </>
+                  ) : (
+                    <>
+                      Komisioning Terukur
+                      <br />
+                      di Setiap Skala Tegangan
+                    </>
+                  )}
+                </h2>
+              </div>
+              <p className="text-[15.5px] leading-[1.5] text-[#C7DCFA] lg:col-span-5">
+                {isEn
+                  ? "Inspect internal transformer windings, 3-phase SF6 breakers, IEC 61850 protection racks, and 145 MWac floating PV arrays with live test telemetry."
+                  : "Inspeksi belitan inti trafo 500 kV, pemutus SF6 3-fasa, rak proteksi IEC 61850, hingga PLTS Terapung 145 MWac beserta telemetri uji lapangan."}
+              </p>
+            </div>
 
-          {/* Mobile Vertical 3-Stage Architectural Commissioning Flow (<768px) */}
-          <div className="md:hidden">
-            <div className="border border-[#15499A]/18 bg-[#EBF3FC]/70 p-4">
-              <div className="flex items-start gap-3.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#15499A] text-[12px] font-semibold text-white tabular-nums">
-                  01
-                </span>
-                <div className="min-w-0">
-                  <p className="u-pilat-15 text-[#0B192F]">
-                    {isEn ? "70–500 kV Switchyard & Solar PV" : "Gardu Induk 70–500 kV & PLTS"}
-                  </p>
-                  <p className="mt-1 text-[13.5px] leading-[1.45] text-[#243247]">
-                    {isEn
-                      ? "Power transformers, GIS 150 kV, PMT/CB, MV/LV switchgear & solar arrays."
-                      : "Instalasi trafo daya, GIS 150 kV, PMT, panel MV/LV & pembangkit surya."}
-                  </p>
+            <Gardu3DInteraktif isEn={isEn} modeAwal="gardu" varian="panggung" />
+
+            {/* Alur Busbar Komisioning 3-Tahap yang Menyatu Langsung di Bawah Panggung 3D (Aktif di HP & Desktop) */}
+            <div className="mt-6 grid gap-3 lg:mt-8 lg:grid-cols-11 lg:items-stretch lg:gap-0">
+              <div className="border border-white/14 bg-white/[0.03] p-4 sm:p-5 lg:col-span-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-6 w-6 items-center justify-center bg-[#15499A] text-[11px] font-semibold text-white tabular-nums">
+                    01
+                  </span>
+                  <span className="text-[11px] tracking-[0.1em] text-[#8AB8FF] uppercase">
+                    70–500 KV &amp; PLTS
+                  </span>
                 </div>
+                <h3 className="u-pilat-15 mt-3 text-white">
+                  {isEn ? "Switchyard & Solar Erection" : "Instalasi Bay Gardu & PLTS"}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/74">
+                  {isEn
+                    ? "Power transformers, 150 kV GIS, SF6 breakers, MV/LV switchgear, and IEEE 80 earthing."
+                    : "Ereksi trafo daya, GIS 150 kV, PMT SF6, panel MV/LV industri, dan pembumian IEEE 80."}
+                </p>
               </div>
-            </div>
 
-            <div className="flex justify-center py-1" aria-hidden="true">
-              <svg width="24" height="30" viewBox="0 0 24 30" fill="none">
-                <line x1="12" y1="0" x2="12" y2="26" stroke="#15499A" strokeOpacity="0.28" strokeWidth="2" />
-                <line x1="12" y1="0" x2="12" y2="26" stroke="#15499A" strokeWidth="2" className="ant-bus-pulse" />
-                <polyline points="7,20 12,27 17,20" stroke="#15499A" strokeWidth="1.8" />
-              </svg>
-            </div>
+              <div className="flex items-center justify-center py-0.5 lg:col-span-1 lg:py-0" aria-hidden="true">
+                <svg viewBox="0 0 80 24" className="hidden h-6 w-full lg:block" fill="none">
+                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeOpacity="0.28" strokeWidth="1.8" />
+                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
+                  <polyline points="67,6 75,12 67,18" stroke="#8AB8FF" strokeWidth="1.8" />
+                </svg>
+                <svg width="24" height="26" viewBox="0 0 24 26" className="lg:hidden" fill="none">
+                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeOpacity="0.3" strokeWidth="1.8" />
+                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
+                  <polyline points="7,17 12,23 17,17" stroke="#8AB8FF" strokeWidth="1.8" />
+                </svg>
+              </div>
 
-            <div className="border border-[#0B1A33]/14 bg-[#F6F5F0] p-4">
-              <div className="flex items-start gap-3.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#0B1A33] text-[12px] font-semibold text-white tabular-nums">
-                  02
-                </span>
-                <div className="min-w-0">
-                  <p className="u-pilat-15 text-[#0B192F]">
-                    {isEn ? "Calibrated Testing & ITP" : "Pengujian Primer & Sekunder"}
-                  </p>
-                  <p className="mt-1 text-[13.5px] leading-[1.45] text-[#243247]">
-                    Omicron CPC 100 · CMC 356 · Kocos ACTAS P260 · Megger DLRO 200
-                  </p>
+              <div className="border border-white/14 bg-white/[0.03] p-4 sm:p-5 lg:col-span-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-6 w-6 items-center justify-center bg-white text-[11px] font-semibold text-[#0B1A33] tabular-nums">
+                    02
+                  </span>
+                  <span className="text-[11px] tracking-[0.1em] text-[#8AB8FF] uppercase">
+                    IEC · SPLN · ITP
+                  </span>
                 </div>
-              </div>
-            </div>
-
-            <div className="flex justify-center py-1" aria-hidden="true">
-              <svg width="160" height="32" viewBox="0 0 160 32" fill="none">
-                <path d="M80,0 L80,12 L34,12 L34,27" stroke="#15499A" strokeWidth="1.8" />
-                <polyline points="29,21 34,28 39,21" stroke="#15499A" strokeWidth="1.8" />
-                <path d="M80,12 L126,12 L126,27" stroke="#B6302A" strokeWidth="1.8" />
-                <polyline points="121,21 126,28 131,21" stroke="#B6302A" strokeWidth="1.8" />
-              </svg>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-              <div className="border border-[#15499A]/20 bg-[#EBF3FC] p-4">
-                <p className="u-pilat-15 text-[#15499A]">
-                  {isEn ? "Witnessed Energization" : "Gardu Siap Energize"}
-                </p>
-                <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#243247]">
-                  {isEn
-                    ? "100% IEC 61850, trip matrix & PLN Hold-Point compliance on schedule."
-                    : "Lulus uji proteksi IEC 61850, trip matrix, dan saksi Hold-Point PLN tepat jadwal."}
+                <h3 className="u-pilat-15 mt-3 text-white">
+                  {isEn ? "Calibrated Primary & Relay Tests" : "Uji Primer & Injeksi Proteksi"}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/74">
+                  Omicron CPC 100 + TD1 · CMC 356 (IEC 61850) · Kocos ACTAS P260 · Megger DLRO 200
                 </p>
               </div>
-              <div className="border border-[#0B1A33]/14 bg-[#F6F5F0] p-4">
-                <p className="u-pilat-15 text-[#0B192F]">
-                  {isEn ? "QR Dossier & Client Portal" : "Laporan Ber-QR & BAST"}
-                </p>
-                <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#243247]">
+
+              <div className="flex items-center justify-center py-0.5 lg:col-span-1 lg:py-0" aria-hidden="true">
+                <svg viewBox="0 0 80 24" className="hidden h-6 w-full lg:block" fill="none">
+                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeOpacity="0.28" strokeWidth="1.8" />
+                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
+                  <polyline points="67,6 75,12 67,18" stroke="#8AB8FF" strokeWidth="1.8" />
+                </svg>
+                <svg width="24" height="26" viewBox="0 0 24 26" className="lg:hidden" fill="none">
+                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeOpacity="0.3" strokeWidth="1.8" />
+                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
+                  <polyline points="7,17 12,23 17,17" stroke="#8AB8FF" strokeWidth="1.8" />
+                </svg>
+              </div>
+
+              <div className="border border-[#8AB8FF]/32 bg-[#15499A]/22 p-4 sm:p-5 lg:col-span-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-6 w-6 items-center justify-center bg-[#8AB8FF] text-[11px] font-semibold text-[#08152B] tabular-nums">
+                    03
+                  </span>
+                  <span className="text-[11px] tracking-[0.1em] text-[#CFE3FF] uppercase">
+                    HOLD-POINT &amp; QR
+                  </span>
+                </div>
+                <h3 className="u-pilat-15 mt-3 text-white">
+                  {isEn ? "Energized Grid & QR Dossier" : "Gardu Siap Energize & Arsip QR"}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/80">
                   {isEn
-                    ? "QR verification code on every test sheet, archived permanently in Client Portal."
-                    : "Setiap lembar hasil uji berstempel QR dan tersimpan permanen di Portal Klien."}
+                    ? "100% PLN witness compliance; every test sheet stamped with verifiable QR in Client Portal."
+                    : "Lulus saksi Hold-Point PLN tepat jadwal; tiap sertifikat uji berstempel QR di Portal Klien."}
                 </p>
               </div>
             </div>
-          </div>
-
-          {/* Desktop & Tablet Architectural Isometric Illustration (>=768px) */}
-          <div className="hidden overflow-x-auto md:block">
-            <svg
-              viewBox="0 0 1360 450"
-              className="block h-auto w-full min-w-[820px]"
-              role="img"
-              aria-label={
-                isEn
-                  ? "Magflow commissioning system flow from substation installation to energized grid and QR-verified solar & maintenance"
-                  : "Diagram alur sistem komisioning Magflow dari gardu induk menuju energize jaringan dan sertifikat ber-QR"
-              }
-            >
-              <g transform="translate(36, 70)">
-                <polygon
-                  points="120,210 230,155 305,192 195,247"
-                  fill="#EFF4FA"
-                  stroke="#0B1A33"
-                  strokeWidth="1.2"
-                />
-                <polygon
-                  points="120,210 195,247 195,260 120,223"
-                  fill="#DCE8F7"
-                  stroke="#0B1A33"
-                  strokeWidth="1.2"
-                />
-                <polygon
-                  points="195,247 305,192 305,205 195,260"
-                  fill="#C4D7F0"
-                  stroke="#0B1A33"
-                  strokeWidth="1.2"
-                />
-                <g stroke="#0B1A33" strokeWidth="1.3" fill="none">
-                  <path d="M160,205 L182,42 L198,42 L220,205" />
-                  <path d="M150,90 L230,90 M142,126 L238,126" />
-                  <path d="M168,90 L212,126 M212,90 L168,126" />
-                  <path d="M163,126 L217,168 M217,126 L163,168" />
-                  <path d="M160,168 L220,205 M220,168 L160,205" />
-                  <path d="M182,42 L190,18 L198,42" />
-                  <line x1="150" y1="90" x2="150" y2="104" />
-                  <line x1="230" y1="90" x2="230" y2="104" />
-                  <line x1="142" y1="126" x2="142" y2="140" />
-                  <line x1="238" y1="126" x2="238" y2="140" />
-                </g>
-                <g transform="translate(215, 128)">
-                  <polygon
-                    points="0,30 36,12 68,28 32,46"
-                    fill="#FFFFFF"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="0,30 32,46 32,86 0,70"
-                    fill="#EBF3FC"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="32,46 68,28 68,68 32,86"
-                    fill="#C7DDF9"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <line x1="22" y1="26" x2="22" y2="8" stroke="#15499A" strokeWidth="1.8" />
-                  <line x1="34" y1="32" x2="34" y2="14" stroke="#15499A" strokeWidth="1.8" />
-                  <line x1="46" y1="26" x2="46" y2="8" stroke="#15499A" strokeWidth="1.8" />
-                </g>
-                <text
-                  x="190"
-                  y="302"
-                  textAnchor="middle"
-                  fontSize="14.5"
-                  fontWeight="600"
-                  letterSpacing="-0.01em"
-                  fill="#0B192F"
-                >
-                  {isEn ? "70–500 kV Switchyard & Solar PV" : "Gardu Induk 70–500 kV & PLTS"}
-                </text>
-                <text x="190" y="324" textAnchor="middle" fontSize="13" fill="#475569">
-                  {isEn ? "Transformers, GIS, PMT & Cabling" : "Trafo Daya, GIS, PMT & Jaringan"}
-                </text>
-              </g>
-
-              <g transform="translate(362, 224)">
-                <line x1="0" y1="0" x2="94" y2="0" stroke="#15499A" strokeOpacity="0.28" strokeWidth="2" />
-                <line x1="0" y1="0" x2="94" y2="0" stroke="#15499A" strokeWidth="2" className="ant-bus-pulse" />
-                <polyline
-                  points="84,-7 95,0 84,7"
-                  fill="none"
-                  stroke="#15499A"
-                  strokeWidth="2"
-                />
-                <circle cx="46" cy="0" r="14" fill="#EBF3FC" stroke="#15499A" strokeWidth="1.2" />
-                <path d="M48,-6 L41,1 H46 L44,7 L51,-1 H46 Z" fill="#15499A" />
-              </g>
-
-              <g transform="translate(476, 76)">
-                <polygon
-                  points="20,196 146,133 272,196 146,259"
-                  fill="#F6F5F0"
-                  stroke="#0B1A33"
-                  strokeWidth="1.2"
-                />
-                <g transform="translate(64, 92)">
-                  <polygon
-                    points="0,26 42,5 84,26 42,47"
-                    fill="#2463C2"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="0,26 42,47 42,96 0,75"
-                    fill="#15499A"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="42,47 84,26 84,75 42,96"
-                    fill="#0B2E6B"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                </g>
-                <g transform="translate(128, 114)">
-                  <polygon
-                    points="0,26 46,3 92,26 46,49"
-                    fill="#FFFFFF"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="0,26 46,49 46,98 0,75"
-                    fill="#F1F5FB"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="46,49 92,26 92,75 46,98"
-                    fill="#DCE7F5"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <line x1="60" y1="54" x2="80" y2="44" stroke="#15499A" strokeWidth="1.1" />
-                  <line x1="60" y1="64" x2="80" y2="54" stroke="#15499A" strokeWidth="1.1" />
-                  <line x1="60" y1="74" x2="80" y2="64" stroke="#15499A" strokeWidth="1.1" />
-                </g>
-                <text
-                  x="146"
-                  y="296"
-                  textAnchor="middle"
-                  fontSize="14.5"
-                  fontWeight="600"
-                  letterSpacing="-0.01em"
-                  fill="#0B192F"
-                >
-                  {isEn ? "Calibrated Testing & ITP" : "Pengujian Primer & Sekunder"}
-                </text>
-                <text x="146" y="318" textAnchor="middle" fontSize="13" fill="#475569">
-                  Omicron CPC 100 · CMC 356 · Kocos · Megger
-                </text>
-              </g>
-
-              <g strokeWidth="2" fill="none">
-                <path d="M766,196 C815,196 815,118 874,118" stroke="#15499A" strokeOpacity="0.28" />
-                <path d="M766,196 C815,196 815,118 874,118" stroke="#15499A" className="ant-bus-pulse" />
-                <polyline points="864,111 875,118 864,125" stroke="#15499A" />
-                <path d="M766,246 C815,246 815,322 874,322" stroke="#B6302A" strokeOpacity="0.28" />
-                <path d="M766,246 C815,246 815,322 874,322" stroke="#B6302A" className="ant-bus-pulse" />
-                <polyline points="864,315 875,322 864,329" stroke="#B6302A" />
-              </g>
-
-              <g transform="translate(892, 34)">
-                <rect
-                  x="0"
-                  y="0"
-                  width="432"
-                  height="168"
-                  fill="#EBF3FC"
-                  stroke="rgba(21,73,154,0.2)"
-                  strokeWidth="1"
-                />
-                <g transform="translate(28, 34)">
-                  <polygon
-                    points="0,32 48,8 96,32 48,56"
-                    fill="#FFFFFF"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="0,32 48,56 48,96 0,72"
-                    fill="#D6E7FB"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <polygon
-                    points="48,56 96,32 96,72 48,96"
-                    fill="#B4D2F7"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                </g>
-                <text
-                  x="152"
-                  y="62"
-                  fontSize="14.5"
-                  fontWeight="600"
-                  letterSpacing="-0.01em"
-                  fill="#0B192F"
-                >
-                  {isEn ? "Witnessed Energization" : "Gardu Siap Energize"}
-                </text>
-                <text x="152" y="88" fontSize="13.5" fill="#243247">
-                  {isEn
-                    ? "100% IEC 61850, trip matrix & PLN"
-                    : "Lulus uji proteksi IEC 61850, trip matrix,"}
-                </text>
-                <text x="152" y="108" fontSize="13.5" fill="#243247">
-                  {isEn
-                    ? "Hold-Point compliance on schedule."
-                    : "dan saksi Hold-Point PLN tepat jadwal."}
-                </text>
-              </g>
-
-              <g transform="translate(892, 238)">
-                <rect
-                  x="0"
-                  y="0"
-                  width="432"
-                  height="168"
-                  fill="#F6F5F0"
-                  stroke="rgba(11,26,51,0.12)"
-                  strokeWidth="1"
-                />
-                <g transform="translate(34, 34)">
-                  <rect
-                    x="8"
-                    y="6"
-                    width="72"
-                    height="88"
-                    fill="#FFFFFF"
-                    stroke="#0B1A33"
-                    strokeWidth="1.2"
-                  />
-                  <rect x="20" y="20" width="16" height="16" fill="none" stroke="#15499A" strokeWidth="1.5" />
-                  <rect x="44" y="20" width="16" height="16" fill="none" stroke="#15499A" strokeWidth="1.5" />
-                  <rect x="20" y="44" width="16" height="16" fill="none" stroke="#15499A" strokeWidth="1.5" />
-                  <rect x="47" y="47" width="10" height="10" fill="#B6302A" />
-                  <line x1="20" y1="74" x2="64" y2="74" stroke="#0B1A33" strokeWidth="1.2" />
-                </g>
-                <text
-                  x="152"
-                  y="62"
-                  fontSize="14.5"
-                  fontWeight="600"
-                  letterSpacing="-0.01em"
-                  fill="#0B192F"
-                >
-                  {isEn ? "QR Dossier & Client Portal" : "Laporan Ber-QR & BAST"}
-                </text>
-                <text x="152" y="88" fontSize="13.5" fill="#243247">
-                  {isEn
-                    ? "QR verification code on every test"
-                    : "Setiap lembar hasil uji berstempel QR"}
-                </text>
-                <text x="152" y="108" fontSize="13.5" fill="#243247">
-                  {isEn
-                    ? "sheet, archived in FieldOps Portal."
-                    : "dan tersimpan permanen di Portal Klien."}
-                </text>
-              </g>
-            </svg>
           </div>
         </section>
 

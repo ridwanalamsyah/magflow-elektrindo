@@ -248,7 +248,7 @@
   }
 
   /* =====================================================================
-     1. SNAPPY HERO & HEADER ENTRANCE (~260ms, GPU-only, descender-safe)
+     1. UNIFIED HERO & HEADER ENTRANCE (Identical on Mobile & Desktop, GPU-only)
      ===================================================================== */
   .ant-line-mask {
     display: block;
@@ -259,63 +259,52 @@
 
   .ant-line-inner {
     display: block;
-    animation: ant-fade-only 160ms ease-out both;
+    animation: ant-line-rise 340ms var(--ant-ease-enter) both;
+  }
+
+  .ant-line-mask:nth-child(2) .ant-line-inner {
+    animation-delay: 55ms;
+  }
+
+  .ant-line-mask:nth-child(3) .ant-line-inner {
+    animation-delay: 110ms;
+  }
+
+  .ant-line-mask:nth-child(4) .ant-line-inner {
+    animation-delay: 165ms;
   }
 
   .ant-hero-follow {
-    animation: ant-fade-only 180ms ease-out 40ms both;
+    animation: ant-follow-rise 300ms var(--ant-ease-enter) 90ms both;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .ant-line-inner {
-      animation: ant-line-rise 260ms var(--ant-ease-enter) both;
-    }
-    .ant-line-mask:nth-child(2) .ant-line-inner {
-      animation-delay: 35ms;
-    }
-    .ant-line-mask:nth-child(3) .ant-line-inner {
-      animation-delay: 70ms;
-    }
-    .ant-line-mask:nth-child(4) .ant-line-inner {
-      animation-delay: 105ms;
-    }
-    .ant-hero-follow {
-      animation: ant-follow-rise 220ms var(--ant-ease-enter) 45ms both;
-    }
-    .ant-hero-media {
-      animation: ant-hero-media-settle 460ms var(--ant-ease-enter) both;
-    }
+  .ant-hero-media {
+    animation: ant-hero-media-settle 620ms var(--ant-ease-enter) both;
   }
 
   /* =====================================================================
      2. DEALT MOMENTS (GPU-Composited Photo Reveal, Word Illumination, Bus Pulse)
      ===================================================================== */
-  @media (prefers-reduced-motion: no-preference) {
-    .ant-film-develop.is-armed {
-      opacity: 0.86;
-      transform: scale(1.016);
-      transition:
-        opacity 280ms var(--ant-ease-enter),
-        transform 280ms var(--ant-ease-enter);
-    }
-    .ant-film-develop.is-armed.is-developed {
-      opacity: 1;
-      transform: scale(1);
-    }
+  .ant-film-develop.is-armed {
+    opacity: 0.78;
+    transform: scale(1.028);
+    transition:
+      opacity 420ms var(--ant-ease-enter),
+      transform 520ms var(--ant-ease-enter);
+  }
+
+  .ant-film-develop.is-armed.is-developed {
+    opacity: 1;
+    transform: scale(1);
   }
 
   .ant-word {
-    transition: opacity 110ms linear;
+    transition: opacity 120ms linear;
   }
 
   .ant-bus-pulse {
     stroke-dasharray: 8 10;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .ant-bus-pulse {
-      animation: ant-bus-flow 3.2s linear infinite;
-    }
+    animation: ant-bus-flow 2.8s linear infinite;
   }
 
   /* =====================================================================
@@ -772,6 +761,66 @@
       transform: translateY(-2px);
       box-shadow: 0 14px 28px -18px rgba(21, 73, 154, 0.24);
     }
+  }
+
+  /* Touch & Mobile Parity: tactile :active & viewport-focus equivalents so mobile animations match desktop */
+  .ant-draw-link:active::after,
+  .group:active .ant-draw-link::after,
+  .is-touch-focus .ant-draw-link::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  .group:active .ant-arrow-step,
+  a:active .ant-arrow-step,
+  .is-touch-focus .ant-arrow-step {
+    transform: translateX(3px);
+  }
+
+  .group:active .ant-photo-zoom,
+  .is-touch-focus .ant-photo-zoom {
+    transform: scale(1.022);
+  }
+
+  .ant-button:active .ant-button-icon svg {
+    transform: translateX(3px);
+  }
+
+  .ant-button[data-dir="down"]:active .ant-button-icon svg {
+    transform: translateY(3px);
+  }
+
+  .ant-card-sand:active,
+  .ant-card-sand.is-touch-focus {
+    background-color: #ece9df;
+    border-color: rgba(21, 73, 154, 0.34);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);
+  }
+
+  .ant-card-ice:active,
+  .ant-card-ice.is-touch-focus {
+    background-color: #d6e7fb;
+    border-color: rgba(21, 73, 154, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -18px rgba(21, 73, 154, 0.24);
+  }
+
+  /* ON.Energy-Inspired Seamless Architectural X-Ray 3D Stage */
+  .on-3d-stage {
+    position: relative;
+    background:
+      radial-gradient(64% 58% at 52% 48%, rgba(21, 73, 154, 0.36) 0%, rgba(11, 26, 51, 0) 76%),
+      linear-gradient(180deg, rgba(8, 21, 43, 0) 0%, rgba(8, 21, 43, 0.38) 100%);
+  }
+
+  .on-cad-grid {
+    background-image:
+      linear-gradient(to right, rgba(138, 184, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(138, 184, 255, 0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 52%, #000 30%, transparent 92%);
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 52%, #000 30%, transparent 92%);
   }
 
   /* Deep Electrical Navy Architectural Surface */

@@ -75,9 +75,12 @@ export default function HalamanTc() {
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-14 lg:py-20">
-        <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+      <section className="ant-carbon-surface border-b border-white/12 py-12 sm:py-14 lg:py-20">
+        <div className="ant-shell grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-5">
+            <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
+              {isEn ? "IEC 61850 · OMICRON · KOCOS" : "IEC 61850 · OMICRON · KOCOS"}
+            </p>
             <h1 className="u-h3 text-white">
               <span className="ant-line-mask">
                 <span className="ant-line-inner">
@@ -122,8 +125,8 @@ export default function HalamanTc() {
             </div>
           </div>
 
-          <div className="ant-hero-follow lg:col-span-6">
-            <Gardu3DInteraktif isEn={isEn} modeAwal="relay" />
+          <div className="ant-hero-follow lg:col-span-7">
+            <Gardu3DInteraktif isEn={isEn} modeAwal="relay" hanyaMode="relay" varian="hero" />
           </div>
         </div>
       </section>

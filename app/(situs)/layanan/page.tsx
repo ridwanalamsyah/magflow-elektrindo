@@ -12,26 +12,33 @@ import { LAYANAN_LIST, PERALATAN_LIST, TC_SCOPE, TC_STEPS, WA_NUMBER } from "@/c
 export default function HalamanLayanan() {
   const { isEn } = useBahasa();
   const [activeTcStep, setActiveTcStep] = useState(0);
-  const [cirataMode, setCirataMode] = useState<"foto" | "simulasi">("foto");
+  const [cirataMode, setCirataMode] = useState<"foto" | "3d" | "simulasi">("3d");
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-14 lg:py-20">
-        <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+      <section className="ant-carbon-surface border-b border-white/12 py-12 sm:py-14 lg:py-20">
+        <div className="ant-shell grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-5">
+            <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
+              {isEn ? "HIGH-VOLTAGE · T&C · SOLAR EPC" : "GARDU INDUK · KOMISIONING · PLTS"}
+            </p>
             <h1 className="u-h3 text-white">
-              {isEn
-                ? "Substation, T&C & Solar Execution"
-                : "Instalasi Gardu, Komisioning & Alat Uji"}
+              <span className="ant-line-mask">
+                <span className="ant-line-inner">
+                  {isEn
+                    ? "Substation, T&C & Solar Execution"
+                    : "Instalasi Gardu, Komisioning & Alat Uji"}
+                </span>
+              </span>
             </h1>
-            <p className="mt-5 max-w-lg text-[16px] leading-[1.5] text-white/85">
+            <p className="ant-hero-follow mt-5 max-w-lg text-[16px] leading-[1.5] text-white/85">
               {isEn
                 ? "Certified Magflow field engineers execute 70–500 kV switchyards, protection testing, and industrial solar arrays backed by calibrated Omicron, Kocos, and Megger instruments."
                 : "Insinyur lapangan bersertifikat Magflow menangani gardu induk 70–500 kV, pengujian proteksi, serta PLTS industri dengan armada alat uji Omicron, Kocos, dan Megger terkalibrasi."}
             </p>
           </div>
-          <div className="lg:col-span-6">
-            <Gardu3DInteraktif isEn={isEn} modeAwal="plts" />
+          <div className="ant-hero-follow lg:col-span-7">
+            <Gardu3DInteraktif isEn={isEn} modeAwal="gardu" varian="hero" />
           </div>
         </div>
       </section>

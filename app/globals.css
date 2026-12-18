@@ -270,11 +270,11 @@ body {
 }
 .muncul-skala + .muncul-naik { animation-delay: 120ms; }
 
-/* Semua gerak dimatikan bila pengguna memilih kurangi gerak */
+/* Gerak panel dimatikan bila pengguna memilih kurangi gerak (situs publik mengatur fallback halusnya sendiri di situs.css) */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.situs-magflow):not(.situs-magflow *),
+  *:not(.situs-magflow):not(.situs-magflow *)::before,
+  *:not(.situs-magflow):not(.situs-magflow *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

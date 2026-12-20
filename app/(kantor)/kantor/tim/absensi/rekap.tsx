@@ -4,6 +4,7 @@ import { Bagian, Kosong, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { punya } from "@/lib/server/kantor";
 import type { Konteks as KonteksKantor } from "@/lib/server/konteks";
 import { muatRekapAbsen } from "@/lib/server/rekap-absen";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 const WARNA = ["#0549A4", "#B6302A", "#1F8A4C", "#B26B00", "#6B3FA0", "#0E7C86", "#8A4B2B", "#4A5568"];
 
@@ -41,9 +42,7 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
             ›
           </Link>
         </div>
-        <a href={`/api/kantor/absensi?bulan=${bulan}${siteId ? `&site=${siteId}` : ""}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-          Unduh Excel (CSV)
-        </a>
+        <TombolUnduh href={`/api/kantor/ekspor/absensi?bulan=${bulan}${siteId ? `&site=${siteId}` : ""}`} kecil />
       </div>
 
       <div className="flex flex-wrap gap-2">

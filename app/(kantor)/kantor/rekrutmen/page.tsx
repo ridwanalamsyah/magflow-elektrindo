@@ -2,6 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function Rekrutmen() {
 
   return (
     <>
-      <Kepala judul="Rekrutmen" keterangan="Lowongan aktif tampil di halaman karier website. Lamaran masuk langsung ke sini." />
+      <Kepala judul="Rekrutmen" keterangan="Lowongan aktif tampil di halaman karier website. Lamaran masuk langsung ke sini." aksi={<TombolUnduh href="/api/kantor/ekspor/rekrutmen" />} />
       <div className="space-y-5">
         <Bagian judul="Lamaran" keterangan={`${(lamaran ?? []).filter((l) => l.status === "baru").length} lamaran baru`} rapat>
           {(lamaran ?? []).length === 0 ? (

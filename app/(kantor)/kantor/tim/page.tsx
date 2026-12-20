@@ -4,6 +4,7 @@ import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/
 import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai. Klik nama untuk mengubah data dan sertifikat.`} />
+      <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai. Klik nama untuk mengubah data dan sertifikat.`} aksi={<TombolUnduh href="/api/kantor/ekspor/karyawan" />} />
       <form className="mb-5 flex flex-wrap items-center gap-3" role="search">
         <input
           name="q"

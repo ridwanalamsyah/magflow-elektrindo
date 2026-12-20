@@ -3,6 +3,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
       <Kepala
         judul="Payroll"
         keterangan="Gaji dihitung dari absen yang sah dan absen manual, tarif tiap site, lembur dan dinas yang disetujui, lalu dipotong BPJS dan cicilan kasbon."
+        aksi={tab === "kasbon" ? <TombolUnduh href="/api/kantor/ekspor/kasbon" label="Unduh daftar kasbon" /> : undefined}
       />
       <Tab
         aktif={tab}
@@ -135,12 +137,8 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               {periode?.status === "direkap" && <TombolAksi aksi="payroll_kunci" payload={{ bulan: `${bulan}-01` }} label="Kunci periode" tahan />}
               {periode && (baris ?? []).length > 0 && (
                 <>
-                  <a href={`/api/kantor/payroll/slip?bulan=${bulan}`} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-                    Slip gaji semua (PDF)
-                  </a>
-                  <a href={`/api/kantor/payroll?bulan=${bulan}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-                    Unduh Excel (CSV)
-                  </a>
+                  <TombolUnduh href={`/api/kantor/payroll/slip?bulan=${bulan}`} jenis="pdf" label="Slip gaji semua" kecil buka />
+                  <TombolUnduh href={`/api/kantor/ekspor/payroll?bulan=${bulan}`} label="Rekap Excel" kecil />
                 </>
               )}
             </div>

@@ -47,7 +47,7 @@ export interface DataPortal {
     ditandatanganiAt: string | null;
     diajukanAt: string;
   }[];
-  invoice: { nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string }[];
+  invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean }[];
   tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string }[];
   produksi: { bulan: string; produksi: number; target: number; hemat: number; co2: number }[];
   bolehTandaTangan: boolean;
@@ -113,7 +113,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .order("diajukan_at", { ascending: false }),
     db
       .from("invoices")
-      .select("nomor, keterangan, nominal, jatuh_tempo, status")
+      .select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id")
       .eq("project_id", pid)
       .neq("status", "draf")
       .order("jatuh_tempo", { ascending: false }),
@@ -239,8 +239,8 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       ditandatanganiAt: b.ditandatangani_at,
       diajukanAt: b.diajukan_at,
     })),
-    invoice: ((inv.data ?? []) as { nomor: string; keterangan: string; nominal: number; jatuh_tempo: string; status: string }[]).map(
-      (i) => ({ nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: i.status }),
+    invoice: ((inv.data ?? []) as { id: string; nomor: string; keterangan: string; nominal: number; jatuh_tempo: string; status: string; kontrak_id: string | null }[]).map(
+      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: i.status, pdf: !!i.kontrak_id }),
     ),
     tiket: (
       (tik.data ?? []) as { id: string; judul: string; status: string; batas_respons: string; teknisi_nama: string | null; created_at: string }[]

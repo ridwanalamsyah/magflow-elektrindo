@@ -5,6 +5,7 @@ import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function DaftarProyek() {
 
   return (
     <>
-      <Kepala judul="Proyek" keterangan={ids ? "Proyek yang Anda pegang." : "Semua proyek perusahaan."} />
+      <Kepala judul="Proyek" keterangan={ids ? "Proyek yang Anda pegang." : "Semua proyek perusahaan."} aksi={<TombolUnduh href="/api/kantor/ekspor/proyek" />} />
       {daftar.length === 0 ? (
         <Kosong>Belum ada proyek yang ditautkan ke akun Anda.</Kosong>
       ) : (

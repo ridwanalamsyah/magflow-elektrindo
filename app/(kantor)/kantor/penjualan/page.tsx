@@ -2,6 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." />
+      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href="/api/kantor/ekspor/penjualan" />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
         <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
@@ -152,6 +153,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
+                            <TombolUnduh href={`/api/dokumen/penawaran/${x.id}`} jenis="pdf" label="Surat PDF" kecil />
                             {x.status === "draf" && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: x.perlu_direktur ? "menunggu_direktur" : "dikirim" }} label={x.perlu_direktur ? "Ajukan ke direktur" : "Tandai terkirim"} />}
                             {x.status === "menunggu_direktur" && dir && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "dikirim" }} label="Setujui dan kirim" tahan />}
                             {x.status === "dikirim" && (

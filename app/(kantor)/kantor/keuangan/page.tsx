@@ -4,6 +4,7 @@ import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } f
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +37,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
           judul="Tagihan"
           keterangan="Termin dari kontrak klien dan draf otomatis dari BAST yang ditandatangani klien. Kirim, lalu tandai lunas saat dana masuk."
           aksi={
-            <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
-              Buat tagihan dari PO
-            </Link>
+            <>
+              <TombolUnduh href="/api/kantor/ekspor/tagihan" />
+              <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
+                Buat tagihan dari PO
+              </Link>
+            </>
           }
         />
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -81,6 +85,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
+                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" kecil />}{" "}
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {(r.status === "terkirim" || r.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
                       </Sel>
@@ -104,7 +109,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
     const bolehCatat = punya(ctx, ["finance", "direktur"]);
     return (
       <>
-        <Kepala judul="Hutang vendor" keterangan="Tagihan vendor dan subkon. Opname subkon yang disetujui otomatis masuk ke sini." />
+        <Kepala judul="Hutang vendor" keterangan="Tagihan vendor dan subkon. Opname subkon yang disetujui otomatis masuk ke sini." aksi={<TombolUnduh href="/api/kantor/ekspor/hutang" />} />
         <Bagian rapat>
           {rows.length === 0 ? (
             <div className="p-5">
@@ -181,7 +186,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
     const dir = punyaGlobal(ctx, ["direktur"]);
     return (
       <>
-        <Kepala judul="Purchase order" keterangan="Disetujui finance. Di atas Rp200 juta perlu persetujuan direktur." />
+        <Kepala judul="Purchase order" keterangan="Disetujui finance. Di atas Rp200 juta perlu persetujuan direktur." aksi={<TombolUnduh href="/api/kantor/ekspor/po" />} />
         <div className="space-y-5">
           <Bagian rapat>
             {(data ?? []).length === 0 ? (
@@ -210,12 +215,15 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                           <Lencana nada={n}>{l}</Lencana>
                         </Sel>
                         <Sel kanan>
+                          <span className="inline-flex flex-wrap justify-end gap-2">
+                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" kecil />
                           {bisa && (
                             <span className="inline-flex gap-2">
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "disetujui" }} label="Setujui" tahan />
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" />
                             </span>
                           )}
+                          </span>
                         </Sel>
                       </tr>
                     );
@@ -248,7 +256,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   const rows = data ?? [];
   return (
     <>
-      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." />
+      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." aksi={<TombolUnduh href="/api/kantor/ekspor/mutasi_bank" />} />
       <div className="space-y-5">
         <Bagian judul="Impor mutasi">
           <FormAksi

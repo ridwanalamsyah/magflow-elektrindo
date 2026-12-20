@@ -2,6 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Kepala judul="Layanan" keterangan="Tiket gangguan dari klien dan laporan produksi bulanan untuk portal klien." />
+      <Kepala judul="Layanan" keterangan="Tiket gangguan dari klien dan laporan produksi bulanan untuk portal klien." aksi={<TombolUnduh href="/api/kantor/ekspor/layanan" />} />
       <Tab
         aktif={tab}
         item={[
@@ -112,7 +113,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
               </div>
             ) : (
               <div className="px-5 pt-2">
-                <Tabel kepala={["Proyek", "Bulan", "Produksi", "Target", "Penghematan", "CO₂"]} kanan={[2, 3, 4, 5]}>
+                <Tabel kepala={["Proyek", "Bulan", "Produksi", "Target", "Penghematan", "CO₂", ""]} kanan={[2, 3, 4, 5]}>
                   {(plts ?? []).map((r) => (
                     <tr key={r.id as string}>
                       <Sel>{namaP.get(r.project_id as string)}</Sel>
@@ -123,6 +124,9 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                       <Sel kanan>{Number(r.target_kwh).toLocaleString("id-ID")} kWh</Sel>
                       <Sel kanan>Rp{Number(r.penghematan_rp).toLocaleString("id-ID")}</Sel>
                       <Sel kanan>{Number(r.co2_ton).toLocaleString("id-ID")} ton</Sel>
+                      <Sel kanan>
+                        <TombolUnduh href={`/api/dokumen/plts/${r.project_id}?bulan=${String(r.bulan).slice(0, 7)}`} jenis="pdf" label="PDF" kecil />
+                      </Sel>
                     </tr>
                   ))}
                 </Tabel>

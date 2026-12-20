@@ -7,6 +7,7 @@ import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/fo
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -81,13 +82,18 @@ export default async function DetailProyek({ params, searchParams }: { params: P
           .filter(Boolean)
           .join(" · ")}
         aksi={
-          kelola ? (
+          <>
+            <TombolUnduh href={`/api/dokumen/proyek/${id}`} jenis="pdf" label="Laporan proyek" />
+            {tab === "laporan" ? <TombolUnduh href={`/api/kantor/ekspor/laporan_harian?proyek=${id}`} label="Laporan harian" /> : null}
+            {tab === "mutu" ? <TombolUnduh href={`/api/kantor/ekspor/mutu?proyek=${id}`} label="Mutu (Excel)" /> : null}
+          {kelola ? (
             <>
               {p.status !== "berjalan" && p.status !== "selesai" && <TombolAksi aksi="proyek_status" payload={{ id, status: "berjalan" }} label="Mulai berjalan" />}
               {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "ditunda" }} label="Tunda" />}
               {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "selesai" }} label="Tandai selesai" tahan />}
             </>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <Tab item={tabItem} aktif={tab} />
@@ -580,7 +586,7 @@ async function Keuangan({
         {bast.length === 0 ? (
           <Kosong>Belum ada BAST untuk proyek ini.</Kosong>
         ) : (
-          <Tabel kepala={["BAST", "Termin", "Nilai", "Status"]} kanan={[1, 2]}>
+          <Tabel kepala={["BAST", "Termin", "Nilai", "Status", ""]} kanan={[1, 2]}>
             {bast.map((b) => (
               <tr key={b.id as string}>
                 <Sel>
@@ -604,6 +610,9 @@ async function Keuangan({
                       <Sub>Diajukan {formatTanggalPendek(b.diajukan_at as string)}</Sub>
                     </>
                   )}
+                </Sel>
+                <Sel kanan>
+                  <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="PDF" kecil />
                 </Sel>
               </tr>
             ))}

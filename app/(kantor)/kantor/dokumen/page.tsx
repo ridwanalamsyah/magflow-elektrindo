@@ -4,6 +4,7 @@ import { UnggahDokumen } from "@/components/kantor/unggah-dokumen";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Kepala judul="Dokumen" keterangan="Legalitas perusahaan, sertifikat karyawan, dan template form uji yang dipakai aplikasi." />
+      <Kepala judul="Dokumen" keterangan="Legalitas perusahaan, sertifikat karyawan, dan template form uji yang dipakai aplikasi." aksi={<TombolUnduh href="/api/kantor/ekspor/dokumen" />} />
       <Tab
         aktif={tab}
         item={[

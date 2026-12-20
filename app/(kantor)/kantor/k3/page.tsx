@@ -2,6 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
 
   return (
     <>
-      <Kepala judul="K3" keterangan="Laporan dari aplikasi lapangan: insiden, SOS, izin kerja, toolbox meeting, dan cek kesiapan kerja." />
+      <Kepala judul="K3" keterangan="Laporan dari aplikasi lapangan: insiden, SOS, izin kerja, toolbox meeting, dan cek kesiapan kerja." aksi={<TombolUnduh href="/api/kantor/ekspor/k3" />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Hari tanpa cedera" nilai={hariAman ?? "—"} ket={hariAman === null ? "Belum ada cedera tercatat" : `sejak ${formatTanggalPendek(cederaTerakhir!.created_at as string)}`} />
         <Angka label="Insiden terbuka" nilai={(insiden ?? []).filter((i) => i.status !== "ditutup").length} nada={(insiden ?? []).some((i) => i.status === "dilaporkan") ? "peringatan" : undefined} />
@@ -119,6 +120,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
                       </div>
                       <div className="flex shrink-0 flex-wrap items-start gap-2">
                         <Lencana nada={n}>{l}</Lencana>
+                        <TombolUnduh href={`/api/dokumen/insiden/${i.id}`} jenis="pdf" label="Laporan PDF" kecil />
                         {kelola && i.status === "dilaporkan" && <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "diselidiki" }} label="Mulai selidiki" />}
                         {kelola && i.status !== "ditutup" && (
                           <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "ditutup" }} label="Tutup" alasan={{ label: "Tindakan perbaikan yang sudah dilakukan", wajib: true }} kunciAlasan="tindakan" />

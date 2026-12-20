@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormTiket } from "@/components/portal/form-tiket";
+import { TombolUnduh } from "@/components/kantor/unduh";
 import { TandaTanganBast } from "@/components/portal/tanda-tangan-bast";
 import { ProgresMiring } from "@/components/ui-moments";
 import { Angka, Kosong, Lencana, type Nada } from "@/components/kantor/ui";
@@ -247,6 +248,17 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           )}
         </section>
 
+        <div className="kartu flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <div className="min-w-0">
+            <p className="text-label font-medium text-teks">Dokumen proyek</p>
+            <p className="text-[12px] text-samar">Laporan resmi berkop Magflow, siap dicetak atau diteruskan ke atasan Anda.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TombolUnduh href={`/api/dokumen/proyek/${p.id}`} jenis="pdf" label="Laporan kemajuan proyek" kecil />
+            {d.produksi.length > 0 && <TombolUnduh href={`/api/dokumen/plts/${p.id}`} jenis="pdf" label="Laporan produksi PLTS" kecil />}
+          </div>
+        </div>
+
         <div className="bertahap grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" style={{ "--jeda": "120ms" } as React.CSSProperties}>
           <Angka label="Nilai kontrak" nilai={formatRupiahRingkas(p.nilaiKontrak)} ikon="uang" nada="aksen" ket={`${riwayatBast.length} serah terima selesai`} />
           <Angka
@@ -404,6 +416,11 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                           </p>
                           <Lencana nada={st.nada}>{st.teks}</Lencana>
                         </div>
+                        {i.pdf && (
+                          <div className="mt-2">
+                            <TombolUnduh href={`/api/dokumen/invoice/${i.id}`} jenis="pdf" label="Invoice PDF" kecil />
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -426,6 +443,9 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                         {b.ditandatanganiAt ? ` · ${formatTanggalPendek(b.ditandatanganiAt)}` : ""}
                         {b.penandatangan ? ` · ${b.penandatangan}` : ""}
                       </p>
+                      <div className="mt-2">
+                        <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="BAST PDF" kecil />
+                      </div>
                     </li>
                   ))}
                 </ul>

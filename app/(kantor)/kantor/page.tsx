@@ -150,7 +150,8 @@ export default async function HariIni() {
   const jumlahHadir = perHari.get(hariIni)?.size ?? 0;
   const namaHari = new Intl.DateTimeFormat("id-ID", { weekday: "short", timeZone: "Asia/Jakarta" });
   const grafik = hari7.map((h) => ({ label: namaHari.format(new Date(`${h}T12:00:00+07:00`)).replace(".", ""), nilai: perHari.get(h)!.size, hariIni: h === hariIni }));
-  const rataRata = Math.round(grafik.slice(0, 6).reduce((n, d) => n + d.nilai, 0) / 6);
+  const rataMentah = grafik.slice(0, 6).reduce((n, d) => n + d.nilai, 0) / 6;
+  const rataRata = rataMentah > 0 && rataMentah < 10 ? rataMentah.toLocaleString("id-ID", { maximumFractionDigits: 1 }) : String(Math.round(rataMentah));
   const jumlahTugas = new Set((ditugaskan.data ?? []).map((r) => r.employee_id)).size;
   const total = antrean.reduce((n, g) => n + g.butir.length, 0);
   const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());

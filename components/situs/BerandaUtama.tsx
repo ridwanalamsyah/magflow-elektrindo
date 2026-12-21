@@ -269,7 +269,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             loop
             playsInline
             preload="auto"
-            poster={h?.poster || "/assets/generated/img-e58d3287bac51485.jpg"}
+            poster={h?.poster || undefined}
             aria-hidden="true"
             className="on-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />

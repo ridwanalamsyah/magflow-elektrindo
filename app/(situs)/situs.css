@@ -863,8 +863,8 @@
 }
 
 /* ---------- Gaya ON.energy: hero tersemat + panel naik ---------- */
-.on-hero-media { animation: ant-hero-media-settle 1.2s var(--ant-ease-enter) both; }
-.on-judul .ant-line-inner { animation-duration: 0.9s; }
+.on-hero-media { animation: ant-fade-only 320ms ease-out both; }
+.on-judul .ant-line-inner { animation-duration: 0.7s; }
 .on-panel { box-shadow: 0 -30px 60px -30px rgba(0, 0, 0, 0.5); }
 .on-panel .ant-word { transition: opacity 0.25s linear; }
 /* Muncul saat digulir: elemen bertanda [data-muncul] naik pelan ketika masuk layar */

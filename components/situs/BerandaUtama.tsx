@@ -318,11 +318,11 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               ))}
             </p>
           </section>
-          <div className="relative bg-white">
+          <div className="relative mt-4 bg-white sm:mt-6">
         {/* =================================================================
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}
-        <section id="intro" className="ant-section ant-mb scroll-mt-20">
+        <section id="intro" className="ant-section ant-mb scroll-mt-24 pt-16 sm:pt-24 lg:pt-32">
           <div className="mb-10 grid items-start gap-5 sm:mb-[80px] sm:gap-8 lg:grid-cols-12">
             <h2 data-muncul className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
@@ -469,7 +469,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             4. NOTCHED FLAGSHIP DEPLOYMENT — Dealt Moment #2 (GPU photo reveal)
             ================================================================= */}
-        <section className="ant-section ant-mb">
+        <section className="ant-section ant-mb pt-16 sm:pt-24 lg:pt-32">
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-[8px]">
             <div data-muncul className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
               <div className="absolute inset-0 row-span-2">

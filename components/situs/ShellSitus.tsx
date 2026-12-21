@@ -277,7 +277,7 @@ export function ShellSitus({
             <MagflowBrandLockup mode={terang ? "original" : "hero-top"} size="header" />
           </Link>
 
-          {/* Desktop: menu teks di tengah */}
+          {/* Desktop: khusus menu dropdown di tengah */}
           <nav aria-label={isEn ? "Header Navigation" : "Navigasi Utama"} className="absolute inset-x-0 hidden justify-center xl:flex">
             <ul ref={daftarRef} className="relative flex items-center gap-1">
               <span
@@ -285,7 +285,7 @@ export function ShellSitus({
                 className="mf-sorot pointer-events-none absolute inset-y-0 rounded-[10px]"
                 style={sorot ? { left: sorot.x, width: sorot.w, opacity: 1 } : { opacity: 0 }}
               />
-              {NAV_GRUP.map((g) => {
+              {NAV_GRUP.filter((g) => Boolean(g.anak)).map((g) => {
                 const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : pathname.startsWith(g.href);
                 const terbuka = turun === g.id;
                 const masuk = (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>) => {
@@ -294,16 +294,10 @@ export function ShellSitus({
                 };
                 return (
                   <li key={g.id} className="relative">
-                    {g.anak ? (
-                      <button type="button" aria-expanded={terbuka} onMouseEnter={masuk} onFocus={masuk} onClick={() => setTurun(terbuka ? null : g.id)} className={`mf-nav-tautan ${aktif ? "mf-nav-tautan--aktif" : ""}`}>
-                        {isEn ? g.en : g.idn}
-                        <Chevron buka={terbuka} />
-                      </button>
-                    ) : (
-                      <Link href={g.href} aria-current={aktif ? "page" : undefined} onMouseEnter={masuk} onFocus={masuk} className={`mf-nav-tautan ${aktif ? "mf-nav-tautan--aktif" : ""}`}>
-                        {isEn ? g.en : g.idn}
-                      </Link>
-                    )}
+                    <button type="button" aria-expanded={terbuka} onMouseEnter={masuk} onFocus={masuk} onClick={() => setTurun(terbuka ? null : g.id)} className={`mf-nav-tautan ${aktif ? "mf-nav-tautan--aktif" : ""}`}>
+                      {isEn ? g.en : g.idn}
+                      <Chevron buka={terbuka} />
+                    </button>
                     {g.anak && (
                       <div data-buka={terbuka} className="mf-turun absolute top-full left-1/2 w-[300px] -translate-x-1/2 pt-3">
                         <div className="mf-kaca-panel rounded-2xl p-2">
@@ -327,7 +321,26 @@ export function ShellSitus({
             </ul>
           </nav>
 
-          <div className="relative z-10 flex items-center gap-1.5 self-stretch">
+          {/* Desktop kanan: semua item non-dropdown (Proyek, Masuk portal, EN) + Hubungi Kami */}
+          <div className="relative z-10 flex items-center gap-1 self-stretch">
+            {NAV_GRUP.filter((g) => !g.anak).map((g) => {
+              const aktif = pathname.startsWith(g.href);
+              return (
+                <Link
+                  key={g.id}
+                  href={g.href}
+                  aria-current={aktif ? "page" : undefined}
+                  onMouseEnter={() => {
+                    setSorot(null);
+                    setTurun(null);
+                  }}
+                  className={`mf-nav-tautan hidden xl:inline-flex ${aktif ? "mf-nav-tautan--aktif" : ""}`}
+                >
+                  {isEn ? g.en : g.idn}
+                </Link>
+              );
+            })}
+            <span aria-hidden="true" className={`mx-1 hidden h-4 w-px xl:block ${terang ? "bg-[#0b192f]/14" : "bg-white/20"}`} />
             <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
               {lang === "id" ? "EN" : "ID"}
             </button>

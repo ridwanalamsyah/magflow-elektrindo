@@ -99,7 +99,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     ) : null;
 
   // Sorotan menu sidebar yang meluncur ke menu aktif.
-  const daftarRef = useRef<HTMLUListElement>(null);
+  const daftarRef = useRef<HTMLDivElement>(null);
   const [sorot, setSorot] = useState<{ y: number; h: number; siap: boolean } | null>(null);
   useLayoutEffect(() => {
     const el = daftarRef.current?.querySelector<HTMLElement>(`[data-menu="${aktif?.id ?? ""}"]`);
@@ -118,89 +118,112 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const subAktif = (s: { href: string }) => s === subTerpilih;
   const judulSub = subTerpilih?.label;
 
+  // Kelompokkan menu sidebar agar ringkas, terstruktur, dan tidak penuh sesak.
+  const KELOMPOK_MENU: { judul: string; ids: string[] }[] = [
+    { judul: "Utama", ids: ["hari-ini", "proyek", "penjualan", "layanan"] },
+    { judul: "Operasional", ids: ["keuangan", "gudang", "k3", "dokumen"] },
+    { judul: "Organisasi", ids: ["tim", "situs"] },
+  ];
+  const terkelompok = KELOMPOK_MENU.map((g) => ({
+    judul: g.judul,
+    items: g.ids.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuNav => Boolean(m)),
+  })).filter((g) => g.items.length > 0);
+  const idSudah = new Set(terkelompok.flatMap((g) => g.items.map((i) => i.id)));
+  const sisaLain = menu.filter((m) => !idSudah.has(m.id));
+  if (sisaLain.length > 0) terkelompok.push({ judul: "Lainnya", items: sisaLain });
+
   return (
     <>
-      {/* Sidebar (desktop) */}
-      <aside className="panel-sisi fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col text-white md:flex">
-        <span aria-hidden className="panel-sisi-aurora" />
-        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="relative flex h-16 shrink-0 items-center gap-2.5 border-b border-white/[0.07] px-5" aria-label="Panel Kantor, halaman Hari ini">
-          <Logo className="h-6 w-auto shrink-0 [&_g]:fill-white" />
+      {/* Sidebar (desktop): netral bersih, biru hanya sebagai aksen tipis menu aktif */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu text-teks md:flex">
+        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
+          <Logo className="h-5 w-auto shrink-0" />
           <span className="leading-tight">
-            <span className="block text-[13px] font-semibold tracking-tight text-white">Magflow Elektrindo</span>
-            <span className="block text-[11px] text-white/50">Panel Kantor</span>
+            <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow Elektrindo</span>
+            <span className="block text-[11px] text-samar">Panel Kantor</span>
           </span>
         </Link>
-        <nav aria-label="Menu utama" className="panel-sisi-gulir relative flex-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-white/35 uppercase">Menu</p>
-          <ul ref={daftarRef} className="relative space-y-0.5">
+        <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="relative" ref={daftarRef}>
             {sorot && (
               <span
                 aria-hidden
-                className={`panel-sisi-sorot pointer-events-none absolute inset-x-0 top-0 rounded-xl ${sorot.siap ? "sorot-menu" : ""}`}
+                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
                 style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
               >
-                <span className="absolute top-2 bottom-2 -left-3 w-[3px] rounded-r-full bg-[#5b8cff] shadow-[0_0_12px_#5b8cff]" />
+                <span className="absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full bg-aksen" />
               </span>
             )}
-            {menu.map((m) => {
-              const ini = aktif?.id === m.id;
-              const punyaSub = m.sub && m.sub.length > 1;
-              return (
-                <li key={m.id}>
-                  <Link
-                    prefetch={true}
-                    href={m.href}
-                    onClick={tandaiKlik(m.href)}
-                    data-menu={m.id}
-                    aria-current={ini && !punyaSub ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-label transition-colors duration-150 ${
-                      ini ? "font-medium text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white"
-                    }`}
-                  >
-                    <Ikon id={m.id} className={`size-[19px] shrink-0 ${ini ? "text-[#8fb0ff]" : "text-white/45 group-hover:text-white/80"}`} />
-                    <span className="flex-1 truncate">{m.label}</span>
-                    {lencanaAntrean(m.id, "")}
-                    {punyaSub && (
-                      <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-white/35 transition-transform duration-150 ${ini ? "rotate-90" : ""}`}>
-                        <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </Link>
-                  {ini && punyaSub && (
-                    <ul className="bertahap mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-white/10 pl-3">
-                      {m.sub!.map((s) => {
-                        const a = subAktif(s);
-                        return (
-                          <li key={s.href}>
-                            <Link
-                              prefetch={true}
-                              href={s.href}
-                              onClick={tandaiKlik(s.href)}
-                              scroll={false}
-                              aria-current={a ? "page" : undefined}
-                              className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150 ${a ? "bg-white/[0.08] font-medium text-white" : "text-white/55 hover:text-white"}`}
-                            >
-                              {s.label}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+            <div className="space-y-5">
+              {terkelompok.map((grup) => (
+                <div key={grup.judul}>
+                  <p className="px-3 pb-1.5 text-[10.5px] font-semibold tracking-wider text-samar/80 uppercase">{grup.judul}</p>
+                  <ul className="space-y-0.5">
+                    {grup.items.map((m) => {
+                      const ini = aktif?.id === m.id;
+                      const punyaSub = m.sub && m.sub.length > 1;
+                      return (
+                        <li key={m.id}>
+                          <Link
+                            prefetch={true}
+                            href={m.href}
+                            onClick={tandaiKlik(m.href)}
+                            data-menu={m.id}
+                            aria-current={ini && !punyaSub ? "page" : undefined}
+                            className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-label transition-colors duration-150 ${
+                              ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
+                            }`}
+                          >
+                            <Ikon id={m.id} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar group-hover:text-teks-2"}`} />
+                            <span className="flex-1 truncate">{m.label}</span>
+                            {lencanaAntrean(m.id, "")}
+                            {punyaSub && (
+                              <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-samar transition-transform duration-150 ${ini ? "rotate-90 text-aksen" : ""}`}>
+                                <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            )}
+                          </Link>
+                          {ini && punyaSub && (
+                            <ul className="bertahap mt-1 mb-1.5 ml-[20px] space-y-0.5 border-l border-garis pl-3">
+                              {m.sub!.map((s) => {
+                                const a = subAktif(s);
+                                return (
+                                  <li key={s.href}>
+                                    <Link
+                                      prefetch={true}
+                                      href={s.href}
+                                      onClick={tandaiKlik(s.href)}
+                                      scroll={false}
+                                      aria-current={a ? "page" : undefined}
+                                      className={`block rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors duration-150 ${
+                                        a ? "bg-latar font-medium text-teks" : "text-teks-2 hover:bg-latar/60 hover:text-teks"
+                                      }`}
+                                    >
+                                      {s.label}
+                                    </Link>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
         </nav>
-        <div className="relative shrink-0 border-t border-white/[0.07] p-3">
-          <Link href="/kantor/akun" prefetch={true} title="Akun saya dan keamanan" className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.06]">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#5b8cff] to-[#1d4ed8] text-[12px] font-semibold text-white ring-1 ring-white/20">{inisial(nama)}</span>
+        <div className="shrink-0 border-t border-garis p-3">
+          <Link href="/kantor/akun" prefetch={true} title="Akun saya dan keamanan" className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-latar">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-latar text-[11.5px] font-semibold text-teks ring-1 ring-garis">{inisial(nama)}</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-label font-medium text-white">{nama}</p>
-              <p className="truncate text-[12px] text-white/45">{jabatan ? `${jabatan} · ` : ""}Akun saya</p>
+              <p className="truncate text-label font-medium text-teks">{nama}</p>
+              <p className="truncate text-[11.5px] text-samar">{jabatan ? `${jabatan} · ` : ""}Akun saya</p>
             </div>
           </Link>
-          <TombolKeluar className="mt-1 w-full rounded-xl px-3 py-2 text-left text-white/55! hover:bg-white/[0.06] hover:text-white!" />
+          <TombolKeluar className="mt-1 w-full rounded-lg px-3 py-1.5 text-left text-samar hover:bg-latar hover:text-teks" />
         </div>
       </aside>
 

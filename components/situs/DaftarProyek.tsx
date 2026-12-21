@@ -58,7 +58,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
         }
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-          <div className="grid w-full grid-cols-2 border-t border-l border-white/25 sm:flex sm:w-auto sm:flex-wrap">
+          <div className="flex flex-wrap gap-2">
             {(
               [
                 { k: "all", id: "Semua", en: "All" },
@@ -74,10 +74,10 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
                 type="button"
                 aria-pressed={filter === f.k}
                 onClick={() => setFilter(f.k)}
-                className={`min-h-[44px] border-r border-b border-white/25 px-3.5 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] sm:px-4 ${
+                className={`min-h-[40px] rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
                   filter === f.k
-                    ? "bg-white text-[#0B1A33]"
-                    : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
+                    ? "border-white bg-white text-[#0B1A33]"
+                    : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"
                 }`}
               >
                 {isEn ? f.en : f.id}
@@ -99,13 +99,13 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
               placeholder={
                 isEn ? "Search client, city, or voltage…" : "Cari klien, kota, atau tegangan…"
               }
-              className="h-11 w-full border border-white/30 bg-white px-3.5 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
+              className="h-11 w-full rounded-xl border border-white/25 bg-white px-4 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
             />
           </div>
         </div>
       </AntoraPageHeader>
 
-      <section className="bg-white py-14 lg:py-20">
+      <section className="bg-white py-16 sm:py-20 lg:py-24">
         <div className="ant-shell">
           {daftar.length === 0 ? (
             <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">

@@ -10,7 +10,6 @@ import {
   MatriksStandarItp,
   VerifikasiLaporanPublik,
 } from "@/components/situs/FiturTc";
-import { Gardu3DInteraktif } from "@/components/situs/Panggung3D";
 
 const STUDI_KASUS_TC = [
   {
@@ -97,7 +96,7 @@ export default function HalamanTc() {
             <div
               role="tablist"
               aria-label={isEn ? "Testing tools" : "Fitur pengujian"}
-              className="ant-hero-follow mt-8 grid grid-cols-2 border-t border-l border-white/25 sm:grid-cols-4"
+              className="ant-hero-follow mt-8 flex flex-wrap gap-2"
             >
               {(
                 [
@@ -113,10 +112,10 @@ export default function HalamanTc() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`relative min-h-[46px] border-r border-b border-white/25 px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
+                  className={`min-h-[42px] rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
                     tab === t.id
-                      ? "bg-white text-[#0B1A33]"
-                      : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
+                      ? "border-white bg-white text-[#0B1A33]"
+                      : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"
                   }`}
                 >
                   {t.label}
@@ -126,7 +125,29 @@ export default function HalamanTc() {
           </div>
 
           <div className="ant-hero-follow lg:col-span-7">
-            <Gardu3DInteraktif isEn={isEn} modeAwal="relay" hanyaMode="relay" varian="hero" />
+            <div className="overflow-hidden rounded-[20px] border border-white/14 bg-[#071326]">
+              <img
+                src="/assets/generated/img-e58d3287bac51485.jpg"
+                alt={isEn ? "Testing and commissioning field engineer" : "Tim pengujian dan komisioning lapangan Magflow"}
+                width={1200}
+                height={750}
+                className="aspect-[16/10] w-full object-cover"
+              />
+              <div className="grid grid-cols-3 divide-x divide-white/12 border-t border-white/12 bg-[#0B1A33]/90 px-4 py-3.5 text-center sm:px-6">
+                <div>
+                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">Omicron &amp; Kocos</p>
+                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Calibrated Fleet" : "Armada Terkalibrasi"}</p>
+                </div>
+                <div>
+                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">IEC 61850</p>
+                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Relay & Protection" : "Proteksi & Relay"}</p>
+                </div>
+                <div>
+                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">QR Verified</p>
+                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Digital Certificate" : "Sertifikat Digital"}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

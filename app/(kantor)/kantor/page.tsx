@@ -167,20 +167,20 @@ export default async function HariIni() {
 
   return (
     <>
-      <section className="sambutan mb-5 rounded-kartu px-5 py-6 sm:px-7 sm:py-7">
-        <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
+      <section className="kartu mb-5 px-5 py-5 sm:px-7 sm:py-6">
+        <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-label text-white/60">{tanggal}</p>
-            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.01em] sm:text-[28px]">
+            <p className="text-label text-samar">{tanggal}</p>
+            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-[26px]">
               {sapa}, {ctx.pegawai.nama.split(" ")[0]}
             </h1>
-            <p className="mt-2 max-w-xl text-label text-white/75">
+            <p className="mt-1.5 max-w-xl text-label text-teks-2">
               {total ? (
                 <>
-                  Ada <span className="font-semibold text-white">{total} hal</span> yang menunggu keputusan Anda
+                  Ada <span className="font-semibold text-teks">{total} hal</span> yang menunggu keputusan Anda
                   {darurat ? (
                     <>
-                      , termasuk <span className="font-semibold text-[#FF9A9E]">{darurat} darurat</span>
+                      , termasuk <span className="font-semibold text-bahaya">{darurat} darurat</span>
                     </>
                   ) : null}
                   .
@@ -193,7 +193,7 @@ export default async function HariIni() {
           {total > 0 && (
             <a
               href="#antrean"
-              className="inline-flex items-center gap-2 rounded-tombol bg-white px-4 py-2.5 text-label font-semibold text-pita transition-transform hover:-translate-y-0.5 active:scale-[0.97]"
+              className="inline-flex items-center gap-2 rounded-tombol bg-aksen px-4 py-2.5 text-label font-medium text-white transition hover:bg-[#0d3677] active:scale-[0.98]"
             >
               Mulai tinjau
               <svg viewBox="0 0 20 20" aria-hidden className="size-4">

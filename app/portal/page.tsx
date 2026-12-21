@@ -395,6 +395,71 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
         </Bagian>
 
 
+        {(d.dokProyek.length > 0 || d.mingguan.length > 0) && (
+          <Bagian id="arsip" ikon="dokumen" judul="Dokumen serah terima & laporan mingguan" keterangan="As-built drawing, manual, dan laporan kemajuan mingguan yang dikirim tim proyek.">
+            <ul className="-mx-2 grid grid-cols-1 gap-x-4 gap-y-0.5 md:grid-cols-2">
+              {d.dokProyek.map((x) => (
+                <li key={x.id}>
+                  <a href={`/api/portal/berkas/${x.id}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-latar">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#EAF0F9] text-aksen">
+                      <IkonPortal nama="dokumen" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-label font-medium text-teks">{x.judul}</span>
+                      <span className="block text-[12px] text-samar">
+                        {{ as_built: "As-built", gambar: "Gambar kerja", manual: "Manual", sertifikat: "Sertifikat", lainnya: "Dokumen" }[x.jenis] ?? "Dokumen"} · {formatTanggalPendek(x.tanggal)}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+              {d.mingguan.map((m) => (
+                <li key={m}>
+                  <a href={`/api/dokumen/proyek/${p.id}?minggu=${m}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-latar">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#E8F5EC] text-baik">
+                      <IkonPortal nama="dokumen" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-label font-medium text-teks">Laporan mingguan</span>
+                      <span className="block text-[12px] text-samar">Minggu mulai {formatTanggalPendek(m)} · PDF</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Bagian>
+        )}
+
+        {d.aset.length > 0 && (
+          <Bagian id="aset" ikon="layanan" judul="Aset terpasang & garansi" keterangan="Peralatan yang kami pasang, masa garansi, dan riwayat pengujiannya.">
+            <ul className="divide-y divide-garis">
+              {d.aset.map((a) => {
+                const habis = a.garansiSampai ? a.garansiSampai < new Date().toISOString().slice(0, 10) : false;
+                return (
+                  <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="text-label font-medium text-teks">{a.nama}</p>
+                      {a.keterangan && <p className="text-[12px] text-samar">{a.keterangan}</p>}
+                      {a.uji.length > 0 && (
+                        <p className="mt-1 text-[12px] text-teks-2">
+                          Uji terakhir:{" "}
+                          <Link className="text-aksen hover:underline" href={`/verifikasi/${encodeURIComponent(a.uji[0].kode)}`}>
+                            {a.uji[0].judul}
+                          </Link>{" "}
+                          ({formatTanggalPendek(a.uji[0].tanggal)}, {a.uji[0].lulus ? "lulus" : "tidak lulus"}){a.uji.length > 1 ? ` · ${a.uji.length} riwayat uji` : ""}
+                        </p>
+                      )}
+                    </div>
+                    <span className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${!a.garansiSampai ? "bg-latar text-samar" : habis ? "bg-latar text-teks-2" : "bg-[#E8F5EC] text-baik"}`}>
+                      {!a.garansiSampai ? "Tanpa data garansi" : habis ? `Garansi habis ${formatTanggalPendek(a.garansiSampai)}` : `Garansi s.d. ${formatTanggalPendek(a.garansiSampai)}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Bagian>
+        )}
+
         {adaTagihan && (
           <div id="tagihan" className="grid scroll-mt-32 gap-5 lg:scroll-mt-24 xl:grid-cols-2">
             <Bagian ikon="keuangan" judul="Tagihan">

@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { DurableObjectState } from "@cloudflare/workers-types";
 import { DAFTAR_SQL_SEED, DAFTAR_SQL_SKEMA } from "./sql-bundle.ts";
+import { MIGRASI } from "./sql-migrasi.ts";
 
 interface ItemQuery {
   sql: string;
@@ -35,6 +36,32 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
 
   constructor(ctx: DurableObjectState, env: CloudflareEnv) {
     super(ctx, env);
+  }
+
+  private migrasiSiap = false;
+
+  /**
+   * Migrasi bertahap (0002+): setiap berkas dijalankan sekali per instans dan dicatat di `_magflow_meta`.
+   * Pernyataannya idempoten (IF NOT EXISTS) sehingga aman bila terputus di tengah lalu diulang.
+   */
+  private terapkanMigrasi() {
+    if (this.migrasiSiap) return;
+    const sql = this.ctx.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS _magflow_meta (k TEXT PRIMARY KEY, v TEXT);");
+    const sudah = new Set(
+      sql
+        .exec<{ k: string }>("SELECT k FROM _magflow_meta WHERE k LIKE 'migrasi:%'")
+        .toArray()
+        .map((r) => r.k),
+    );
+    for (const m of MIGRASI) {
+      if (sudah.has(`migrasi:${m.id}`)) continue;
+      this.ctx.storage.transactionSync(() => {
+        for (const stmt of m.sql) sql.exec(stmt);
+        sql.exec("INSERT OR REPLACE INTO _magflow_meta (k, v) VALUES (?, ?)", `migrasi:${m.id}`, new Date().toISOString());
+      });
+    }
+    this.migrasiSiap = true;
   }
 
   /** Inisialisasi instans standar (`magflow-utama`) bila belum ada tabel. */
@@ -247,8 +274,10 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
     if (url.pathname === "/dump") {
       if (modeApac) {
         await this.pastikanSkemaDanMigrasiApac();
+        this.terapkanMigrasi();
       } else {
         this.pastikanSkemaUtama();
+        this.terapkanMigrasi();
       }
       return Response.json({ ok: true, tables: this.buatDump() });
     }
@@ -256,8 +285,10 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
     if (url.pathname === "/ratelimit") {
       if (modeApac) {
         await this.pastikanSkemaDanMigrasiApac();
+        this.terapkanMigrasi();
       } else {
         this.pastikanSkemaUtama();
+        this.terapkanMigrasi();
       }
       const body = (await request.json().catch(() => ({}))) as {
         kunci?: string;
@@ -274,8 +305,10 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
 
     if (modeApac) {
       await this.pastikanSkemaDanMigrasiApac();
+      this.terapkanMigrasi();
     } else {
       this.pastikanSkemaUtama();
+      this.terapkanMigrasi();
     }
 
     try {

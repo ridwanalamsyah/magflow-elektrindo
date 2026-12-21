@@ -4,6 +4,7 @@ import handler from "../.open-next/worker.js";
 import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import { ekstrakBindingDariEnv } from "../lib/cloudflare/env.ts";
 import { buatDanSimpanBackup } from "../lib/server/backup-db.ts";
+import { jalankanTugasJam } from "../lib/server/tugas-terjadwal.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
 
 export { MagflowSqliteDO };
@@ -12,6 +13,7 @@ export { MagflowSqliteDO };
  * Custom Cloudflare Worker entrypoint:
  * - Meneruskan seluruh permintaan HTTP Next.js ke handler hasil build `@opennextjs/cloudflare`.
  * - Mengekspor `MagflowSqliteDO` (SQLite Durable Object 69 tabel di Asia-Pacific).
+ * - Cron tiap jam (`0 * * * *`): tugas terjadwal di lib/server/tugas-terjadwal.ts.
  * - Menjalankan Cron Trigger harian (`15 3 * * *` / 10:15 WIB) untuk:
  *   1. Retensi 90 hari foto absen sesuai UU Pelindungan Data Pribadi.
  *   2. Pencadangan otomatis seluruh tabel database terkompresi Gzip (`backup/db-YYYY-MM-DD.json.gz`, retensi 14 hari).
@@ -57,8 +59,15 @@ const worker = {
   fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return handler.fetch(request, env, ctx);
   },
-  async scheduled(_controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext) {
-    ctx.waitUntil(jalankanTugasHarian(env));
+  async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext) {
+    if (controller.cron === "15 3 * * *") {
+      ctx.waitUntil(jalankanTugasHarian(env));
+      return;
+    }
+    // Cron tiap jam: pengingat 17.00, ringkasan 18.00, eskalasi tiket, tugas pagi, laporan mingguan.
+    const { db, siteUrl } = ekstrakBindingDariEnv(env);
+    const e = env as unknown as Record<string, string | undefined>;
+    ctx.waitUntil(jalankanTugasJam(db, { siteUrl, waUrl: e.WA_GATEWAY_URL, waToken: e.WA_GATEWAY_TOKEN }).then(() => undefined));
   },
 };
 

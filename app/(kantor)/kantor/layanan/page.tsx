@@ -2,6 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { Aset, Perawatan } from "./lanjutan";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "direktur"])) return <TanpaAkses />;
   const { tab: t } = await searchParams;
-  const tab = t === "produksi" ? "produksi" : "tiket";
+  const tab = t === "produksi" || t === "perawatan" || t === "aset" ? t : "tiket";
   const ids = proyekSaya(ctx);
   const kosong = ["00000000-0000-0000-0000-000000000000"];
   let qp = ctx.sb.from("projects").select("id, kode, nama, klien").order("kode");
@@ -37,9 +38,15 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
         item={[
           { id: "tiket", label: "Tiket gangguan", href: "/kantor/layanan", jumlah: (tiket ?? []).filter((x) => x.status === "terbuka").length },
           { id: "produksi", label: "Laporan produksi PLTS", href: "/kantor/layanan?tab=produksi" },
+          { id: "perawatan", label: "Perawatan terjadwal", href: "/kantor/layanan?tab=perawatan" },
+          { id: "aset", label: "Aset dan garansi", href: "/kantor/layanan?tab=aset" },
         ]}
       />
-      {tab === "tiket" ? (
+      {tab === "perawatan" ? (
+        <Perawatan ctx={ctx} proyek={(proyek ?? []) as { id: string; kode: string; nama: string }[]} />
+      ) : tab === "aset" ? (
+        <Aset ctx={ctx} proyek={(proyek ?? []) as { id: string; kode: string; nama: string }[]} />
+      ) : tab === "tiket" ? (
         <div className="space-y-5">
           <Bagian rapat>
             {(tiket ?? []).length === 0 ? (
@@ -58,6 +65,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                           {x.judul as string}
                           <Sub>
                             {x.klien as string} · {namaP.get(x.project_id as string) ?? ""} · {formatTanggalPendek(x.created_at as string, false)}
+                            {x.eskalasi_pm ? <span className="text-bahaya"> · dieskalasi ke PM</span> : null}
                           </Sub>
                         </Sel>
                         <Sel>

@@ -8,10 +8,11 @@ import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { Biaya, Jadwal, Rapat } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
-const TAB = ["ringkasan", "tim", "laporan", "mutu", "keuangan"] as const;
+const TAB = ["ringkasan", "jadwal", "tim", "laporan", "mutu", "rapat", "biaya", "keuangan"] as const;
 type TabId = (typeof TAB)[number];
 
 const LABEL_LAPORAN = { dikirim: ["Menunggu diperiksa", "peringatan"], diterima: ["Diterima", "baik"], dikembalikan: ["Dikembalikan", "bahaya"] } as const;
@@ -56,9 +57,12 @@ export default async function DetailProyek({ params, searchParams }: { params: P
 
   const tabItem = [
     { id: "ringkasan", label: "Ringkasan", href: `/kantor/proyek/${id}` },
+    { id: "jadwal", label: "Jadwal", href: `/kantor/proyek/${id}?tab=jadwal` },
     { id: "tim", label: "Tim dan site", href: `/kantor/proyek/${id}?tab=tim` },
     { id: "laporan", label: "Laporan harian", href: `/kantor/proyek/${id}?tab=laporan` },
     { id: "mutu", label: "Mutu dan uji", href: `/kantor/proyek/${id}?tab=mutu`, jumlah: ncr.count ?? 0 },
+    { id: "rapat", label: "Rapat, risiko, dokumen", href: `/kantor/proyek/${id}?tab=rapat` },
+    ...(lihatUang ? [{ id: "biaya", label: "RAB dan laba rugi", href: `/kantor/proyek/${id}?tab=biaya` }] : []),
     ...(lihatUang || bolehBast ? [{ id: "keuangan", label: "BAST dan biaya", href: `/kantor/proyek/${id}?tab=keuangan` }] : []),
   ];
 
@@ -120,6 +124,9 @@ export default async function DetailProyek({ params, searchParams }: { params: P
           </Bagian>
         </div>
       )}
+      {tab === "jadwal" && <Jadwal ctx={ctx} id={id} siteIds={tanpaSite} kelola={kelola} isiLapangan={bolehBast} />}
+      {tab === "rapat" && <Rapat ctx={ctx} id={id} kelola={kelola} bolehDok={bolehBast} />}
+      {tab === "biaya" && (lihatUang ? <Biaya ctx={ctx} id={id} kelola={punyaPeran(ctx, ["pm", "finance", "direktur"], id)} /> : <TanpaAkses />)}
       {tab === "tim" && <Tim ctx={ctx} id={id} sites={sites} siteIds={tanpaSite} emp={(emp ?? []) as R[]} kelola={kelola} />}
       {tab === "laporan" && <Laporan ctx={ctx} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
       {tab === "mutu" && <Mutu ctx={ctx} id={id} kelola={bolehBast} namaEmp={namaEmp} />}

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
 import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
+import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
 import {
   bacaKonteks,
   galatDb,
@@ -1604,8 +1605,17 @@ async function catatAudit(ctx: Konteks, aksi: string, tabel: string, dataBaru: u
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
   const body = (await req.json().catch(() => null)) as { aksi?: string; payload?: unknown } | null;
-  const aksi = body?.aksi as Aksi | undefined;
-  if (!aksi || !(aksi in SKEMA)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
+  const nama = body?.aksi;
+  if (nama && Object.hasOwn(SKEMA_LANJUTAN, nama)) {
+    const p = SKEMA_LANJUTAN[nama as AksiLanjutan].safeParse(body?.payload);
+    if (!p.success) {
+      const isu = p.error.issues[0];
+      throw new GalatApi(422, isu.message && !isu.message.startsWith("Invalid") && !isu.message.startsWith("Expected") && !isu.message.startsWith("Required") ? isu.message : `Isian belum lengkap: ${isu.path.join(".") || "data"}.`, "data_tidak_valid");
+    }
+    return NextResponse.json({ ok: true, ...(await jalankanLanjutan(ctx, nama as AksiLanjutan, p.data)) });
+  }
+  const aksi = nama as Aksi | undefined;
+  if (!aksi || !Object.hasOwn(SKEMA, aksi)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
   const parsed = SKEMA[aksi].safeParse(body?.payload);
   if (!parsed.success) {
     const isu = parsed.error.issues[0];

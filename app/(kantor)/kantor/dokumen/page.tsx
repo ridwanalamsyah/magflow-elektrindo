@@ -5,6 +5,7 @@ import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } fro
 import { formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { NomorSurat } from "../keuangan/lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
   const ctx = await konteksKantor();
   if (!punya(ctx, ["hse", "pm", "finance", "hr", "direktur"])) return <TanpaAkses />;
   const { tab: t } = await searchParams;
-  const tab = t === "sertifikat" || t === "template" ? t : "perusahaan";
+  const tab = t === "sertifikat" || t === "template" || t === "surat" ? t : "perusahaan";
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const duaBulan = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   const kelolaDok = punya(ctx, ["hse", "finance", "hr", "direktur"]);
@@ -28,10 +29,12 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
           { id: "perusahaan", label: "Dokumen perusahaan", href: "/kantor/dokumen" },
           { id: "sertifikat", label: "Sertifikat karyawan", href: "/kantor/dokumen?tab=sertifikat" },
           { id: "template", label: "Template form uji", href: "/kantor/dokumen?tab=template" },
+          { id: "surat", label: "Nomor surat", href: "/kantor/dokumen?tab=surat" },
         ]}
       />
       {tab === "perusahaan" && <Perusahaan ctx={ctx} status={status} kelola={kelolaDok} />}
       {tab === "sertifikat" && <Sertifikat ctx={ctx} status={status} />}
+      {tab === "surat" && <NomorSurat ctx={ctx} />}
       {tab === "template" && <Template ctx={ctx} kelola={punya(ctx, ["pm", "direktur"])} />}
     </>
   );

@@ -1,5 +1,7 @@
 import { GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
+import { AKUN, muatArusKas, muatJurnal } from "@/lib/server/keuangan-lanjutan";
 import { muatRekapAbsen } from "@/lib/server/rekap-absen";
 import type { Kolom, Lembar, Sel } from "@/lib/server/xlsx";
 import type { Peran } from "@/lib/peran";
@@ -77,6 +79,15 @@ function jumlahPeserta(v: unknown): number {
   }
   return Number(v ?? 0) || 0;
 }
+async function proyekEkspor(ctx: Konteks, q: URLSearchParams) {
+  const pid = bacaUuid(q, "proyek");
+  if (!pid) throw new GalatApi(400, "Pilih proyek.", "data_tidak_valid");
+  const ids = proyekSaya(ctx);
+  if (ids && !ids.includes(pid)) throw new GalatApi(403, "Anda tidak memegang proyek ini.", "tanpa_hak");
+  const { data: p } = await ctx.sb.from("projects").select("kode, nama, klien").eq("id", pid).maybeSingle();
+  if (!p) throw new GalatApi(404, "Proyek tidak ditemukan.", "tidak_ada");
+  return { pid, p };
+}
 const lembar = (nama: string, kolom: Kolom[], baris: Sel[][], keterangan?: string): Lembar => ({ nama, kolom, baris, keterangan });
 
 const L_KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: "Harian", eksternal: "Eksternal" };
@@ -101,6 +112,7 @@ const L_DANA: Record<string, string> = {
 };
 const L_KASBON: Record<string, string> = { menunggu: "Menunggu", disetujui: "Disetujui", ditolak: "Ditolak", lunas: "Lunas", dibatalkan: "Dibatalkan" };
 const L_PELAMAR: Record<string, string> = { baru: "Baru", seleksi: "Seleksi", diterima: "Diterima", ditolak: "Ditolak" };
+const L_MR: Record<string, string> = { menunggu: "Menunggu PM", disetujui: "Cari vendor", dipesan: "Dipesan", diterima: "Diterima", ditolak: "Ditolak", dibatalkan: "Dibatalkan" };
 const L_ITP: Record<string, string> = { belum: "Belum", menunggu_saksi: "Menunggu saksi", lulus: "Lulus", gagal: "Gagal" };
 const L_LAPORAN: Record<string, string> = { dikirim: "Menunggu diperiksa", diterima: "Diterima", dikembalikan: "Dikembalikan" };
 const statusBerlaku = (t: unknown) => {
@@ -365,6 +377,249 @@ export const EKSPOR: Record<string, DefEkspor> = {
               sites.filter((s) => s.project_id === p.id).length,
               ...(uang ? [Number(p.nilai_kontrak ?? 0)] : []),
             ]),
+          ),
+        ],
+      };
+    },
+  },
+
+  jadwal: {
+    peran: ["hse", "pm", "finance", "direktur"],
+    async muat(ctx, q) {
+      const { pid, p } = await proyekEkspor(ctx, q);
+      const { data } = await ctx.sb.from("project_tasks").select("nama, mulai, selesai, bobot, progres").eq("project_id", pid).order("urutan").order("mulai");
+      return {
+        judul: `Jadwal pekerjaan ${p.kode} · ${p.nama}`,
+        keterangan: String(p.klien),
+        berkas: `Jadwal-${p.kode}`,
+        lembar: [
+          lembar(
+            "Jadwal",
+            [
+              { judul: "Pekerjaan", lebar: 40 },
+              { judul: "Mulai", tipe: "tanggal" },
+              { judul: "Selesai", tipe: "tanggal" },
+              { judul: "Durasi (hari)", tipe: "angka" },
+              { judul: "Bobot", tipe: "desimal", total: true },
+              { judul: "Progres", tipe: "persen" },
+            ],
+            (data ?? []).map((t) => [
+              t.nama as string,
+              t.mulai as string,
+              t.selesai as string,
+              Math.round((Date.parse(String(t.selesai)) - Date.parse(String(t.mulai))) / 86_400_000) + 1,
+              Number(t.bobot),
+              Number(t.progres),
+            ]),
+          ),
+        ],
+      };
+    },
+  },
+
+  biaya_proyek: {
+    peran: ["pm", "finance", "direktur"],
+    async muat(ctx, q) {
+      const { pid, p } = await proyekEkspor(ctx, q);
+      const b = await muatBiayaProyek(ctx.admin, pid); // akses proyek sudah dicek; payroll site perlu dibaca utuh
+      return {
+        judul: `RAB vs realisasi ${p.kode} · ${p.nama}`,
+        keterangan: `Nilai kontrak ${b.nilaiKontrak.toLocaleString("id-ID")} · laba kotor berjalan ${b.labaBerjalan.toLocaleString("id-ID")}`,
+        berkas: `Biaya-proyek-${p.kode}`,
+        lembar: [
+          lembar(
+            "Ringkasan",
+            [{ judul: "Kategori", lebar: 24 }, { judul: "RAB", tipe: "rupiah", total: true }, { judul: "Realisasi", tipe: "rupiah", total: true }, { judul: "Sisa", tipe: "rupiah", total: true }, { judul: "Serapan", tipe: "persen" }],
+            KATEGORI_BIAYA.map((k) => [LABEL_KATEGORI[k], b.rabPer[k], b.realPer[k], b.rabPer[k] - b.realPer[k], b.rabPer[k] ? (b.realPer[k] / b.rabPer[k]) * 100 : null]),
+          ),
+          lembar(
+            "Laba rugi",
+            [{ judul: "Pos", lebar: 32 }, { judul: "Nilai", tipe: "rupiah" }],
+            [
+              ["Nilai kontrak", b.nilaiKontrak],
+              ["Pendapatan ditagih", b.tertagih],
+              ["Kas diterima", b.diterima],
+              ["Biaya realisasi", b.totalReal],
+              ["Laba kotor berjalan", b.labaBerjalan],
+              ["Proyeksi laba (kontrak − RAB)", b.labaRencana],
+            ],
+          ),
+          lembar(
+            "Butir RAB",
+            [{ judul: "Kategori", lebar: 20 }, { judul: "Uraian", lebar: 50 }, { judul: "Nilai", tipe: "rupiah", total: true }],
+            b.rab.map((r) => [LABEL_KATEGORI[r.kategori], r.uraian, r.nilai]),
+          ),
+          lembar(
+            "Rincian realisasi",
+            [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Sumber", lebar: 20 }, { judul: "Uraian", lebar: 50 }, { judul: "Kategori", lebar: 18 }, { judul: "Nilai", tipe: "rupiah", total: true }],
+            b.rincian.map((r) => [r.tanggal, r.sumber, r.uraian, LABEL_KATEGORI[r.kategori], r.nilai]),
+          ),
+        ],
+      };
+    },
+  },
+
+  permintaan: {
+    peran: ["pm", "finance", "hse", "direktur"],
+    async muat(ctx) {
+      const ids = proyekSaya(ctx);
+      let q = ctx.sb.from("material_requests").select("nomor, project_id, dibutuhkan, barang, status, alasan, created_at, projects(kode), employees(nama), vendor_quotes(vendor, nilai, dipilih)").order("created_at", { ascending: false });
+      if (ids) q = q.in("project_id", ids.length ? ids : [KOSONG]);
+      const { data } = await q;
+      const baris: Sel[][] = [];
+      for (const r of (data ?? []) as R[]) {
+        const brg = (Array.isArray(r.barang) ? r.barang : []) as { nama: string; qty: number; satuan: string }[];
+        const qs = (r.vendor_quotes ?? []) as R[];
+        const pilih = qs.find((v) => v.dipilih);
+        baris.push([
+          r.nomor as string,
+          String(r.created_at).slice(0, 10),
+          rel<R>(r.projects)?.kode as string,
+          rel<R>(r.employees)?.nama as string,
+          brg.map((b) => `${b.qty} ${b.satuan} ${b.nama}`).join("; "),
+          r.dibutuhkan as string,
+          label(L_MR, r.status),
+          qs.length,
+          pilih ? (pilih.vendor as string) : "",
+          pilih ? Number(pilih.nilai) : null,
+        ]);
+      }
+      return {
+        judul: "Permintaan barang",
+        berkas: `Permintaan-barang-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Permintaan",
+            [
+              { judul: "Nomor", lebar: 18 },
+              { judul: "Diajukan", tipe: "tanggal" },
+              { judul: "Proyek", lebar: 12 },
+              { judul: "Peminta", lebar: 20 },
+              { judul: "Barang", lebar: 60 },
+              { judul: "Dibutuhkan", tipe: "tanggal" },
+              { judul: "Status", lebar: 16 },
+              { judul: "Jml penawaran", tipe: "angka" },
+              { judul: "Vendor terpilih", lebar: 24 },
+              { judul: "Nilai", tipe: "rupiah", total: true },
+            ],
+            baris,
+          ),
+        ],
+      };
+    },
+  },
+
+  kendaraan: {
+    peran: ["pm", "finance", "hse", "direktur"],
+    async muat(ctx) {
+      const [{ data: ken }, { data: log }, nama] = await Promise.all([
+        ctx.sb.from("vehicles").select("id, nopol, nama, pajak_sampai, kir_sampai, km, servis_km, status").order("nopol"),
+        ctx.sb.from("vehicle_logs").select("vehicle_id, employee_id, tanggal, tujuan, km_awal, km_akhir, bbm_rp, projects(kode)").order("tanggal", { ascending: false }),
+        namaPegawai(ctx),
+      ]);
+      const nopol = new Map((ken ?? []).map((k) => [k.id as string, k.nopol as string]));
+      return {
+        judul: "Kendaraan operasional",
+        berkas: `Kendaraan-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Kendaraan",
+            [{ judul: "Nopol", lebar: 14 }, { judul: "Nama", lebar: 24 }, { judul: "Status" }, { judul: "Pajak s.d.", tipe: "tanggal" }, { judul: "KIR s.d.", tipe: "tanggal" }, { judul: "KM", tipe: "angka" }, { judul: "Servis di KM", tipe: "angka" }],
+            (ken ?? []).map((k) => [k.nopol as string, k.nama as string, k.status as string, k.pajak_sampai as string, k.kir_sampai as string, Number(k.km), k.servis_km == null ? null : Number(k.servis_km)]),
+          ),
+          lembar(
+            "Pemakaian",
+            [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Nopol", lebar: 14 }, { judul: "Pemakai", lebar: 20 }, { judul: "Tujuan", lebar: 36 }, { judul: "Proyek" }, { judul: "Jarak (km)", tipe: "angka", total: true }, { judul: "BBM", tipe: "rupiah", total: true }],
+            ((log ?? []) as R[]).map((g) => [
+              g.tanggal as string,
+              nopol.get(g.vehicle_id as string),
+              nama.get(g.employee_id as string),
+              g.tujuan as string,
+              (rel<R>(g.projects)?.kode as string) ?? "",
+              g.km_akhir == null ? null : Number(g.km_akhir) - Number(g.km_awal),
+              Number(g.bbm_rp),
+            ]),
+          ),
+        ],
+      };
+    },
+  },
+
+  arus_kas: {
+    peran: ["finance", "direktur"],
+    global: true,
+    async muat(ctx) {
+      const a = await muatArusKas(ctx.sb);
+      return {
+        judul: "Arus kas",
+        keterangan: "Realisasi dari mutasi bank; proyeksi dari tagihan terbuka, hutang vendor, dan rata-rata payroll",
+        berkas: `Arus-kas-${hariIni()}`,
+        lembar: [
+          lembar("Realisasi", [{ judul: "Bulan", lebar: 14 }, { judul: "Masuk", tipe: "rupiah", total: true }, { judul: "Keluar", tipe: "rupiah", total: true }, { judul: "Bersih", tipe: "rupiah", total: true }], a.realisasi.map((r) => [r.label, r.masuk, r.keluar, r.masuk - r.keluar])),
+          lembar(
+            "Proyeksi 12 minggu",
+            [{ judul: "Minggu", lebar: 12 }, { judul: "Mulai", tipe: "tanggal" }, { judul: "Masuk", tipe: "rupiah", total: true }, { judul: "Keluar", tipe: "rupiah", total: true }, { judul: "Rincian masuk", lebar: 40 }, { judul: "Rincian keluar", lebar: 40 }],
+            a.proyeksi.map((r) => [r.label, r.awal, r.masuk, r.keluar, r.rincianMasuk.join(", "), r.rincianKeluar.join(", ")]),
+          ),
+        ],
+      };
+    },
+  },
+
+  jurnal: {
+    peran: ["finance", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const bulan = bacaBulan(q, true)!;
+      const j = await muatJurnal(ctx.admin, bulan);
+      const d = j.reduce((s, x) => s + x.debit, 0);
+      const k = j.reduce((s, x) => s + x.kredit, 0);
+      return {
+        judul: `Jurnal umum ${namaBulan(bulan)}`,
+        keterangan: `${j.length} baris · debit ${d.toLocaleString("id-ID")} · kredit ${k.toLocaleString("id-ID")}${d === k ? " · seimbang" : " · TIDAK SEIMBANG, periksa"}`,
+        berkas: `Jurnal-${bulan}`,
+        lembar: [
+          lembar(
+            "Jurnal",
+            [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "No bukti", lebar: 20 }, { judul: "Kode akun", lebar: 10 }, { judul: "Nama akun", lebar: 30 }, { judul: "Keterangan", lebar: 50 }, { judul: "Debit", tipe: "rupiah", total: true }, { judul: "Kredit", tipe: "rupiah", total: true }],
+            j.map((x) => [x.tanggal, x.bukti, AKUN[x.akun][0], AKUN[x.akun][1], x.keterangan, x.debit || null, x.kredit || null]),
+          ),
+          lembar("Bagan akun", [{ judul: "Kode", lebar: 10 }, { judul: "Nama akun", lebar: 50 }], Object.values(AKUN).map(([kode, nama]) => [kode, nama]), "Petakan kode ini ke bagan akun software akuntansi Anda sebelum impor."),
+        ],
+      };
+    },
+  },
+
+  jaminan: {
+    peran: ["finance", "direktur"],
+    async muat(ctx) {
+      const { data } = await ctx.sb.from("guarantees").select("jenis, nomor, penerbit, nilai, premi, mulai, sampai, status, projects(kode)").order("sampai");
+      return {
+        judul: "Jaminan dan asuransi",
+        berkas: `Jaminan-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Jaminan",
+            [{ judul: "Jenis", lebar: 24 }, { judul: "Nomor", lebar: 20 }, { judul: "Penerbit", lebar: 24 }, { judul: "Proyek" }, { judul: "Nilai", tipe: "rupiah", total: true }, { judul: "Premi", tipe: "rupiah", total: true }, { judul: "Mulai", tipe: "tanggal" }, { judul: "Sampai", tipe: "tanggal" }, { judul: "Status" }],
+            ((data ?? []) as R[]).map((r) => [String(r.jenis).replace(/_/g, " "), r.nomor as string, r.penerbit as string, (rel<R>(r.projects)?.kode as string) ?? "", Number(r.nilai), Number(r.premi), r.mulai as string, r.sampai as string, r.status as string]),
+          ),
+        ],
+      };
+    },
+  },
+
+  surat: {
+    peran: ["hse", "pm", "finance", "hr", "direktur"],
+    async muat(ctx) {
+      const [{ data }, nama] = await Promise.all([ctx.sb.from("letter_numbers").select("nomor, kode, tanggal, perihal, tujuan, dibuat_oleh, projects(kode)").order("created_at", { ascending: false }), namaPegawai(ctx)]);
+      return {
+        judul: "Agenda surat keluar",
+        berkas: `Agenda-surat-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Surat keluar",
+            [{ judul: "Nomor", lebar: 26 }, { judul: "Tanggal", tipe: "tanggal" }, { judul: "Perihal", lebar: 40 }, { judul: "Tujuan", lebar: 28 }, { judul: "Proyek" }, { judul: "Dibuat oleh", lebar: 20 }],
+            ((data ?? []) as R[]).map((r) => [r.nomor as string, r.tanggal as string, r.perihal as string, r.tujuan as string, (rel<R>(r.projects)?.kode as string) ?? "", nama.get(r.dibuat_oleh as string)]),
           ),
         ],
       };

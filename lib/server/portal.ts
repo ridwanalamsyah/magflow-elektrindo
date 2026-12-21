@@ -50,6 +50,9 @@ export interface DataPortal {
   invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean }[];
   tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string }[];
   produksi: { bulan: string; produksi: number; target: number; hemat: number; co2: number }[];
+  dokProyek: { id: string; judul: string; jenis: string; tanggal: string }[];
+  aset: { id: string; nama: string; keterangan: string; garansiSampai: string | null; uji: { kode: string; judul: string; tanggal: string; lulus: boolean }[] }[];
+  mingguan: string[];
   bolehTandaTangan: boolean;
 }
 
@@ -90,6 +93,9 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     invoice: [],
     tiket: [],
     produksi: [],
+    dokProyek: [],
+    aset: [],
+    mingguan: [],
     bolehTandaTangan: false,
   };
   const pilih = daftar.find((p) => p.id === proyekDiminta) ?? daftar[0];
@@ -158,6 +164,14 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     laporan = (data ?? []) as unknown as typeof laporan;
   }
 
+  const [dokP, asetP, mingP] = await Promise.all([
+    db.from("project_documents").select("id, judul, jenis, created_at").eq("project_id", pid).eq("tampil_klien", true).order("created_at", { ascending: false }),
+    db.from("client_assets").select("id, nama, merek, tipe, nomor_seri, lokasi, garansi_sampai").eq("project_id", pid).order("nama"),
+    db.from("weekly_reports").select("minggu").eq("project_id", pid).order("minggu", { ascending: false }).limit(12),
+  ]);
+  const asetIds = (asetP.data ?? []).map((a) => a.id as string);
+  const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus)").in("asset_id", asetIds) : { data: [] };
+
   // Progres per site = laporan diterima terbaru; progres proyek = rata-rata site yang sudah melapor.
   const terbaru = new Map<string, (typeof laporan)[number]>();
   for (const l of laporan) if (!terbaru.has(l.site_id)) terbaru.set(l.site_id, l);
@@ -216,6 +230,19 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       tanggal: u.tanggal,
       lulus: u.lulus,
     })),
+    dokProyek: ((dokP.data ?? []) as Record<string, unknown>[]).map((x) => ({ id: x.id as string, judul: x.judul as string, jenis: x.jenis as string, tanggal: String(x.created_at).slice(0, 10) })),
+    aset: ((asetP.data ?? []) as Record<string, unknown>[]).map((a) => ({
+      id: a.id as string,
+      nama: a.nama as string,
+      keterangan: [a.merek, a.tipe, a.nomor_seri ? `SN ${a.nomor_seri}` : null, a.lokasi].filter(Boolean).join(" · "),
+      garansiSampai: (a.garansi_sampai as string) ?? null,
+      uji: ((tautUji ?? []) as Record<string, unknown>[])
+        .filter((t) => t.asset_id === a.id)
+        .map((t) => (Array.isArray(t.test_records) ? t.test_records[0] : t.test_records) as Record<string, unknown> | null)
+        .filter((u): u is Record<string, unknown> => Boolean(u))
+        .map((u) => ({ kode: u.kode_verif as string, judul: u.judul as string, tanggal: u.tanggal as string, lulus: Boolean(u.lulus) })),
+    })),
+    mingguan: (mingP.data ?? []).map((m) => m.minggu as string),
     bast: (
       (bast.data ?? []) as {
         id: string;

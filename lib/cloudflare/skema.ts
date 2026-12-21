@@ -422,6 +422,28 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     timestamptz: ["diputus_at", "dicairkan_at", "created_at"],
     audit: true,
   },
+  // --- 0002 fitur lanjutan ---
+  project_tasks: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  project_budget: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  meeting_minutes: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  project_risks: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  project_documents: { pk: "id", autoUuid: true, booleans: ["tampil_klien"], timestamptz: ["created_at"] },
+  material_requests: { pk: "id", autoUuid: true, jsons: ["barang"], timestamptz: ["created_at"], audit: true },
+  vendor_quotes: { pk: "id", autoUuid: true, booleans: ["dipilih"], timestamptz: ["created_at"] },
+  vehicles: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  vehicle_logs: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  guarantees: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  letter_numbers: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  maintenance_plans: { pk: "id", autoUuid: true, booleans: ["aktif"], timestamptz: ["created_at"] },
+  client_assets: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  asset_tests: { pk: ["asset_id", "test_record_id"], autoUuid: false },
+  weekly_reports: { pk: ["project_id", "minggu"], autoUuid: false, timestamptz: ["dibuat_at"] },
+  trainings: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  performance_reviews: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  announcements: { pk: "id", autoUuid: true, booleans: ["penting"], timestamptz: ["created_at"] },
+  tenders: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
+  employee_totp: { pk: "employee_id", autoUuid: false, booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
 };
 
 /** Peta relasi tabel asal -> nama relasi PostgREST -> definisi join. */
@@ -511,6 +533,31 @@ export const RELASI_TABEL: Record<string, Record<string, RelasiMeta>> = {
     payroll_lines: { target: "payroll_lines", jenis: "m2o", kolomAsal: "line_id", kolomTarget: "id" },
   },
 };
+
+// Relasi tabel 0002 (digabung ke RELASI_TABEL di bawah).
+const RELASI_0002: Record<string, Record<string, RelasiMeta>> = {
+  material_requests: {
+    projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
+    sites: { target: "sites", jenis: "m2o", kolomAsal: "site_id", kolomTarget: "id" },
+    employees: { target: "employees", jenis: "m2o", kolomAsal: "diminta_oleh", kolomTarget: "id" },
+    vendor_quotes: { target: "vendor_quotes", jenis: "o2m", kolomAsal: "id", kolomTarget: "request_id" },
+  },
+  vehicle_logs: {
+    vehicles: { target: "vehicles", jenis: "m2o", kolomAsal: "vehicle_id", kolomTarget: "id" },
+    employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" },
+    projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
+  },
+  vehicles: { employees: { target: "employees", jenis: "m2o", kolomAsal: "dipegang_oleh", kolomTarget: "id" } },
+  guarantees: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  letter_numbers: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  maintenance_plans: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  client_assets: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  trainings: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  performance_reviews: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  announcements: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  asset_tests: { test_records: { target: "test_records", jenis: "m2o", kolomAsal: "test_record_id", kolomTarget: "id" } },
+};
+Object.assign(RELASI_TABEL, RELASI_0002);
 
 export function cariRelasi(tabelAsal: string, kunciRelasi: string): RelasiMeta | null {
   const peta = RELASI_TABEL[tabelAsal];

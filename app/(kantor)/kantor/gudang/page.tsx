@@ -3,6 +3,7 @@ import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { Kendaraan, Permintaan } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,12 @@ const SJ = { draf: ["Draf", "netral"], dikirim: ["Dalam perjalanan", "aksen"], d
 type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
-export default async function Gudang({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function Gudang({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "finance", "hse", "direktur"])) return <TanpaAkses />;
-  const { tab: t } = await searchParams;
+  const { tab: t, status } = await searchParams;
+  if (t === "permintaan") return <Permintaan ctx={ctx} status={status ?? "aktif"} />;
+  if (t === "kendaraan") return <Kendaraan ctx={ctx} />;
   const tab = t === "sewa" || t === "surat" ? t : "alat";
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const sebulan = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);

@@ -39,6 +39,7 @@ const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta
 const namaBulan = (b: string) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${b.slice(0, 7)}-01T00:00:00Z`));
 const angka = (v: number, d = 0) => v.toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const tglId = (s: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${s}T00:00:00Z`));
 
 function bolehProyek(ctx: Konteks, pid: string | null, peran: Peran[], klien: boolean): { ok: boolean; klien: boolean } {
   if (ctx.pegawai.jenis === "klien") {
@@ -414,6 +415,10 @@ export const DOKUMEN: Record<string, DefDokumen> = {
       wajibProyek(ctx, id, DOKUMEN.proyek);
       const bulan = q.get("bulan");
       if (bulan && !/^\d{4}-\d{2}$/.test(bulan)) throw new GalatApi(400, "Bulan tidak valid.", "data_tidak_valid");
+      const minggu = q.get("minggu");
+      if (minggu && !/^\d{4}-\d{2}-\d{2}$/.test(minggu)) throw new GalatApi(400, "Minggu tidak valid.", "data_tidak_valid");
+      const mingguAkhir = minggu ? new Date(Date.parse(`${minggu}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10) : null;
+      const periode = minggu ? `Minggu ${tglId(minggu)} – ${tglId(new Date(Date.parse(`${mingguAkhir}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10))}` : null;
       const lihatUang = !a.klien && ctx.peran.some((r) => ["pm", "finance", "direktur"].includes(r.role) && (r.project_id === null || r.project_id === id));
 
       const { data: sites } = await ctx.admin.from("sites").select("id, nama, project_id").eq("project_id", id).order("nama");
@@ -430,6 +435,8 @@ export const DOKUMEN: Record<string, DefDokumen> = {
       if (bulan) {
         const [y, m] = bulan.split("-").map(Number);
         qLap = qLap.gte("tanggal", `${bulan}-01`).lt("tanggal", new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10));
+      } else if (minggu && mingguAkhir) {
+        qLap = qLap.gte("tanggal", minggu).lt("tanggal", mingguAkhir);
       }
       const [prog, { data: lap }, { data: itp }, { data: uji }, { data: bast }, { data: temuan }, { data: insiden }, { data: emp }] = await Promise.all([
         progresProyek(ctx.admin, ss),
@@ -464,7 +471,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
             ["Klien", (p.klien as string) ?? "-"],
             ...(lihatUang && p.nilai_kontrak ? ([["Nilai kontrak", rupiahDokumen(n(p.nilai_kontrak))]] as [string, string][]) : []),
             ["Jadwal", [p.mulai ? `Mulai ${tanggalSurat(p.mulai as string)}` : null, p.selesai ? `target selesai ${tanggalSurat(p.selesai as string)}` : null].filter(Boolean).join(", ") || "-"],
-            ["Periode laporan", bulan ? namaBulan(bulan) : "Ringkasan terkini"],
+            ["Periode laporan", bulan ? namaBulan(bulan) : (periode ?? "Ringkasan terkini")],
           ],
         },
         { tipe: "judul", teks: "Progres per site" },
@@ -477,7 +484,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
           baris: ss.map((s) => [s.nama, prog.site.has(s.id) ? `${prog.site.get(s.id)}%` : "Belum melapor"]),
           kosong: "Belum ada site.",
         },
-        { tipe: "judul", teks: bulan ? `Laporan harian ${namaBulan(bulan)}` : "Laporan harian terbaru" },
+        { tipe: "judul", teks: bulan ? `Laporan harian ${namaBulan(bulan)}` : periode ? `Laporan harian ${periode}` : "Laporan harian terbaru" },
         {
           tipe: "tabel",
           kolom: [
@@ -548,7 +555,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
         );
       }
       return {
-        berkas: `Laporan-proyek-${p.kode}${bulan ? `-${bulan}` : ""}`,
+        berkas: `Laporan-${minggu ? "mingguan" : "proyek"}-${p.kode}${bulan ? `-${bulan}` : minggu ? `-${minggu}` : ""}`,
         dok: {
           profil: a.profil,
           judul: "Laporan Kemajuan Proyek",

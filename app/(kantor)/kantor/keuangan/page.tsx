@@ -4,6 +4,7 @@ import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } f
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
+import { ArusKasHalaman, Jaminan } from "./lanjutan";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +21,13 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
   const fin = punyaGlobal(ctx, ["finance", "direktur"]);
   const { tab: t, jenis } = await searchParams;
-  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" ? t : "tagihan";
+  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" ? t : "tagihan";
 
   if (tab === "kontrak") return <DaftarKontrak ctx={ctx} />;
   if (tab === "arsip") return <Arsip ctx={ctx} jenis={jenis} />;
   if (tab === "profil") return <ProfilKop ctx={ctx} />;
+  if (tab === "arus") return <ArusKasHalaman ctx={ctx} />;
+  if (tab === "jaminan") return <Jaminan ctx={ctx} />;
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
   if (tab === "tagihan") {

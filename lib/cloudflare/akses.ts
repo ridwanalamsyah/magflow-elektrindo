@@ -130,7 +130,34 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
     case "nomor_dokumen_urut":
     case "auth_users":
     case "auth_sessions":
+    case "employee_totp":
       return { sql: "0 = 1", params: [] };
+
+    // Fitur lanjutan (0002): data uang dan kontrak hanya untuk PM/finance/direktur.
+    case "project_budget":
+    case "guarantees":
+    case "tenders":
+    case "maintenance_plans":
+    case "vendor_quotes":
+      return internal && adaPeran(aktor, ["pm", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
+
+    case "daily_summaries":
+      return internal && adaPeranGlobal(aktor, ["direktur", "finance", "hr"]) ? null : { sql: "0 = 1", params: [] };
+
+    case "performance_reviews":
+      if (!internal) return { sql: "0 = 1", params: [] };
+      if (adaPeranGlobal(aktor, ["hr", "direktur"]) || adaPeran(aktor, ["pm"])) return null;
+      return { sql: "employee_id = ?", params: [me] };
+
+    case "trainings":
+      if (!internal) return { sql: "0 = 1", params: [] };
+      if (adaPeranGlobal(aktor, ["hr", "direktur"]) || adaPeran(aktor, ["hse", "pm"])) return null;
+      return { sql: "employee_id = ?", params: [me] };
+
+    case "material_requests":
+      if (!internal) return { sql: "0 = 1", params: [] };
+      if (adaPeran(aktor, ["pm", "finance", "direktur", "site_lead", "hse"])) return null;
+      return { sql: "diminta_oleh = ?", params: [me] };
 
     case "employees": {
       if (isOffice(aktor)) return null;
@@ -323,6 +350,8 @@ export function cekIzinTulis(
     case "audit_log":
     case "auth_users":
     case "auth_sessions":
+    case "employee_totp":
+    case "daily_summaries":
       return { boleh: false };
 
     case "employees":

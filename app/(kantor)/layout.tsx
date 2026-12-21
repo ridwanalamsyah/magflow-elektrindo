@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { NavKantor } from "@/components/nav-kantor";
 import { HalamanMasuk, ProgresNavigasi } from "@/components/kantor/gerak";
 import { WadahKabar } from "@/components/kantor/kabar";
+import { AsistenMengambang } from "@/components/kantor/asisten";
 import { jumlahAntrean } from "@/lib/server/antrean";
-import { konteksKantor, menuUntuk } from "@/lib/server/kantor";
+import { konteksKantor, menuUntuk, punya, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Panel Kantor — PT. Magflow Elektrindo Persada", robots: { index: false } };
@@ -13,6 +14,12 @@ export default async function LayoutKantor({ children }: { children: React.React
   const ctx = await konteksKantor();
   const antrean = await jumlahAntrean(ctx);
   const menu = menuUntuk(ctx).map(({ id, label, href, sub }) => ({ id, label, href, sub: sub?.map(({ label, href }) => ({ label, href })) }));
+  const saran = [
+    "Apa saja yang perlu saya putuskan hari ini?",
+    ...(punyaGlobal(ctx, ["finance", "direktur"]) ? ["Tagihan mana yang terlambat atau jatuh tempo minggu ini?"] : []),
+    ...(punya(ctx, ["hr", "hse", "direktur", "pm"]) ? ["Sertifikat siapa yang habis dalam 30 hari?"] : []),
+    "Ringkas kondisi proyek yang sedang berjalan.",
+  ].slice(0, 3);
   return (
     <div className="min-h-dvh bg-latar">
       <Suspense fallback={null}>
@@ -27,6 +34,7 @@ export default async function LayoutKantor({ children }: { children: React.React
         </main>
       </div>
       <WadahKabar />
+      <AsistenMengambang nama={ctx.pegawai.nama.split(" ")[0]} saran={saran} />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import Anthropic from "@anthropic-ai/sdk";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { bacaKonteks, GalatApi, tangani, wajibInternal } from "@/lib/server/konteks";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
@@ -16,9 +15,18 @@ const PESAN = z.object({
     .refine((p) => p[0].role === "user" && p[p.length - 1].role === "user", "Percakapan harus diawali dan diakhiri pesan Anda."),
 });
 
+/** Alias Google yang selalu menunjuk model Flash terbaru; bisa diganti lewat variabel GEMINI_MODEL. */
+const MODEL_BAWAAN = "gemini-flash-latest";
+
+interface JawabanGemini {
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+  promptFeedback?: { blockReason?: string };
+  error?: { code?: number; status?: string; message?: string };
+}
+
 /**
- * POST /api/kantor/asisten — tanya jawab dengan Asisten AI (Claude) memakai ringkasan data yang
- * boleh dilihat pengguna. Riwayat dikirim ulang oleh klien; server tidak menyimpan isi percakapan.
+ * POST /api/kantor/asisten — tanya jawab dengan Asisten AI (Google Gemini) memakai ringkasan data
+ * yang boleh dilihat pengguna. Riwayat dikirim ulang oleh klien; server tidak menyimpan percakapan.
  */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
@@ -27,43 +35,49 @@ export const POST = tangani(async (req: Request) => {
   if (!p.success) throw new GalatApi(422, p.error.issues[0]?.message ?? "Pesan tidak valid.", "data_tidak_valid");
 
   const { env } = await getCloudflareContext({ async: true });
-  const apiKey = (env as unknown as Record<string, string | undefined>).ANTHROPIC_API_KEY;
-  if (!apiKey) throw new GalatApi(503, "Asisten AI belum diaktifkan. Direktur perlu menambahkan kunci ANTHROPIC_API_KEY di pengaturan server.", "ai_belum_aktif");
+  const vars = env as unknown as Record<string, string | undefined>;
+  const kunci = vars.GEMINI_API_KEY;
+  if (!kunci) throw new GalatApi(503, "Asisten AI belum diaktifkan. Direktur perlu menambahkan kunci GEMINI_API_KEY di pengaturan server.", "ai_belum_aktif");
+  const model = /^[\w.-]+$/.test(vars.GEMINI_MODEL ?? "") ? vars.GEMINI_MODEL! : MODEL_BAWAAN;
 
   if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 30)))
     throw new GalatApi(429, "Terlalu banyak pertanyaan dalam 10 menit. Coba lagi sebentar lagi.", "batas_laju");
 
   const data = await muatKonteksAsisten(ctx);
-  const client = new Anthropic({ apiKey });
 
+  let res: Response;
   try {
-    const res = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: [
-        // Instruksi tetap di depan (bisa di-cache), data yang berubah di belakangnya.
-        { type: "text", text: INSTRUKSI_ASISTEN, cache_control: { type: "ephemeral" } },
-        { type: "text", text: `# Data perusahaan saat ini\n${data}` },
-      ],
-      messages: p.data.pesan,
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": kunci },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `${INSTRUKSI_ASISTEN}\n\n# Data perusahaan saat ini\n${data}` }] },
+        contents: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 4096, temperature: 0.4 },
+      }),
+      signal: AbortSignal.timeout(60_000),
     });
-
-    if (res.stop_reason === "refusal") {
-      return NextResponse.json({ ok: true, jawaban: "Maaf, permintaan ini tidak bisa saya bantu. Coba ubah pertanyaannya." });
-    }
-    const jawaban = res.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("")
-      .trim();
-    return NextResponse.json({ ok: true, jawaban: jawaban || "Maaf, belum ada jawaban. Coba tanyakan lagi." });
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new GalatApi(503, "Kunci Asisten AI tidak valid. Hubungi direktur.", "ai_kunci");
-    if (e instanceof Anthropic.RateLimitError) throw new GalatApi(429, "Asisten AI sedang sibuk. Coba lagi sebentar lagi.", "ai_sibuk");
-    if (e instanceof Anthropic.APIError) throw new GalatApi(502, "Asisten AI sedang bermasalah. Coba lagi sebentar lagi.", "ai_galat");
-    throw e;
+  } catch {
+    throw new GalatApi(504, "Asisten AI tidak merespons. Coba lagi sebentar lagi.", "ai_waktu_habis");
   }
+
+  const isi = (await res.json().catch(() => null)) as JawabanGemini | null;
+  if (!res.ok) {
+    const status = isi?.error?.status ?? "";
+    if (res.status === 429) throw new GalatApi(429, "Kuota Asisten AI sedang habis. Coba lagi beberapa menit lagi.", "ai_sibuk");
+    if (res.status === 403 || /api[_ ]key|permission/i.test(`${status} ${isi?.error?.message ?? ""}`))
+      throw new GalatApi(503, "Kunci Asisten AI tidak valid. Hubungi direktur.", "ai_kunci");
+    if (res.status === 404) throw new GalatApi(503, "Model Asisten AI tidak ditemukan. Periksa GEMINI_MODEL.", "ai_model");
+    throw new GalatApi(502, "Asisten AI sedang bermasalah. Coba lagi sebentar lagi.", "ai_galat");
+  }
+
+  const kandidat = isi?.candidates?.[0];
+  if (isi?.promptFeedback?.blockReason || kandidat?.finishReason === "SAFETY" || kandidat?.finishReason === "PROHIBITED_CONTENT")
+    return NextResponse.json({ ok: true, jawaban: "Maaf, permintaan ini tidak bisa saya bantu. Coba ubah pertanyaannya." });
+  const jawaban = (kandidat?.content?.parts ?? [])
+    .filter((b) => !b.thought && b.text)
+    .map((b) => b.text)
+    .join("")
+    .trim();
+  return NextResponse.json({ ok: true, jawaban: jawaban || "Maaf, belum ada jawaban. Coba tanyakan lagi." });
 });

@@ -47,11 +47,11 @@ function Chevron({ buka, besar = false }: { buka: boolean; besar?: boolean }) {
   );
 }
 
-/** Ikon menu khas Magflow: tiga batang miring seperti logo perusahaan. */
-function IkonMagflow() {
+/** Ikon menu standar: dua garis lurus. */
+function IkonMenu() {
   return (
-    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
-      <path d="M5 1L1.5 13M10.5 1L7 13M16 1L12.5 13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">
+      <path d="M1 3h20M1 11h20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -329,11 +329,16 @@ export function ShellSitus({
           </nav>
 
           <div className="relative z-10 flex items-center gap-1.5">
-            <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
-              {lang === "id" ? "EN" : "ID"}
-            </button>
-            <Link href="/kontak" className="mf-tombol-kaca hidden sm:inline-flex">
-              {isEn ? "Get in touch" : "Hubungi kami"}
+            <Link
+              href="/kontak"
+              className={`ant-button ant-header-cta hidden sm:inline-flex ${terang ? "ant-button--header-scrolled" : "ant-button--header-top"}`}
+            >
+              <span className="ant-button-text">{isEn ? "Get in Touch" : "Hubungi Kami"}</span>
+              <span className="ant-button-icon">
+                <svg width="11" height="9" viewBox="0 0 11 9" fill="none" aria-hidden="true">
+                  <path d="M0.5 4.5H10M10 4.5L6.25 0.75M10 4.5L6.25 8.25" stroke="currentColor" strokeWidth="1.35" />
+                </svg>
+              </span>
             </Link>
             <button
               type="button"
@@ -341,10 +346,9 @@ export function ShellSitus({
               aria-expanded={menuVisible}
               aria-controls="menu-navigasi-mobile"
               aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
-              className="mf-tombol-kaca gap-2 xl:hidden"
+              className="mf-tombol-menu xl:hidden"
             >
-              {isEn ? "Menu" : "Menu"}
-              <IkonMagflow />
+              <IkonMenu />
             </button>
           </div>
         </div>
@@ -357,40 +361,40 @@ export function ShellSitus({
           aria-modal="true"
           data-state={menuVisible ? "open" : "closed"}
           aria-label={isEn ? "Site navigation" : "Menu navigasi situs"}
-          className="mf-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-white sm:px-8"
+          className="mf-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-[#0b192f] sm:px-8"
         >
           <div className="flex h-[54px] items-center justify-between">
             <Link href="/" className="flex min-h-[44px] items-center">
-              <MagflowBrandLockup mode="hero-top" size="header" />
+              <MagflowBrandLockup mode="original" size="header" />
             </Link>
-            <button type="button" onClick={tutupMenu} aria-label={isEn ? "Close navigation menu" : "Tutup menu navigasi"} className="mf-tombol-kaca !px-3">
+            <button type="button" onClick={tutupMenu} aria-label={isEn ? "Close navigation menu" : "Tutup menu navigasi"} className="mf-tombol-menu">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
           </div>
 
-          <ul className="mt-6">
+          <ul className="mt-4">
             {NAV_GRUP.map((g, i) => (
-              <li key={g.id} className="mf-menu-baris border-b border-white/10" style={{ animationDelay: `${60 + i * 50}ms` }}>
+              <li key={g.id} className="mf-menu-baris border-b border-[#0b192f]/[0.08]" style={{ animationDelay: `${60 + i * 50}ms` }}>
                 {g.anak ? (
                   <details className="group">
-                    <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between text-[24px] font-light tracking-[-0.01em] [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between text-[19px] font-medium tracking-[-0.01em] [&::-webkit-details-marker]:hidden">
                       {isEn ? g.en : g.idn}
-                      <span className="text-white/60 transition-transform duration-300 group-open:rotate-180">
+                      <span className="text-[#0b192f]/45 transition-transform duration-300 group-open:rotate-180">
                         <Chevron buka={false} besar />
                       </span>
                     </summary>
-                    <div className="space-y-1 pb-4">
+                    <div className="space-y-0.5 pb-3">
                       {g.anak.map((a) => (
-                        <Link key={a.href} href={a.href} className="flex min-h-[46px] items-center rounded-xl px-3 text-[16px] text-white/75 active:bg-white/10">
+                        <Link key={a.href} href={a.href} className="flex min-h-[44px] items-center rounded-xl px-3 text-[16px] text-[#0b192f]/70 active:bg-[#0b192f]/5">
                           {isEn ? a.en : a.idn}
                         </Link>
                       ))}
                     </div>
                   </details>
                 ) : (
-                  <Link href={g.href} className="flex min-h-[64px] items-center justify-between text-[24px] font-light tracking-[-0.01em]">
+                  <Link href={g.href} className="flex min-h-[60px] items-center justify-between text-[19px] font-medium tracking-[-0.01em]">
                     {isEn ? g.en : g.idn}
                   </Link>
                 )}
@@ -398,13 +402,10 @@ export function ShellSitus({
             ))}
           </ul>
 
-          <div className="mf-menu-baris mt-auto space-y-3 pt-8" style={{ animationDelay: "380ms" }}>
-            <Link href="/kontak" className="flex min-h-[54px] items-center justify-center rounded-2xl bg-white text-[16px] font-medium text-[#0B192F]">
-              {isEn ? "Get in touch" : "Hubungi kami"}
+          <div className="mf-menu-baris mt-auto pt-8" style={{ animationDelay: "380ms" }}>
+            <Link href="/kontak" className="flex min-h-[52px] items-center justify-center rounded-xl bg-[#15499a] text-[16px] font-medium text-white active:bg-[#0f3a7d]">
+              {isEn ? "Get in Touch" : "Hubungi Kami"}
             </Link>
-            <button type="button" onClick={toggleLang} className="mf-tombol-kaca w-full justify-center !min-h-[50px] !rounded-2xl">
-              {lang === "id" ? "English" : "Bahasa Indonesia"}
-            </button>
           </div>
         </div>
       )}

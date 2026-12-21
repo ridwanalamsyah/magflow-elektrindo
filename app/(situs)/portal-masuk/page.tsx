@@ -54,28 +54,22 @@ function FormPortalMasuk() {
   }
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-black text-white">
+    <main className="relative min-h-dvh overflow-hidden bg-[#f3f6fc] text-[#0b192f]">
       <JejakCahaya />
 
       <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-5 py-10">
         <div className="masuk-kartu w-full max-w-[420px]">
           <Link href="/" aria-label="Beranda Magflow" className="mb-7 flex justify-center">
-            <MagflowBrandLockup mode="hero-top" size="footer" />
+            <MagflowBrandLockup mode="original" size="footer" />
           </Link>
 
           <div className="masuk-kaca rounded-[28px] p-6 sm:p-8">
-          <h1 className="text-[30px] leading-tight font-light tracking-[-0.02em] sm:text-[34px]">Selamat datang</h1>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-white/60">
-            Masuk ke Panel Kantor atau Portal Klien. Teknisi lapangan memakai{" "}
-            <a href={APK_DOWNLOAD_URL} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
-              aplikasi Android
-            </a>
-            .
-          </p>
+          <h1 className="text-[30px] leading-tight font-normal tracking-[-0.02em] sm:text-[34px]">Selamat datang</h1>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[#0b192f]/60">Masuk dengan email dan kata sandi Anda.</p>
 
           <form onSubmit={masuk} className="mt-7 space-y-3">
             {galat && (
-              <div role="alert" className="rounded-[10px] border border-[#ff6b6b]/30 bg-[#3a0d0d]/70 px-4 py-3 text-[14px] text-[#ffb4b4] backdrop-blur">
+              <div role="alert" className="rounded-[12px] border border-[#e5484d]/25 bg-[#fff1f0]/90 px-4 py-3 text-[14px] text-[#b42318]">
                 {galat}
               </div>
             )}
@@ -87,7 +81,7 @@ function FormPortalMasuk() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="Email kantor, mis. nama@magflow.co.id"
+                placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -108,7 +102,7 @@ function FormPortalMasuk() {
               <button
                 type="button"
                 onClick={() => setLihatSandi((v) => !v)}
-                className="absolute top-1/2 right-2 h-9 -translate-y-1/2 rounded-[7px] px-3 text-[12.5px] text-white/60 transition hover:bg-white/10 hover:text-white"
+                className="absolute top-1/2 right-2 h-9 -translate-y-1/2 rounded-[7px] px-3 text-[12.5px] text-[#0b192f]/55 transition hover:bg-[#0b192f]/5 hover:text-[#0b192f]"
               >
                 {lihatSandi ? "Sembunyikan" : "Tampilkan"}
               </button>
@@ -116,7 +110,7 @@ function FormPortalMasuk() {
 
             {perluKode && (
               <div className="masuk-kartu space-y-2 pt-1">
-                <p className="text-[13.5px] text-white/70">Verifikasi dua langkah aktif. Masukkan 6 angka dari aplikasi autentikator di HP Anda.</p>
+                <p className="text-[13.5px] text-[#0b192f]/70">Masukkan kode 6 angka dari aplikasi Google Authenticator di HP Anda.</p>
                 <label className="masuk-isian block">
                   <span className="sr-only">Kode verifikasi</span>
                   <input
@@ -148,18 +142,21 @@ function FormPortalMasuk() {
             </button>
           </form>
 
-          <p className="mt-6 border-t border-white/10 pt-5 text-[13px] leading-relaxed text-white/50">
-            Lupa kata sandi atau kendala akun? Hubungi HR di{" "}
-            <a href="https://wa.me/6281210616143" className="text-white/80 hover:text-white">
+          <p className="mt-6 border-t border-[#0b192f]/10 pt-5 text-[13px] leading-relaxed text-[#0b192f]/55">
+            Lupa kata sandi? Hubungi HR di{" "}
+            <a href="https://wa.me/6281210616143" className="font-medium whitespace-nowrap text-[#0b192f]/80 hover:text-[#0549a4]">
               +62 812-1061-6143
             </a>
             .
           </p>
           </div>
-          <p className="mt-6 text-center">
-            <Link href="/" className="text-[13.5px] text-white/55 transition hover:text-white">
+          <p className="mt-6 flex items-center justify-center gap-5 text-[13.5px] text-[#0b192f]/55">
+            <Link href="/" className="transition hover:text-[#0b192f]">
               ← Kembali ke situs
             </Link>
+            <a href={APK_DOWNLOAD_URL} className="transition hover:text-[#0b192f]">
+              Aplikasi Android teknisi
+            </a>
           </p>
         </div>
       </div>
@@ -191,7 +188,7 @@ function JejakCahaya() {
       fase: i * 1.7,
       laju: 0.045 + (i % 5) * 0.012,
       panjang: 0.22 + (i % 3) * 0.1,
-      warna: i % 3 === 0 ? [255, 255, 255] : i % 3 === 1 ? [92, 140, 255] : [47, 107, 255],
+      warna: i % 3 === 0 ? [5, 73, 164] : i % 3 === 1 ? [92, 140, 255] : [47, 107, 255],
       mulai: (i * 0.37) % 1,
     }));
 
@@ -213,7 +210,7 @@ function JejakCahaya() {
       const t = ms / 1000;
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "source-over";
       for (const j of JALUR) {
         // garis rel samar
         ctx.beginPath();
@@ -222,7 +219,7 @@ function JejakCahaya() {
           if (s) ctx.lineTo(x, y);
           else ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${j.warna.join(",")},0.05)`;
+        ctx.strokeStyle = `rgba(${j.warna.join(",")},0.07)`;
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -239,11 +236,11 @@ function JejakCahaya() {
           ctx.beginPath();
           ctx.moveTo(x0, y0);
           ctx.lineTo(x1, y1);
-          ctx.strokeStyle = `rgba(${j.warna.join(",")},${0.07 * a})`;
+          ctx.strokeStyle = `rgba(${j.warna.join(",")},${0.05 * a})`;
           ctx.lineWidth = 14 * a;
           ctx.lineCap = "round";
           ctx.stroke();
-          ctx.strokeStyle = `rgba(${j.warna.join(",")},${0.75 * a * a})`;
+          ctx.strokeStyle = `rgba(${j.warna.join(",")},${0.6 * a * a})`;
           ctx.lineWidth = 1.6 * a + 0.4;
           ctx.stroke();
         }
@@ -277,7 +274,7 @@ function JejakCahaya() {
       <div className="masuk-aurora masuk-aurora-2" />
       <div className="masuk-aurora masuk-aurora-3" />
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,0.35)_0%,transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(255,255,255,0.45)_0%,transparent_60%)]" />
     </div>
   );
 }

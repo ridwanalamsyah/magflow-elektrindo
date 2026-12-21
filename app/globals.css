@@ -654,42 +654,38 @@ body {
   height: 52px;
   width: 100%;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(11, 25, 47, 0.1);
+  background: rgba(255, 255, 255, 0.6);
   padding: 0 16px;
   font-size: 16px;
-  color: #fff;
+  color: #0b192f;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
-.masuk-isian input::placeholder { color: rgba(255, 255, 255, 0.4); }
-.masuk-isian input:hover { border-color: rgba(255, 255, 255, 0.22); }
-.masuk-isian input:focus { outline: none; border-color: #2f6bff; background: rgba(20, 24, 36, 0.85); box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.22); }
-.masuk-isian input:-webkit-autofill { -webkit-text-fill-color: #fff; -webkit-box-shadow: 0 0 0 40px #16181d inset; caret-color: #fff; }
+.masuk-isian input::placeholder { color: rgba(11, 25, 47, 0.42); }
+.masuk-isian input:hover { border-color: rgba(11, 25, 47, 0.2); }
+.masuk-isian input:focus { outline: none; border-color: #2f6bff; background: #fff; box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.15); }
+.masuk-isian input:-webkit-autofill { -webkit-text-fill-color: #0b192f; -webkit-box-shadow: 0 0 0 40px #f7f9ff inset; caret-color: #0b192f; }
 
-/* Kartu kaca + aurora halaman masuk */
+/* Kartu kaca semi transparan + aurora cerah halaman masuk */
 .masuk-kaca {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
-    rgba(10, 14, 26, 0.62);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
-  backdrop-filter: blur(30px) saturate(160%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 40px 100px -30px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.32));
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 30px 80px -30px rgba(15, 45, 110, 0.35);
 }
 .masuk-tombol {
-  background: linear-gradient(135deg, #2f6bff 0%, #1d4fd8 100%);
-  box-shadow: 0 10px 30px -10px rgba(47, 107, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #2f6bff 0%, #0549a4 100%);
+  box-shadow: 0 12px 28px -12px rgba(5, 73, 164, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.masuk-tombol:hover { background: linear-gradient(135deg, #4a7fff 0%, #2a5ce6 100%); }
+.masuk-tombol:hover { background: linear-gradient(135deg, #4a7fff 0%, #1d5bc0 100%); }
 .masuk-aurora {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.55;
+  filter: blur(80px);
+  opacity: 0.7;
   will-change: transform;
 }
-.masuk-aurora-1 { width: 60vmax; height: 60vmax; left: -20vmax; top: -25vmax; background: radial-gradient(circle, #1e40af 0%, transparent 65%); animation: masuk-melayang-1 24s ease-in-out infinite alternate; }
-.masuk-aurora-2 { width: 55vmax; height: 55vmax; right: -22vmax; bottom: -25vmax; background: radial-gradient(circle, #0e7490 0%, transparent 65%); animation: masuk-melayang-2 28s ease-in-out infinite alternate; opacity: 0.4; }
-.masuk-aurora-3 { width: 40vmax; height: 40vmax; left: 40%; top: 45%; background: radial-gradient(circle, #6d28d9 0%, transparent 65%); animation: masuk-melayang-3 32s ease-in-out infinite alternate; opacity: 0.28; }
+.masuk-aurora-1 { width: 60vmax; height: 60vmax; left: -20vmax; top: -25vmax; background: radial-gradient(circle, #8db4ff 0%, transparent 65%); animation: masuk-melayang-1 24s ease-in-out infinite alternate; }
+.masuk-aurora-2 { width: 55vmax; height: 55vmax; right: -22vmax; bottom: -25vmax; background: radial-gradient(circle, #9fe0f7 0%, transparent 65%); animation: masuk-melayang-2 28s ease-in-out infinite alternate; opacity: 0.65; }
+.masuk-aurora-3 { width: 40vmax; height: 40vmax; left: 40%; top: 45%; background: radial-gradient(circle, #ffc2bb 0%, transparent 65%); animation: masuk-melayang-3 32s ease-in-out infinite alternate; opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .masuk-aurora { animation: none; } }

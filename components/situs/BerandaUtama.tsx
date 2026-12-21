@@ -308,7 +308,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
 
         {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
         <div className="relative z-10">
-          <section className="on-panel mx-2 rounded-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
+          <section className="on-panel mx-2 rounded-t-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
             <p ref={statementRef} className="max-w-[1150px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
               {daftarKataTesis.map((kata, idx) => (
                 <span key={`${kata}-${idx}`} className="ant-word">
@@ -318,7 +318,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               ))}
             </p>
           </section>
-          <div className="relative mt-4 bg-white sm:mt-6">
+          <div className="relative bg-white">
         {/* =================================================================
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}

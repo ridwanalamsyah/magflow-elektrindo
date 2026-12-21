@@ -1,14 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState } from "react";
 import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { SEKTOR_LIST, WA_NUMBER } from "@/components/situs/data";
 
 export default function HalamanTentang() {
   const { isEn } = useBahasa();
-  const [tab, setTab] = useState<"visi" | "nilai" | "legal">("visi");
 
   return (
     <ShellSitus>
@@ -25,11 +23,11 @@ export default function HalamanTentang() {
         }
       />
 
-      {/* Profil & Tab Interaktif */}
-      <section className="border-b border-[#15499A]/15 bg-white py-16 lg:py-24">
-        <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
+      {/* 1. Profil Singkat + Visi & Misi (terpisah & langsung terbaca tanpa tab sempit) */}
+      <section className="border-b border-[#15499A]/12 bg-white py-16 sm:py-20 lg:py-24">
+        <div className="ant-shell grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
-            <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33]">
+            <div className="overflow-hidden rounded-[20px] border border-[#15499A]/14 bg-[#0B1A33]">
               <img
                 src="/assets/generated/img-1442c51ec5df0d6a.jpg"
                 alt="Gardu Induk 150 kV yang ditangani PT. Magflow Elektrindo Persada"
@@ -41,121 +39,33 @@ export default function HalamanTentang() {
           </div>
 
           <div className="space-y-6 lg:col-span-7">
-            <div
-              role="tablist"
-              aria-label={isEn ? "Company sections" : "Bagian profil perusahaan"}
-              className="grid w-full grid-cols-3 border-t border-l border-[#15499A]/20 sm:inline-flex sm:w-auto"
-            >
-              {(
-                [
-                  { id: "visi", label: isEn ? "Vision & Mission" : "Visi & Misi" },
-                  { id: "nilai", label: isEn ? "Core Values" : "Nilai Kerja" },
-                  { id: "legal", label: isEn ? "Certifications" : "Sertifikasi & ISO" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`min-h-[44px] border-r border-b border-[#15499A]/20 px-2.5 text-[12.5px] font-medium transition-colors sm:px-5 sm:text-[13.5px] ${
-                    tab === t.id
-                      ? "bg-[#15499A] text-white"
-                      : "bg-white text-[#243247] hover:bg-[#EBF3FC] hover:text-[#0B192F]"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div>
+              <p className="text-[11.5px] font-semibold tracking-[0.16em] text-[#15499A] uppercase">
+                {isEn ? "COMPANY PROFILE · EST. 2020" : "PROFIL PERUSAHAAN · BERDIRI 2020"}
+              </p>
+              <h2 className="u-h3 mt-2 text-[#0B192F]">
+                {isEn ? "Vision & Mission" : "Visi & Misi Perusahaan"}
+              </h2>
             </div>
 
-            {tab === "visi" && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="border border-[#15499A]/16 bg-[#EBF3FC] p-6">
-                  <h2 className="u-pilat-20 text-[#0B192F]">{isEn ? "Vision" : "Visi"}</h2>
-                  <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
-                    {isEn
-                      ? "To be Indonesia's most reliable and cooperative engineering partner across high-voltage power systems, commissioning, and solar energy."
-                      : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi surya yang paling andal serta kooperatif bagi utilitas dan industri di Indonesia."}
-                  </p>
-                </div>
-                <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6">
-                  <h2 className="u-pilat-20 text-[#0B192F]">{isEn ? "Mission" : "Misi"}</h2>
-                  <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
-                    {isEn
-                      ? "Execute every switchyard and solar project with zero-accident HSE discipline, calibrated instruments, QR-verified reporting, and on-time handover."
-                      : "Menjalankan setiap proyek dengan keselamatan kerja zero-accident, alat uji terkalibrasi, pelaporan lapangan ber-QR, dan serah terima tepat jadwal."}
-                  </p>
-                </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="rounded-[18px] border border-[#15499A]/14 bg-[#F4F8FE] p-6">
+                <h3 className="u-pilat-20 text-[#0B192F]">{isEn ? "Vision" : "Visi"}</h3>
+                <p className="mt-3 text-[15px] leading-[1.6] text-[#243247]">
+                  {isEn
+                    ? "To be Indonesia's most reliable and cooperative engineering partner across high-voltage power systems, commissioning, and solar energy."
+                    : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi surya yang paling andal serta kooperatif bagi utilitas dan industri di Indonesia."}
+                </p>
               </div>
-            )}
-
-            {tab === "nilai" && (
-              <div className="grid border-t border-l border-[#15499A]/16 sm:grid-cols-2">
-                {[
-                  {
-                    j: isEn ? "Zero-Accident Safety" : "Keselamatan K3 Utama",
-                    d: isEn
-                      ? "Mandatory TBM, JSA, LOTO, and full PPE verification before work starts on any switchyard."
-                      : "Pelaksanaan ketat TBM, JSA, LOTO, dan kelengkapan APD sebelum pekerjaan dimulai di setiap gardu.",
-                  },
-                  {
-                    j: isEn ? "Calibrated Precision" : "Presisi Terkalibrasi",
-                    d: isEn
-                      ? "Omicron, Kocos, and Megger instruments carry active calibration certificates prior to dispatch."
-                      : "Instrumen Omicron, Kocos, dan Megger bersertifikat kalibrasi aktif sebelum dimobilisasi.",
-                  },
-                  {
-                    j: isEn ? "Cooperative Execution" : "Kooperatif di Lapangan",
-                    d: isEn
-                      ? "Direct coordination with PLN supervisors, EPC engineers, and plant asset owners."
-                      : "Koordinasi langsung dengan pengawas PLN, tim kontraktor EPC, dan pemilik fasilitas industri.",
-                  },
-                  {
-                    j: isEn ? "QR Traceability" : "Jejak Uji Berstempel QR",
-                    d: isEn
-                      ? "Witnessed T&C sheets linked to online QR verification and client portal archives."
-                      : "Lembar uji disaksikan klien dengan kode verifikasi QR daring serta arsip Portal Klien.",
-                  },
-                ].map((v) => (
-                  <div key={v.j} className="border-r border-b border-[#15499A]/16 bg-white p-6">
-                    <h3 className="u-pilat-20 text-[#0B192F]">{v.j}</h3>
-                    <p className="mt-2 text-[14.5px] leading-[1.55] text-[#243247]">{v.d}</p>
-                  </div>
-                ))}
+              <div className="rounded-[18px] border border-[#15499A]/14 bg-[#F6F5F0] p-6">
+                <h3 className="u-pilat-20 text-[#0B192F]">{isEn ? "Mission" : "Misi"}</h3>
+                <p className="mt-3 text-[15px] leading-[1.6] text-[#243247]">
+                  {isEn
+                    ? "Execute every switchyard and solar project with zero-accident HSE discipline, calibrated instruments, QR-verified reporting, and on-time handover."
+                    : "Menjalankan setiap proyek dengan keselamatan kerja zero-accident, alat uji terkalibrasi, pelaporan lapangan ber-QR, dan serah terima tepat jadwal."}
+                </p>
               </div>
-            )}
-
-            {tab === "legal" && (
-              <div className="grid border-t border-l border-[#15499A]/16 sm:grid-cols-2">
-                {[
-                  {
-                    k: "ISO 9001:2015",
-                    v: isEn ? "Quality Management System" : "Sistem Manajemen Mutu",
-                  },
-                  {
-                    k: "ISO 14001:2015",
-                    v: isEn ? "Environmental Management" : "Sistem Manajemen Lingkungan",
-                  },
-                  {
-                    k: "ISO 45001:2018",
-                    v: isEn ? "Occupational Health & Safety" : "Keselamatan & Kesehatan Kerja",
-                  },
-                  {
-                    k: "SBU EL004 & IUJK",
-                    v: isEn
-                      ? "Power Transmission & Electrical Construction"
-                      : "Transmisi Tenaga Listrik & Konstruksi Elektrikal",
-                  },
-                ].map((c) => (
-                  <div key={c.k} className="border-r border-b border-[#15499A]/16 bg-[#F8FAFD] p-5">
-                    <p className="u-pilat-15 text-[#15499A]">{c.k}</p>
-                    <p className="mt-1.5 text-[14px] text-[#0B192F]">{c.v}</p>
-                  </div>
-                ))}
-              </div>
-            )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <AntoraBtn
@@ -168,6 +78,101 @@ export default function HalamanTentang() {
                 {isEn ? "View Open Roles" : "Lihat Lowongan Tim"}
               </AntoraBtn>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Nilai Kerja & Standar Lapangan */}
+      <section className="border-b border-[#15499A]/12 bg-[#F8FAFD] py-16 sm:py-20 lg:py-24">
+        <div className="ant-shell">
+          <p className="text-[11.5px] font-semibold tracking-[0.16em] text-[#15499A] uppercase">
+            {isEn ? "HOW WE WORK" : "NILAI KERJA LAPANGAN"}
+          </p>
+          <h2 className="u-h3 mt-2 max-w-2xl text-[#0B192F]">
+            {isEn ? "Engineering Discipline at Every Site" : "Disiplin Kerja di Setiap Site"}
+          </h2>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                j: isEn ? "Zero-Accident Safety" : "Keselamatan K3 Utama",
+                d: isEn
+                  ? "Mandatory TBM, JSA, LOTO, and full PPE verification before work starts on any switchyard."
+                  : "Pelaksanaan ketat TBM, JSA, LOTO, dan kelengkapan APD sebelum pekerjaan dimulai di setiap gardu.",
+              },
+              {
+                j: isEn ? "Calibrated Precision" : "Presisi Terkalibrasi",
+                d: isEn
+                  ? "Omicron, Kocos, and Megger instruments carry active calibration certificates prior to dispatch."
+                  : "Instrumen Omicron, Kocos, dan Megger bersertifikat kalibrasi aktif sebelum dimobilisasi.",
+              },
+              {
+                j: isEn ? "Cooperative Execution" : "Kooperatif di Lapangan",
+                d: isEn
+                  ? "Direct coordination with PLN supervisors, EPC engineers, and plant asset owners."
+                  : "Koordinasi langsung dengan pengawas PLN, tim kontraktor EPC, dan pemilik fasilitas industri.",
+              },
+              {
+                j: isEn ? "QR Traceability" : "Jejak Uji Berstempel QR",
+                d: isEn
+                  ? "Witnessed T&C sheets linked to online QR verification and client portal archives."
+                  : "Lembar uji disaksikan klien dengan kode verifikasi QR daring serta arsip Portal Klien.",
+              },
+            ].map((v) => (
+              <div key={v.j} className="rounded-[18px] border border-[#15499A]/12 bg-white p-6">
+                <h3 className="u-pilat-20 text-[#0B192F]">{v.j}</h3>
+                <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[#243247]">{v.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Sertifikasi ISO & Legalitas Usaha */}
+      <section className="border-b border-[#15499A]/12 bg-white py-16 sm:py-20 lg:py-24">
+        <div className="ant-shell">
+          <div className="grid items-end gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <p className="text-[11.5px] font-semibold tracking-[0.16em] text-[#15499A] uppercase">
+                {isEn ? "CREDENTIALS & COMPLIANCE" : "SERTIFIKASI & LEGALITAS"}
+              </p>
+              <h2 className="u-h3 mt-2 text-[#0B192F]">
+                {isEn ? "Triple ISO & Electrical Licensing" : "Triple ISO & Izin Konstruksi Kelistrikan"}
+              </h2>
+            </div>
+            <p className="text-[15px] leading-[1.6] text-[#243247] lg:col-span-5 lg:col-start-8">
+              {isEn
+                ? "Verified management systems for quality, environmental stewardship, occupational safety, and high-voltage transmission works."
+                : "Sistem manajemen mutu, lingkungan, K3, dan legalitas usaha ketenagalistrikan aktif untuk proyek utilitas maupun industri."}
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                k: "ISO 9001:2015",
+                v: isEn ? "Quality Management System" : "Sistem Manajemen Mutu",
+              },
+              {
+                k: "ISO 14001:2015",
+                v: isEn ? "Environmental Management" : "Sistem Manajemen Lingkungan",
+              },
+              {
+                k: "ISO 45001:2018",
+                v: isEn ? "Occupational Health & Safety" : "Keselamatan & Kesehatan Kerja",
+              },
+              {
+                k: "SBU EL004 & IUJK",
+                v: isEn
+                  ? "Power Transmission & Electrical Construction"
+                  : "Transmisi Tenaga Listrik & Konstruksi Elektrikal",
+              },
+            ].map((c) => (
+              <div key={c.k} className="rounded-[18px] border border-[#15499A]/14 bg-[#F7FAFE] p-6">
+                <p className="u-pilat-15 text-[#15499A]">{c.k}</p>
+                <p className="mt-2 text-[14.5px] leading-[1.55] text-[#0B192F]">{c.v}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

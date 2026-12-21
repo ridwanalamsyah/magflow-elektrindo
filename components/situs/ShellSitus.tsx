@@ -23,8 +23,17 @@ const NAV_GRUP: GrupNav[] = [
     ],
   },
   { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
-  { id: "tentang", href: "/tentang", idn: "Tentang", en: "About" },
-  { id: "karier", href: "/karier", idn: "Karier", en: "Careers" },
+  {
+    id: "perusahaan",
+    href: "/tentang",
+    idn: "Perusahaan",
+    en: "Company",
+    anak: [
+      { href: "/tentang", idn: "Tentang kami", en: "About us", ket: "Siapa kami dan cara kami bekerja", ketEn: "Who we are and how we work" },
+      { href: "/karier", idn: "Karier", en: "Careers", ket: "Lowongan engineer & teknisi", ketEn: "Engineer & technician openings" },
+      { href: "/unduhan", idn: "Unduhan", en: "Downloads", ket: "Company profile & aplikasi", ketEn: "Company profile & apps" },
+    ],
+  },
 ];
 
 const KONTAK_AWAL = { wa: WA_NUMBER, telepon: "+62 812-1061-6143", email: "magflow.e.persada@gmail.com", alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat" };
@@ -335,12 +344,6 @@ export function ShellSitus({
           </nav>
 
           <div className="relative z-10 flex items-center gap-1.5 self-stretch">
-            <a href={URL_COMPRO} target="_blank" rel="noopener" className="mf-nav-tautan hidden xl:inline-flex">
-              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-                <path d="M6.5 1v7.5M6.5 8.5 3.5 5.5M6.5 8.5l3-3M1.5 11.5h10" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
-              Company profile
-            </a>
             <Link href="/portal-masuk" className="mf-nav-tautan hidden xl:inline-flex">
               {isEn ? "Log in" : "Masuk"}
             </Link>
@@ -422,9 +425,9 @@ export function ShellSitus({
           </ul>
 
           <div className="mf-menu-baris mt-6 flex flex-col gap-1 text-[16px] text-[#0b192f]/70" style={{ animationDelay: "320ms" }}>
-            <a href={URL_COMPRO} target="_blank" rel="noopener" className="flex min-h-[44px] items-center">
-              {isEn ? "Download company profile (PDF)" : "Unduh company profile (PDF)"}
-            </a>
+            <Link href="/unduhan" className="flex min-h-[44px] items-center">
+              {isEn ? "Downloads" : "Unduhan"}
+            </Link>
             <Link href="/portal-masuk" className="flex min-h-[44px] items-center">
               {isEn ? "Client & staff login" : "Masuk portal klien & kantor"}
             </Link>
@@ -505,8 +508,8 @@ export function ShellSitus({
                 {
                   judul: isEn ? "Resources" : "Sumber",
                   isi: [
-                    { href: URL_COMPRO, label: isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)", unduh: true },
-                    { href: "/aplikasi", label: isEn ? "Android app" : "Aplikasi Android" },
+                    { href: "/unduhan", label: isEn ? "Downloads" : "Unduhan" },
+                    { href: URL_COMPRO, label: isEn ? "Company profile (PDF)" : "Company profile (PDF)", unduh: true },
                     { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },
                   ],
                 },

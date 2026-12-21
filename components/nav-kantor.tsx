@@ -134,8 +134,8 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
 
   return (
     <>
-      {/* Sidebar (desktop): netral bersih, biru hanya sebagai aksen tipis menu aktif */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu text-teks md:flex">
+      {/* Sidebar (desktop): netral, menu aktif berupa kartu putih tanpa garis warna */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis/70 bg-[#fafafa] text-teks md:flex">
         <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
           <Logo className="h-5 w-auto shrink-0" />
           <span className="leading-tight">
@@ -148,11 +148,9 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             {sorot && (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-kartu shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)] ${sorot.siap ? "sorot-menu" : ""}`}
                 style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
-              >
-                <span className="absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full bg-aksen" />
-              </span>
+              />
             )}
             <div className="space-y-5">
               {terkelompok.map((grup) => (
@@ -171,7 +169,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                             data-menu={m.id}
                             aria-current={ini && !punyaSub ? "page" : undefined}
                             className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-label transition-colors duration-150 ${
-                              ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
+                              ini ? "font-semibold text-teks" : "text-teks-2 hover:bg-black/[0.04] hover:text-teks"
                             }`}
                           >
                             <Ikon id={m.id} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar group-hover:text-teks-2"}`} />

@@ -1123,3 +1123,13 @@
 .mf-geser::-webkit-slider-thumb:hover{transform:scale(1.12)}
 .mf-geser::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #15499a;box-shadow:0 4px 12px -2px rgba(21,73,154,.45)}
 .mf-geser:focus-visible{outline:2px solid #15499a;outline-offset:6px}
+
+/* Tombol garis: bingkai utuh di elemen luar agar sudut membulat tidak memotong garis */
+.situs-magflow .ant-button--white-outline { border: 1px solid rgba(255, 255, 255, 0.85); }
+.situs-magflow .ant-button--black-outline { border: 1px solid #15499a; }
+.situs-magflow :is(.ant-button--white-outline, .ant-button--black-outline) :is(.ant-button-text, .ant-button-icon) { border: 0; }
+.situs-magflow .ant-button--white-outline .ant-button-icon { border-left: 1px solid rgba(255, 255, 255, 0.85); }
+.situs-magflow .ant-button--black-outline .ant-button-icon { border-left: 1px solid #15499a; }
+@media (min-width: 640px) {
+  .situs-magflow :is(.ant-button--white-outline, .ant-button--black-outline) :is(.ant-button-text, .ant-button-icon) { height: 56px; min-height: 56px; }
+}

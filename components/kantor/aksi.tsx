@@ -294,7 +294,7 @@ function IsiFormAksi({
                   type="checkbox"
                   checked={nilai[i.nama] === "ya"}
                   onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.checked ? "ya" : "" }))}
-                  className="size-4 accent-[#15499A]"
+                  className="size-4 accent-[#18181b]"
                 />
                 <span className="text-label text-teks">{i.petunjuk ?? "Ya"}</span>
               </span>

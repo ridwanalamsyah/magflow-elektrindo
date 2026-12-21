@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/tentang", priority: 0.8 },
     { path: "/kontak", priority: 0.8 },
     { path: "/karier", priority: 0.75 },
+    { path: "/unduhan", priority: 0.6 },
   ];
 
   return routes.map((r) => ({

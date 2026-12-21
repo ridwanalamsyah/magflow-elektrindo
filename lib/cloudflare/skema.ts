@@ -555,6 +555,7 @@ const RELASI_0002: Record<string, Record<string, RelasiMeta>> = {
   maintenance_plans: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   client_assets: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   trainings: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  certificates: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   performance_reviews: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   announcements: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   asset_tests: { test_records: { target: "test_records", jenis: "m2o", kolomAsal: "test_record_id", kolomTarget: "id" } },

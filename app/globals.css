@@ -689,3 +689,9 @@ body {
 .masuk-aurora-2 { width: 55vmax; height: 55vmax; right: -22vmax; bottom: -25vmax; background: radial-gradient(circle, #9fe0f7 0%, transparent 65%); animation: masuk-melayang-2 28s ease-in-out infinite alternate; opacity: 0.65; }
 .masuk-aurora-3 { width: 40vmax; height: 40vmax; left: 40%; top: 45%; background: radial-gradient(circle, #ffc2bb 0%, transparent 65%); animation: masuk-melayang-3 32s ease-in-out infinite alternate; opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .masuk-aurora { animation: none; } }
+
+/* Asisten AI */
+.asisten-lencana { background: linear-gradient(135deg, #2f6bff 0%, #0549a4 60%, #b6302a 140%); box-shadow: 0 8px 20px -10px rgba(5, 73, 164, 0.7); }
+.asisten-titik { width: 8px; height: 8px; border-radius: 9999px; background: #fff; animation: asisten-denyut 1s ease-in-out infinite alternate; }
+@keyframes asisten-denyut { from { opacity: 0.3; transform: scale(0.7); } to { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .asisten-titik { animation: none; } }

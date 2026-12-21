@@ -34,7 +34,6 @@ const NAV_GRUP: GrupNav[] = [
       { href: "/aplikasi", idn: "Aplikasi FieldOps", en: "FieldOps app", ket: "Aplikasi Android tim lapangan", ketEn: "Android app for field teams" },
     ],
   },
-  { id: "verifikasi", href: "/#verifikasi", idn: "Cek sertifikat QR", en: "Verify QR report" },
   { id: "portal", href: "/portal-masuk", idn: "Masuk portal", en: "Portal login" },
 ];
 
@@ -287,7 +286,7 @@ export function ShellSitus({
                 style={sorot ? { left: sorot.x, width: sorot.w, opacity: 1 } : { opacity: 0 }}
               />
               {NAV_GRUP.map((g) => {
-                const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : g.href !== "/#verifikasi" && pathname.startsWith(g.href);
+                const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : pathname.startsWith(g.href);
                 const terbuka = turun === g.id;
                 const masuk = (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>) => {
                   arahkan(e.currentTarget);
@@ -328,10 +327,24 @@ export function ShellSitus({
             </ul>
           </nav>
 
-          <div className="relative z-10 flex items-center gap-1.5">
+          <div className="relative z-10 flex items-center gap-1.5 self-stretch">
+            <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
+              {lang === "id" ? "EN" : "ID"}
+            </button>
+            <button
+              type="button"
+              onClick={bukaMenu}
+              aria-expanded={menuVisible}
+              aria-controls="menu-navigasi-mobile"
+              aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
+              className="mf-tombol-menu self-center xl:hidden"
+            >
+              <IkonMenu />
+            </button>
+            {/* "Hubungi Kami" menempel di pojok kanan atas, setinggi navigasi */}
             <Link
               href="/kontak"
-              className={`ant-button ant-header-cta hidden sm:inline-flex ${terang ? "ant-button--header-scrolled" : "ant-button--header-top"}`}
+              className={`ant-button ant-header-cta hidden self-stretch sm:-mr-6 sm:ml-2 sm:inline-flex lg:-mr-8 ${terang ? "ant-button--header-scrolled" : "ant-button--header-top"}`}
             >
               <span className="ant-button-text">{isEn ? "Get in Touch" : "Hubungi Kami"}</span>
               <span className="ant-button-icon">
@@ -340,16 +353,6 @@ export function ShellSitus({
                 </svg>
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={bukaMenu}
-              aria-expanded={menuVisible}
-              aria-controls="menu-navigasi-mobile"
-              aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
-              className="mf-tombol-menu xl:hidden"
-            >
-              <IkonMenu />
-            </button>
           </div>
         </div>
       </header>
@@ -406,6 +409,9 @@ export function ShellSitus({
             <Link href="/kontak" className="flex min-h-[52px] items-center justify-center rounded-xl bg-[#15499a] text-[16px] font-medium text-white active:bg-[#0f3a7d]">
               {isEn ? "Get in Touch" : "Hubungi Kami"}
             </Link>
+            <button type="button" onClick={toggleLang} className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#0b192f]/12 text-[15px] font-medium text-[#0b192f]/80 active:bg-[#0b192f]/5">
+              {lang === "id" ? "English" : "Bahasa Indonesia"}
+            </button>
           </div>
         </div>
       )}

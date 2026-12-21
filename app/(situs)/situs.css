@@ -1052,7 +1052,7 @@
 @layer components {
   .mf-nav .ant-header-cta,
   .mf-nav .ant-header-cta .ant-button-text,
-  .mf-nav .ant-header-cta .ant-button-icon { height: 42px; min-height: 42px; }
-  .mf-nav .ant-header-cta .ant-button-icon { width: 42px; }
-  .mf-nav .ant-header-cta .ant-button-text { padding: 0 20px; }
+  .mf-nav .ant-header-cta .ant-button-icon { height: auto; min-height: 0; align-self: stretch; }
+  .mf-nav .ant-header-cta .ant-button-icon { width: 58px; }
+  .mf-nav .ant-header-cta .ant-button-text { padding: 0 26px; }
 }

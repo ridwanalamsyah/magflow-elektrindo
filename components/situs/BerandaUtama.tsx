@@ -6,8 +6,9 @@ import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
 import { VerifikasiLaporanPublik } from "./FiturTc";
-import { Gardu3DInteraktif } from "./Panggung3D";
+import { Kisah3D } from "./Kisah3D";
 import { MITRA_LIST, PROYEK_LIST, WA_NUMBER, type ProyekItem } from "./data";
+import type { KontenSitus } from "@/lib/server/situs-konten";
 
 const SEKTOR_MARQUEE = [
   {
@@ -82,7 +83,7 @@ function PanahPanjang({ kiri = false }: { kiri?: boolean }) {
   );
 }
 
-export function BerandaUtama() {
+export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = [] }: { konten?: KontenSitus; proyekList?: ProyekItem[]; sorotanCms?: string[] }) {
   const { isEn } = useBahasa();
   const akarRef = useRef<HTMLDivElement>(null);
   const videoHeroRef = useRef<HTMLVideoElement>(null);
@@ -231,19 +232,21 @@ export function BerandaUtama() {
     };
   }, [isEn]);
 
-  const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+  const nomorWa = konten?.kontak.wa || WA_NUMBER;
+  const waUrl = `https://wa.me/${nomorWa}?text=${encodeURIComponent(
     isEn
       ? "Hello PT. Magflow Elektrindo Persada, I would like to consult on a substation, Testing & Commissioning, or solar PV project."
       : "Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi mengenai proyek gardu induk, Testing & Commissioning, atau PLTS.",
   )}`;
 
-  const proyekSorotan = ID_SOROTAN.map((id) => PROYEK_LIST.find((p) => p.id === id)!).filter(
+  const proyekSorotan = [...sorotanCms, ...ID_SOROTAN].slice(0, Math.max(4, sorotanCms.length)).map((id) => proyekList.find((p) => p.id === id)!).filter(
     Boolean,
   );
 
-  const kalimatTesis = isEn
+  const kalimatTesis = konten ? (isEn ? konten.pernyataan.en : konten.pernyataan.id) : isEn
     ? "PT. Magflow Elektrindo Persada executes 70–500 kV substation installations, calibrated IEC and SPLN protection testing, and industrial solar plants across Indonesia on schedule."
     : "PT. Magflow Elektrindo Persada melaksanakan instalasi gardu induk 70–500 kV, pengujian proteksi terkalibrasi standar IEC dan SPLN, serta pembangkit surya industri di seluruh Indonesia tepat jadwal.";
+  const h = konten?.hero;
   const daftarKataTesis = kalimatTesis.split(" ");
 
   function geser(ref: React.RefObject<HTMLDivElement | null>, arah: -1 | 1) {
@@ -257,48 +260,71 @@ export function BerandaUtama() {
         {/* =================================================================
             1. HERO — Full-Screen 100svh on Mobile + Line-Masked Entrance + Video
             ================================================================= */}
-        <section className="ant-mb relative flex min-h-[100svh] w-full flex-col justify-center overflow-hidden bg-[#0B1A33] text-white sm:min-h-dvh">
+        <section className="on-hero sticky top-0 z-0 flex h-[100svh] w-full flex-col justify-end overflow-hidden bg-black text-white">
           <video
             ref={videoHeroRef}
-            src="/assets/hero-gardu.mp4"
+            src={h?.video || "/assets/hero-gardu.mp4"}
             autoPlay
             muted
             loop
             playsInline
             preload="auto"
-            poster="/assets/generated/img-e58d3287bac51485.jpg"
+            poster={h?.poster || "/assets/generated/img-e58d3287bac51485.jpg"}
             aria-hidden="true"
-            className="ant-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            className="on-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[#071833]/44"
-          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/80" />
 
-          <h1 className="u-hero relative z-10 mx-4 text-center text-white sm:mx-6 lg:mx-8">
-            {(isEn
-              ? ["High-Voltage Grid", "& Industrial Solar,", "On Schedule"]
-              : ["Gardu Induk 500 kV", "& PLTS Industri,", "Tepat Jadwal"]
-            ).map((baris) => (
-              <span key={baris} className="ant-line-mask">
-                <span className="ant-line-inner">{baris}</span>
-              </span>
-            ))}
-          </h1>
-
-          <div className="ant-hero-follow absolute inset-x-0 bottom-0 z-10 flex items-end justify-start p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
-            <AntoraBtn href="#intro" variant="white-outline" direction="down">
-              {isEn ? "Explore" : "Jelajahi"}
-            </AntoraBtn>
+          <div className="relative z-10 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-9 lg:px-10 lg:pb-9">
+            <h1 className="on-judul max-w-[13ch] text-[44px] leading-[1.02] font-light tracking-[-0.02em] sm:text-[64px] lg:text-[84px]">
+              {(h ? (isEn ? h.judul_en : h.judul_id).split("\n") : isEn ? ["The power layer", "for Indonesia’s grid."] : ["Lapisan daya", "untuk jaringan Indonesia."]).map((baris, i) => (
+                <span key={baris} className="ant-line-mask block">
+                  <span className="ant-line-inner block" style={{ animationDelay: `${i * 90}ms` }}>
+                    {baris}
+                  </span>
+                </span>
+              ))}
+            </h1>
+            <div className="ant-hero-follow mt-10 flex flex-col gap-5 sm:mt-16 sm:flex-row sm:items-end sm:justify-between">
+              <p className="max-w-[380px] text-[15px] leading-[1.5] text-white/80 sm:text-[16px]">
+                {h ? (isEn ? h.sub_en : h.sub_id) : isEn
+                  ? "Substations up to 500 kV, calibrated protection testing, and industrial solar — delivered on schedule across Indonesia."
+                  : "Gardu induk hingga 500 kV, pengujian proteksi terkalibrasi, dan PLTS industri — selesai tepat jadwal di seluruh Indonesia."}
+              </p>
+              <Link
+                href={h?.kartu_tautan || "/tc"}
+                className="group block w-full max-w-[340px] rounded-[14px] bg-[#2F6BFF] p-4 text-white transition-transform duration-300 hover:-translate-y-0.5"
+              >
+                <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase">
+                  <span className="size-1.5 rounded-full bg-white" /> {h ? (isEn ? h.kartu_judul_en : h.kartu_judul_id) : isEn ? "Explore testing" : "Lihat pengujian"}
+                </span>
+                <span className="mt-2 block text-[15.5px] leading-[1.4] text-white/90">
+                  {h ? (isEn ? h.kartu_isi_en : h.kartu_isi_id) : isEn ? "Omicron & Kocos test fleet, QR-certified reports for every test." : "Armada uji Omicron & Kocos, laporan berstempel QR untuk setiap pengujian."}
+                </span>
+              </Link>
+            </div>
           </div>
         </section>
 
+        {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
+        <div className="relative z-10">
+          <section className="on-panel mx-2 rounded-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
+            <p ref={statementRef} className="max-w-[1150px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
+              {daftarKataTesis.map((kata, idx) => (
+                <span key={`${kata}-${idx}`} className="ant-word">
+                  {kata}
+                  {idx < daftarKataTesis.length - 1 ? " " : ""}
+                </span>
+              ))}
+            </p>
+          </section>
+          <div className="relative bg-white">
         {/* =================================================================
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}
         <section id="intro" className="ant-section ant-mb scroll-mt-20">
           <div className="mb-10 grid items-start gap-5 sm:mb-[80px] sm:gap-8 lg:grid-cols-12">
-            <h2 className="u-h3 text-[#0B192F] lg:col-span-7">
+            <h2 data-muncul className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
                 <>
                   Reliable Power,
@@ -313,19 +339,11 @@ export function BerandaUtama() {
                 </>
               )}
             </h2>
-            <div className="lg:col-span-5 lg:col-start-8 lg:max-w-[508px] lg:justify-self-end lg:text-right">
-              <p
-                ref={statementRef}
-                className="text-[16px] leading-[1.45] text-[#0B192F] sm:text-[18px] sm:leading-[1.4]"
-              >
-                {daftarKataTesis.map((kata, idx) => (
-                  <span key={`${kata}-${idx}`} className="ant-word">
-                    {kata}
-                    {idx < daftarKataTesis.length - 1 ? " " : ""}
-                  </span>
-                ))}
-              </p>
-            </div>
+            <p className="text-[16px] leading-[1.5] text-[#0B192F]/75 lg:col-span-5 lg:col-start-8 lg:max-w-[460px] lg:justify-self-end">
+              {isEn
+                ? "One accountable team from installation to energize: our own engineers, our own calibrated test fleet, and digital reports your auditors can verify."
+                : "Satu tim yang bertanggung jawab dari instalasi sampai energize: engineer sendiri, armada uji terkalibrasi sendiri, dan laporan digital yang bisa diverifikasi auditor Anda."}
+            </p>
           </div>
 
           <div className="flex flex-col gap-10 lg:flex-row lg:gap-[48px]">
@@ -446,132 +464,14 @@ export function BerandaUtama() {
         {/* =================================================================
             3. SEAMLESS ON.ENERGY X-RAY 3D HARDWARE STAGE (Identical on Mobile & Desktop)
             ================================================================= */}
-        <section className="ant-mb bg-[#08152B] py-12 text-white sm:py-16 lg:py-24">
-          <div className="ant-section">
-            <div className="mb-8 grid items-end gap-5 sm:mb-12 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <p className="mb-2.5 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
-                  {isEn
-                    ? "INTERACTIVE X-RAY ENGINEERING STAGE · 70–500 KV"
-                    : "PANGGUNG REKAYASA 3D X-RAY · 70–500 KV"}
-                </p>
-                <h2 className="u-h3 text-white">
-                  {isEn ? (
-                    <>
-                      Verified Energization
-                      <br />
-                      at Any Voltage Scale
-                    </>
-                  ) : (
-                    <>
-                      Komisioning Terukur
-                      <br />
-                      di Setiap Skala Tegangan
-                    </>
-                  )}
-                </h2>
-              </div>
-              <p className="text-[15.5px] leading-[1.5] text-[#C7DCFA] lg:col-span-5">
-                {isEn
-                  ? "Inspect internal transformer windings, 3-phase SF6 breakers, IEC 61850 protection racks, and 145 MWac floating PV arrays with live test telemetry."
-                  : "Inspeksi belitan inti trafo 500 kV, pemutus SF6 3-fasa, rak proteksi IEC 61850, hingga PLTS Terapung 145 MWac beserta telemetri uji lapangan."}
-              </p>
-            </div>
-
-            <Gardu3DInteraktif isEn={isEn} modeAwal="gardu" varian="panggung" />
-
-            {/* Alur Busbar Komisioning 3-Tahap yang Menyatu Langsung di Bawah Panggung 3D (Aktif di HP & Desktop) */}
-            <div className="mt-6 grid gap-3 lg:mt-8 lg:grid-cols-11 lg:items-stretch lg:gap-0">
-              <div className="border border-white/14 bg-white/[0.03] p-4 sm:p-5 lg:col-span-3">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-6 w-6 items-center justify-center bg-[#15499A] text-[11px] font-semibold text-white tabular-nums">
-                    01
-                  </span>
-                  <span className="text-[11px] tracking-[0.1em] text-[#8AB8FF] uppercase">
-                    70–500 KV &amp; PLTS
-                  </span>
-                </div>
-                <h3 className="u-pilat-15 mt-3 text-white">
-                  {isEn ? "Switchyard & Solar Erection" : "Instalasi Bay Gardu & PLTS"}
-                </h3>
-                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/74">
-                  {isEn
-                    ? "Power transformers, 150 kV GIS, SF6 breakers, MV/LV switchgear, and IEEE 80 earthing."
-                    : "Ereksi trafo daya, GIS 150 kV, PMT SF6, panel MV/LV industri, dan pembumian IEEE 80."}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center py-0.5 lg:col-span-1 lg:py-0" aria-hidden="true">
-                <svg viewBox="0 0 80 24" className="hidden h-6 w-full lg:block" fill="none">
-                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeOpacity="0.28" strokeWidth="1.8" />
-                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
-                  <polyline points="67,6 75,12 67,18" stroke="#8AB8FF" strokeWidth="1.8" />
-                </svg>
-                <svg width="24" height="26" viewBox="0 0 24 26" className="lg:hidden" fill="none">
-                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeOpacity="0.3" strokeWidth="1.8" />
-                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
-                  <polyline points="7,17 12,23 17,17" stroke="#8AB8FF" strokeWidth="1.8" />
-                </svg>
-              </div>
-
-              <div className="border border-white/14 bg-white/[0.03] p-4 sm:p-5 lg:col-span-3">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-6 w-6 items-center justify-center bg-white text-[11px] font-semibold text-[#0B1A33] tabular-nums">
-                    02
-                  </span>
-                  <span className="text-[11px] tracking-[0.1em] text-[#8AB8FF] uppercase">
-                    IEC · SPLN · ITP
-                  </span>
-                </div>
-                <h3 className="u-pilat-15 mt-3 text-white">
-                  {isEn ? "Calibrated Primary & Relay Tests" : "Uji Primer & Injeksi Proteksi"}
-                </h3>
-                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/74">
-                  Omicron CPC 100 + TD1 · CMC 356 (IEC 61850) · Kocos ACTAS P260 · Megger DLRO 200
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center py-0.5 lg:col-span-1 lg:py-0" aria-hidden="true">
-                <svg viewBox="0 0 80 24" className="hidden h-6 w-full lg:block" fill="none">
-                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeOpacity="0.28" strokeWidth="1.8" />
-                  <line x1="0" y1="12" x2="74" y2="12" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
-                  <polyline points="67,6 75,12 67,18" stroke="#8AB8FF" strokeWidth="1.8" />
-                </svg>
-                <svg width="24" height="26" viewBox="0 0 24 26" className="lg:hidden" fill="none">
-                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeOpacity="0.3" strokeWidth="1.8" />
-                  <line x1="12" y1="0" x2="12" y2="22" stroke="#8AB8FF" strokeWidth="1.8" className="ant-bus-pulse" />
-                  <polyline points="7,17 12,23 17,17" stroke="#8AB8FF" strokeWidth="1.8" />
-                </svg>
-              </div>
-
-              <div className="border border-[#8AB8FF]/32 bg-[#15499A]/22 p-4 sm:p-5 lg:col-span-3">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-6 w-6 items-center justify-center bg-[#8AB8FF] text-[11px] font-semibold text-[#08152B] tabular-nums">
-                    03
-                  </span>
-                  <span className="text-[11px] tracking-[0.1em] text-[#CFE3FF] uppercase">
-                    HOLD-POINT &amp; QR
-                  </span>
-                </div>
-                <h3 className="u-pilat-15 mt-3 text-white">
-                  {isEn ? "Energized Grid & QR Dossier" : "Gardu Siap Energize & Arsip QR"}
-                </h3>
-                <p className="mt-1.5 text-[13.5px] leading-[1.5] text-white/80">
-                  {isEn
-                    ? "100% PLN witness compliance; every test sheet stamped with verifiable QR in Client Portal."
-                    : "Lulus saksi Hold-Point PLN tepat jadwal; tiap sertifikat uji berstempel QR di Portal Klien."}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <Kisah3D isEn={isEn} />
 
         {/* =================================================================
             4. NOTCHED FLAGSHIP DEPLOYMENT — Dealt Moment #2 (GPU photo reveal)
             ================================================================= */}
         <section className="ant-section ant-mb">
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-[8px]">
-            <div className="relative flex min-h-[460px] flex-col justify-end overflow-hidden bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
+            <div data-muncul className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
               <div className="absolute inset-0 row-span-2">
                 <img
                   src="/assets/generated/img-69238ca7f2343e93.jpg"
@@ -583,26 +483,10 @@ export function BerandaUtama() {
                   className="ant-film-develop block h-full w-full object-cover"
                 />
                 <div aria-hidden="true" className="absolute inset-0 bg-[#071833]/48" />
-
-                <svg
-                  viewBox="0 0 151 110"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-px -left-px h-auto w-[18%] sm:w-[15%]"
-                >
-                  <polygon points="0,0 151,0 0,110" fill="#FFFFFF" />
-                </svg>
-
-                <svg
-                  viewBox="0 0 151 110"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-px -bottom-px h-auto w-[18%] sm:w-[15%]"
-                >
-                  <polygon points="151,0 151,110 0,110" fill="#FFFFFF" />
-                </svg>
               </div>
 
               <div className="relative z-10 grid items-start gap-y-5 px-5 pb-12 sm:row-start-2 sm:grid-cols-10 sm:gap-y-6 sm:px-8 sm:pb-16 lg:pb-[140px]">
-                <h2 className="u-h3 text-white sm:col-span-6">
+                <h2 data-muncul className="u-h3 text-white sm:col-span-6">
                   {isEn ? (
                     <>
                       Cirata 145 MWac
@@ -638,21 +522,11 @@ export function BerandaUtama() {
         {/* =================================================================
             5. "KEUNGGULAN KAMI" — 4 PILLARS ON DEEP MAGFLOW ELECTRICAL NAVY (#0A1B38)
             ================================================================= */}
-        <section className="ant-mb relative overflow-hidden bg-[#0A1B38] py-16 text-white sm:py-[104px] lg:py-[148px]">
-          <img
-            src="/assets/generated/img-95ea868c93ba0fbe.jpg"
-            alt=""
-            aria-hidden="true"
-            width={1280}
-            height={1280}
-            loading="lazy"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22 mix-blend-luminosity contrast-125"
-          />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#0A1B38]/76" />
+        <section className="ant-mb relative overflow-hidden bg-black py-16 text-white sm:py-[104px] lg:py-[148px]">
 
           <div className="ant-section relative z-10 lg:grid lg:grid-cols-12">
             <div className="mb-12 lg:col-span-4 lg:mb-0">
-              <h2 className="u-h3 mb-6 text-white sm:mb-[40px]">
+              <h2 data-muncul className="u-h3 mb-6 text-white sm:mb-[40px]">
                 {isEn ? "Our Edge" : "Keunggulan Kami"}
               </h2>
               <p className="mb-7 text-[16px] leading-[1.45] text-[#C7DCFA] sm:mb-[40px] sm:text-[18px] sm:leading-[1.4]">
@@ -713,7 +587,7 @@ export function BerandaUtama() {
             ================================================================= */}
         <section className="ant-mb">
           <div className="ant-section mb-8 flex flex-wrap items-center justify-between gap-4 sm:mb-[104px]">
-            <h2 className="u-h3 text-[#0B192F] sm:w-8/12">
+            <h2 data-muncul className="u-h3 text-[#0B192F] sm:w-8/12">
               {isEn ? "Built for Every Sector" : "Teruji di Berbagai Sektor"}
             </h2>
             <div className="flex items-center gap-[8px]">
@@ -746,7 +620,7 @@ export function BerandaUtama() {
               href="/layanan"
               className="group w-[72vw] shrink-0 sm:w-[42vw] lg:w-[calc(25vw-6px)]"
             >
-              <div className="mb-[16px] aspect-square w-full overflow-hidden bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10">
+              <div className="mb-[16px] aspect-square w-full overflow-hidden rounded-[14px] bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10">
                 <img
                   src={s.img}
                   alt={isEn ? s.en : s.id}
@@ -769,7 +643,7 @@ export function BerandaUtama() {
           ================================================================= */}
       <section className="ant-section ant-mb">
         <div className="mb-12 grid grid-cols-12 items-start border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
-          <h2 className="u-h3 col-span-12 text-[#0B192F] sm:col-span-8 lg:col-span-7">
+          <h2 data-muncul className="u-h3 col-span-12 text-[#0B192F] sm:col-span-8 lg:col-span-7">
             {isEn ? (
               <>
                 Inside Our Field
@@ -792,7 +666,7 @@ export function BerandaUtama() {
         </div>
 
         <div className="grid grid-cols-12 gap-[4px] sm:gap-[8px] lg:h-[630px] lg:overflow-hidden">
-          <div className="relative col-span-12 aspect-[1.3/1] overflow-hidden outline-1 -outline-offset-1 outline-black/10 sm:col-span-8 sm:row-span-2 lg:aspect-auto">
+          <div className="relative col-span-12 aspect-[1.3/1] overflow-hidden rounded-[14px] outline-1 -outline-offset-1 outline-black/10 sm:col-span-8 sm:row-span-2 lg:aspect-auto">
             <img
               src="/assets/generated/img-1442c51ec5df0d6a.jpg"
               alt="Gardu Induk 150 kV PLN Sukarame"
@@ -803,7 +677,7 @@ export function BerandaUtama() {
               className="ant-film-develop absolute inset-0 block h-full w-full object-cover"
             />
           </div>
-          <div className="relative col-span-6 aspect-[1.3/1] overflow-hidden outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
+          <div className="relative col-span-6 aspect-[1.3/1] overflow-hidden rounded-[14px] outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
             <img
               src="/assets/generated/img-2d5e8b343abf1b48.jpg"
               alt="Pemasangan struktur dan modul PLTS lapangan oleh tim Magflow"
@@ -814,7 +688,7 @@ export function BerandaUtama() {
               className="ant-film-develop absolute inset-0 block h-full w-full object-cover"
             />
           </div>
-          <div className="relative col-span-6 aspect-[1.3/1] overflow-hidden outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
+          <div className="relative col-span-6 aspect-[1.3/1] overflow-hidden rounded-[14px] outline-1 -outline-offset-1 outline-black/10 sm:col-span-4 sm:col-start-9 lg:aspect-auto">
             <img
               src="/assets/generated/img-32ae3cdc287f6d2e.jpg"
               alt="Teknisi tegangan tinggi bekerja pada bushing transformator gardu induk"
@@ -833,7 +707,7 @@ export function BerandaUtama() {
           ================================================================= */}
       <section className="ant-section ant-mb overflow-hidden">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
-          <h2 className="u-h3 text-[#0B192F]">{isEn ? "Selected Projects" : "Pekerjaan Terbaru"}</h2>
+          <h2 data-muncul className="u-h3 text-[#0B192F]">{isEn ? "Selected Projects" : "Pekerjaan Terbaru"}</h2>
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:gap-6">
             <div className="flex items-center gap-[8px]">
               <button
@@ -876,7 +750,7 @@ export function BerandaUtama() {
                 onClick={() => bukaProyek(p)}
                 className="group flex w-[80vw] shrink-0 cursor-pointer flex-col text-left transition-transform duration-150 active:scale-[0.99] sm:w-[44vw] lg:w-[31%]"
               >
-                <div className="relative mb-4 aspect-square w-full overflow-hidden bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10 sm:mb-[24px]">
+                <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-[14px] bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10 sm:mb-[24px]">
                   <img
                     src={p.img}
                     alt={t.title}
@@ -904,7 +778,7 @@ export function BerandaUtama() {
       <section id="verifikasi" className="ant-section ant-mb scroll-mt-20">
         <div className="grid items-start gap-8 border-t border-[#15499A]/16 pt-[24px] sm:gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="u-h3 text-[#0B192F]">
+            <h2 data-muncul className="u-h3 text-[#0B192F]">
               {isEn ? (
                 <>
                   QR-Verified
@@ -1027,7 +901,7 @@ export function BerandaUtama() {
               </p>
               <div className="mt-8 flex justify-end border-t border-[#15499A]/15 pt-6">
                 <AntoraBtn
-                  href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+                  href={`https://wa.me/${nomorWa}?text=${encodeURIComponent(
                     `Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi untuk proyek serupa "${proyekDipilih.idText.title}".`,
                   )}`}
                   variant="black-solid"
@@ -1040,6 +914,8 @@ export function BerandaUtama() {
           </div>
         </div>
       )}
+          </div>
+        </div>
       </div>
     </ShellSitus>
   );

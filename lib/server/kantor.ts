@@ -94,6 +94,7 @@ export const MENU_KANTOR: MenuKantor[] = [
   },
   { id: "k3", label: "K3", href: "/kantor/k3", peran: ["hse", "pm", "direktur"] },
   { id: "dokumen", label: "Dokumen", href: "/kantor/dokumen", peran: ["hse", "pm", "finance", "hr", "direktur"] },
+  { id: "situs", label: "Situs web", href: "/kantor/situs", peran: ["pm", "finance", "hr", "direktur"] },
 ];
 
 /** Daftar menu yang terlihat oleh pengguna ini. */

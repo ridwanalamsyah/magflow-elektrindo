@@ -142,22 +142,22 @@
 
   .u-hero,
   .ant-display-hero {
-    font-weight: 500;
+    font-weight: 300;
     font-size: clamp(2.35rem, 6.8vw, 5.75rem);
     line-height: 1.03;
-    letter-spacing: -0.042em;
+    letter-spacing: -0.025em;
   }
 
   .u-h3,
   .ant-display {
-    font-weight: 500;
-    font-size: clamp(1.75rem, 3.5vw, 3rem);
-    line-height: 1.08;
-    letter-spacing: -0.035em;
+    font-weight: 300;
+    font-size: clamp(1.9rem, 3.8vw, 3.4rem);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
   }
 
   .u-h4 {
-    font-weight: 500;
+    font-weight: 400;
     font-size: clamp(1.325rem, 2.05vw, 1.875rem);
     line-height: 1.16;
     letter-spacing: -0.025em;
@@ -838,3 +838,45 @@
     display: none;
   }
 }
+
+/* ---------- Kisah 3D tersemat: bab berganti mengikuti gulir ---------- */
+.kisah3d .kisah3d-bab {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(4px);
+  transition: opacity 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.6s;
+  pointer-events: none;
+}
+.kisah3d[data-bab="0"] .kisah3d-bab[data-i="0"],
+.kisah3d[data-bab="1"] .kisah3d-bab[data-i="1"],
+.kisah3d[data-bab="2"] .kisah3d-bab[data-i="2"] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+}
+.kisah3d .kisah3d-garis { width: calc(var(--p, 0) * 100%); }
+.kisah3d .kisah3d-adegan { transform: scale(calc(1 + var(--p, 0) * 0.12)); transform-origin: 60% 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .kisah3d .kisah3d-bab { transition: none; filter: none; }
+  .kisah3d .kisah3d-adegan { transform: none; }
+}
+
+/* ---------- Gaya ON.energy: hero tersemat + panel naik ---------- */
+.on-hero-media { animation: ant-hero-media-settle 1.2s var(--ant-ease-enter) both; }
+.on-judul .ant-line-inner { animation-duration: 0.9s; }
+.on-panel { box-shadow: 0 -30px 60px -30px rgba(0, 0, 0, 0.5); }
+.on-panel .ant-word { transition: opacity 0.25s linear; }
+/* Muncul saat digulir: elemen bertanda [data-muncul] naik pelan ketika masuk layar */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .situs-magflow [data-muncul] {
+      animation: on-muncul linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+@keyframes on-muncul { from { opacity: 0; transform: translateY(48px); } }
+.situs-magflow .ant-card-sand,
+.situs-magflow .ant-card-ice { border-radius: 14px; }

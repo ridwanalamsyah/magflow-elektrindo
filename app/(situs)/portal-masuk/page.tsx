@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Logo, LogoNama } from "@/components/logo";
+import { Logo } from "@/components/logo";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 
 function FormPortalMasuk() {
@@ -45,20 +45,27 @@ function FormPortalMasuk() {
   }
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex flex-col justify-between bg-kartu p-6 sm:p-12">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/">
-            <LogoNama />
-          </Link>
-          <Link href="/" className="text-label font-medium text-samar transition hover:text-teks">
-            ← Beranda
+    <main className="masuk-latar relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
+      <LatarBergerak />
+      <div className="masuk-kartu relative z-10 w-full max-w-[420px]">
+        <div className="mb-6 flex justify-center">
+          <Link href="/" aria-label="Beranda Magflow" className="text-white">
+            <span className="inline-flex items-center gap-3">
+              <span className="grid size-11 place-items-center rounded-xl bg-white shadow-lg">
+                <Logo className="h-7 w-auto" />
+              </span>
+              <span className="text-[15px] leading-tight font-semibold text-white">
+                PT. Magflow
+                <br />
+                Elektrindo Persada
+              </span>
+            </span>
           </Link>
         </div>
-
-        <form onSubmit={masuk} className="mx-auto my-10 w-full max-w-sm space-y-5">
+        <div className="rounded-[20px] border border-white/60 bg-white/92 p-6 shadow-[0_24px_80px_-20px_rgba(4,18,45,0.55)] backdrop-blur-xl sm:p-8">
+        <form onSubmit={masuk} className="space-y-5">
           <div>
-            <h1 className="text-[28px] leading-9 font-semibold text-teks">Masuk</h1>
+            <h1 className="text-[26px] leading-9 font-semibold text-teks">Masuk ke Magflow</h1>
             <p className="mt-1.5 text-label text-teks-2">
               Untuk admin kantor, manajemen, dan klien. Teknisi lapangan masuk lewat{" "}
               <a href={APK_DOWNLOAD_URL} className="font-medium text-aksen hover:underline">
@@ -122,27 +129,34 @@ function FormPortalMasuk() {
             {memuat ? "Memeriksa..." : "Masuk"}
           </button>
         </form>
-
-        <p className="text-[12px] text-samar">
-          Lupa kata sandi atau kendala akun? Hubungi HR di +62 812-1061-6143.
+          <p className="mt-6 border-t border-garis pt-4 text-center text-[12px] text-samar">
+            Lupa kata sandi atau kendala akun? Hubungi HR di +62 812-1061-6143.
+          </p>
+        </div>
+        <p className="mt-5 text-center text-label">
+          <Link href="/" className="text-white/75 transition hover:text-white">
+            ← Kembali ke beranda
+          </Link>
         </p>
       </div>
-
-      {/* Panel biru gelap kanan selaras kanvas hal-43 */}
-      <div className="relative hidden flex-col justify-end overflow-hidden bg-pita p-14 text-white lg:flex">
-        <Logo
-          aria-hidden
-          className="pointer-events-none absolute -right-16 top-16 h-[420px] w-auto opacity-10"
-        />
-
-        <div className="relative z-10 max-w-md space-y-2.5">
-          <p className="text-[24px] leading-8 font-semibold">
-            Absen, laporan, persetujuan, dan tagihan dari seluruh site dalam satu tempat
-          </p>
-          <p className="text-label text-white/65">PT. Magflow Elektrindo Persada</p>
-        </div>
-      </div>
     </main>
+  );
+}
+
+/** Latar animasi: cahaya biru yang bergerak pelan dan garis aliran listrik. Mati bila pengguna memilih kurangi gerak. */
+function LatarBergerak() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div className="masuk-cahaya masuk-cahaya-1" />
+      <div className="masuk-cahaya masuk-cahaya-2" />
+      <div className="masuk-cahaya masuk-cahaya-3" />
+      <svg className="absolute inset-0 h-full w-full opacity-[0.18]" preserveAspectRatio="none" viewBox="0 0 1200 800">
+        {[120, 260, 400, 540, 680].map((y, i) => (
+          <path key={y} className="masuk-aliran" style={{ animationDelay: `${i * -1.7}s` }} d={`M-50 ${y} C 250 ${y - 60}, 450 ${y + 60}, 650 ${y} S 1050 ${y - 60}, 1250 ${y}`} fill="none" stroke="#8AB8FF" strokeWidth="1.2" />
+        ))}
+      </svg>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(3,12,30,0.55)_100%)]" />
+    </div>
   );
 }
 

@@ -186,6 +186,7 @@ function bangunGarduXray(): HasilBangun {
   // Pad pondasi switchyard presisi
   const padUtama = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.12, 8.2), beton);
   padUtama.position.set(0.2, -0.06, -0.2);
+  padUtama.name = "pad-pondasi";
   tambahGarisCad(padUtama, padUtama.geometry, 0x3b82f6, 0.35);
   g.add(padUtama);
 
@@ -768,6 +769,8 @@ export interface Adegan3DProps {
   orbitSentuh?: boolean;
   aktifId?: string | null;
   onPilih?: (id: string | null) => void;
+  /** Mode latar: tanpa titik, tombol zoom, dan seret; kamera hanya mengikuti gulir halaman. */
+  polos?: boolean;
 }
 
 /**
@@ -783,6 +786,7 @@ export default function Adegan3D({
   orbitSentuh = false,
   aktifId = null,
   onPilih,
+  polos = false,
 }: Adegan3DProps) {
   const wadahRef = useRef<HTMLDivElement | null>(null);
   const titikRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -842,6 +846,12 @@ export default function Adegan3D({
 
     const hasilBangun = PEMBANGUN[mode]();
     scene.add(hasilBangun.grup);
+    if (polos) {
+      // Mode latar penuh: buang pondasi berbentuk kotak dan pudarkan kejauhan ke hitam agar model menyatu dengan halaman.
+      const pad = hasilBangun.grup.getObjectByName("pad-pondasi");
+      if (pad) pad.visible = false;
+      scene.fog = new THREE.Fog(0x000000, 9, 22);
+    }
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
     const awal = KAMERA[mode];
@@ -858,7 +868,8 @@ export default function Adegan3D({
     controls.minPolarAngle = 0.28;
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     const layarSentuh = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    controls.enableRotate = !layarSentuh || orbitSentuh;
+    controls.enableRotate = !polos && (!layarSentuh || orbitSentuh);
+    if (polos) renderer.domElement.style.pointerEvents = "none";
     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
     controls.update();
 
@@ -886,9 +897,17 @@ export default function Adegan3D({
     let azimutAuto = 0;
     let progresScroll = 0;
 
+    // Mode latar di dalam bagian tersemat: progres dihitung dari wadah gulir induk ([data-gulir]).
+    const akarGulir = polos ? wadah.closest<HTMLElement>("[data-gulir]") : null;
     const hitungScroll = () => {
-      const r = wadah.getBoundingClientRect();
       const vh = window.innerHeight || 844;
+      if (akarGulir) {
+        const r = akarGulir.getBoundingClientRect();
+        const mentah = -r.top / Math.max(1, r.height - vh);
+        progresScroll = (Math.max(0, Math.min(1, mentah)) - 0.5) * 3.4;
+        return;
+      }
+      const r = wadah.getBoundingClientRect();
       const mentah = (vh - r.top) / Math.max(1, vh + r.height);
       progresScroll = Math.max(0, Math.min(1, mentah)) - 0.5;
     };
@@ -985,7 +1004,7 @@ export default function Adegan3D({
       controls.target.lerp(targetFokus, 0.09);
 
       if (!sedangDrag && kini > jedaOtomatisSampai) {
-        azimutAuto += dt * (sedangFokusTitik ? 0.08 : 0.19);
+        azimutAuto += dt * (sedangFokusTitik ? 0.08 : polos ? 0.06 : 0.19);
         const thetaTarget = sferisDasar.theta + progresScroll * 0.62 + Math.sin(azimutAuto) * 0.28;
         const phiTarget = THREE.MathUtils.clamp(
           sferisDasar.phi - progresScroll * 0.14,
@@ -996,7 +1015,9 @@ export default function Adegan3D({
         const sfKini = new THREE.Spherical().setFromVector3(vektorArah);
         sfKini.theta += (thetaTarget - sfKini.theta) * 0.06;
         sfKini.phi += (phiTarget - sfKini.phi) * 0.06;
-        sfKini.radius += (jarakTujuan - sfKini.radius) * 0.08;
+        // Mode latar: kamera mulai dekat lalu mundur memperlihatkan seluruh gardu seiring gulir.
+        const jarakAkhir = polos ? jarakTujuan * (0.62 + (progresScroll / 3.4 + 0.5) * 0.7) : jarakTujuan;
+        sfKini.radius += (jarakAkhir - sfKini.radius) * 0.08;
         vektorArah.setFromSpherical(sfKini);
         camera.position.copy(controls.target).add(vektorArah);
       } else {
@@ -1097,7 +1118,7 @@ export default function Adegan3D({
       }`}
     >
       {/* Pin Hotspot Presisi CAD (44x44px area sentuh ramah ibu jari HP) */}
-      {daftar.map((t, i) => {
+      {!polos && daftar.map((t, i) => {
         const dipilih = aktifId === t.id;
         return (
           <button
@@ -1125,7 +1146,7 @@ export default function Adegan3D({
       })}
 
       {/* Kontrol Zoom Sudut Kanan Atas (0px Architectural Hairline) */}
-      <div className="absolute top-3 right-3 z-10 flex flex-col border border-white/20 bg-[#081428]/85 backdrop-blur-sm">
+      <div className={`absolute top-3 right-3 z-10 flex-col ${polos ? "hidden" : "flex"} border border-white/20 bg-[#081428]/85 backdrop-blur-sm`}>
         <button
           type="button"
           onClick={() => apiRef.current?.zoom(0.82)}

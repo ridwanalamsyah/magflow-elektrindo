@@ -444,6 +444,8 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   tenders: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
   daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
   employee_totp: { pk: "employee_id", autoUuid: false, booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
+  site_content: { pk: "kunci", autoUuid: false, jsons: ["nilai"], timestamptz: ["updated_at"], audit: true },
+  site_projects: { pk: "id", autoUuid: true, jsons: ["tags"], booleans: ["tampil", "sorotan"], timestamptz: ["created_at"], audit: true },
 };
 
 /** Peta relasi tabel asal -> nama relasi PostgREST -> definisi join. */

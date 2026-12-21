@@ -567,3 +567,44 @@ body {
     transition: none;
   }
 }
+
+/* ---------- Halaman masuk: latar biru bergerak ---------- */
+.masuk-latar {
+  background: linear-gradient(160deg, #071833 0%, #0b2a5c 48%, #0a1f45 100%);
+}
+.masuk-cahaya {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.masuk-cahaya-1 {
+  width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax;
+  background: radial-gradient(circle, #1f6fe0 0%, transparent 65%);
+  animation: masuk-melayang-1 22s ease-in-out infinite alternate;
+}
+.masuk-cahaya-2 {
+  width: 38vmax; height: 38vmax; right: -10vmax; bottom: -12vmax;
+  background: radial-gradient(circle, #19b6c9 0%, transparent 65%);
+  animation: masuk-melayang-2 26s ease-in-out infinite alternate;
+}
+.masuk-cahaya-3 {
+  width: 28vmax; height: 28vmax; left: 45%; top: 35%;
+  background: radial-gradient(circle, #f4b400 0%, transparent 70%);
+  opacity: 0.18;
+  animation: masuk-melayang-3 30s ease-in-out infinite alternate;
+}
+@keyframes masuk-melayang-1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+@keyframes masuk-melayang-2 { to { transform: translate(-16vmax, -10vmax) scale(0.9); } }
+@keyframes masuk-melayang-3 { to { transform: translate(-22vmax, 8vmax) scale(1.25); } }
+.masuk-aliran {
+  stroke-dasharray: 6 18;
+  animation: masuk-alir 9s linear infinite;
+}
+@keyframes masuk-alir { to { stroke-dashoffset: -240; } }
+.masuk-kartu { animation: masuk-muncul 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes masuk-muncul { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .masuk-cahaya, .masuk-aliran, .masuk-kartu { animation: none; }
+}

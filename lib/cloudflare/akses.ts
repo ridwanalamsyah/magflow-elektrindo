@@ -352,6 +352,8 @@ export function cekIzinTulis(
     case "auth_sessions":
     case "employee_totp":
     case "daily_summaries":
+    case "site_content":
+    case "site_projects":
       return { boleh: false };
 
     case "employees":

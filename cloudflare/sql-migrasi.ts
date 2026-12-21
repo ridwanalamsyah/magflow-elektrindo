@@ -36,5 +36,13 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "CREATE TABLE IF NOT EXISTS daily_summaries (\n  tanggal   TEXT PRIMARY KEY,\n  isi       TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(isi)),\n  dibuat_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
       "CREATE TABLE IF NOT EXISTS employee_totp (\n  employee_id TEXT PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,\n  rahasia     TEXT NOT NULL,\n  aktif       INTEGER NOT NULL DEFAULT 0 CHECK (aktif IN (0, 1)),\n  dipakai_terakhir INTEGER,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);"
     ]
+  },
+  {
+    "id": "0003_situs",
+    "sql": [
+      "CREATE TABLE IF NOT EXISTS site_content (\n  kunci       TEXT PRIMARY KEY,\n  nilai       TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(nilai)),\n  diubah_oleh TEXT REFERENCES employees(id),\n  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE TABLE IF NOT EXISTS site_projects (\n  id         TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(lower(hex(randomblob(2))),2) || '-' || lower(hex(randomblob(6)))),\n  kategori   TEXT NOT NULL DEFAULT 'hv' CHECK (kategori IN ('hv', 'solar', 'maint', 'install', 'ongoing')),\n  judul_id   TEXT NOT NULL,\n  judul_en   TEXT,\n  desk_id    TEXT NOT NULL DEFAULT '',\n  desk_en    TEXT,\n  klien      TEXT NOT NULL DEFAULT '',\n  tahun      TEXT NOT NULL DEFAULT '',\n  label      TEXT NOT NULL DEFAULT '',\n  tags       TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(tags) AND json_type(tags) = 'array'),\n  foto_url   TEXT,\n  urutan     INTEGER NOT NULL DEFAULT 0,\n  tampil     INTEGER NOT NULL DEFAULT 1 CHECK (tampil IN (0, 1)),\n  sorotan    INTEGER NOT NULL DEFAULT 0 CHECK (sorotan IN (0, 1)),\n  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE INDEX IF NOT EXISTS idx_site_projects_urutan ON site_projects (tampil, urutan);"
+    ]
   }
 ];

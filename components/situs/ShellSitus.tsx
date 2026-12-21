@@ -499,14 +499,6 @@ export function ShellSitus({
             </div>
           </div>
 
-          {/* Sertifikasi */}
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#15499A]/12 py-6 text-[13px] text-[#4A5568]">
-            <span className="mf-kaki-label">{isEn ? "Certified" : "Tersertifikasi"}</span>
-            {["ISO 9001:2015", "ISO 14001:2015", "ISO 45001:2018", "SBU EL004 · IUJK"].map((c) => (
-              <span key={c} className="font-medium text-[#243247]">{c}</span>
-            ))}
-          </div>
-
           {/* Baris bawah */}
           <div className="flex flex-col gap-3 border-t border-[#15499A]/12 py-6 text-[13px] text-[#5B6678] sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 PT. Magflow Elektrindo Persada</p>

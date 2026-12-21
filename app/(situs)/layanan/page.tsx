@@ -2,23 +2,33 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
-import { Gardu3DInteraktif } from "@/components/situs/Panggung3D";
-import { FloatingSolarCanvas, RelayTestingCanvas } from "@/components/situs/CanvasSimulasi";
 import { LAYANAN_LIST, PERALATAN_LIST, TC_SCOPE, TC_STEPS, WA_NUMBER } from "@/components/situs/data";
+
+const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
 
 export default function HalamanLayanan() {
   const { isEn } = useBahasa();
   const [activeTcStep, setActiveTcStep] = useState(0);
-  const [cirataMode, setCirataMode] = useState<"foto" | "3d" | "simulasi">("3d");
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-12 sm:py-14 lg:py-20">
-        <div className="ant-shell grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-5">
+      {/* Seamless Full-Bleed 3D Hero (tanpa kotak, selaras dengan Kisah3D di homepage) */}
+      <section className="relative overflow-hidden border-b border-white/12 bg-black py-16 text-white sm:py-24 lg:min-h-[540px] lg:py-28">
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_55%,#0d1a30_0%,#03050a_52%,#000_78%)]" />
+        <div className="pointer-events-none absolute inset-0 lg:left-[26%]">
+          <Adegan3D mode="gardu" isEn={isEn} xray polos />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/60 lg:bg-gradient-to-r lg:from-black lg:via-black/55 lg:to-transparent"
+        />
+
+        <div className="ant-shell relative z-10 flex min-h-[340px] flex-col justify-end lg:min-h-[400px] lg:justify-center">
+          <div className="max-w-xl">
             <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
               {isEn ? "HIGH-VOLTAGE · T&C · SOLAR EPC" : "GARDU INDUK · KOMISIONING · PLTS"}
             </p>
@@ -31,20 +41,27 @@ export default function HalamanLayanan() {
                 </span>
               </span>
             </h1>
-            <p className="ant-hero-follow mt-5 max-w-lg text-[16px] leading-[1.5] text-white/85">
+            <p className="ant-hero-follow mt-5 max-w-lg text-[16px] leading-[1.55] text-white/82">
               {isEn
                 ? "Certified Magflow field engineers execute 70–500 kV switchyards, protection testing, and industrial solar arrays backed by calibrated Omicron, Kocos, and Megger instruments."
                 : "Insinyur lapangan bersertifikat Magflow menangani gardu induk 70–500 kV, pengujian proteksi, serta PLTS industri dengan armada alat uji Omicron, Kocos, dan Megger terkalibrasi."}
             </p>
-          </div>
-          <div className="ant-hero-follow lg:col-span-7">
-            <Gardu3DInteraktif isEn={isEn} modeAwal="gardu" varian="hero" />
+            <div className="ant-hero-follow mt-7 flex flex-wrap items-center gap-6">
+              <AntoraBtn href="/kontak" variant="white-solid">
+                {isEn ? "Consult Scope" : "Konsultasi Lingkup"}
+              </AntoraBtn>
+              <div className="flex items-center gap-5 text-[12.5px] text-white/70">
+                <span><strong className="font-semibold text-white">70–500 kV</strong> {isEn ? "GIS & AIS" : "Gardu & GIS"}</span>
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <span><strong className="font-semibold text-white">IEC / SPLN</strong> {isEn ? "QR Reports" : "Ber-QR"}</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* 6 Layanan Utama */}
-      <section className="border-b border-[#15499A]/15 bg-white py-16 lg:py-24">
+      <section className="border-b border-[#15499A]/12 bg-white py-16 sm:py-24 lg:py-28">
         <div className="ant-shell">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {LAYANAN_LIST.map((item) => {
@@ -59,8 +76,8 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={item.no}
-                  className={`rounded-[14px] overflow-hidden group flex flex-col border border-[#15499A]/16 transition-colors hover:border-[#15499A] ${
-                    isSolar ? "bg-[#F6F5F0]" : "bg-[#EBF3FC]/60"
+                  className={`group flex flex-col overflow-hidden rounded-[14px] border border-[#15499A]/14 transition-colors hover:border-[#15499A]/45 ${
+                    isSolar ? "bg-[#F6F5F0]" : "bg-[#F7FAFE]"
                   }`}
                 >
                   <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
@@ -144,18 +161,25 @@ export default function HalamanLayanan() {
           </div>
 
           <div className="space-y-6 lg:col-span-6">
-            <div className="rounded-[14px] overflow-hidden border border-white/16 bg-white/5 p-2">
-              <RelayTestingCanvas />
+            <div className="overflow-hidden rounded-[14px] border border-white/14 bg-[#071326]">
+              <img
+                src="/assets/generated/img-e58d3287bac51485.jpg"
+                alt={isEn ? "Field relay testing & commissioning" : "Pengujian proteksi dan komisioning lapangan"}
+                width={900}
+                height={560}
+                loading="lazy"
+                className="aspect-[16/10] w-full object-cover"
+              />
             </div>
 
-            <div className="rounded-[14px] overflow-hidden border border-white/16 bg-white/[0.04] p-6">
+            <div className="rounded-[14px] border border-white/14 bg-white/[0.04] p-6">
               <h3 className="u-pilat-15 text-[#8AB8FF]">
                 {isEn ? "Standard T&C Test Scope" : "Lingkup Pengujian Standar"}
               </h3>
               <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 {TC_SCOPE.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-[13.5px] text-white/85">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#8AB8FF]" />
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8AB8FF]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -165,8 +189,8 @@ export default function HalamanLayanan() {
         </div>
       </section>
 
-      {/* Cirata 145 MWac Interactive Toggle */}
-      <section className="border-b border-[#15499A]/15 bg-[#F6F5F0] py-16 lg:py-24">
+      {/* Cirata 145 MWac */}
+      <section className="border-b border-[#15499A]/12 bg-[#F6F5F0] py-16 sm:py-24 lg:py-28">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="u-h3 text-[#0B192F]">
@@ -184,47 +208,17 @@ export default function HalamanLayanan() {
             </div>
           </div>
 
-          <div className="space-y-4 lg:col-span-7">
-            <div className="flex justify-end">
-              <div className="inline-flex border border-[#15499A]/25 bg-white rounded-[10px] overflow-hidden">
-                {(
-                  [
-                    { id: "foto", label: isEn ? "Site Photo" : "Foto Lapangan" },
-                    { id: "simulasi", label: isEn ? "Simulation" : "Simulasi" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setCirataMode(opt.id)}
-                    className={`min-h-[44px] px-4 text-[13px] font-medium transition-colors ${
-                      cirataMode === opt.id
-                        ? "bg-[#15499A] text-white"
-                        : "text-[#243247] hover:text-[#0B192F]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-[14px] border border-[#15499A]/14 bg-white">
+              <img
+                src="/assets/generated/img-69238ca7f2343e93.jpg"
+                alt="PLTS Terapung Cirata 145 MWac"
+                width={780}
+                height={490}
+                loading="lazy"
+                className="aspect-[16/10] w-full object-cover"
+              />
             </div>
-
-            {cirataMode === "foto" ? (
-              <div className="overflow-hidden border border-[#15499A]/16 bg-white rounded-[14px]">
-                <img
-                  src="/assets/generated/img-69238ca7f2343e93.jpg"
-                  alt="PLTS Terapung Cirata 145 MWac"
-                  width={780}
-                  height={490}
-                  loading="lazy"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33] p-2 rounded-[14px]">
-                <FloatingSolarCanvas />
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -256,7 +250,7 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={txt.title}
-                  className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A] rounded-[14px] overflow-hidden"
+                  className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A]"
                 >
                   <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#F8FAFD]">
                     <img

@@ -36,9 +36,10 @@ export const POST = tangani(async (req: Request) => {
 
   const { env } = await getCloudflareContext({ async: true });
   const vars = env as unknown as Record<string, string | undefined>;
-  const kunci = vars.GEMINI_API_KEY;
+  const kunci = vars.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY;
   if (!kunci) throw new GalatApi(503, "Asisten AI belum diaktifkan. Direktur perlu menambahkan kunci GEMINI_API_KEY di pengaturan server.", "ai_belum_aktif");
-  const model = /^[\w.-]+$/.test(vars.GEMINI_MODEL ?? "") ? vars.GEMINI_MODEL! : MODEL_BAWAAN;
+  const rawModel = vars.GEMINI_MODEL ?? process.env.GEMINI_MODEL ?? "";
+  const model = /^[\w.-]+$/.test(rawModel) ? rawModel : MODEL_BAWAAN;
 
   if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 30)))
     throw new GalatApi(429, "Terlalu banyak pertanyaan dalam 10 menit. Coba lagi sebentar lagi.", "batas_laju");

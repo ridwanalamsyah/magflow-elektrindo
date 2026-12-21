@@ -69,11 +69,12 @@ export function MagflowBrandLockup({
         ? "text-[13px] tracking-[-0.015em]"
         : "text-[13px] sm:text-[14.5px] tracking-[-0.015em]";
 
-  // Monochrome white at hero-top and on dark navy; exact original company colors (#0549A4 + #B6302A) on white navbar
-  const putihSemua = mode === "hero-top" || mode === "navy-surface";
-  const fillBiru = putihSemua ? "#FFFFFF" : LOGO_WARNA.biru;
-  const fillMerah = putihSemua ? "#FFFFFF" : LOGO_WARNA.merah;
-  const warnaTeks = putihSemua ? "text-white" : "text-[#0B192F]";
+  // Monochrome white ONLY at hero-top; exact original company colors (#0549A4 + #B6302A) everywhere else (including footer & dark surfaces)
+  const ikonPutih = mode === "hero-top";
+  const teksPutih = mode === "hero-top" || mode === "navy-surface";
+  const fillBiru = ikonPutih ? "#FFFFFF" : LOGO_WARNA.biru;
+  const fillMerah = ikonPutih ? "#FFFFFF" : LOGO_WARNA.merah;
+  const warnaTeks = teksPutih ? "text-white" : "text-[#0B192F]";
 
   return (
     <span

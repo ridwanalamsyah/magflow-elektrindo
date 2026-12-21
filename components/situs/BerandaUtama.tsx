@@ -269,7 +269,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             loop
             playsInline
             preload="auto"
-            poster={h?.poster || "/assets/generated/img-e58d3287bac51485.jpg"}
+            poster={h?.poster || undefined}
             aria-hidden="true"
             className="on-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
@@ -308,7 +308,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
 
         {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
         <div className="relative z-10">
-          <section className="on-panel mx-2 rounded-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
+          <section className="on-panel mx-2 rounded-t-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
             <p ref={statementRef} className="max-w-[1150px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
               {daftarKataTesis.map((kata, idx) => (
                 <span key={`${kata}-${idx}`} className="ant-word">
@@ -322,7 +322,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}
-        <section id="intro" className="ant-section ant-mb scroll-mt-20">
+        <section id="intro" className="ant-section ant-mb scroll-mt-24 pt-16 sm:pt-24 lg:pt-32">
           <div className="mb-10 grid items-start gap-5 sm:mb-[80px] sm:gap-8 lg:grid-cols-12">
             <h2 data-muncul className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
@@ -469,9 +469,9 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             4. NOTCHED FLAGSHIP DEPLOYMENT — Dealt Moment #2 (GPU photo reveal)
             ================================================================= */}
-        <section className="ant-section ant-mb">
+        <section className="ant-section ant-mb pt-16 sm:pt-24 lg:pt-32">
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-[8px]">
-            <div data-muncul className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
+            <div data-muncul className="relative flex min-h-[460px] flex-col justify-end overflow-hidden bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
               <div className="absolute inset-0 row-span-2">
                 <img
                   src="/assets/generated/img-69238ca7f2343e93.jpg"
@@ -483,6 +483,22 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   className="ant-film-develop block h-full w-full object-cover"
                 />
                 <div aria-hidden="true" className="absolute inset-0 bg-[#071833]/48" />
+
+                <svg
+                  viewBox="0 0 151 110"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-px -left-px h-auto w-[18%] sm:w-[15%]"
+                >
+                  <polygon points="0,0 151,0 0,110" fill="#FFFFFF" />
+                </svg>
+
+                <svg
+                  viewBox="0 0 151 110"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-px -bottom-px h-auto w-[18%] sm:w-[15%]"
+                >
+                  <polygon points="151,0 151,110 0,110" fill="#FFFFFF" />
+                </svg>
               </div>
 
               <div className="relative z-10 grid items-start gap-y-5 px-5 pb-12 sm:row-start-2 sm:grid-cols-10 sm:gap-y-6 sm:px-8 sm:pb-16 lg:pb-[140px]">
@@ -834,26 +850,38 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
       {/* =================================================================
           10. PRE-FOOTER FULL-BLEED CTA
           ================================================================= */}
-      <section className="relative grid min-h-[420px] overflow-hidden bg-[#0B1A33] px-5 pt-20 pb-14 sm:min-h-[640px] sm:px-8 sm:pt-[112px] sm:pb-16 lg:min-h-[780px] lg:grid-cols-12 lg:pt-[148px]">
+      <section className="relative flex min-h-[420px] items-center overflow-hidden bg-[#0B1A33] py-20 text-white sm:min-h-[500px] lg:min-h-[560px]">
         <img
           src="/assets/generated/img-13f06096ee3641a2.jpg"
           alt="Transformator daya dan struktur gardu induk tegangan tinggi"
-          width={900}
-          height={600}
+          width={1200}
+          height={800}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#071833]/44" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071429]/82 via-[#071429]/55 to-[#071429]/25"
+        />
 
-        <div className="relative z-10 lg:col-span-4 lg:col-start-2">
-          <h2 className="u-h4 mb-7 max-w-sm text-white sm:mb-[40px]">
-            {isEn
-              ? "Have an Energization Schedule to Hit?"
-              : "Punya Target Tanggal Energize?"}
-          </h2>
-          <AntoraBtn href={waUrl} variant="white-solid" external>
-            {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}
-          </AntoraBtn>
+        <div className="ant-section relative z-10">
+          <div className="max-w-lg lg:ml-[8.333%]">
+            <h2 className="u-h3 text-white">
+              {isEn
+                ? "Have an Energization Schedule to Hit?"
+                : "Punya Target Tanggal Energize?"}
+            </h2>
+            <p className="mt-4 text-[16px] leading-[1.55] text-white/80">
+              {isEn
+                ? "Discuss substation installation, IEC/SPLN protection testing, or solar PV directly with our engineers."
+                : "Diskusikan jadwal instalasi gardu, pengujian proteksi IEC/SPLN, atau PLTS langsung bersama tim engineer kami."}
+            </p>
+            <div className="mt-8">
+              <AntoraBtn href={waUrl} variant="white-solid" external>
+                {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}
+              </AntoraBtn>
+            </div>
+          </div>
         </div>
       </section>
 

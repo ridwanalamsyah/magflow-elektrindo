@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { EstimatorTc } from "@/components/situs/EstimatorTc";
@@ -10,7 +11,8 @@ import {
   MatriksStandarItp,
   VerifikasiLaporanPublik,
 } from "@/components/situs/FiturTc";
-import { Gardu3DInteraktif } from "@/components/situs/Panggung3D";
+
+const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
 
 const STUDI_KASUS_TC = [
   {
@@ -75,9 +77,19 @@ export default function HalamanTc() {
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-12 sm:py-14 lg:py-20">
-        <div className="ant-shell grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-5">
+      {/* Seamless Full-Bleed 3D Hero (tanpa kotak, selaras dengan homepage) */}
+      <section className="relative overflow-hidden border-b border-white/12 bg-black py-16 text-white sm:py-24 lg:min-h-[520px] lg:py-24">
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_55%,#0d1a30_0%,#03050a_52%,#000_78%)]" />
+        <div className="pointer-events-none absolute inset-0 lg:left-[28%]">
+          <Adegan3D mode="relay" isEn={isEn} xray polos />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/60 lg:bg-gradient-to-r lg:from-black lg:via-black/58 lg:to-transparent"
+        />
+
+        <div className="ant-shell relative z-10 flex min-h-[320px] flex-col justify-end lg:min-h-[380px] lg:justify-center">
+          <div className="max-w-xl">
             <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
               {isEn ? "IEC 61850 · OMICRON · KOCOS" : "IEC 61850 · OMICRON · KOCOS"}
             </p>
@@ -88,7 +100,7 @@ export default function HalamanTc() {
                 </span>
               </span>
             </h1>
-            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.5] text-white/85">
+            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.55] text-white/82">
               {isEn
                 ? "Estimate substation commissioning duration, inspect IEC and SPLN test matrices, verify QR test certificates, or book calibrated Omicron and Kocos dispatch."
                 : "Hitung estimasi durasi dan tim T&C, pelajari matriks uji standar IEC dan SPLN, cek QR sertifikat hasil uji, hingga mobilisasi alat uji terkalibrasi."}
@@ -97,7 +109,7 @@ export default function HalamanTc() {
             <div
               role="tablist"
               aria-label={isEn ? "Testing tools" : "Fitur pengujian"}
-              className="ant-hero-follow mt-8 grid grid-cols-2 border-t border-l border-white/25 sm:grid-cols-4"
+              className="ant-hero-follow mt-8 flex flex-wrap gap-2"
             >
               {(
                 [
@@ -113,20 +125,16 @@ export default function HalamanTc() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`relative min-h-[46px] border-r border-b border-white/25 px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
+                  className={`min-h-[42px] rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
                     tab === t.id
-                      ? "bg-white text-[#0B1A33]"
-                      : "bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white"
+                      ? "border-white bg-white text-[#0B1A33]"
+                      : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"
                   }`}
                 >
                   {t.label}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="ant-hero-follow lg:col-span-7">
-            <Gardu3DInteraktif isEn={isEn} modeAwal="relay" hanyaMode="relay" varian="hero" />
           </div>
         </div>
       </section>

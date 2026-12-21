@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
-import { WA_NUMBER } from "./data";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
@@ -22,7 +21,6 @@ const NAV_GRUP: GrupNav[] = [
       { href: "/kalkulator", idn: "Kalkulator PLTS", en: "Solar PV calculator", ket: "Estimasi kapasitas & balik modal", ketEn: "Capacity & payback estimate" },
     ],
   },
-  { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
   {
     id: "perusahaan",
     href: "/tentang",
@@ -34,6 +32,7 @@ const NAV_GRUP: GrupNav[] = [
       { href: "/aplikasi", idn: "Aplikasi FieldOps", en: "FieldOps app", ket: "Aplikasi Android tim lapangan", ketEn: "Android app for field teams" },
     ],
   },
+  { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
   { id: "portal", href: "/portal-masuk", idn: "Masuk portal", en: "Portal login" },
 ];
 
@@ -272,12 +271,12 @@ export function ShellSitus({
           setTurun(null);
         }}
       >
-        <div className="mx-auto flex h-[60px] max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
+        <div className="mx-auto flex h-[60px] max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
           <Link href="/" aria-label={isEn ? "Home" : "Beranda"} className="relative z-10 flex min-h-[44px] shrink-0 items-center">
             <MagflowBrandLockup mode={terang ? "original" : "hero-top"} size="header" />
           </Link>
 
-          {/* Desktop: menu teks di tengah */}
+          {/* Desktop: semua menu bersama di tengah (dropdown di kiri, non-dropdown di kanan) */}
           <nav aria-label={isEn ? "Header Navigation" : "Navigasi Utama"} className="absolute inset-x-0 hidden justify-center xl:flex">
             <ul ref={daftarRef} className="relative flex items-center gap-1">
               <span
@@ -424,24 +423,8 @@ export function ShellSitus({
 
       <footer className="mf-kaki">
         <div className="ant-section">
-          {/* CTA besar */}
-          <div className="grid gap-8 border-b border-white/12 pt-16 pb-12 sm:pt-24 sm:pb-16 lg:grid-cols-12 lg:gap-x-2 lg:pt-28">
-            <h2 className="text-[34px] leading-[1.05] font-light tracking-[-0.02em] text-white sm:text-[48px] lg:col-span-7 lg:text-[64px]">
-              {isEn ? "Ready to energize your next project?" : "Siap energize proyek Anda berikutnya?"}
-            </h2>
-            <div className="flex flex-wrap items-end gap-3 lg:col-span-5 lg:justify-end">
-              <Link href="/kontak" className="mf-kaki-tombol mf-kaki-tombol--utama">
-                {isEn ? "Request a proposal" : "Minta penawaran"}
-                <span aria-hidden>→</span>
-              </Link>
-              <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mf-kaki-tombol">
-                WhatsApp
-              </a>
-            </div>
-          </div>
-
           {/* Kolom tautan: semua mulai di garis grid yang sama */}
-          <div className="grid grid-cols-2 gap-x-2 gap-y-10 py-12 sm:grid-cols-4 sm:py-16 lg:grid-cols-12">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-10 pt-16 pb-12 sm:grid-cols-4 sm:pt-20 sm:pb-16 lg:grid-cols-12 lg:pt-24">
             {[
               {
                 judul: isEn ? "Services" : "Layanan",

@@ -58,61 +58,78 @@ function FormPortalMasuk() {
       <JejakCahaya />
 
       <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-5 py-10">
-        <div className="masuk-kartu w-full max-w-[420px]">
+        <div className="masuk-kartu w-full max-w-[430px]">
           <Link href="/" aria-label="Beranda Magflow" className="mb-7 flex justify-center">
             <MagflowBrandLockup mode="original" size="footer" />
           </Link>
 
-          <div className="masuk-kaca rounded-[28px] p-6 sm:p-8">
-          <h1 className="text-[30px] leading-tight font-normal tracking-[-0.02em] sm:text-[34px]">Selamat datang</h1>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[#0b192f]/60">Masuk dengan email dan kata sandi Anda.</p>
+          <div className="rounded-[24px] border border-[#0b192f]/[0.08] bg-white/86 p-7 shadow-[0_24px_70px_-28px_rgba(11,26,51,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-9">
+            <div className="mb-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15499a]/8 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide text-[#15499a]">
+                <span className="size-1.5 rounded-full bg-[#15499a]" />
+                Portal Kantor &amp; Klien
+              </span>
+              <h1 className="mt-3 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#0b192f] sm:text-[28px]">
+                Masuk ke Portal
+              </h1>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-[#0b192f]/60">
+                Untuk admin kantor, manajemen, dan klien proyek.
+              </p>
+            </div>
 
-          <form onSubmit={masuk} className="mt-7 space-y-3">
-            {galat && (
-              <div role="alert" className="rounded-[12px] border border-[#e5484d]/25 bg-[#fff1f0]/90 px-4 py-3 text-[14px] text-[#b42318]">
-                {galat}
+            <form onSubmit={masuk} className="space-y-4">
+              {galat && (
+                <div role="alert" className="rounded-xl border border-[#e5484d]/25 bg-[#fff1f0] px-4 py-3 text-[13.5px] text-[#b42318]">
+                  {galat}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label htmlFor="portal-email" className="block text-[13px] font-medium text-[#0b192f]/75">
+                  Email
+                </label>
+                <input
+                  id="portal-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="nama@magflow.co.id"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-[#0b192f]/14 bg-white px-4 text-[15px] text-[#0b192f] transition placeholder:text-[#0b192f]/38 hover:border-[#0b192f]/28 focus:border-[#15499a] focus:ring-4 focus:ring-[#15499a]/12 focus:outline-none"
+                />
               </div>
-            )}
 
-            <label className="masuk-isian block">
-              <span className="sr-only">Email</span>
-              <input
-                id="portal-email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="portal-sandi" className="block text-[13px] font-medium text-[#0b192f]/75">
+                    Kata sandi
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setLihatSandi((v) => !v)}
+                    className="text-[12.5px] font-medium text-[#15499a] transition hover:text-[#0d3677]"
+                  >
+                    {lihatSandi ? "Sembunyikan" : "Tampilkan"}
+                  </button>
+                </div>
+                <input
+                  id="portal-sandi"
+                  type={lihatSandi ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  value={sandi}
+                  onChange={(e) => setSandi(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-[#0b192f]/14 bg-white px-4 text-[15px] text-[#0b192f] transition placeholder:text-[#0b192f]/38 hover:border-[#0b192f]/28 focus:border-[#15499a] focus:ring-4 focus:ring-[#15499a]/12 focus:outline-none"
+                />
+              </div>
 
-            <label className="masuk-isian relative block">
-              <span className="sr-only">Kata sandi</span>
-              <input
-                id="portal-sandi"
-                type={lihatSandi ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                placeholder="Kata sandi"
-                value={sandi}
-                onChange={(e) => setSandi(e.target.value)}
-                className="!pr-24"
-              />
-              <button
-                type="button"
-                onClick={() => setLihatSandi((v) => !v)}
-                className="absolute top-1/2 right-2 h-9 -translate-y-1/2 rounded-[7px] px-3 text-[12.5px] text-[#0b192f]/55 transition hover:bg-[#0b192f]/5 hover:text-[#0b192f]"
-              >
-                {lihatSandi ? "Sembunyikan" : "Tampilkan"}
-              </button>
-            </label>
-
-            {perluKode && (
-              <div className="masuk-kartu space-y-2 pt-1">
-                <p className="text-[13.5px] text-[#0b192f]/70">Masukkan kode 6 angka dari aplikasi Google Authenticator di HP Anda.</p>
-                <label className="masuk-isian block">
-                  <span className="sr-only">Kode verifikasi</span>
+              {perluKode && (
+                <div className="masuk-kartu space-y-2 rounded-xl border border-[#15499a]/18 bg-[#f4f7fd] p-3.5">
+                  <label htmlFor="portal-kode" className="block text-[12.5px] font-medium text-[#0b192f]/75">
+                    Kode 6 angka dari Google Authenticator
+                  </label>
                   <input
                     id="portal-kode"
                     inputMode="numeric"
@@ -124,36 +141,37 @@ function FormPortalMasuk() {
                     placeholder="000000"
                     value={kode}
                     onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    className="!text-center !text-[24px] !tracking-[0.5em] tabular-nums"
+                    className="h-12 w-full rounded-xl border border-[#0b192f]/14 bg-white px-4 text-center text-[22px] font-semibold tracking-[0.45em] text-[#0b192f] tabular-nums focus:border-[#15499a] focus:ring-4 focus:ring-[#15499a]/12 focus:outline-none"
                   />
-                </label>
-              </div>
-            )}
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={memuat}
-              className="masuk-tombol group mt-2 flex h-[52px] w-full items-center justify-between rounded-2xl px-5 text-[15px] font-medium text-white transition-transform active:scale-[0.99] disabled:opacity-60"
-            >
-              <span>{memuat ? "Memeriksa…" : perluKode ? "Verifikasi & masuk" : "Masuk"}</span>
-              <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-                <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={memuat}
+                className="group mt-1 flex h-12 w-full items-center justify-between rounded-xl bg-[#15499a] px-5 text-[15px] font-medium text-white shadow-[0_10px_24px_-12px_rgba(21,73,154,0.65)] transition hover:bg-[#0d3677] active:scale-[0.99] disabled:opacity-60"
+              >
+                <span>{memuat ? "Memeriksa…" : perluKode ? "Verifikasi & masuk" : "Masuk"}</span>
+                <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+                  <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+            </form>
 
-          <p className="mt-6 border-t border-[#0b192f]/10 pt-5 text-[13px] leading-relaxed text-[#0b192f]/55">
-            Lupa kata sandi? Hubungi HR di{" "}
-            <a href="https://wa.me/6281210616143" className="font-medium whitespace-nowrap text-[#0b192f]/80 hover:text-[#0549a4]">
-              +62 812-1061-6143
-            </a>
-            .
-          </p>
+            <p className="mt-6 border-t border-[#0b192f]/8 pt-4 text-[12.5px] leading-relaxed text-[#0b192f]/55">
+              Lupa kata sandi atau kendala akun? Hubungi HR di{" "}
+              <a href="https://wa.me/6281210616143" className="font-medium whitespace-nowrap text-[#15499a] hover:underline">
+                +62 812-1061-6143
+              </a>
+              .
+            </p>
           </div>
-          <p className="mt-6 flex items-center justify-center gap-5 text-[13.5px] text-[#0b192f]/55">
+
+          <p className="mt-6 flex items-center justify-center gap-5 text-[13px] text-[#0b192f]/60">
             <Link href="/" className="transition hover:text-[#0b192f]">
               ← Kembali ke situs
             </Link>
+            <span aria-hidden="true" className="text-[#0b192f]/20">•</span>
             <a href={APK_DOWNLOAD_URL} className="transition hover:text-[#0b192f]">
               Aplikasi Android teknisi
             </a>

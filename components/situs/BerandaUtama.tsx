@@ -538,14 +538,24 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             5. "KEUNGGULAN KAMI" — 4 PILLARS ON DEEP MAGFLOW ELECTRICAL NAVY (#0A1B38)
             ================================================================= */}
-        <section className="ant-mb relative overflow-hidden bg-black py-16 text-white sm:py-[104px] lg:py-[148px]">
+        <section className="ant-mb relative overflow-hidden bg-[#0B1A33] py-16 text-white sm:py-20 lg:py-24">
+          <img
+            src="/assets/generated/img-e58d3287bac51485.jpg"
+            alt=""
+            aria-hidden="true"
+            width={1200}
+            height={750}
+            loading="lazy"
+            className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-35 lg:w-[62%]"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1A33] via-[#0B1A33]/92 to-[#0B1A33]/55" />
 
-          <div className="ant-section relative z-10 lg:grid lg:grid-cols-12">
-            <div className="mb-12 lg:col-span-4 lg:mb-0">
-              <h2 data-muncul className="u-h3 mb-6 text-white sm:mb-[40px]">
+          <div className="ant-section relative z-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-8">
+            <div className="mb-10 lg:col-span-4 lg:mb-0">
+              <h2 data-muncul className="u-h3 mb-5 text-white sm:mb-6">
                 {isEn ? "Our Edge" : "Keunggulan Kami"}
               </h2>
-              <p className="mb-7 text-[16px] leading-[1.45] text-[#C7DCFA] sm:mb-[40px] sm:text-[18px] sm:leading-[1.4]">
+              <p className="mb-7 text-[16px] leading-[1.5] text-[#C7DCFA] sm:mb-8 sm:text-[17px]">
                 {isEn
                   ? "Magflow Elektrindo Persada executes high-voltage commissioning on schedule with our own calibrated test instruments and QR-verified field reports."
                   : "Magflow Elektrindo Persada mengeksekusi proyek tegangan tinggi tepat jadwal dengan armada alat uji milik sendiri dan laporan digital berstempel QR."}
@@ -555,7 +565,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               </AntoraBtn>
             </div>
 
-            <div className="lg:col-span-5 lg:col-start-8">
+            <div className="grid gap-px overflow-hidden rounded-[14px] border border-white/12 bg-white/12 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
               {[
                 {
                   j: isEn ? "Calibrated" : "Terkalibrasi",
@@ -581,17 +591,11 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                     ? "One engineering crew covering 20 kV factory switchgear and rooftop PV up to 500 kV extra-high-voltage switchyards."
                     : "Satu tim rekayasa mulai dari distribusi pabrik 20 kV dan PLTS atap hingga switchyard GITET 500 kV.",
                 },
-              ].map((item, idx, arr) => (
-                <div
-                  key={item.j}
-                  className={`grid gap-y-2.5 border-t border-white/40 pt-5 sm:grid-cols-5 sm:gap-y-3 sm:pt-[24px] ${
-                    idx === arr.length - 1 ? "pb-0" : "pb-9 sm:pb-12 lg:pb-[76px]"
-                  }`}
-                >
-                  <h3 className="u-pilat-15 text-[#8AB8FF] sm:col-span-2 lg:col-span-1">{item.j}</h3>
-                  <p className="text-[15px] leading-[1.45] text-white sm:col-span-3 sm:text-[16px] sm:leading-[1.4] lg:col-span-3 lg:col-start-3">
-                    {item.d}
-                  </p>
+              ].map((item, idx) => (
+                <div key={item.j} className="bg-[#0B1A33]/80 p-6 backdrop-blur-sm sm:p-7">
+                  <p className="text-[12px] font-semibold tabular-nums text-white/40">0{idx + 1}</p>
+                  <h3 className="mt-3 text-[18px] font-medium text-white">{item.j}</h3>
+                  <p className="mt-2 text-[14.5px] leading-[1.5] text-white/72">{item.d}</p>
                 </div>
               ))}
             </div>

@@ -415,16 +415,16 @@ export function ShellSitus({
 
       <footer className="mf-kaki">
         <div className="ant-section">
-          <div className="grid gap-y-12 pt-16 pb-14 sm:pt-20 lg:grid-cols-12 lg:gap-x-8 lg:pt-24 lg:pb-20">
+          <div className="grid gap-y-10 pt-12 pb-10 sm:pt-14 lg:grid-cols-12 lg:gap-x-8 lg:pt-16 lg:pb-12">
             {/* Identitas & kontak */}
             <div className="lg:col-span-5">
               <MagflowBrandLockup mode="original" size="footer" />
-              <p className="mt-6 max-w-[38ch] text-[15px] leading-[1.6] text-[#4A5568]">
+              <p className="mt-5 max-w-[38ch] text-[15px] leading-[1.6] text-[#4A5568]">
                 {isEn
                   ? "Substations 70–500 kV, protection testing & commissioning, and industrial solar PV across Indonesia since 2020."
                   : "Gardu induk 70–500 kV, pengujian & komisioning proteksi, dan PLTS industri di seluruh Indonesia sejak 2020."}
               </p>
-              <dl className="mt-8 grid gap-4 text-[14px] sm:grid-cols-2 lg:grid-cols-1">
+              <dl className="mt-6 grid gap-x-8 gap-y-4 text-[14px] sm:grid-cols-2">
                 <div>
                   <dt className="mf-kaki-label">WhatsApp</dt>
                   <dd className="mt-1.5">
@@ -441,7 +441,7 @@ export function ShellSitus({
                     </a>
                   </dd>
                 </div>
-                <div className="sm:col-span-2 lg:col-span-1">
+                <div className="sm:col-span-2">
                   <dt className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</dt>
                   <dd className="mt-1.5 text-[#243247]">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</dd>
                 </div>
@@ -479,7 +479,7 @@ export function ShellSitus({
               ].map((k) => (
                 <nav key={k.judul} aria-label={k.judul}>
                   <p className="mf-kaki-label">{k.judul}</p>
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-4 space-y-2.5">
                     {k.isi.map((t) => (
                       <li key={t.href}>
                         {"unduh" in t ? (
@@ -500,7 +500,7 @@ export function ShellSitus({
           </div>
 
           {/* Baris bawah */}
-          <div className="flex flex-col gap-3 border-t border-[#15499A]/12 py-6 text-[13px] text-[#5B6678] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-[#15499A]/12 py-5 text-[13px] text-[#5B6678] sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 PT. Magflow Elektrindo Persada</p>
             <div className="flex items-center gap-6">
               <button type="button" onClick={toggleLang} className="transition-colors hover:text-[#15499A]">

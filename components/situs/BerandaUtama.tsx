@@ -834,26 +834,72 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
       {/* =================================================================
           10. PRE-FOOTER FULL-BLEED CTA
           ================================================================= */}
-      <section className="relative grid min-h-[420px] overflow-hidden bg-[#0B1A33] px-5 pt-20 pb-14 sm:min-h-[640px] sm:px-8 sm:pt-[112px] sm:pb-16 lg:min-h-[780px] lg:grid-cols-12 lg:pt-[148px]">
+      <section className="relative overflow-hidden bg-[#0B1A33] py-20 text-white sm:py-28 lg:py-32">
         <img
           src="/assets/generated/img-13f06096ee3641a2.jpg"
           alt="Transformator daya dan struktur gardu induk tegangan tinggi"
-          width={900}
-          height={600}
+          width={1200}
+          height={800}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#071833]/44" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071429]/90 via-[#071429]/72 to-[#071429]/45"
+        />
 
-        <div className="relative z-10 lg:col-span-4 lg:col-start-2">
-          <h2 className="u-h4 mb-7 max-w-sm text-white sm:mb-[40px]">
-            {isEn
-              ? "Have an Energization Schedule to Hit?"
-              : "Punya Target Tanggal Energize?"}
-          </h2>
-          <AntoraBtn href={waUrl} variant="white-solid" external>
-            {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}
-          </AntoraBtn>
+        <div className="ant-section relative z-10 grid items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <p className="mb-3 text-[11.5px] font-semibold tracking-[0.16em] text-[#8AB8FF] uppercase">
+              {isEn ? "READY FOR MOBILIZATION · INDONESIA" : "SIAP MOBILISASI · SELURUH INDONESIA"}
+            </p>
+            <h2 className="u-h3 max-w-lg text-white">
+              {isEn
+                ? "Have an Energization Schedule to Hit?"
+                : "Punya Target Tanggal Energize?"}
+            </h2>
+            <p className="mt-4 max-w-lg text-[16px] leading-[1.55] text-white/82">
+              {isEn
+                ? "Schedule a site survey, IEC/SPLN protection testing, or Omicron & Kocos test fleet mobilization directly with our engineering team."
+                : "Jadwalkan survey lokasi, pengujian proteksi standar IEC/SPLN, atau mobilisasi armada alat uji Omicron & Kocos langsung bersama tim engineer kami."}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <AntoraBtn href={waUrl} variant="white-solid" external>
+                {isEn ? "Consult on WhatsApp" : "Konsultasi di WhatsApp"}
+              </AntoraBtn>
+              <AntoraBtn href="/kontak" variant="white-outline">
+                {isEn ? "Send Project Brief" : "Kirim Brief Proyek"}
+              </AntoraBtn>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 lg:col-start-8">
+            <div className="rounded-[20px] border border-white/16 bg-[#0B1A33]/78 p-6 backdrop-blur-xl sm:p-8">
+              <p className="text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
+                {isEn ? "Engineering Desk" : "Meja Koordinasi Teknis"}
+              </p>
+              <dl className="mt-5 divide-y divide-white/12 text-[14.5px]">
+                <div className="flex items-start justify-between gap-4 py-3.5 first:pt-0">
+                  <dt className="text-white/65">{isEn ? "Head Office" : "Kantor & Workshop"}</dt>
+                  <dd className="text-right font-medium text-white">Cangkuang, Kab. Bandung</dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3.5">
+                  <dt className="text-white/65">{isEn ? "Voltage Coverage" : "Cakupan Tegangan"}</dt>
+                  <dd className="text-right font-medium text-white">20 kV · 70–500 kV · PLTS</dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3.5">
+                  <dt className="text-white/65">{isEn ? "Certification" : "Sertifikasi"}</dt>
+                  <dd className="text-right font-medium text-white">ISO 9001 · 14001 · 45001</dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3.5 last:pb-0">
+                  <dt className="text-white/65">{isEn ? "Response Time" : "Respon Teknis"}</dt>
+                  <dd className="text-right font-medium text-[#8AB8FF]">
+                    {isEn ? "< 1 Business Day" : "< 1 Hari Kerja"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
         </div>
       </section>
 

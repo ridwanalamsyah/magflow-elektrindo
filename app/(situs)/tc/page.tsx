@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { EstimatorTc } from "@/components/situs/EstimatorTc";
@@ -10,6 +11,8 @@ import {
   MatriksStandarItp,
   VerifikasiLaporanPublik,
 } from "@/components/situs/FiturTc";
+
+const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
 
 const STUDI_KASUS_TC = [
   {
@@ -74,9 +77,19 @@ export default function HalamanTc() {
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-12 sm:py-14 lg:py-20">
-        <div className="ant-shell grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-5">
+      {/* Seamless Full-Bleed 3D Hero (tanpa kotak, selaras dengan homepage) */}
+      <section className="relative overflow-hidden border-b border-white/12 bg-black py-16 text-white sm:py-24 lg:min-h-[520px] lg:py-24">
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_55%,#0d1a30_0%,#03050a_52%,#000_78%)]" />
+        <div className="pointer-events-none absolute inset-0 lg:left-[28%]">
+          <Adegan3D mode="relay" isEn={isEn} xray polos />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/60 lg:bg-gradient-to-r lg:from-black lg:via-black/58 lg:to-transparent"
+        />
+
+        <div className="ant-shell relative z-10 flex min-h-[320px] flex-col justify-end lg:min-h-[380px] lg:justify-center">
+          <div className="max-w-xl">
             <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
               {isEn ? "IEC 61850 · OMICRON · KOCOS" : "IEC 61850 · OMICRON · KOCOS"}
             </p>
@@ -87,7 +100,7 @@ export default function HalamanTc() {
                 </span>
               </span>
             </h1>
-            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.5] text-white/85">
+            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.55] text-white/82">
               {isEn
                 ? "Estimate substation commissioning duration, inspect IEC and SPLN test matrices, verify QR test certificates, or book calibrated Omicron and Kocos dispatch."
                 : "Hitung estimasi durasi dan tim T&C, pelajari matriks uji standar IEC dan SPLN, cek QR sertifikat hasil uji, hingga mobilisasi alat uji terkalibrasi."}
@@ -121,32 +134,6 @@ export default function HalamanTc() {
                   {t.label}
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="ant-hero-follow lg:col-span-7">
-            <div className="overflow-hidden rounded-[20px] border border-white/14 bg-[#071326]">
-              <img
-                src="/assets/generated/img-e58d3287bac51485.jpg"
-                alt={isEn ? "Testing and commissioning field engineer" : "Tim pengujian dan komisioning lapangan Magflow"}
-                width={1200}
-                height={750}
-                className="aspect-[16/10] w-full object-cover"
-              />
-              <div className="grid grid-cols-3 divide-x divide-white/12 border-t border-white/12 bg-[#0B1A33]/90 px-4 py-3.5 text-center sm:px-6">
-                <div>
-                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">Omicron &amp; Kocos</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Calibrated Fleet" : "Armada Terkalibrasi"}</p>
-                </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">IEC 61850</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Relay & Protection" : "Proteksi & Relay"}</p>
-                </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-white sm:text-[16px]">QR Verified</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Digital Certificate" : "Sertifikat Digital"}</p>
-                </div>
-              </div>
             </div>
           </div>
         </div>

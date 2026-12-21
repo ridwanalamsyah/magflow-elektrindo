@@ -2,10 +2,13 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { LAYANAN_LIST, PERALATAN_LIST, TC_SCOPE, TC_STEPS, WA_NUMBER } from "@/components/situs/data";
+
+const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
 
 export default function HalamanLayanan() {
   const { isEn } = useBahasa();
@@ -13,9 +16,19 @@ export default function HalamanLayanan() {
 
   return (
     <ShellSitus>
-      <section className="ant-carbon-surface border-b border-white/12 py-14 sm:py-20 lg:py-24">
-        <div className="ant-shell grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-5">
+      {/* Seamless Full-Bleed 3D Hero (tanpa kotak, selaras dengan Kisah3D di homepage) */}
+      <section className="relative overflow-hidden border-b border-white/12 bg-black py-16 text-white sm:py-24 lg:min-h-[540px] lg:py-28">
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_55%,#0d1a30_0%,#03050a_52%,#000_78%)]" />
+        <div className="pointer-events-none absolute inset-0 lg:left-[26%]">
+          <Adegan3D mode="gardu" isEn={isEn} xray polos />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/60 lg:bg-gradient-to-r lg:from-black lg:via-black/55 lg:to-transparent"
+        />
+
+        <div className="ant-shell relative z-10 flex min-h-[340px] flex-col justify-end lg:min-h-[400px] lg:justify-center">
+          <div className="max-w-xl">
             <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
               {isEn ? "HIGH-VOLTAGE · T&C · SOLAR EPC" : "GARDU INDUK · KOMISIONING · PLTS"}
             </p>
@@ -33,34 +46,14 @@ export default function HalamanLayanan() {
                 ? "Certified Magflow field engineers execute 70–500 kV switchyards, protection testing, and industrial solar arrays backed by calibrated Omicron, Kocos, and Megger instruments."
                 : "Insinyur lapangan bersertifikat Magflow menangani gardu induk 70–500 kV, pengujian proteksi, serta PLTS industri dengan armada alat uji Omicron, Kocos, dan Megger terkalibrasi."}
             </p>
-            <div className="ant-hero-follow mt-7 flex flex-wrap gap-3">
+            <div className="ant-hero-follow mt-7 flex flex-wrap items-center gap-6">
               <AntoraBtn href="/kontak" variant="white-solid">
                 {isEn ? "Consult Scope" : "Konsultasi Lingkup"}
               </AntoraBtn>
-            </div>
-          </div>
-          <div className="ant-hero-follow lg:col-span-7">
-            <div className="overflow-hidden rounded-[20px] border border-white/14 bg-[#071326]">
-              <img
-                src="/assets/generated/img-1442c51ec5df0d6a.jpg"
-                alt={isEn ? "High-voltage substation execution by Magflow" : "Pelaksanaan gardu induk tegangan tinggi oleh Magflow"}
-                width={1200}
-                height={750}
-                className="aspect-[16/10] w-full object-cover"
-              />
-              <div className="grid grid-cols-3 divide-x divide-white/12 border-t border-white/12 bg-[#0B1A33]/90 px-4 py-3.5 text-center sm:px-6">
-                <div>
-                  <p className="text-[15px] font-semibold text-white sm:text-[17px]">70–500 kV</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Substation & GIS" : "Gardu & GIS"}</p>
-                </div>
-                <div>
-                  <p className="text-[15px] font-semibold text-white sm:text-[17px]">IEC / SPLN</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "QR Test Reports" : "Laporan Ber-QR"}</p>
-                </div>
-                <div>
-                  <p className="text-[15px] font-semibold text-white sm:text-[17px]">145 MWac</p>
-                  <p className="mt-0.5 text-[11.5px] text-white/65">{isEn ? "Solar O&M Track" : "Pengalaman PLTS"}</p>
-                </div>
+              <div className="flex items-center gap-5 text-[12.5px] text-white/70">
+                <span><strong className="font-semibold text-white">70–500 kV</strong> {isEn ? "GIS & AIS" : "Gardu & GIS"}</span>
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <span><strong className="font-semibold text-white">IEC / SPLN</strong> {isEn ? "QR Reports" : "Ber-QR"}</span>
               </div>
             </div>
           </div>

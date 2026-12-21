@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
-import { SEKTOR_LIST } from "@/components/situs/data";
+import { SEKTOR_LIST, WA_NUMBER } from "@/components/situs/data";
 
 export default function HalamanTentang() {
   const { isEn } = useBahasa();
@@ -255,6 +255,78 @@ export default function HalamanTentang() {
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+      {/* Lokasi Kantor Pusat & Workshop */}
+      <section className="border-t border-[#15499A]/12 bg-[#F6F5F0] py-16 sm:py-20 lg:py-24">
+        <div className="ant-shell grid items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="flex flex-col justify-between rounded-[20px] border border-[#15499A]/14 bg-white p-7 sm:p-9 lg:col-span-5">
+            <div>
+              <p className="text-[11.5px] font-semibold tracking-[0.16em] text-[#15499A] uppercase">
+                {isEn ? "HEAD OFFICE & WORKSHOP" : "KANTOR PUSAT & WORKSHOP"}
+              </p>
+              <h2 className="u-h3 mt-2.5 text-[#0B192F]">
+                {isEn ? "Bandung Base, Nationwide Dispatch" : "Berbasis di Bandung, Siap Mobilisasi Nasional"}
+              </h2>
+              <p className="mt-4 text-[15px] leading-[1.6] text-[#243247]">
+                Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375
+              </p>
+
+              <dl className="mt-6 space-y-3 border-t border-[#15499A]/12 pt-5 text-[14px]">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#243247]/70">{isEn ? "Office Hours" : "Jam Kantor"}</dt>
+                  <dd className="text-right font-medium text-[#0B192F]">
+                    {isEn ? "Mon–Fri, 08:00–17:00 WIB" : "Senin–Jumat, 08.00–17.00 WIB"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#243247]/70">{isEn ? "Field Support" : "Siaga Outage"}</dt>
+                  <dd className="text-right font-medium text-[#15499A]">
+                    {isEn ? "24/7 Emergency Mobilization" : "Siaga Mobilisasi 24/7"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#243247]/70">WhatsApp</dt>
+                  <dd className="text-right font-medium text-[#0B192F]">+62 812-1061-6143</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#243247]/70">Email</dt>
+                  <dd className="text-right font-medium text-[#0B192F]">magflow.e.persada@gmail.com</dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-medium text-[#0B192F]/80">
+                {["Jawa & Jabodetabek", "Sumatera", "Kalimantan", "Sulawesi", "Bali & Nusa Tenggara"].map((wil) => (
+                  <span key={wil} className="rounded-full border border-[#15499A]/15 bg-[#F7FAFE] px-3 py-1">
+                    {wil}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-3 pt-2">
+              <AntoraBtn
+                href="https://maps.google.com/?q=-7.0476329,107.5578492"
+                variant="solid-ink"
+                external
+              >
+                {isEn ? "Open in Google Maps" : "Buka di Google Maps"}
+              </AntoraBtn>
+              <AntoraBtn href={`https://wa.me/${WA_NUMBER}`} variant="outline-ink" external>
+                {isEn ? "Schedule Visit" : "Jadwalkan Kunjungan"}
+              </AntoraBtn>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-[20px] border border-[#15499A]/14 bg-white lg:col-span-7">
+            <iframe
+              title={isEn ? "PT. Magflow Elektrindo Persada Office Location" : "Lokasi Kantor PT. Magflow Elektrindo Persada"}
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d992.0!2d107.5578492!3d-7.0476329!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68ed2747ebb4b5%3A0x2e03f87bbc31e8b3!2sMagflow!5e0!3m2!1sid!2sid!4v1744200000000!5m2!1sid!2sid"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full min-h-[380px] w-full border-0 lg:min-h-[460px]"
+            />
           </div>
         </div>
       </section>

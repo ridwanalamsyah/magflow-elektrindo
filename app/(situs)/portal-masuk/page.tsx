@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { MagflowBrandLockup } from "@/components/logo";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 
 function FormPortalMasuk() {
@@ -14,6 +14,8 @@ function FormPortalMasuk() {
   const [lihatSandi, setLihatSandi] = useState(false);
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  const [perluKode, setPerluKode] = useState(false);
+  const [kode, setKode] = useState("");
 
   async function masuk(e: React.FormEvent) {
     e.preventDefault();
@@ -24,13 +26,20 @@ function FormPortalMasuk() {
       const res = await fetch("/api/auth/portal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, sandi }),
+        body: JSON.stringify({ email, sandi, ...(perluKode ? { kode } : {}) }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
         tujuan?: string;
         galat?: string;
+        perluKode?: boolean;
       };
+      if (data.perluKode) {
+        setPerluKode(true);
+        setKode("");
+        if (data.galat) setGalat(data.galat);
+        return;
+      }
       if (!res.ok || !data.ok) {
         setGalat(data.galat ?? "Email atau kata sandi tidak sesuai.");
         return;
@@ -48,32 +57,23 @@ function FormPortalMasuk() {
     <main className="relative min-h-dvh overflow-hidden bg-black text-white">
       <JejakCahaya />
 
-      {/* Ubin atas, sama dengan navigasi situs */}
-      <div className="relative z-10 flex items-center justify-between gap-3 p-3 sm:p-4">
-        <Link href="/" aria-label="Beranda Magflow" className="flex h-11 items-center gap-2 rounded-[10px] bg-white px-4 text-[#0B192F] transition-transform active:scale-[0.97]">
-          <Logo className="h-[18px] w-auto" />
-          <span className="text-[14px] font-semibold tracking-[-0.01em]">Magflow</span>
-        </Link>
-        <Link href="/" className="on-ubin !h-11 !w-auto !rounded-[10px] !px-4 !text-[13.5px]">
-          ← Kembali ke situs
-        </Link>
-      </div>
+      <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-5 py-10">
+        <div className="masuk-kartu w-full max-w-[420px]">
+          <Link href="/" aria-label="Beranda Magflow" className="mb-7 flex justify-center">
+            <MagflowBrandLockup mode="hero-top" size="footer" />
+          </Link>
 
-      <div className="relative z-10 flex min-h-[calc(100dvh-76px)] items-center justify-center px-5 pb-16">
-        <div className="masuk-kartu w-full max-w-[400px]">
-          <p className="mb-3 flex items-center gap-2 text-[12px] font-medium tracking-[0.14em] text-[#8AB8FF] uppercase">
-            <span className="size-1.5 rounded-full bg-[#2F6BFF]" /> Panel Kantor · Portal Klien
-          </p>
-          <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.02em] sm:text-[52px]">Masuk.</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/60">
-            Satu pintu untuk admin, manajemen, dan klien. Teknisi lapangan memakai{" "}
+          <div className="masuk-kaca rounded-[28px] p-6 sm:p-8">
+          <h1 className="text-[30px] leading-tight font-light tracking-[-0.02em] sm:text-[34px]">Selamat datang</h1>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-white/60">
+            Masuk ke Panel Kantor atau Portal Klien. Teknisi lapangan memakai{" "}
             <a href={APK_DOWNLOAD_URL} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
               aplikasi Android
             </a>
             .
           </p>
 
-          <form onSubmit={masuk} className="mt-8 space-y-3">
+          <form onSubmit={masuk} className="mt-7 space-y-3">
             {galat && (
               <div role="alert" className="rounded-[10px] border border-[#ff6b6b]/30 bg-[#3a0d0d]/70 px-4 py-3 text-[14px] text-[#ffb4b4] backdrop-blur">
                 {galat}
@@ -114,24 +114,52 @@ function FormPortalMasuk() {
               </button>
             </label>
 
+            {perluKode && (
+              <div className="masuk-kartu space-y-2 pt-1">
+                <p className="text-[13.5px] text-white/70">Verifikasi dua langkah aktif. Masukkan 6 angka dari aplikasi autentikator di HP Anda.</p>
+                <label className="masuk-isian block">
+                  <span className="sr-only">Kode verifikasi</span>
+                  <input
+                    id="portal-kode"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    autoFocus
+                    placeholder="000000"
+                    value={kode}
+                    onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    className="!text-center !text-[24px] !tracking-[0.5em] tabular-nums"
+                  />
+                </label>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={memuat}
-              className="group mt-2 flex h-[52px] w-full items-center justify-between rounded-[10px] bg-[#2F6BFF] px-5 text-[15px] font-medium text-white transition-[background-color,transform] hover:bg-[#3d78ff] active:scale-[0.99] disabled:opacity-60"
+              className="masuk-tombol group mt-2 flex h-[52px] w-full items-center justify-between rounded-2xl px-5 text-[15px] font-medium text-white transition-transform active:scale-[0.99] disabled:opacity-60"
             >
-              <span>{memuat ? "Memeriksa…" : "Masuk"}</span>
+              <span>{memuat ? "Memeriksa…" : perluKode ? "Verifikasi & masuk" : "Masuk"}</span>
               <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true" className="transition-transform group-hover:translate-x-1">
                 <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.5" />
               </svg>
             </button>
           </form>
 
-          <p className="mt-8 text-[13px] leading-relaxed text-white/45">
+          <p className="mt-6 border-t border-white/10 pt-5 text-[13px] leading-relaxed text-white/50">
             Lupa kata sandi atau kendala akun? Hubungi HR di{" "}
-            <a href="https://wa.me/6281210616143" className="text-white/75 hover:text-white">
+            <a href="https://wa.me/6281210616143" className="text-white/80 hover:text-white">
               +62 812-1061-6143
             </a>
             .
+          </p>
+          </div>
+          <p className="mt-6 text-center">
+            <Link href="/" className="text-[13.5px] text-white/55 transition hover:text-white">
+              ← Kembali ke situs
+            </Link>
           </p>
         </div>
       </div>
@@ -244,9 +272,12 @@ function JejakCahaya() {
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="masuk-aurora masuk-aurora-1" />
+      <div className="masuk-aurora masuk-aurora-2" />
+      <div className="masuk-aurora masuk-aurora-3" />
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,rgba(0,0,0,0.82)_0%,rgba(0,0,0,0.55)_32%,transparent_70%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,0.35)_0%,transparent_60%)]" />
     </div>
   );
 }

@@ -1,0 +1,43 @@
+import { DuaLangkah } from "@/components/kantor/dua-langkah";
+import { Bagian, Kepala } from "@/components/kantor/ui";
+import { LABEL_PERAN } from "@/lib/peran";
+import { konteksKantor } from "@/lib/server/kantor";
+
+export const dynamic = "force-dynamic";
+
+export default async function AkunSaya() {
+  const ctx = await konteksKantor();
+  const { data: totp } = await ctx.admin.from("employee_totp").select("aktif").eq("employee_id", ctx.pegawai.id).maybeSingle();
+  const peran = [...new Set(ctx.peran.map((p) => LABEL_PERAN[p.role]))];
+
+  return (
+    <>
+      <Kepala judul="Akun saya" keterangan="Data akun dan keamanan masuk Panel Kantor." />
+      <div className="space-y-5">
+        <Bagian judul="Profil">
+          <dl className="grid gap-x-8 gap-y-3 text-isi sm:grid-cols-2">
+            {[
+              ["Nama", ctx.pegawai.nama],
+              ["Jabatan", ctx.pegawai.jabatan ?? "—"],
+              ["Email", ctx.pegawai.email ?? "—"],
+              ["Nomor HP", ctx.pegawai.no_hp ?? "—"],
+              ["Peran", peran.join(", ") || "—"],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-label text-samar">{k}</dt>
+                <dd className="text-teks">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-label text-samar">Perubahan data diri dilakukan oleh HR.</p>
+        </Bagian>
+        <Bagian
+          judul="Verifikasi dua langkah"
+          keterangan="Lapisan pengaman tambahan: selain kata sandi, masuk Panel Kantor meminta 6 angka dari aplikasi autentikator di HP Anda. Sangat dianjurkan untuk direktur, finance, dan HR."
+        >
+          <DuaLangkah aktif={Boolean(totp?.aktif)} />
+        </Bagian>
+      </div>
+    </>
+  );
+}

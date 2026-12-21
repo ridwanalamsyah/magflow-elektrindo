@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Logo, MagflowBrandLockup } from "@/components/logo";
+import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
 import { APK_DOWNLOAD_URL, WA_NUMBER } from "./data";
 
-type ItemNav = { href: string; idn: string; en: string };
+type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
 
 const NAV_GRUP: GrupNav[] = [
@@ -17,9 +17,9 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Layanan",
     en: "Services",
     anak: [
-      { href: "/layanan", idn: "Gardu induk & instalasi", en: "Substations & installation" },
-      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning" },
-      { href: "/kalkulator", idn: "Kalkulator PLTS", en: "Solar PV calculator" },
+      { href: "/layanan", idn: "Gardu induk & instalasi", en: "Substations & installation", ket: "GI 70–500 kV, panel MV/LV, PLTS industri", ketEn: "70–500 kV substations, MV/LV panels, industrial PV" },
+      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning", ket: "Omicron & Kocos, laporan ber-QR", ketEn: "Omicron & Kocos, QR-verified reports" },
+      { href: "/kalkulator", idn: "Kalkulator PLTS", en: "Solar PV calculator", ket: "Estimasi kapasitas & balik modal", ketEn: "Capacity & payback estimate" },
     ],
   },
   { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
@@ -29,31 +29,29 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Perusahaan",
     en: "Company",
     anak: [
-      { href: "/tentang", idn: "Tentang kami", en: "About us" },
-      { href: "/karier", idn: "Karier", en: "Careers" },
-      { href: "/aplikasi", idn: "Aplikasi FieldOps", en: "FieldOps app" },
+      { href: "/tentang", idn: "Tentang kami", en: "About us", ket: "Sejarah, ISO, dan sertifikasi", ketEn: "History, ISO, and certifications" },
+      { href: "/karier", idn: "Karier", en: "Careers", ket: "Lowongan engineer & teknisi", ketEn: "Engineer & technician openings" },
+      { href: "/aplikasi", idn: "Aplikasi FieldOps", en: "FieldOps app", ket: "Aplikasi Android tim lapangan", ketEn: "Android app for field teams" },
     ],
   },
   { id: "verifikasi", href: "/#verifikasi", idn: "Cek sertifikat QR", en: "Verify QR report" },
   { id: "portal", href: "/portal-masuk", idn: "Masuk portal", en: "Portal login" },
 ];
 
-/** Panah tiga titik kecil (ciri ubin menu). */
-function TitikPanah({ buka, besar = false }: { buka: boolean; besar?: boolean }) {
-  const u = besar ? 1.6 : 1.15;
+/** Panah turun bergaris tipis. */
+function Chevron({ buka, besar = false }: { buka: boolean; besar?: boolean }) {
   return (
-    <svg width={besar ? 14 : 10} height={besar ? 9 : 7} viewBox="0 0 10 7" aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${buka ? "rotate-180" : ""}`}>
-      <circle cx="1.5" cy="1.5" r={u * 0.9} fill="currentColor" />
-      <circle cx="8.5" cy="1.5" r={u * 0.9} fill="currentColor" />
-      <circle cx="5" cy="5.5" r={u * 0.9} fill="currentColor" />
+    <svg width={besar ? 16 : 10} height={besar ? 10 : 6} viewBox="0 0 10 6" fill="none" aria-hidden="true" className={`shrink-0 transition-transform duration-300 ${buka ? "rotate-180" : ""}`}>
+      <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function IkonTitik() {
+/** Ikon menu khas Magflow: tiga batang miring seperti logo perusahaan. */
+function IkonMagflow() {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      {[3, 9, 15].flatMap((y) => [3, 9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" />))}
+    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
+      <path d="M5 1L1.5 13M10.5 1L7 13M16 1L12.5 13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -201,6 +199,18 @@ export function ShellSitus({
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [turun, setTurun] = useState<string | null>(null);
+  const [tergulir, setTergulir] = useState(false);
+  const [sorot, setSorot] = useState<{ x: number; w: number } | null>(null);
+  const daftarRef = useRef<HTMLUListElement>(null);
+  // Putih transparan hanya saat di puncak hero; selain itu kaca terang dengan logo warna asli.
+  const terang = tergulir || !heroPenuh;
+  const kaca = !terang && turun !== null;
+
+  function arahkan(el: HTMLElement) {
+    const induk = daftarRef.current?.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (induk) setSorot({ x: r.left - induk.left, w: r.width });
+  }
   const [kodeFooter, setKodeFooter] = useState("");
 
   function bukaMenu() {
@@ -220,6 +230,10 @@ export function ShellSitus({
 
   useEffect(() => {
     setTurun(null);
+    const cek = () => setTergulir(window.scrollY > 24);
+    cek();
+    window.addEventListener("scroll", cek, { passive: true });
+    return () => window.removeEventListener("scroll", cek);
   }, [pathname]);
 
   useEffect(() => {
@@ -249,77 +263,77 @@ export function ShellSitus({
         {isEn ? "Skip to main content" : "Loncat ke isi utama"}
       </a>
 
-      {/* Navigasi gaya ubin mengambang: tanpa bar latar, tiap menu berupa ubin abu transparan. */}
-      <header className="on-nav pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 lg:px-3">
-        {/* Desktop */}
-        <div className="hidden items-stretch gap-[5px] lg:flex">
-          <Link
-            href="/"
-            aria-label={isEn ? "Home" : "Beranda"}
-            className="pointer-events-auto flex h-9 shrink-0 items-center gap-2 rounded-[7px] bg-white px-3 text-[#0B192F] transition-transform duration-150 active:scale-[0.97]"
-          >
-            <Logo className="h-[17px] w-auto" />
-            <span className="text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">Magflow</span>
+      {/* Navigasi kaca: transparan + logo putih di puncak hero, kaca terang + logo warna asli setelah digulir. */}
+      <header
+        className={`mf-nav fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-300 ${
+          terang ? "mf-nav--terang" : kaca ? "mf-nav--kaca" : "border-b border-transparent"
+        }`}
+        onMouseLeave={() => {
+          setSorot(null);
+          setTurun(null);
+        }}
+      >
+        <div className="mx-auto flex h-[60px] max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
+          <Link href="/" aria-label={isEn ? "Home" : "Beranda"} className="relative z-10 flex min-h-[44px] shrink-0 items-center">
+            <MagflowBrandLockup mode={terang ? "original" : "hero-top"} size="header" />
           </Link>
-          <nav aria-label={isEn ? "Header Navigation" : "Navigasi Utama"} className="flex min-w-0 flex-1 gap-[5px]">
-            {NAV_GRUP.map((g) => {
-              const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : pathname.startsWith(g.href);
-              const terbuka = turun === g.id;
-              return (
-                <div
-                  key={g.id}
-                  className="relative min-w-0 flex-1"
-                  onMouseEnter={() => g.anak && setTurun(g.id)}
-                  onMouseLeave={() => g.anak && setTurun(null)}
-                >
-                  {g.anak ? (
-                    <button
-                      type="button"
-                      aria-expanded={terbuka}
-                      onClick={() => setTurun(terbuka ? null : g.id)}
-                      className={`on-ubin pointer-events-auto ${aktif || terbuka ? "on-ubin--aktif" : ""}`}
-                    >
-                      <span className="truncate">{isEn ? g.en : g.idn}</span>
-                      <TitikPanah buka={terbuka} />
-                    </button>
-                  ) : (
-                    <Link href={g.href} aria-current={aktif ? "page" : undefined} className={`on-ubin pointer-events-auto ${aktif ? "on-ubin--aktif" : ""}`}>
-                      <span className="truncate">{isEn ? g.en : g.idn}</span>
-                    </Link>
-                  )}
-                  {g.anak && (
-                    <div data-buka={terbuka} className="on-turun pointer-events-auto absolute inset-x-0 top-full space-y-[4px] pt-[5px]">
-                      {g.anak.map((a, i) => (
-                        <Link
-                          key={a.href}
-                          href={a.href}
-                          tabIndex={terbuka ? 0 : -1}
-                          style={{ transitionDelay: terbuka ? `${i * 35}ms` : "0ms" }}
-                          className="on-ubin on-ubin--anak"
-                        >
-                          <span className="truncate">{isEn ? a.en : a.idn}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            <button type="button" onClick={toggleLang} className="on-ubin pointer-events-auto !w-auto shrink-0 !px-3" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
+
+          {/* Desktop: menu teks di tengah */}
+          <nav aria-label={isEn ? "Header Navigation" : "Navigasi Utama"} className="absolute inset-x-0 hidden justify-center xl:flex">
+            <ul ref={daftarRef} className="relative flex items-center gap-1">
+              <span
+                aria-hidden
+                className="mf-sorot pointer-events-none absolute inset-y-0 rounded-[10px]"
+                style={sorot ? { left: sorot.x, width: sorot.w, opacity: 1 } : { opacity: 0 }}
+              />
+              {NAV_GRUP.map((g) => {
+                const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : g.href !== "/#verifikasi" && pathname.startsWith(g.href);
+                const terbuka = turun === g.id;
+                const masuk = (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>) => {
+                  arahkan(e.currentTarget);
+                  setTurun(g.anak ? g.id : null);
+                };
+                return (
+                  <li key={g.id} className="relative">
+                    {g.anak ? (
+                      <button type="button" aria-expanded={terbuka} onMouseEnter={masuk} onFocus={masuk} onClick={() => setTurun(terbuka ? null : g.id)} className={`mf-nav-tautan ${aktif ? "mf-nav-tautan--aktif" : ""}`}>
+                        {isEn ? g.en : g.idn}
+                        <Chevron buka={terbuka} />
+                      </button>
+                    ) : (
+                      <Link href={g.href} aria-current={aktif ? "page" : undefined} onMouseEnter={masuk} onFocus={masuk} className={`mf-nav-tautan ${aktif ? "mf-nav-tautan--aktif" : ""}`}>
+                        {isEn ? g.en : g.idn}
+                      </Link>
+                    )}
+                    {g.anak && (
+                      <div data-buka={terbuka} className="mf-turun absolute top-full left-1/2 w-[300px] -translate-x-1/2 pt-3">
+                        <div className="mf-kaca-panel rounded-2xl p-2">
+                          {g.anak.map((a) => (
+                            <Link key={a.href} href={a.href} tabIndex={terbuka ? 0 : -1} className="group/anak flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-white transition-colors hover:bg-white/10">
+                              <span>
+                                <span className="block text-[14px] font-medium">{isEn ? a.en : a.idn}</span>
+                                {a.ket && <span className="mt-0.5 block text-[12.5px] leading-snug text-white/55">{isEn ? a.ketEn : a.ket}</span>}
+                              </span>
+                              <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden className="shrink-0 -translate-x-1 text-white/40 opacity-0 transition-all duration-200 group-hover/anak:translate-x-0 group-hover/anak:opacity-100">
+                                <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.4" />
+                              </svg>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="relative z-10 flex items-center gap-1.5">
+            <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
               {lang === "id" ? "EN" : "ID"}
             </button>
-          </nav>
-          <Link href="/kontak" className="pointer-events-auto flex h-9 shrink-0 items-center rounded-[7px] bg-[#2F6BFF] px-5 text-[13px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#1f57e6] active:scale-[0.97]">
-            {isEn ? "Get in touch" : "Hubungi kami"}
-          </Link>
-        </div>
-
-        {/* HP & tablet: ubin logo + tombol titik di kanan atas */}
-        <div className="flex justify-end lg:hidden">
-          <div className="pointer-events-auto flex h-12 overflow-hidden rounded-[10px] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.18)]">
-            <Link href="/" aria-label={isEn ? "Home" : "Beranda"} className="flex items-center gap-2 pr-6 pl-4 text-[#0B192F]">
-              <Logo className="h-[19px] w-auto" />
-              <span className="text-[14px] font-semibold tracking-[-0.01em]">Magflow</span>
+            <Link href="/kontak" className="mf-tombol-kaca hidden sm:inline-flex">
+              {isEn ? "Get in touch" : "Hubungi kami"}
             </Link>
             <button
               type="button"
@@ -327,9 +341,10 @@ export function ShellSitus({
               aria-expanded={menuVisible}
               aria-controls="menu-navigasi-mobile"
               aria-label={isEn ? "Open navigation menu" : "Buka menu navigasi"}
-              className="flex w-12 items-center justify-center border-l border-black/15 text-[#0B192F] active:bg-black/5"
+              className="mf-tombol-kaca gap-2 xl:hidden"
             >
-              <IkonTitik />
+              {isEn ? "Menu" : "Menu"}
+              <IkonMagflow />
             </button>
           </div>
         </div>
@@ -342,65 +357,59 @@ export function ShellSitus({
           aria-modal="true"
           data-state={menuVisible ? "open" : "closed"}
           aria-label={isEn ? "Site navigation" : "Menu navigasi situs"}
-          className="on-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-black px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-4"
+          className="mf-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-white sm:px-8"
         >
-          <div className="flex h-12 overflow-hidden rounded-[10px] bg-[#EEEEEE]">
-            <Link href="/" className="flex flex-1 items-center gap-2 pl-4 text-[#0B192F]">
-              <Logo className="h-[19px] w-auto" />
-              <span className="text-[14px] font-semibold">Magflow Elektrindo Persada</span>
+          <div className="flex h-[54px] items-center justify-between">
+            <Link href="/" className="flex min-h-[44px] items-center">
+              <MagflowBrandLockup mode="hero-top" size="header" />
             </Link>
-            <button
-              type="button"
-              onClick={tutupMenu}
-              aria-label={isEn ? "Close navigation menu" : "Tutup menu navigasi"}
-              className="flex w-12 items-center justify-center border-l border-black/15 text-[#0B192F] active:bg-black/5"
-            >
+            <button type="button" onClick={tutupMenu} aria-label={isEn ? "Close navigation menu" : "Tutup menu navigasi"} className="mf-tombol-kaca !px-3">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
           </div>
 
-          <ul className="mt-3 space-y-[6px]">
+          <ul className="mt-6">
             {NAV_GRUP.map((g, i) => (
-              <li key={g.id} className="on-menu-baris" style={{ animationDelay: `${60 + i * 45}ms` }}>
+              <li key={g.id} className="mf-menu-baris border-b border-white/10" style={{ animationDelay: `${60 + i * 50}ms` }}>
                 {g.anak ? (
-                  <details className="group rounded-[10px] bg-[#2E2E2E]">
-                    <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between px-4 text-[20px] font-light text-white [&::-webkit-details-marker]:hidden">
+                  <details className="group">
+                    <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between text-[24px] font-light tracking-[-0.01em] [&::-webkit-details-marker]:hidden">
                       {isEn ? g.en : g.idn}
-                      <span className="transition-transform duration-200 group-open:rotate-180">
-                        <TitikPanah buka={false} besar />
+                      <span className="text-white/60 transition-transform duration-300 group-open:rotate-180">
+                        <Chevron buka={false} besar />
                       </span>
                     </summary>
-                    <div className="space-y-[2px] px-2 pb-2">
+                    <div className="space-y-1 pb-4">
                       {g.anak.map((a) => (
-                        <Link key={a.href} href={a.href} className="flex min-h-[46px] items-center rounded-[8px] px-3 text-[16px] text-white/80 active:bg-white/10">
+                        <Link key={a.href} href={a.href} className="flex min-h-[46px] items-center rounded-xl px-3 text-[16px] text-white/75 active:bg-white/10">
                           {isEn ? a.en : a.idn}
                         </Link>
                       ))}
                     </div>
                   </details>
                 ) : (
-                  <Link href={g.href} className="flex min-h-[56px] items-center rounded-[10px] bg-[#2E2E2E] px-4 text-[20px] font-light text-white active:bg-[#3a3a3a]">
+                  <Link href={g.href} className="flex min-h-[64px] items-center justify-between text-[24px] font-light tracking-[-0.01em]">
                     {isEn ? g.en : g.idn}
                   </Link>
                 )}
               </li>
             ))}
-            <li className="on-menu-baris" style={{ animationDelay: `${60 + NAV_GRUP.length * 45}ms` }}>
-              <button type="button" onClick={toggleLang} className="flex min-h-[56px] w-full items-center rounded-[10px] bg-[#2E2E2E] px-4 text-left text-[20px] font-light text-white active:bg-[#3a3a3a]">
-                {lang === "id" ? "English" : "Bahasa Indonesia"}
-              </button>
-            </li>
           </ul>
 
-          <Link href="/kontak" className="on-menu-baris mt-auto flex min-h-[56px] items-center justify-center rounded-[10px] bg-[#2F6BFF] text-[18px] font-medium text-white" style={{ animationDelay: "380ms" }}>
-            {isEn ? "Get in touch" : "Hubungi kami"}
-          </Link>
+          <div className="mf-menu-baris mt-auto space-y-3 pt-8" style={{ animationDelay: "380ms" }}>
+            <Link href="/kontak" className="flex min-h-[54px] items-center justify-center rounded-2xl bg-white text-[16px] font-medium text-[#0B192F]">
+              {isEn ? "Get in touch" : "Hubungi kami"}
+            </Link>
+            <button type="button" onClick={toggleLang} className="mf-tombol-kaca w-full justify-center !min-h-[50px] !rounded-2xl">
+              {lang === "id" ? "English" : "Bahasa Indonesia"}
+            </button>
+          </div>
         </div>
       )}
 
-      {!heroPenuh && <div aria-hidden className="ant-carbon-surface h-[60px] lg:h-[56px]" />}
+      {!heroPenuh && <div aria-hidden className="ant-carbon-surface h-[60px] lg:h-[64px]" />}
 
       <main id="konten-utama" className="flex-1">
         {children}

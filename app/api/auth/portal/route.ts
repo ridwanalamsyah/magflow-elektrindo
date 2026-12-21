@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
 import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
 import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
+import { cocokkanKode } from "@/lib/server/totp";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
 export async function GET() {
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       email?: string;
       sandi?: string;
+      kode?: string;
     };
 
     const email = (body.email ?? "").trim().toLowerCase();
@@ -118,6 +120,31 @@ export async function POST(request: Request) {
     if (emp.auth_user_id !== authData.user.id) {
       await serverClient.auth.signOut();
       return gagal();
+    }
+
+    // Verifikasi dua langkah: bila aktif, sesi baru diberikan hanya setelah kode autentikator benar.
+    if (emp.jenis === "internal") {
+      const { data: totp } = await admin.from("employee_totp").select("rahasia, aktif, dipakai_terakhir").eq("employee_id", emp.id).maybeSingle();
+      if (totp?.aktif) {
+        const kode = (body.kode ?? "").replace(/\s/g, "");
+        // signInWithPassword sudah menulis cookie sesi: cabut sesinya dan hapus cookie sebelum meminta kode.
+        const mintaKode = async (galat?: string) => {
+          await admin.auth.admin.signOut(authData.session!.access_token);
+          // Cookie sesi ditulis signInWithPassword ke penyimpanan cookies(); hapus di sana juga
+          // supaya tidak tertimpa saat respons digabung.
+          const { cookies } = await import("next/headers");
+          (await cookies()).set(NAMA_COOKIE_SESI, "", { path: "/", maxAge: 0 });
+          const r = NextResponse.json({ ok: false, perluKode: true, ...(galat ? { galat } : {}) }, { status: 401 });
+          r.cookies.set(NAMA_COOKIE_SESI, "", { path: "/", maxAge: 0 });
+          return r;
+        };
+        if (!kode) return mintaKode();
+        const langkah = await cocokkanKode(totp.rahasia as string, kode);
+        if (langkah === null || (totp.dipakai_terakhir != null && langkah <= Number(totp.dipakai_terakhir))) {
+          return mintaKode("Kode verifikasi salah atau sudah kedaluwarsa.");
+        }
+        await admin.from("employee_totp").update({ dipakai_terakhir: langkah }).eq("employee_id", emp.id);
+      }
     }
 
     const roles = Array.isArray(emp.user_roles)

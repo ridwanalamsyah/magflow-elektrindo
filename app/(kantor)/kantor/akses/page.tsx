@@ -1,5 +1,6 @@
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { FormSandi } from "@/components/kantor/form-sandi";
+import { ResetDuaLangkah } from "@/components/kantor/dua-langkah";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
@@ -14,15 +15,18 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
   const tab = t === "klien" ? "klien" : t === "riwayat" ? "riwayat" : "karyawan";
   const direktur = punyaGlobal(ctx, ["direktur"]);
 
-  const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }] = await Promise.all([
+  const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }] = await Promise.all([
     ctx.sb.from("employees").select("id, nama, jabatan, email, no_hp, jenis, auth_user_id").eq("aktif", true).order("nama"),
     ctx.sb.from("user_roles").select("id, employee_id, role, project_id"),
     ctx.sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, status, aktif, didaftarkan").order("didaftarkan", { ascending: false }),
     ctx.sb.from("projects").select("id, kode, nama").order("kode"),
     tab === "riwayat"
-      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel"]).order("waktu", { ascending: false }).limit(60)
+      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel", "employee_totp"]).order("waktu", { ascending: false }).limit(60)
       : Promise.resolve({ data: [] }),
+    // Hanya status aktif (bukan rahasia) yang dibaca, lewat klien admin karena tabel ini tertutup untuk klien biasa.
+    ctx.admin.from("employee_totp").select("employee_id").eq("aktif", true),
   ]);
+  const totpAktif = new Set((totp ?? []).map((t) => t.employee_id as string));
   const namaProyek = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
   const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
   const tunggu = (dev ?? []).filter((d) => d.status === "menunggu");
@@ -141,7 +145,14 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
                         )}
                       </Sel>
                       <Sel kanan>
-                        <FormSandi employeeId={e.id as string} nama={e.nama as string} sudahAda={Boolean(e.auth_user_id)} />
+                        <span className="inline-flex flex-col items-end gap-1.5">
+                          <FormSandi employeeId={e.id as string} nama={e.nama as string} sudahAda={Boolean(e.auth_user_id)} />
+                          {totpAktif.has(e.id as string) && (
+                            <span className="inline-flex items-center gap-2 text-[12px] text-samar">
+                              2FA aktif{e.id !== ctx.pegawai.id && <ResetDuaLangkah employeeId={e.id as string} nama={e.nama as string} />}
+                            </span>
+                          )}
+                        </span>
                       </Sel>
                     </tr>
                   );

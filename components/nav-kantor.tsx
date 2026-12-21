@@ -121,24 +121,25 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   return (
     <>
       {/* Sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu md:flex">
-        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
-          <Logo className="h-6 w-auto shrink-0" />
+      <aside className="panel-sisi fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col text-white md:flex">
+        <span aria-hidden className="panel-sisi-aurora" />
+        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="relative flex h-16 shrink-0 items-center gap-2.5 border-b border-white/[0.07] px-5" aria-label="Panel Kantor, halaman Hari ini">
+          <Logo className="h-6 w-auto shrink-0 [&_g]:fill-white" />
           <span className="leading-tight">
-            <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow</span>
-            <span className="block text-[11px] text-samar">Panel Kantor</span>
+            <span className="block text-[13px] font-semibold tracking-tight text-white">Magflow Elektrindo</span>
+            <span className="block text-[11px] text-white/50">Panel Kantor</span>
           </span>
         </Link>
-        <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-samar uppercase">Menu</p>
+        <nav aria-label="Menu utama" className="panel-sisi-gulir relative flex-1 overflow-y-auto px-3 py-4">
+          <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-white/35 uppercase">Menu</p>
           <ul ref={daftarRef} className="relative space-y-0.5">
             {sorot && (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+                className={`panel-sisi-sorot pointer-events-none absolute inset-x-0 top-0 rounded-xl ${sorot.siap ? "sorot-menu" : ""}`}
                 style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
               >
-                <span className="absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full bg-aksen" />
+                <span className="absolute top-2 bottom-2 -left-3 w-[3px] rounded-r-full bg-[#5b8cff] shadow-[0_0_12px_#5b8cff]" />
               </span>
             )}
             {menu.map((m) => {
@@ -152,21 +153,21 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                     onClick={tandaiKlik(m.href)}
                     data-menu={m.id}
                     aria-current={ini && !punyaSub ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-150 ${
-                      ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-latar hover:text-teks"
+                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-label transition-colors duration-150 ${
+                      ini ? "font-medium text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white"
                     }`}
                   >
-                    <Ikon id={m.id} className={`size-[19px] shrink-0 ${ini ? "text-aksen" : "text-samar group-hover:text-teks-2"}`} />
+                    <Ikon id={m.id} className={`size-[19px] shrink-0 ${ini ? "text-[#8fb0ff]" : "text-white/45 group-hover:text-white/80"}`} />
                     <span className="flex-1 truncate">{m.label}</span>
                     {lencanaAntrean(m.id, "")}
                     {punyaSub && (
-                      <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-samar transition-transform duration-150 ${ini ? "rotate-90" : ""}`}>
+                      <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 text-white/35 transition-transform duration-150 ${ini ? "rotate-90" : ""}`}>
                         <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}
                   </Link>
                   {ini && punyaSub && (
-                    <ul className="bertahap mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-garis pl-3">
+                    <ul className="bertahap mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-white/10 pl-3">
                       {m.sub!.map((s) => {
                         const a = subAktif(s);
                         return (
@@ -177,7 +178,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                               onClick={tandaiKlik(s.href)}
                               scroll={false}
                               aria-current={a ? "page" : undefined}
-                              className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150 ${a ? "bg-latar font-medium text-teks" : "text-teks-2 hover:text-teks"}`}
+                              className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150 ${a ? "bg-white/[0.08] font-medium text-white" : "text-white/55 hover:text-white"}`}
                             >
                               {s.label}
                             </Link>
@@ -191,15 +192,15 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             })}
           </ul>
         </nav>
-        <div className="shrink-0 border-t border-garis p-3">
-          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white">{inisial(nama)}</span>
+        <div className="relative shrink-0 border-t border-white/[0.07] p-3">
+          <Link href="/kantor/akun" prefetch={true} title="Akun saya dan keamanan" className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.06]">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#5b8cff] to-[#1d4ed8] text-[12px] font-semibold text-white ring-1 ring-white/20">{inisial(nama)}</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-label font-medium text-teks">{nama}</p>
-              {jabatan && <p className="truncate text-[12px] text-samar">{jabatan}</p>}
+              <p className="truncate text-label font-medium text-white">{nama}</p>
+              <p className="truncate text-[12px] text-white/45">{jabatan ? `${jabatan} · ` : ""}Akun saya</p>
             </div>
-          </div>
-          <TombolKeluar className="mt-1 w-full rounded-lg px-3 py-2 text-left hover:bg-latar" />
+          </Link>
+          <TombolKeluar className="mt-1 w-full rounded-xl px-3 py-2 text-left text-white/55! hover:bg-white/[0.06] hover:text-white!" />
         </div>
       </aside>
 
@@ -387,7 +388,10 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                   ))}
               </div>
             )}
-            <div className="px-5 pt-3">
+            <div className="space-y-2 px-5 pt-3">
+              <Link href="/kantor/akun" className="block w-full rounded-xl bg-latar py-3 text-center text-isi text-teks">
+                Akun saya & keamanan
+              </Link>
               <TombolKeluar className="w-full rounded-xl bg-latar py-3 text-center" />
             </div>
           </div>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, IkonPanel, type NamaIkon } from "@/components/kantor/ui";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
-import { formatRupiahRingkas } from "@/lib/format";
+import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
 import { konteksKantor, menuUntuk, punyaGlobal } from "@/lib/server/kantor";
 
@@ -136,7 +136,8 @@ export default async function HariIni() {
   const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
   const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
-  const [antrean, hadir, ditugaskan, proyek, tempo] = await Promise.all([
+  const lihatRingkasan = punyaGlobal(ctx, ["direktur", "finance", "hr"]);
+  const [antrean, hadir, ditugaskan, proyek, tempo, ringkasan, umum] = await Promise.all([
     muatAntrean(ctx),
     ctx.sb.from("attendance").select("employee_id, waktu_server").eq("jenis", "masuk").gte("waktu_server", `${hari7[0]}T00:00:00+07:00`),
     ctx.sb.from("assignments").select("employee_id").is("tanggal_selesai", null),
@@ -144,7 +145,11 @@ export default async function HariIni() {
     lihatUang
       ? ctx.sb.from("invoices").select("nominal").in("status", ["terkirim", "lewat_tempo"]).lte("jatuh_tempo", tujuhHari)
       : Promise.resolve({ data: null }),
+    lihatRingkasan ? ctx.sb.from("daily_summaries").select("tanggal, isi").order("tanggal", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
+    ctx.sb.from("announcements").select("id, judul, isi, penting, sampai, created_at").order("created_at", { ascending: false }).limit(10),
   ]);
+  const ringkas = (ringkasan.data?.isi ?? null) as Record<string, number> | null;
+  const pengumuman = (umum.data ?? []).filter((a) => !a.sampai || (a.sampai as string) >= hariIni).slice(0, 3);
   const perHari = new Map<string, Set<string>>(hari7.map((h) => [h, new Set()]));
   for (const r of hadir.data ?? []) perHari.get(zona.format(new Date(r.waktu_server as string)))?.add(r.employee_id as string);
   const jumlahHadir = perHari.get(hariIni)?.size ?? 0;
@@ -284,6 +289,44 @@ export default async function HariIni() {
         </div>
 
         <aside className="min-w-0 space-y-5">
+          {ringkas && ringkasan.data && (
+            <Bagian judul="Ringkasan harian" keterangan={`Rekap otomatis pukul 18.00 · ${formatTanggalPendek(ringkasan.data.tanggal as string)}`}>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-label">
+                {[
+                  ["Hadir", `${ringkas.hadir ?? 0} orang`],
+                  ["Laporan harian", `${ringkas.laporan ?? 0}${ringkas.laporanMenunggu ? ` · ${ringkas.laporanMenunggu} diperiksa` : ""}`],
+                  ["Insiden K3", `${ringkas.insiden ?? 0}${ringkas.cedera ? ` · ${ringkas.cedera} cedera` : ""}`, (ringkas.insiden ?? 0) > 0],
+                  ["SOS", String(ringkas.sos ?? 0), (ringkas.sos ?? 0) > 0],
+                  ["Pengajuan & PO", `${(ringkas.pengajuan ?? 0) + (ringkas.poMenunggu ?? 0)} menunggu`],
+                  ["Tiket terbuka", String(ringkas.tiketTerbuka ?? 0)],
+                  ...(lihatUang
+                    ? ([
+                        ["Kas masuk", formatRupiahRingkas(ringkas.kasMasuk ?? 0)],
+                        ["Kas keluar", formatRupiahRingkas(ringkas.kasKeluar ?? 0)],
+                        ["Piutang lewat tempo", formatRupiahRingkas(ringkas.piutangLewat ?? 0), (ringkas.piutangLewat ?? 0) > 0],
+                      ] as [string, string, boolean?][])
+                    : []),
+                ].map(([k, v, waspada]) => (
+                  <div key={k as string}>
+                    <dt className="text-[12px] text-samar">{k}</dt>
+                    <dd className={`font-medium tabular-nums ${waspada ? "text-bahaya" : "text-teks"}`}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Bagian>
+          )}
+          {pengumuman.length > 0 && (
+            <Bagian judul="Pengumuman" aksi={<Link href="/kantor/tim?tab=pengumuman" className="text-label text-aksen hover:underline">Semua</Link>}>
+              <ul className="space-y-3">
+                {pengumuman.map((a) => (
+                  <li key={a.id as string} className={`rounded-lg px-3 py-2.5 ${a.penting ? "bg-[#FEF2F2]" : "bg-latar"}`}>
+                    <p className="text-label font-medium text-teks">{a.penting ? <span className="text-bahaya">Penting · </span> : null}{a.judul as string}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[12.5px] text-teks-2">{a.isi as string}</p>
+                  </li>
+                ))}
+              </ul>
+            </Bagian>
+          )}
           <Bagian judul="Kehadiran 7 hari" keterangan={`Rata-rata ${rataRata} orang per hari`}>
             <GrafikHadir data={grafik} />
           </Bagian>

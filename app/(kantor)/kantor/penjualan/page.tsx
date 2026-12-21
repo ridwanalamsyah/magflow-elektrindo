@@ -3,6 +3,7 @@ import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkse
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { Tender } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "finance", "direktur"])) return <TanpaAkses />;
   const { tab: t, dari } = await searchParams;
-  const tab = t === "penawaran" ? "penawaran" : "prospek";
+  const tab = t === "penawaran" || t === "tender" ? t : "prospek";
   const dir = punyaGlobal(ctx, ["direktur"]);
   const [{ data: prospek }, { data: qt }] = await Promise.all([
     ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }).limit(200),
@@ -43,9 +44,12 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
         item={[
           { id: "prospek", label: "Prospek", href: "/kantor/penjualan", jumlah: p.filter((x) => x.status === "baru").length },
           { id: "penawaran", label: "Penawaran", href: "/kantor/penjualan?tab=penawaran" },
+          { id: "tender", label: "Tender", href: "/kantor/penjualan?tab=tender" },
         ]}
       />
-      {tab === "prospek" ? (
+      {tab === "tender" ? (
+        <Tender ctx={ctx} />
+      ) : tab === "prospek" ? (
         <Bagian rapat>
           {p.length === 0 ? (
             <div className="p-5">

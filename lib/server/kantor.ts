@@ -49,7 +49,7 @@ export const MENU_KANTOR: MenuKantor[] = [
     id: "tim",
     label: "Tim",
     href: "/kantor/tim",
-    peran: ["pm", "hr", "finance", "direktur"],
+    peran: ["pm", "hr", "hse", "finance", "direktur"],
     sub: [
       { label: "Karyawan", href: "/kantor/tim", peran: ["pm", "hr", "direktur"] },
       { label: "Absensi", href: "/kantor/tim/absensi", peran: ["pm", "hr", "direktur"] },
@@ -57,6 +57,9 @@ export const MENU_KANTOR: MenuKantor[] = [
       { label: "Payroll", href: "/kantor/payroll", peran: ["hr", "finance", "direktur"] },
       { label: "Kasbon", href: "/kantor/payroll?tab=kasbon", peran: ["hr", "finance", "direktur"] },
       { label: "Rekrutmen", href: "/kantor/rekrutmen", peran: ["hr", "direktur"] },
+      { label: "Pelatihan", href: "/kantor/tim?tab=pelatihan", peran: ["pm", "hr", "hse", "direktur"] },
+      { label: "Penilaian kinerja", href: "/kantor/tim?tab=kinerja", peran: ["pm", "hr", "direktur"] },
+      { label: "Pengumuman", href: "/kantor/tim?tab=pengumuman", peran: ["pm", "hr", "hse", "finance", "direktur"] },
     ],
   },
   {

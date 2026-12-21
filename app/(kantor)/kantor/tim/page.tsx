@@ -5,15 +5,19 @@ import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { Kinerja, Pelatihan, Pengumuman, TabSdm } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
 const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: "Harian", eksternal: "Eksternal" };
 
-export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string }> }) {
+export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string; tab?: string; periode?: string }> }) {
   const ctx = await konteksKantor();
+  const { q, nonaktif, tab, periode } = await searchParams;
+  if (tab === "pelatihan") return punya(ctx, ["pm", "hr", "hse", "direktur"]) ? <Pelatihan ctx={ctx} /> : <TanpaAkses />;
+  if (tab === "kinerja") return punya(ctx, ["pm", "hr", "direktur"]) ? <Kinerja ctx={ctx} periode={periode} /> : <TanpaAkses />;
+  if (tab === "pengumuman") return punya(ctx, ["pm", "hr", "hse", "finance", "direktur"]) ? <Pengumuman ctx={ctx} /> : <TanpaAkses />;
   if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
-  const { q, nonaktif } = await searchParams;
   const hr = punyaGlobal(ctx, ["hr", "direktur"]);
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -34,6 +38,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   return (
     <>
       <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai. Klik nama untuk mengubah data dan sertifikat.`} aksi={<TombolUnduh href="/api/kantor/ekspor/karyawan" />} />
+      <TabSdm aktif="karyawan" />
       <form className="mb-5 flex flex-wrap items-center gap-3" role="search">
         <input
           name="q"

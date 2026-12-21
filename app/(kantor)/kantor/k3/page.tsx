@@ -1,7 +1,8 @@
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
-import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
+import { BuktiSmk3 } from "./smk3";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,15 @@ type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 const waktu = (s: string) => `${formatTanggalPendek(s, false)}, ${formatJam(s)}`;
 
-export default async function K3({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function K3({ searchParams }: { searchParams: Promise<{ tab?: string; tahun?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["hse", "pm", "direktur"])) return <TanpaAkses />;
-  const { tab: t } = await searchParams;
+  const { tab: t, tahun } = await searchParams;
+  if (t === "smk3") {
+    if (!punyaGlobal(ctx, ["hse", "direktur"])) return <TanpaAkses />;
+    const th = Number(tahun);
+    return <BuktiSmk3 ctx={ctx} tahun={th >= 2020 && th <= 2100 ? th : new Date().getFullYear()} />;
+  }
   const tab = t === "izin" || t === "harian" ? t : "insiden";
   const ids = proyekSaya(ctx);
   let qs = ctx.sb.from("sites").select("id, nama, project_id");
@@ -49,6 +55,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
           { id: "insiden", label: "Insiden dan SOS", href: "/kantor/k3" },
           { id: "izin", label: "Izin kerja dan padam", href: "/kantor/k3?tab=izin" },
           { id: "harian", label: "Toolbox dan kesiapan", href: "/kantor/k3?tab=harian" },
+          ...(punyaGlobal(ctx, ["hse", "direktur"]) ? [{ id: "smk3", label: "Bukti SMK3", href: "/kantor/k3?tab=smk3" }] : []),
         ]}
       />
 

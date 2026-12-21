@@ -4,6 +4,7 @@ import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/bi
 import { AKUN, muatArusKas, muatJurnal } from "@/lib/server/keuangan-lanjutan";
 import { muatRekapAbsen } from "@/lib/server/rekap-absen";
 import type { Kolom, Lembar, Sel } from "@/lib/server/xlsx";
+import { muatBuktiSmk3 } from "@/lib/server/smk3";
 import type { Peran } from "@/lib/peran";
 
 /**
@@ -602,6 +603,93 @@ export const EKSPOR: Record<string, DefEkspor> = {
             "Jaminan",
             [{ judul: "Jenis", lebar: 24 }, { judul: "Nomor", lebar: 20 }, { judul: "Penerbit", lebar: 24 }, { judul: "Proyek" }, { judul: "Nilai", tipe: "rupiah", total: true }, { judul: "Premi", tipe: "rupiah", total: true }, { judul: "Mulai", tipe: "tanggal" }, { judul: "Sampai", tipe: "tanggal" }, { judul: "Status" }],
             ((data ?? []) as R[]).map((r) => [String(r.jenis).replace(/_/g, " "), r.nomor as string, r.penerbit as string, (rel<R>(r.projects)?.kode as string) ?? "", Number(r.nilai), Number(r.premi), r.mulai as string, r.sampai as string, r.status as string]),
+          ),
+        ],
+      };
+    },
+  },
+
+  pelatihan: {
+    peran: ["pm", "hr", "hse", "direktur"],
+    async muat(ctx) {
+      const { data } = await ctx.sb.from("trainings").select("judul, jadwal, penyelenggara, biaya, sumber, status, created_at, employees(nama, nik, jabatan)").order("created_at", { ascending: false });
+      return {
+        judul: "Rencana dan riwayat pelatihan",
+        berkas: `Pelatihan-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Pelatihan",
+            [{ judul: "Karyawan", lebar: 26 }, { judul: "NIK" }, { judul: "Jabatan", lebar: 20 }, { judul: "Pelatihan", lebar: 34 }, { judul: "Jadwal", tipe: "tanggal" }, { judul: "Penyelenggara", lebar: 22 }, { judul: "Biaya", tipe: "rupiah", total: true }, { judul: "Status" }, { judul: "Sumber" }],
+            ((data ?? []) as R[]).map((r) => {
+              const e = rel<R>(r.employees);
+              return [(e?.nama as string) ?? "", (e?.nik as string) ?? "", (e?.jabatan as string) ?? "", r.judul as string, (r.jadwal as string) ?? "", (r.penyelenggara as string) ?? "", Number(r.biaya ?? 0), r.status as string, r.sumber === "otomatis" ? "Otomatis (sertifikat)" : "Manual"];
+            }),
+          ),
+        ],
+      };
+    },
+  },
+
+  kinerja: {
+    peran: ["pm", "hr", "direktur"],
+    async muat(ctx, q) {
+      const periode = q.get("periode") ?? "";
+      if (!/^\d{4}-(H1|H2|Q[1-4])$/.test(periode)) throw new GalatApi(400, "Pilih periode penilaian.", "data_tidak_valid");
+      const [{ data }, nama] = await Promise.all([
+        ctx.sb.from("performance_reviews").select("teknis, k3, disiplin, kerjasama, catatan, penilai_id, employees(nama, nik, jabatan)").eq("periode", periode),
+        namaPegawai(ctx),
+      ]);
+      return {
+        judul: `Penilaian kinerja ${periode}`,
+        berkas: `Kinerja-${periode}`,
+        lembar: [
+          lembar(
+            "Kinerja",
+            [{ judul: "Karyawan", lebar: 26 }, { judul: "NIK" }, { judul: "Jabatan", lebar: 20 }, { judul: "Teknis", tipe: "angka" }, { judul: "K3", tipe: "angka" }, { judul: "Disiplin", tipe: "angka" }, { judul: "Kerja sama", tipe: "angka" }, { judul: "Rata-rata", tipe: "desimal" }, { judul: "Penilai", lebar: 22 }, { judul: "Catatan", lebar: 40 }],
+            ((data ?? []) as R[]).map((r) => {
+              const e = rel<R>(r.employees);
+              const n = [r.teknis, r.k3, r.disiplin, r.kerjasama].map(Number);
+              return [(e?.nama as string) ?? "", (e?.nik as string) ?? "", (e?.jabatan as string) ?? "", ...n, n.reduce((a, b) => a + b, 0) / 4, nama.get(r.penilai_id as string) ?? "", (r.catatan as string) ?? ""];
+            }),
+          ),
+        ],
+      };
+    },
+  },
+
+  smk3: {
+    peran: ["hse", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const tahun = Number(q.get("tahun")) || new Date().getFullYear();
+      const elemen = await muatBuktiSmk3(ctx.admin, tahun);
+      return {
+        judul: `Peta bukti SMK3 ${tahun}`,
+        keterangan: "PP 50/2012 · jumlah rekaman per butir dari Magflow FieldOps dan Panel Kantor",
+        berkas: `Bukti-SMK3-${tahun}`,
+        lembar: [
+          lembar(
+            "Bukti SMK3",
+            [{ judul: "Elemen", lebar: 8 }, { judul: "Judul elemen", lebar: 44 }, { judul: "Bukti", lebar: 46 }, { judul: "Jumlah rekaman", tipe: "angka" }, { judul: "Status", lebar: 14 }],
+            elemen.flatMap((e) => e.butir.map((b) => [e.no, e.judul, b.label, b.jumlah, b.wajib ? (b.jumlah > 0 ? "Ada" : "BELUM ADA") : "Pendukung"] as Sel[])),
+          ),
+        ],
+      };
+    },
+  },
+
+  tender: {
+    peran: ["pm", "finance", "direktur"],
+    async muat(ctx) {
+      const { data } = await ctx.sb.from("tenders").select("nama, pemberi, nilai_hps, batas, status, catatan, created_at").order("created_at", { ascending: false });
+      return {
+        judul: "Daftar tender",
+        berkas: `Tender-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Tender",
+            [{ judul: "Paket", lebar: 36 }, { judul: "Pemberi kerja", lebar: 26 }, { judul: "Nilai HPS", tipe: "rupiah", total: true }, { judul: "Batas", tipe: "tanggal" }, { judul: "Status" }, { judul: "Catatan", lebar: 40 }],
+            ((data ?? []) as R[]).map((r) => [r.nama as string, r.pemberi as string, Number(r.nilai_hps ?? 0), (r.batas as string) ?? "", r.status as string, (r.catatan as string) ?? ""]),
           ),
         ],
       };

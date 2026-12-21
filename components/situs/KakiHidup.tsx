@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 
-/* Bagian footer yang bergerak: kabel transmisi beraliran arus dan jam Bandung. */
+/* Bagian footer yang bergerak: kabel transmisi beraliran arus. */
 
 const MENARA = [170, 720, 1270];
 const LENGAN = [
@@ -77,22 +76,5 @@ export function KabelListrik() {
         </g>
       </svg>
     </div>
-  );
-}
-
-export function JamBandung() {
-  const [jam, setJam] = useState("");
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
-    const tik = () => setJam(fmt.format(new Date()).replace(".", ":"));
-    tik();
-    const t = window.setInterval(tik, 15000);
-    return () => window.clearInterval(t);
-  }, []);
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span className="mf-titik-hidup" aria-hidden />
-      Bandung {jam && <span className="tabular-nums">{jam} WIB</span>}
-    </span>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
-import { JamBandung, KabelListrik } from "./KakiHidup";
+import { KabelListrik } from "./KakiHidup";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
@@ -513,10 +513,7 @@ export function ShellSitus({
         {/* Baris bawah */}
         <div className="ant-section">
           <div className="flex flex-col gap-3 border-t border-white/12 py-6 text-[13px] text-white/55 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              <p>© 2026 PT. Magflow Elektrindo Persada</p>
-              <JamBandung />
-            </div>
+            <p>© 2026 PT. Magflow Elektrindo Persada</p>
             <div className="flex items-center gap-5">
               <button type="button" onClick={toggleLang} className="transition-colors hover:text-white">
                 {lang === "id" ? "English" : "Bahasa Indonesia"}

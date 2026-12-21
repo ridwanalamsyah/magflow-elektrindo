@@ -8,11 +8,14 @@ import { AntoraBtn, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { LAYANAN_LIST, PERALATAN_LIST, TC_SCOPE, TC_STEPS, WA_NUMBER } from "@/components/situs/data";
 
+import { FloatingSolarCanvas, RelayTestingCanvas } from "@/components/situs/CanvasSimulasi";
+
 const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
 
 export default function HalamanLayanan() {
   const { isEn } = useBahasa();
   const [activeTcStep, setActiveTcStep] = useState(0);
+  const [cirataMode, setCirataMode] = useState<"simulasi" | "foto">("simulasi");
 
   return (
     <ShellSitus>
@@ -161,16 +164,7 @@ export default function HalamanLayanan() {
           </div>
 
           <div className="space-y-6 lg:col-span-6">
-            <div className="overflow-hidden rounded-[14px] border border-white/14 bg-[#071326]">
-              <img
-                src="/assets/generated/img-e58d3287bac51485.jpg"
-                alt={isEn ? "Field relay testing & commissioning" : "Pengujian proteksi dan komisioning lapangan"}
-                width={900}
-                height={560}
-                loading="lazy"
-                className="aspect-[16/10] w-full object-cover"
-              />
-            </div>
+            <RelayTestingCanvas />
 
             <div className="rounded-[14px] border border-white/14 bg-white/[0.04] p-6">
               <h3 className="u-pilat-15 text-[#8AB8FF]">
@@ -209,15 +203,41 @@ export default function HalamanLayanan() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[14px] border border-[#15499A]/14 bg-white">
-              <img
-                src="/assets/generated/img-69238ca7f2343e93.jpg"
-                alt="PLTS Terapung Cirata 145 MWac"
-                width={780}
-                height={490}
-                loading="lazy"
-                className="aspect-[16/10] w-full object-cover"
-              />
+            <div className="relative overflow-hidden rounded-[14px] border border-[#15499A]/14 bg-[#060e1a]">
+              {cirataMode === "foto" ? (
+                <img
+                  src="/assets/generated/img-69238ca7f2343e93.jpg"
+                  alt="PLTS Terapung Cirata 145 MWac"
+                  width={780}
+                  height={490}
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              ) : (
+                <div className="[&>div]:rounded-none [&>div]:border-0">
+                  <FloatingSolarCanvas />
+                </div>
+              )}
+              <div className="absolute top-3 right-3 inline-flex rounded-[10px] bg-[#071326]/70 p-1 backdrop-blur-md">
+                {(
+                  [
+                    { id: "simulasi", label: isEn ? "Simulation" : "Simulasi" },
+                    { id: "foto", label: isEn ? "Site photo" : "Foto lapangan" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCirataMode(opt.id)}
+                    aria-pressed={cirataMode === opt.id}
+                    className={`h-8 rounded-[7px] px-3 text-[12.5px] font-medium transition-colors ${
+                      cirataMode === opt.id ? "bg-white text-[#0B192F]" : "text-white/80 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

@@ -235,7 +235,7 @@ export function Gardu3DInteraktif({
                   type="button"
                   onClick={() => geserSpek(-1)}
                   aria-label={isEn ? "Previous subsystem" : "Subsistem sebelumnya"}
-                  className="rounded-[14px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
+                  className="rounded-[8px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
                 >
                   ←
                 </button>
@@ -243,7 +243,7 @@ export function Gardu3DInteraktif({
                   type="button"
                   onClick={() => geserSpek(1)}
                   aria-label={isEn ? "Next subsystem" : "Subsistem berikutnya"}
-                  className="rounded-[14px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
+                  className="rounded-[8px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
                 >
                   →
                 </button>
@@ -311,7 +311,7 @@ export function Gardu3DInteraktif({
                 type="button"
                 onClick={() => geserSpek(-1)}
                 aria-label={isEn ? "Previous subsystem" : "Subsistem sebelumnya"}
-                className="rounded-[14px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
+                className="rounded-[10px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
               >
                 ←
               </button>
@@ -319,7 +319,7 @@ export function Gardu3DInteraktif({
                 type="button"
                 onClick={() => geserSpek(1)}
                 aria-label={isEn ? "Next subsystem" : "Subsistem berikutnya"}
-                className="rounded-[14px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
+                className="rounded-[10px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
               >
                 →
               </button>

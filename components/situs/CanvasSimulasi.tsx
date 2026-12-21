@@ -649,7 +649,7 @@ export function RelayTestingCanvas() {
  <button
  type="button"
  onClick={() => setSelectedTest(null)}
- className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+ className={`rounded-[6px] px-3 py-1.5 text-[11px] font-semibold transition-colors ${
  selectedTest === null
  ? "bg-[#15499A] text-white"
  : "border border-white/15 bg-white/5 text-white/65 hover:text-white"
@@ -662,7 +662,7 @@ export function RelayTestingCanvas() {
  key={t.fn}
  type="button"
  onClick={() => setSelectedTest(i)}
- className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+ className={`rounded-[6px] px-3 py-1.5 text-[11px] font-semibold transition-colors ${
  selectedTest === i
  ? "bg-white text-[#15499A]"
  : "border border-white/15 bg-white/5 text-white/65 hover:text-white"

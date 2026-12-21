@@ -289,7 +289,7 @@ private fun KepalaSapa(b: Beranda, sekarang: Long, bergulir: Boolean) {
         Spacer(Modifier.width(4.dp))
         val sumber = remember { MutableInteractionSource() }
         Box(
-            Modifier.efekTekan(sumber, 0.92f).clip(RoundedCornerShape(50)).background(Warna.Bahaya)
+            Modifier.efekTekan(sumber, 0.92f).clip(RoundedCornerShape(10.dp)).background(Warna.Bahaya)
                 .clickable(interactionSource = sumber, indication = SorotTekan) { nav.buka("sos") }
                 .heightIn(min = 36.dp).padding(horizontal = 14.dp).semantics { contentDescription = "Darurat SOS" },
             contentAlignment = Alignment.Center,

@@ -198,7 +198,7 @@ private val TAB = listOf(
 private val RUTE_TAB = TAB.map { it.rute }.toSet()
 
 /**
- * Tab bar melayang: pil biru muda meluncur dengan pegas ke tab aktif, ikon berganti terisi dan memantul.
+ * Tab bar menempel di bawah: sorot biru muda bersudut meluncur dengan pegas ke tab aktif, ikon berganti terisi dan memantul.
  * Tombol Absen di tengah menonjol bulat bergradien dan berdenyut selama belum absen hari ini.
  */
 @Composable
@@ -207,17 +207,16 @@ private fun BilahTab(rute: String?, perluAbsen: Boolean, pilih: (String) -> Unit
     val indeks = slot.indexOf(rute).coerceAtLeast(0)
     val dikurangi = LocalGerakDikurangi.current
     val posisi by animateFloatAsState(indeks.toFloat(), if (dikurangi) tween(0) else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), label = "pilTab")
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp, top = 4.dp)) {
+    Box(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(top = 14.dp)) {
+        Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp).fillMaxWidth().height(1.dp).background(Warna.Garis))
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(64.dp)
-                .shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x330E1A33), spotColor = Color(0x440E1A33))
-                .clip(RoundedCornerShape(24.dp)).background(Color.White),
+            Modifier.fillMaxWidth().height(60.dp).background(Color.White),
         ) {
             val lebarSlot = maxWidth / 5
             Box(
                 Modifier.offset(x = lebarSlot * posisi + 6.dp, y = 8.dp).size(lebarSlot - 12.dp, 48.dp)
                     .graphicsLayer { alpha = if (indeks == 2) 0f else 1f }
-                    .clip(RoundedCornerShape(16.dp)).background(Warna.BiruMuda),
+                    .clip(RoundedCornerShape(10.dp)).background(Warna.BiruMuda),
             )
             Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 TAB.take(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
@@ -225,7 +224,7 @@ private fun BilahTab(rute: String?, perluAbsen: Boolean, pilih: (String) -> Unit
                 TAB.drop(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
             }
         }
-        TombolAbsenTengah(perluAbsen, Modifier.align(Alignment.TopCenter).offset(y = (-14).dp), absen)
+        TombolAbsenTengah(perluAbsen, Modifier.align(Alignment.TopCenter).offset(y = (-30).dp), absen)
     }
 }
 

@@ -171,7 +171,7 @@ fun PetaAbsen(site: Site, saya: Pair<Double, Double>?, akurasiM: Float?, modifie
             site.nama,
             style = MaterialTheme.typography.labelSmall, color = Warna.Navy,
             modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.92f))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.92f))
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }

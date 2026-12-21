@@ -161,8 +161,8 @@ fun LangkahAwal(aktif: Int, total: Int = 4) {
                 i == aktif -> isiBerjalan(1f, 600)
                 else -> 0f
             }
-            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(Warna.Garis)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(Warna.Biru))
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Warna.Garis)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(2.dp)).background(Warna.Biru))
             }
         }
     }

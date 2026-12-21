@@ -122,6 +122,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -390,7 +391,12 @@ fun Isian(
         minLines = baris,
         suffix = akhiran?.let { { Text(it, color = Warna.TeksSamar) } },
         visualTransformation = if (rahasia) androidx.compose.ui.text.input.PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = papanKetik),
+        keyboardOptions = if (papanKetik == KeyboardType.Email || papanKetik == KeyboardType.Password || papanKetik == KeyboardType.Uri) {
+            // Email/sandi: jangan dikapitalkan atau dikoreksi otomatis ("magflow.co.id" bukan "Co.id").
+            KeyboardOptions(keyboardType = papanKetik, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+        } else {
+            KeyboardOptions(keyboardType = papanKetik)
+        },
         shape = SudutTombol,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = Color.White,
@@ -576,7 +582,7 @@ fun ChipSinkron(menunggu: Int, mengirim: Int, gagal: Int, onClick: () -> Unit) {
         else -> Triple("Terkirim", Icons.Outlined.CloudDone, Warna.Aman)
     }
     Row(
-        Modifier.clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, Warna.Garis, RoundedCornerShape(50))
+        Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).border(1.dp, Warna.Garis, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -670,8 +676,8 @@ fun UbinIkon(ikon: ImageVector, ukuran: Dp = 36.dp, warna: Color = Warna.Biru, l
 @Composable
 fun BilahProgres(nilai: Float, modifier: Modifier = Modifier, warna: Color = Warna.Biru, latar: Color = Warna.Garis, tinggi: Dp = 4.dp) {
     val isi = isiBerjalan(nilai.coerceIn(0f, 1f))
-    Box(modifier.fillMaxWidth().height(tinggi).clip(RoundedCornerShape(50)).background(latar)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(warna))
+    Box(modifier.fillMaxWidth().height(tinggi).clip(RoundedCornerShape(2.dp)).background(latar)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(2.dp)).background(warna))
     }
 }
 

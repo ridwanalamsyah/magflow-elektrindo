@@ -454,8 +454,8 @@ private fun LangkahApd(jenis: String, apd: MutableList<String>, onTutup: () -> U
                     Text("${apd.size} dari ${BUTIR_APD.size}", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
                 }
                 val isi by animateFloatAsState(apd.size / BUTIR_APD.size.toFloat(), Gerak.pegas(), label = "isiApd")
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Warna.Garis)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(50)).background(Warna.Biru))
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Warna.Garis)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(2.dp)).background(Warna.Biru))
                 }
                 TombolUtama("Lanjut ke foto wajah", aktif = apd.size == BUTIR_APD.size, onClick = onLanjut)
             }

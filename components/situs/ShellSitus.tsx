@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
-import { APK_DOWNLOAD_URL, WA_NUMBER } from "./data";
+import { APK_DOWNLOAD_URL } from "./data";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
@@ -422,131 +422,82 @@ export function ShellSitus({
         {children}
       </main>
 
-      <footer className="ant-carbon-surface overflow-hidden border-t border-white/10 py-14 sm:py-16 lg:py-20">
+      <footer className="ant-carbon-surface overflow-hidden border-t border-white/10 py-12 sm:py-16 lg:py-20">
         <div className="ant-section">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
-            {/* Brand (logo warna normal) + Alamat & Kontak Resmi */}
-            <div className="space-y-5 lg:col-span-5">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-8">
+            {/* Brand (logo warna normal) + alamat ringkas */}
+            <div className="space-y-4 lg:col-span-5">
               <Link href="/" className="inline-flex min-h-[44px] items-center">
                 <MagflowBrandLockup mode="navy-surface" size="footer" />
               </Link>
-              <p className="max-w-md text-[14.5px] leading-[1.6] text-white/75">
-                {isEn
-                  ? "High-voltage substation EPC (70–500 kV), IEC/SPLN protection Testing & Commissioning, and industrial solar PV across Indonesia."
-                  : "Kontraktor rekayasa gardu induk 70–500 kV, Testing & Commissioning proteksi standar IEC/SPLN, serta PLTS industri di seluruh Indonesia."}
+              <p className="max-w-sm text-[14px] leading-[1.6] text-white/68">
+                Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375
               </p>
-              <div className="space-y-1.5 text-[13.5px] text-white/70">
-                <p className="text-white/90">Jl. Cangkuang Cikalong, Kec. Cangkuang, Kab. Bandung, Jawa Barat 40375</p>
-                <p>
-                  <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
-                    +62 812-1061-6143
-                  </a>
-                  {" · "}
-                  <a href="mailto:magflow.e.persada@gmail.com" className="transition hover:text-white">
-                    magflow.e.persada@gmail.com
-                  </a>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1 text-[11.5px] font-medium text-[#8AB8FF]">
-                <span className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1">ISO 9001:2015</span>
-                <span className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1">ISO 14001:2015</span>
-                <span className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1">ISO 45001:2018</span>
-                <span className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1">SBU EL004</span>
-              </div>
             </div>
 
-            {/* Navigasi Situs */}
-            <div className="grid grid-cols-2 gap-8 lg:col-span-3">
-              <div>
-                <p className="mb-3.5 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
-                  {isEn ? "Solutions" : "Layanan"}
-                </p>
-                <ul className="space-y-2 text-[14px] text-white/80">
-                  <li><Link href="/layanan" className="transition hover:text-white">{isEn ? "Substations & EPC" : "Gardu Induk & EPC"}</Link></li>
-                  <li><Link href="/tc" className="transition hover:text-white">{isEn ? "Testing & Commissioning" : "Pengujian (T&C)"}</Link></li>
-                  <li><Link href="/kalkulator" className="transition hover:text-white">{isEn ? "Solar PV Calculator" : "Kalkulator PLTS"}</Link></li>
-                  <li><Link href="/proyek" className="transition hover:text-white">{isEn ? "Projects" : "Proyek"}</Link></li>
-                </ul>
-              </div>
-              <div>
-                <p className="mb-3.5 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
-                  {isEn ? "Company" : "Perusahaan"}
-                </p>
-                <ul className="space-y-2 text-[14px] text-white/80">
-                  <li><Link href="/tentang" className="transition hover:text-white">{isEn ? "About Us" : "Tentang Kami"}</Link></li>
-                  <li><Link href="/karier" className="transition hover:text-white">{isEn ? "Careers" : "Karier"}</Link></li>
-                  <li><Link href="/kontak" className="transition hover:text-white">{isEn ? "Contact" : "Kontak"}</Link></li>
-                  <li><Link href="/portal-masuk" className="transition hover:text-white">{isEn ? "Portal Login" : "Masuk Portal"}</Link></li>
-                  <li>
-                    <a
-                      href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
-                      download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
-                      className="transition hover:text-white"
-                    >
-                      {isEn ? "Profile PDF" : "Profil PDF"}
-                    </a>
-                  </li>
-                  <li><a href={APK_DOWNLOAD_URL} className="transition hover:text-white">Android APK</a></li>
-                </ul>
-              </div>
+            {/* Navigasi ringkas */}
+            <div className="grid grid-cols-2 gap-6 lg:col-span-3">
+              <ul className="space-y-2 text-[14px] text-white/80">
+                <li><Link href="/layanan" className="transition hover:text-white">{isEn ? "Services" : "Layanan"}</Link></li>
+                <li><Link href="/tc" className="transition hover:text-white">{isEn ? "Testing" : "Pengujian"}</Link></li>
+                <li><Link href="/proyek" className="transition hover:text-white">{isEn ? "Projects" : "Proyek"}</Link></li>
+                <li><Link href="/kalkulator" className="transition hover:text-white">{isEn ? "Solar PV" : "Kalkulator PLTS"}</Link></li>
+              </ul>
+              <ul className="space-y-2 text-[14px] text-white/80">
+                <li><Link href="/tentang" className="transition hover:text-white">{isEn ? "Company" : "Tentang"}</Link></li>
+                <li><Link href="/karier" className="transition hover:text-white">{isEn ? "Careers" : "Karier"}</Link></li>
+                <li><Link href="/kontak" className="transition hover:text-white">{isEn ? "Contact" : "Kontak"}</Link></li>
+                <li><Link href="/portal-masuk" className="transition hover:text-white">Portal</Link></li>
+              </ul>
             </div>
 
-            {/* Verifikasi Laporan Uji QR */}
+            {/* Cek Sertifikat Uji QR (minimalis, tanpa kotak berat) */}
             <div className="lg:col-span-4">
-              <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-5 sm:p-6">
-                <label htmlFor="input-cek-qr-footer" className="block text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
-                  {isEn ? "Verify QR Test Report" : "Cek Sertifikat Uji QR"}
-                </label>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-white/70">
-                  {isEn
-                    ? "Enter a commissioning report number to verify its authenticity online."
-                    : "Masukkan nomor laporan pengujian untuk memeriksa keaslian sertifikat secara daring."}
-                </p>
-                <form onSubmit={cekQrFooter} className="relative mt-4">
-                  <input
-                    id="input-cek-qr-footer"
-                    name="kode_laporan_qr"
-                    type="text"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={kodeFooter}
-                    onChange={(e) => setKodeFooter(e.target.value)}
-                    placeholder="UJI-2026-081…"
-                    className="h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] pr-11 pl-3.5 text-[14.5px] text-white transition placeholder:text-white/40 focus:border-[#8AB8FF] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    aria-label={isEn ? "Verify test report code" : "Periksa nomor laporan uji"}
-                    className="group absolute top-0 right-0 inline-flex h-11 w-11 items-center justify-center text-white/75 transition hover:text-[#8AB8FF]"
-                  >
-                    <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true" className="ant-arrow-step">
-                      <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.35" />
-                    </svg>
-                  </button>
-                </form>
-              </div>
+              <label htmlFor="input-cek-qr-footer" className="block text-[12px] font-semibold tracking-[0.12em] text-[#8AB8FF] uppercase">
+                {isEn ? "Verify QR Test Report" : "Cek Sertifikat Uji QR"}
+              </label>
+              <form onSubmit={cekQrFooter} className="relative mt-3">
+                <input
+                  id="input-cek-qr-footer"
+                  name="kode_laporan_qr"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={kodeFooter}
+                  onChange={(e) => setKodeFooter(e.target.value)}
+                  placeholder="UJI-2026-081…"
+                  className="w-full rounded-none border-0 border-b border-white/45 bg-transparent py-2.5 pr-11 text-[15px] text-white transition-colors placeholder:text-white/40 focus:border-[#8AB8FF] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label={isEn ? "Verify test report code" : "Periksa nomor laporan uji"}
+                  className="group absolute top-0 right-0 inline-flex h-10 w-10 items-center justify-end text-white/70 transition hover:text-[#8AB8FF]"
+                >
+                  <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true" className="ant-arrow-step">
+                    <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.35" />
+                  </svg>
+                </button>
+              </form>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/12 pt-6 text-[13.5px] text-white/65">
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/12 pt-6 text-[13px] text-white/60">
             <div className="flex items-center gap-3">
-              <svg width="26" height="16" viewBox="0 0 92 56" role="img" aria-label="Indonesia" className="shrink-0">
+              <svg width="24" height="15" viewBox="0 0 92 56" role="img" aria-label="Indonesia" className="shrink-0">
                 <rect x="0.5" y="0.5" width="91" height="27.5" fill="#C9362F" opacity="0.92" />
                 <rect x="0.5" y="28" width="91" height="27.5" fill="#F1F5F9" />
                 <rect x="0.5" y="0.5" width="91" height="55" fill="none" stroke="rgba(255,255,255,0.4)" />
               </svg>
               <p>©2026 PT. Magflow Elektrindo Persada</p>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-5">
+              <a href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf" download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf" className="transition hover:text-white">
+                {isEn ? "Profile PDF" : "Profil PDF"}
+              </a>
+              <a href={APK_DOWNLOAD_URL} className="transition hover:text-white">Android APK</a>
               <button type="button" onClick={toggleLang} className="transition hover:text-white">
-                {lang === "id" ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
+                {lang === "id" ? "English" : "Indonesia"}
               </button>
-              <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
-                WhatsApp
-              </a>
-              <a href="mailto:magflow.e.persada@gmail.com" className="transition hover:text-white">
-                Email
-              </a>
             </div>
           </div>
         </div>

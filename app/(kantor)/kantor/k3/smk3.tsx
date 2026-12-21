@@ -32,14 +32,14 @@ export async function BuktiSmk3({ ctx, tahun }: { ctx: Ctx; tahun: number }) {
       />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-label">
         {[kini, kini - 1, kini - 2].map((t) => (
-          <Link key={t} prefetch={false} href={`/kantor/k3?tab=smk3&tahun=${t}`} className={`rounded-full border px-3 py-1 ${t === tahun ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
+          <Link key={t} prefetch={false} href={`/kantor/k3?tab=smk3&tahun=${t}`} className={`rounded-[6px] border px-3 py-1 ${t === tahun ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
             {t}
           </Link>
         ))}
       </div>
       <Bagian judul={`Kesiapan bukti ${tahun}: ${persen}%`} keterangan={`${terpenuhi} dari ${wajib.length} bukti pokok sudah punya rekaman. Butir bertanda merah belum ada bukti sama sekali di tahun ini.`}>
-        <div className="h-2 overflow-hidden rounded-full bg-latar">
-          <div className={`h-full rounded-full ${persen >= 80 ? "bg-baik" : persen >= 50 ? "bg-peringatan" : "bg-bahaya"}`} style={{ width: `${persen}%` }} />
+        <div className="h-2 overflow-hidden rounded-[2px] bg-latar">
+          <div className={`h-full rounded-[2px] ${persen >= 80 ? "bg-baik" : persen >= 50 ? "bg-peringatan" : "bg-bahaya"}`} style={{ width: `${persen}%` }} />
         </div>
       </Bagian>
       <div className="mt-5 grid gap-4 lg:grid-cols-2">

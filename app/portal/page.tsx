@@ -140,7 +140,7 @@ export default async function PortalKlien({
                     key={p.id}
                     href={`/portal?proyek=${p.id}`}
                     aria-current={aktif ? "page" : undefined}
-                    className={`block max-w-[17rem] truncate rounded-full border px-3.5 py-1.5 text-label transition-colors ${
+                    className={`block max-w-[17rem] truncate rounded-[8px] border px-3.5 py-1.5 text-label transition-colors ${
                       aktif
                         ? "border-pita bg-pita text-white"
                         : "border-garis bg-kartu text-teks-2 hover:border-zinc-300"
@@ -450,7 +450,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                         </p>
                       )}
                     </div>
-                    <span className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${!a.garansiSampai ? "bg-latar text-samar" : habis ? "bg-latar text-teks-2" : "bg-[#E8F5EC] text-baik"}`}>
+                    <span className={`rounded-[6px] px-2.5 py-1 text-[12px] font-medium ${!a.garansiSampai ? "bg-latar text-samar" : habis ? "bg-latar text-teks-2" : "bg-[#E8F5EC] text-baik"}`}>
                       {!a.garansiSampai ? "Tanpa data garansi" : habis ? `Garansi habis ${formatTanggalPendek(a.garansiSampai)}` : `Garansi s.d. ${formatTanggalPendek(a.garansiSampai)}`}
                     </span>
                   </li>

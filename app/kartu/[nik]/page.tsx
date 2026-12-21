@@ -65,7 +65,7 @@ export default async function HalamanKartuIdentitas({
       ) : (
         <>
           <section className="kartu space-y-2 p-5">
-            <span className="inline-block rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-[12px] font-medium text-baik">
+            <span className="inline-block rounded-[6px] bg-[#E8F5EC] px-2.5 py-0.5 text-[12px] font-medium text-baik">
               Karyawan aktif
             </span>
             <h1 className="text-[24px] leading-8 font-semibold text-teks">{kartu.nama}</h1>

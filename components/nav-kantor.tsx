@@ -95,7 +95,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
 
   const lencanaAntrean = (id: string, kelas: string) =>
     id === "hari-ini" && antrean > 0 ? (
-      <span className={`rounded-full bg-aksen px-1.5 text-[11px] leading-[18px] font-medium text-white tabular-nums ${kelas}`}>{antrean > 99 ? "99+" : antrean}</span>
+      <span className={`rounded-[6px] bg-aksen px-1.5 text-[11px] leading-[18px] font-medium text-white tabular-nums ${kelas}`}>{antrean > 99 ? "99+" : antrean}</span>
     ) : null;
 
   // Sorotan menu sidebar yang meluncur ke menu aktif.
@@ -268,7 +268,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 href="/kantor"
                 prefetch={true}
                 onClick={tandaiKlik("/kantor")}
-                className="hidden items-center gap-2 rounded-full bg-[#FDF3E1] px-3 py-1.5 text-[12px] font-medium text-peringatan transition-colors hover:bg-[#FBE9C8] sm:inline-flex"
+                className="hidden items-center gap-2 rounded-[8px] bg-[#FDF3E1] px-3 py-1.5 text-[12px] font-medium text-peringatan transition-colors hover:bg-[#FBE9C8] sm:inline-flex"
               >
                 <span className="relative flex size-2">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-peringatan/50" />
@@ -361,7 +361,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={sisaHp.length ? "Menu lainnya dan akun" : "Akun"}>
           <button type="button" aria-label="Tutup menu" className="lembar-latar absolute inset-0 bg-black/40" onClick={() => setLembar(false)} />
           <div className="lembar-naik absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-kartu pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-xl">
-            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-garis" aria-hidden />
+            <div className="mx-auto mt-2 h-1 w-10 rounded-[2px] bg-garis" aria-hidden />
             <div className="flex items-center gap-3 border-b border-garis px-5 py-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-aksen/10 text-label font-semibold text-aksen">{inisial(nama)}</span>
               <div className="min-w-0 flex-1">
@@ -402,7 +402,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                       <p className="text-[12px] font-medium text-samar">{m.label}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {m.sub!.map((s) => (
-                          <Link key={s.href} href={s.href} prefetch={true} onClick={tandaiKlik(s.href)} className="rounded-full bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
+                          <Link key={s.href} href={s.href} prefetch={true} onClick={tandaiKlik(s.href)} className="rounded-[8px] bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
                             {s.label}
                           </Link>
                         ))}

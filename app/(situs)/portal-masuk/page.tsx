@@ -65,7 +65,7 @@ function FormPortalMasuk() {
 
           <div className="rounded-[24px] border border-[#0b192f]/[0.08] bg-white/86 p-7 shadow-[0_24px_70px_-28px_rgba(11,26,51,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-9">
             <div className="mb-6">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15499a]/8 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide text-[#15499a]">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#15499a]/8 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide text-[#15499a]">
                 <span className="size-1.5 rounded-full bg-[#15499a]" />
                 Portal Kantor &amp; Klien
               </span>

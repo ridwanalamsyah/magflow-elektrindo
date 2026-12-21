@@ -109,9 +109,9 @@ export function ProgresMiring({
 }) {
   const aman = Math.max(0, Math.min(100, persen));
   return (
-    <div className={`h-2 w-full overflow-hidden rounded-full bg-garis ${className}`}>
+    <div className={`h-2 w-full overflow-hidden rounded-[2px] bg-garis ${className}`}>
       <div
-        className="h-full rounded-full bg-aksen transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="h-full rounded-[2px] bg-aksen transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           width: `${aman}%`,
           backgroundImage:

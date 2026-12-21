@@ -102,8 +102,8 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
 function Batang({ masuk, keluar, maks }: { masuk: number; keluar: number; maks: number }) {
   return (
     <div className="space-y-1" aria-hidden>
-      <div className="h-1.5 rounded-full bg-baik/80" style={{ width: `${(masuk / maks) * 100}%` }} />
-      <div className="h-1.5 rounded-full bg-bahaya/70" style={{ width: `${(keluar / maks) * 100}%` }} />
+      <div className="h-1.5 rounded-[2px] bg-baik/80" style={{ width: `${(masuk / maks) * 100}%` }} />
+      <div className="h-1.5 rounded-[2px] bg-bahaya/70" style={{ width: `${(keluar / maks) * 100}%` }} />
     </div>
   );
 }

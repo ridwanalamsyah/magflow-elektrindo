@@ -106,7 +106,7 @@ export function UnggahMedia({ tujuan, id, label, video = false, saatIni }: { tuj
         ) : (
           <span className="grid h-full place-items-center text-label text-samar">Belum ada {video ? "video" : "foto"}</span>
         )}
-        {pratinjau && <span className="absolute top-2 left-2 rounded-full bg-peringatan px-2 py-0.5 text-[11px] font-medium text-white">Pratinjau, belum disimpan</span>}
+        {pratinjau && <span className="absolute top-2 left-2 rounded-[6px] bg-peringatan px-2 py-0.5 text-[11px] font-medium text-white">Pratinjau, belum disimpan</span>}
       </div>
       <input
         ref={input}

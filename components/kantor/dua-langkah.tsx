@@ -75,14 +75,14 @@ export function DuaLangkah({ aktif }: { aktif: boolean }) {
       {tahap === "awal" &&
         (aktif ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-baik/10 px-3 py-1 text-label font-medium text-baik">Aktif</span>
+            <span className="rounded-[6px] bg-baik/10 px-3 py-1 text-label font-medium text-baik">Aktif</span>
             <button type="button" className="tombol tombol-kedua" onClick={() => (setTahap("matikan"), setGalat(null), setPesan(null))}>
               Matikan
             </button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-peringatan/10 px-3 py-1 text-label font-medium text-peringatan">Belum aktif</span>
+            <span className="rounded-[6px] bg-peringatan/10 px-3 py-1 text-label font-medium text-peringatan">Belum aktif</span>
             <button type="button" className="tombol tombol-utama" disabled={sibuk} onClick={mulai}>
               {sibuk ? "Menyiapkan…" : "Aktifkan verifikasi dua langkah"}
             </button>

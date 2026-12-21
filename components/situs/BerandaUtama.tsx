@@ -611,7 +611,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 type="button"
                 onClick={() => geser(trackSektorRef, -1)}
                 aria-label={isEn ? "Previous sector" : "Sektor sebelumnya"}
-                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
+                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-[10px] border border-[#15499A] bg-transparent text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
               >
                 <PanahPanjang kiri />
               </button>
@@ -619,7 +619,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 type="button"
                 onClick={() => geser(trackSektorRef, 1)}
                 aria-label={isEn ? "Next sector" : "Sektor berikutnya"}
-                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-full border border-[#15499A] bg-transparent text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
+                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-[10px] border border-[#15499A] bg-transparent text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
               >
                 <PanahPanjang />
               </button>
@@ -730,7 +730,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 type="button"
                 onClick={() => geser(trackProyekRef, -1)}
                 aria-label={isEn ? "Previous project" : "Proyek sebelumnya"}
-                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
+                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-[10px] border border-[#15499A] text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
               >
                 <PanahPanjang kiri />
               </button>
@@ -738,7 +738,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 type="button"
                 onClick={() => geser(trackProyekRef, 1)}
                 aria-label={isEn ? "Next project" : "Proyek berikutnya"}
-                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-full border border-[#15499A] text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
+                className="inline-flex h-[44px] w-[64px] items-center justify-center rounded-[10px] border border-[#15499A] text-[#15499A] transition-[background-color,color,transform] duration-150 hover:bg-[#15499A] hover:text-white active:scale-[0.96] sm:h-[38px] sm:w-[81px]"
               >
                 <PanahPanjang />
               </button>

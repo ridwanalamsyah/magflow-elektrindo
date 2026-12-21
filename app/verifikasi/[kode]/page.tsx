@@ -75,7 +75,7 @@ export default async function HalamanVerifikasiPublik({
 
       {!dok ? (
         <section className="kartu space-y-3 p-5">
-          <span className="inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-[12px] font-semibold text-bahaya">
+          <span className="inline-block rounded-[6px] bg-[#FEF2F2] px-3 py-1 text-[12px] font-semibold text-bahaya">
             Dokumen tidak ditemukan
           </span>
           <h1 className="text-[20px] leading-7 font-semibold text-teks">
@@ -89,7 +89,7 @@ export default async function HalamanVerifikasiPublik({
       ) : (
         <section className="kartu space-y-4 p-5">
           <div className="flex items-center justify-between">
-            <span className="rounded-full bg-[#E8F5EC] px-3 py-1 text-[12px] font-semibold text-baik">
+            <span className="rounded-[6px] bg-[#E8F5EC] px-3 py-1 text-[12px] font-semibold text-baik">
               Dokumen asli terverifikasi
             </span>
             <span className="text-label font-semibold text-teks">{dok.kode}</span>

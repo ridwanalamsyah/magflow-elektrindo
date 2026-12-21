@@ -74,7 +74,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
                 type="button"
                 aria-pressed={filter === f.k}
                 onClick={() => setFilter(f.k)}
-                className={`min-h-[40px] rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
+                className={`min-h-[40px] rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
                   filter === f.k
                     ? "border-white bg-white text-[#0B1A33]"
                     : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"

@@ -1074,7 +1074,7 @@
 .mf-kaki {
   position: relative;
   overflow: hidden;
-  background: radial-gradient(120% 80% at 85% 0%, rgba(47, 107, 255, 0.22), transparent 55%), #071226;
+  background: #0b1a33;
   color: #fff;
 }
 .mf-kaki-label {
@@ -1111,12 +1111,12 @@
 .mf-kaki-tombol--utama:hover { background: #4a7dff; }
 /* Kabel transmisi: menara + arus mengalir */
 .mf-kabel {
-  height: 112px;
-  margin-top: -8px;
+  height: 84px;
+  opacity: 0.7;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
-@media (min-width: 640px) { .mf-kabel { height: 150px; } }
+@media (min-width: 640px) { .mf-kabel { height: 104px; } }
 .mf-kabel-garis path {
   fill: none;
   stroke: rgba(138, 184, 255, 0.22);

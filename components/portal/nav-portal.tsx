@@ -85,7 +85,7 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                   <IkonPortal nama={b.ikon} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar"}`} />
                   <span className="flex-1">{b.label}</span>
                   {b.jumlah ? (
-                    <span className="rounded-full bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
+                    <span className="rounded-[6px] bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
                   ) : null}
                 </a>
               </li>
@@ -104,12 +104,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                 href={`#${b.id}`}
                 data-chip={b.id}
                 onClick={pergi(b.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 ${
                   ini ? "bg-aksen font-medium text-white" : "bg-kartu text-teks-2 ring-1 ring-kartu-garis"
                 }`}
               >
                 {b.label}
-                {b.jumlah ? <span className={`rounded-full px-1.5 text-[11px] font-semibold ${ini ? "bg-white/25" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
+                {b.jumlah ? <span className={`rounded-[6px] px-1.5 text-[11px] font-semibold ${ini ? "bg-white/25" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
               </a>
             );
           })}

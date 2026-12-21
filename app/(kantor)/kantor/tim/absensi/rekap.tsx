@@ -46,11 +46,11 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link prefetch={false} href={q({ site: "" })} className={`rounded-full border px-3 py-1 text-[12px] ${!siteId ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
+        <Link prefetch={false} href={q({ site: "" })} className={`rounded-[6px] border px-3 py-1 text-[12px] ${!siteId ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
           Semua site
         </Link>
         {r.site.map((s) => (
-          <Link prefetch={false} key={s.id} href={q({ site: s.id })} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] ${siteId === s.id ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
+          <Link prefetch={false} key={s.id} href={q({ site: s.id })} className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1 text-[12px] ${siteId === s.id ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
             <span className="inline-block size-2.5 rounded-full" style={{ background: warna.get(s.id) }} />
             {s.kode} · {s.nama}
           </Link>

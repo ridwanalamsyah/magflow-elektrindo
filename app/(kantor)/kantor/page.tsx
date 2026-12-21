@@ -253,7 +253,7 @@ export default async function HariIni() {
                       <IkonPanel nama={IKON_GRUP[g.id]} className="size-[18px]" />
                     </span>
                     <h2 className="flex-1 text-isi font-semibold text-teks">{g.judul}</h2>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${merah ? "bg-bahaya text-white" : "bg-latar text-teks-2"}`}>{g.butir.length}</span>
+                    <span className={`rounded-[6px] px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${merah ? "bg-bahaya text-white" : "bg-latar text-teks-2"}`}>{g.butir.length}</span>
                   </div>
                   <ul className="bertahap divide-y divide-garis" style={{ "--jeda": "250ms" } as React.CSSProperties}>
                     {g.butir.map((b) => (

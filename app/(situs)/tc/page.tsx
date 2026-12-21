@@ -125,7 +125,7 @@ export default function HalamanTc() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`min-h-[42px] rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
+                  className={`min-h-[42px] rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
                     tab === t.id
                       ? "border-white bg-white text-[#0B1A33]"
                       : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"

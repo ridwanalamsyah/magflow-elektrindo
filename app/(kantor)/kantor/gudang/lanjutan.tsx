@@ -47,7 +47,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
       />
       <div className="mb-4 flex gap-2 text-label">
         {(["aktif", "selesai", "semua"] as const).map((s) => (
-          <Link key={s} prefetch={false} href={`/kantor/gudang?tab=permintaan&status=${s}`} className={`rounded-full border px-3 py-1 ${filter === s ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
+          <Link key={s} prefetch={false} href={`/kantor/gudang?tab=permintaan&status=${s}`} className={`rounded-[6px] border px-3 py-1 ${filter === s ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
             {s === "aktif" ? "Berjalan" : s === "selesai" ? "Selesai" : "Semua"}
           </Link>
         ))}

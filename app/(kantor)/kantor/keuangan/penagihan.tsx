@@ -112,7 +112,7 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
           <Link prefetch={false}
             key={k}
             href={k ? `/kantor/keuangan?tab=arsip&jenis=${k}` : "/kantor/keuangan?tab=arsip"}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-label whitespace-nowrap ${(jenis ?? "") === k ? "border-aksen bg-[#EAF0F9] text-aksen" : "border-garis bg-kartu text-teks-2 hover:text-teks"}`}
+            className={`shrink-0 rounded-[8px] border px-3 py-1.5 text-label whitespace-nowrap ${(jenis ?? "") === k ? "border-aksen bg-[#EAF0F9] text-aksen" : "border-garis bg-kartu text-teks-2 hover:text-teks"}`}
           >
             {l}
           </Link>

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
 import { KabelListrik } from "./KakiHidup";
+import { WA_NUMBER } from "./data";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
@@ -193,7 +194,6 @@ export function ShellSitus({
   heroGelap?: boolean;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { lang, isEn, toggleLang } = useBahasa();
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -210,7 +210,6 @@ export function ShellSitus({
     const r = el.getBoundingClientRect();
     if (induk) setSorot({ x: r.left - induk.left, w: r.width });
   }
-  const [kodeFooter, setKodeFooter] = useState("");
 
   function bukaMenu() {
     setMenuMounted(true);
@@ -248,13 +247,6 @@ export function ShellSitus({
       window.removeEventListener("keydown", onKey);
     };
   }, [menuMounted]);
-
-  function cekQrFooter(e: React.FormEvent) {
-    e.preventDefault();
-    const bersih = kodeFooter.trim().toUpperCase();
-    if (!bersih) return;
-    router.push(`/verifikasi/${encodeURIComponent(bersih)}`);
-  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-[#0B192F]">
@@ -423,98 +415,95 @@ export function ShellSitus({
       </main>
 
       <footer className="mf-kaki">
-        <div className="ant-section relative">
-          {/* Kolom tautan: semua mulai di garis grid yang sama */}
-          <div className="grid grid-cols-2 gap-x-2 gap-y-10 pt-16 pb-12 sm:grid-cols-4 sm:pt-20 sm:pb-16 lg:grid-cols-12 lg:pt-24">
-            {[
-              {
-                judul: isEn ? "Services" : "Layanan",
-                isi: [
-                  { href: "/layanan", label: isEn ? "Substation & installation" : "Gardu induk & instalasi" },
-                  { href: "/tc", label: isEn ? "Testing & commissioning" : "Pengujian & komisioning" },
-                  { href: "/kalkulator", label: isEn ? "Solar PV calculator" : "Kalkulator PLTS" },
-                  { href: "/proyek", label: isEn ? "Projects" : "Proyek" },
-                ],
-              },
-              {
-                judul: isEn ? "Company" : "Perusahaan",
-                isi: [
-                  { href: "/tentang", label: isEn ? "About" : "Tentang kami" },
-                  { href: "/karier", label: isEn ? "Careers" : "Karier" },
-                  { href: "/kontak", label: isEn ? "Contact" : "Kontak" },
-                ],
-              },
-              {
-                judul: isEn ? "Resources" : "Sumber",
-                isi: [
-                  { href: "/assets/docs/company-profile-magflow-elektrindo-persada.pdf", label: isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)", unduh: true },
-                  { href: "/aplikasi", label: isEn ? "Android app" : "Aplikasi Android" },
-                  { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },
-                ],
-              },
-            ].map((k) => (
-              <nav key={k.judul} aria-label={k.judul} className="lg:col-span-2">
-                <p className="mf-kaki-label">{k.judul}</p>
-                <ul className="mt-4 space-y-2.5">
-                  {k.isi.map((t) => (
-                    <li key={t.href}>
-                      {"unduh" in t ? (
-                        <a href={t.href} download className="mf-kaki-tautan">
-                          {t.label}
-                        </a>
-                      ) : (
-                        <Link href={t.href} className="mf-kaki-tautan">
-                          {t.label}
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-
-            <div className="col-span-2 sm:col-span-1 lg:col-span-2">
-              <p className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</p>
-              <address className="mt-4 space-y-2.5 text-[14px] leading-[1.5] text-white/70 not-italic">
-                <span className="block">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</span>
-                <a href="mailto:magflow.e.persada@gmail.com" className="mf-kaki-tautan block [overflow-wrap:anywhere]">
-                  magflow.e.persada@gmail.com
-                </a>
-              </address>
+        <div className="ant-section">
+          <div className="grid gap-y-12 pt-16 pb-14 sm:pt-20 lg:grid-cols-12 lg:gap-x-8 lg:pt-24 lg:pb-20">
+            {/* Identitas & kontak */}
+            <div className="lg:col-span-5">
+              <MagflowBrandLockup mode="navy-surface" size="footer" />
+              <p className="mt-6 max-w-[38ch] text-[15px] leading-[1.6] text-white/65">
+                {isEn
+                  ? "Substations 70–500 kV, protection testing & commissioning, and industrial solar PV across Indonesia since 2020."
+                  : "Gardu induk 70–500 kV, pengujian & komisioning proteksi, dan PLTS industri di seluruh Indonesia sejak 2020."}
+              </p>
+              <dl className="mt-8 grid gap-4 text-[14px] sm:grid-cols-2 lg:grid-cols-1">
+                <div>
+                  <dt className="mf-kaki-label">WhatsApp</dt>
+                  <dd className="mt-1.5">
+                    <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mf-kaki-tautan">
+                      +62 812-1061-6143
+                    </a>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="mf-kaki-label">Email</dt>
+                  <dd className="mt-1.5">
+                    <a href="mailto:magflow.e.persada@gmail.com" className="mf-kaki-tautan [overflow-wrap:anywhere]">
+                      magflow.e.persada@gmail.com
+                    </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <dt className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</dt>
+                  <dd className="mt-1.5 text-white/70">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="col-span-2 sm:col-span-4 lg:col-span-4">
-              <label htmlFor="input-cek-qr-footer" className="mf-kaki-label">
-                {isEn ? "Verify a QR test report" : "Cek sertifikat uji QR"}
-              </label>
-              <form onSubmit={cekQrFooter} className="mt-4 flex items-center gap-2 rounded-[10px] border border-white/18 bg-white/[0.04] p-1.5 pl-4 focus-within:border-[#8AB8FF]">
-                <input
-                  id="input-cek-qr-footer"
-                  name="kode_laporan_qr"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={kodeFooter}
-                  onChange={(e) => setKodeFooter(e.target.value)}
-                  placeholder="UJI-2026-081"
-                  className="min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/40 focus:outline-none"
-                />
-                <button type="submit" className="h-10 shrink-0 rounded-[8px] bg-white px-4 text-[14px] font-medium text-[#0B192F] transition-colors hover:bg-[#8AB8FF]">
-                  {isEn ? "Verify" : "Periksa"}
-                </button>
-              </form>
-              <p className="mt-3 text-[13px] leading-[1.5] text-white/50">
-                {isEn ? "Every Magflow test report carries a QR code you can verify here." : "Setiap laporan uji Magflow memiliki kode QR yang bisa diperiksa di sini."}
-              </p>
+            {/* Kolom tautan */}
+            <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:col-span-6 lg:col-start-7">
+              {[
+                {
+                  judul: isEn ? "Services" : "Layanan",
+                  isi: [
+                    { href: "/layanan", label: isEn ? "Substation & installation" : "Gardu induk & instalasi" },
+                    { href: "/tc", label: isEn ? "Testing & commissioning" : "Pengujian & komisioning" },
+                    { href: "/kalkulator", label: isEn ? "Solar PV calculator" : "Kalkulator PLTS" },
+                    { href: "/proyek", label: isEn ? "Projects" : "Proyek" },
+                  ],
+                },
+                {
+                  judul: isEn ? "Company" : "Perusahaan",
+                  isi: [
+                    { href: "/tentang", label: isEn ? "About" : "Tentang kami" },
+                    { href: "/karier", label: isEn ? "Careers" : "Karier" },
+                    { href: "/kontak", label: isEn ? "Contact" : "Kontak" },
+                  ],
+                },
+                {
+                  judul: isEn ? "Resources" : "Sumber",
+                  isi: [
+                    { href: "/assets/docs/company-profile-magflow-elektrindo-persada.pdf", label: isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)", unduh: true },
+                    { href: "/aplikasi", label: isEn ? "Android app" : "Aplikasi Android" },
+                    { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },
+                  ],
+                },
+              ].map((k) => (
+                <nav key={k.judul} aria-label={k.judul}>
+                  <p className="mf-kaki-label">{k.judul}</p>
+                  <ul className="mt-4 space-y-3">
+                    {k.isi.map((t) => (
+                      <li key={t.href}>
+                        {"unduh" in t ? (
+                          <a href={t.href} download className="mf-kaki-tautan">
+                            {t.label}
+                          </a>
+                        ) : (
+                          <Link href={t.href} className="mf-kaki-tautan">
+                            {t.label}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
             </div>
           </div>
-        </div>
 
-        {/* Baris bawah */}
-        <div className="ant-section">
-          <div className="flex flex-col gap-3 border-t border-white/12 py-6 text-[13px] text-white/55 sm:flex-row sm:items-center sm:justify-between">
+          {/* Baris bawah */}
+          <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 PT. Magflow Elektrindo Persada</p>
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-6">
               <button type="button" onClick={toggleLang} className="transition-colors hover:text-white">
                 {lang === "id" ? "English" : "Bahasa Indonesia"}
               </button>
@@ -525,7 +514,7 @@ export function ShellSitus({
           </div>
         </div>
 
-        {/* Paling bawah: menara transmisi dengan arus mengalir */}
+        {/* Paling bawah: kabel transmisi dengan arus mengalir */}
         <KabelListrik />
       </footer>
     </div>

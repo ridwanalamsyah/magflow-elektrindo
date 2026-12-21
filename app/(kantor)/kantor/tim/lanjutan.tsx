@@ -27,7 +27,7 @@ export function TabSdm({ aktif }: { aktif: string }) {
   return (
     <div className="mb-5 flex flex-wrap gap-2 text-label">
       {item.map((t) => (
-        <Link key={t.id} prefetch={false} href={t.href} className={`rounded-full border px-3.5 py-1.5 transition-colors ${aktif === t.id ? "border-aksen bg-aksen/10 font-medium text-aksen" : "border-garis bg-kartu text-teks-2 hover:border-aksen/40"}`}>
+        <Link key={t.id} prefetch={false} href={t.href} className={`rounded-[8px] border px-3.5 py-1.5 transition-colors ${aktif === t.id ? "border-aksen bg-aksen/10 font-medium text-aksen" : "border-garis bg-kartu text-teks-2 hover:border-aksen/40"}`}>
           {t.label}
         </Link>
       ))}
@@ -162,7 +162,7 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
       <TabSdm aktif="kinerja" />
       <div className="mb-4 flex flex-wrap gap-2 text-label">
         {pilihan.map((x) => (
-          <Link key={x} prefetch={false} href={`/kantor/tim?tab=kinerja&periode=${x}`} className={`rounded-full border px-3 py-1 ${x === p ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
+          <Link key={x} prefetch={false} href={`/kantor/tim?tab=kinerja&periode=${x}`} className={`rounded-[6px] border px-3 py-1 ${x === p ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
             {x.replace("-H1", " semester 1").replace("-H2", " semester 2")}
           </Link>
         ))}

@@ -121,7 +121,7 @@ export function MatriksStandarItp({ isEn = false }: { isEn?: boolean }) {
         ))}
       </div>
 
-      <div className="overflow-x-auto border border-[#15499A]/15 bg-white">
+      <div className="overflow-x-auto border border-[#15499A]/15 bg-white rounded-[14px]">
         <table className="w-full min-w-[640px] text-left text-[14px]">
           <thead className="border-b border-[#15499A]/15 bg-[#EBF3FC] text-[#0B192F]">
             <tr>
@@ -184,7 +184,7 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
   const sampel = CONTOH_SERTIFIKAT[pratinjauKode];
 
   return (
-    <div className="border border-[#15499A]/16 bg-[#EBF3FC] p-6 sm:p-8">
+    <div className="border border-[#15499A]/16 bg-[#EBF3FC] p-6 sm:p-8 rounded-[14px] overflow-hidden">
       <h3 className="u-pilat-20 text-[#0B192F]">
         {isEn ? "Verify T&C Test Certificate" : "Cek Keaslian Laporan Uji"}
       </h3>
@@ -249,7 +249,7 @@ export function VerifikasiLaporanPublik({ isEn = false }: { isEn?: boolean }) {
       </div>
 
       {sampel && (
-        <div className="mt-7 border border-[#15499A]/15 bg-white p-6">
+        <div className="mt-7 border border-[#15499A]/15 bg-white p-6 rounded-[14px] overflow-hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="u-pilat-15 text-[#15499A] tabular-nums">{pratinjauKode}</span>
             <span className="text-[14px] text-[#243247]/80">{sampel.standar}</span>
@@ -308,7 +308,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
   )}`;
 
   return (
-    <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-8">
+    <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-8 rounded-[14px] overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="u-pilat-20 text-[#0B192F]">
           {isEn ? "Equipment Dispatch" : "Sewa & Mobilisasi Alat Uji"}
@@ -326,7 +326,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
             name="instrumen_uji"
             value={alatId}
             onChange={(e) => setAlatId(e.target.value)}
-            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-[15px]"
+            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-[15px] rounded-[10px]"
           >
             {ALAT_SEWA.map((a) => (
               <option key={a.id} value={a.id}>
@@ -349,7 +349,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
             max={60}
             value={hari}
             onChange={(e) => setHari(Math.max(1, Number(e.target.value)))}
-            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums focus:border-[#15499A] sm:text-[15px]"
+            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums focus:border-[#15499A] sm:text-[15px] rounded-[10px]"
           />
         </div>
 
@@ -362,7 +362,7 @@ export function EstimatorSewaAlat({ isEn = false }: { isEn?: boolean }) {
             name="wilayah_mobilisasi"
             value={wilayah}
             onChange={(e) => setWilayah(e.target.value)}
-            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-[15px]"
+            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-[15px] rounded-[10px]"
           >
             {Object.keys(MOBILISASI_WILAYAH).map((w) => (
               <option key={w}>{w}</option>

@@ -275,7 +275,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/80" />
 
-          <div className="relative z-10 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-9 lg:px-10 lg:pb-9">
+          <div className="relative z-10 mx-auto w-full max-w-[1680px] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-9">
             <h1 className="on-judul max-w-[13ch] text-[44px] leading-[1.02] font-light tracking-[-0.02em] sm:text-[64px] lg:text-[84px]">
               {(h ? (isEn ? h.judul_en : h.judul_id).split("\n") : isEn ? ["The power layer", "for Indonesia’s grid."] : ["Lapisan daya", "untuk jaringan Indonesia."]).map((baris, i) => (
                 <span key={baris} className="ant-line-mask block">
@@ -870,7 +870,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           <div
             onClick={(e) => e.stopPropagation()}
             data-state={modalTerbuka ? "open" : "closed"}
-            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)]"
+            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)] rounded-[14px]"
           >
             <div className="relative aspect-[16/10] bg-[#0B1A33]">
               <img

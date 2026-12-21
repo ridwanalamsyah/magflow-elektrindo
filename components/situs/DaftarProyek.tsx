@@ -99,7 +99,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
               placeholder={
                 isEn ? "Search client, city, or voltage…" : "Cari klien, kota, atau tegangan…"
               }
-              className="h-11 w-full border border-white/30 bg-white px-3.5 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
+              className="rounded-[10px] h-11 w-full border border-white/30 bg-white px-3.5 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
             />
           </div>
         </div>
@@ -108,7 +108,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
       <section className="bg-white py-14 lg:py-20">
         <div className="ant-shell">
           {daftar.length === 0 ? (
-            <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">
+            <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center rounded-[14px] overflow-hidden">
               <p className="u-pilat-20 text-[#0B192F]">
                 {isEn
                   ? `No projects match “${cari || filter}”`
@@ -139,7 +139,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
                     key={p.id}
                     type="button"
                     onClick={() => bukaModal(p)}
-                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#15499A] hover:shadow-[0_14px_28px_-18px_rgba(21,73,154,0.25)] active:translate-y-0 active:scale-[0.99]"
+                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#15499A] hover:shadow-[0_14px_28px_-18px_rgba(21,73,154,0.25)] active:translate-y-0 active:scale-[0.99] rounded-[14px] overflow-hidden"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#15499A]/14 bg-[#F6F5F0]">
                       <img
@@ -184,7 +184,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
             </div>
           )}
 
-          <div className="ant-carbon-surface mt-16 flex flex-wrap items-center justify-between gap-6 border border-white/12 p-8 sm:p-10">
+          <div className="rounded-[14px] overflow-hidden ant-carbon-surface mt-16 flex flex-wrap items-center justify-between gap-6 border border-white/12 p-8 sm:p-10">
             <div>
               <h2 className="u-h4 text-white">
                 {isEn
@@ -216,7 +216,7 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
           <div
             onClick={(e) => e.stopPropagation()}
             data-state={modalTerbuka ? "open" : "closed"}
-            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)]"
+            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)] rounded-[14px]"
           >
             <div className="relative aspect-[16/10] bg-[#0B1A33]">
               <img

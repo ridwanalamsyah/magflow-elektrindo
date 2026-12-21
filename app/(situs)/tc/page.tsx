@@ -150,7 +150,7 @@ export default function HalamanTc() {
 
               <MatriksStandarItp isEn={isEn} />
 
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-8">
+              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-8 rounded-[14px] overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/15 pb-4">
                   <div>
                     <h3 className="u-pilat-20 text-[#0B192F]">
@@ -217,7 +217,7 @@ export default function HalamanTc() {
                 {STUDI_KASUS_TC.map((sk) => (
                   <div
                     key={sk.judul}
-                    className="group flex flex-col border border-[#15499A]/16 bg-white transition-colors duration-200 hover:border-[#15499A]/45"
+                    className="group flex flex-col border border-[#15499A]/16 bg-white transition-colors duration-200 hover:border-[#15499A]/45 rounded-[14px] overflow-hidden"
                   >
                     <div className="aspect-[16/9] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
                       <img

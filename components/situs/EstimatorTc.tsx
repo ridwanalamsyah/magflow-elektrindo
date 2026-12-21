@@ -170,7 +170,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
   return (
     <div className="grid items-start gap-7 lg:grid-cols-12">
       {/* Input Panel — Unified 0px Architectural Magflow Surface (RX-AS-10 Shape Lock) */}
-      <div className="space-y-6 border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-7 lg:col-span-5">
+      <div className="space-y-6 border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-7 lg:col-span-5 rounded-[14px] overflow-hidden">
         <div>
           <span className="mb-2 block text-[13px] font-semibold text-[#0B192F]">
             {isEn ? "System voltage level" : "Level tegangan sistem"}
@@ -213,7 +213,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
               max={12}
               value={bayTrafo}
               onChange={(e) => setBayTrafo(Math.max(0, Number(e.target.value)))}
-              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
             />
           </div>
           <div>
@@ -228,7 +228,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
               max={16}
               value={bayLine}
               onChange={(e) => setBayLine(Math.max(0, Number(e.target.value)))}
-              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
             />
           </div>
           <div>
@@ -243,7 +243,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
               max={8}
               value={bayKopel}
               onChange={(e) => setBayKopel(Math.max(0, Number(e.target.value)))}
-              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+              className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
             />
           </div>
         </div>
@@ -283,7 +283,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
             id="tc-lokasi-proyek"
             value={lokasi}
             onChange={(e) => setLokasi(e.target.value)}
-            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+            className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
           >
             <option>Jawa Barat / Jabodetabek</option>
             <option>Jawa Tengah / DIY / Jawa Timur</option>
@@ -348,7 +348,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
                 {hasil.cfg.standar.map((st) => (
                   <span
                     key={st}
-                    className="border border-white/25 bg-white/8 px-2.5 py-1 text-[12px] font-medium text-white tabular-nums"
+                    className="rounded-[6px] border border-white/25 bg-white/8 px-2.5 py-1 text-[12px] font-medium text-white tabular-nums"
                   >
                     {st}
                   </span>
@@ -358,7 +358,7 @@ export function EstimatorTc({ isEn = false }: { isEn?: boolean }) {
           </div>
         </div>
 
-        <div className="border border-[#15499A]/16 bg-white p-6">
+        <div className="border border-[#15499A]/16 bg-white p-6 rounded-[14px] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="u-pilat-20 text-[#0B192F]">
               {isEn ? "Included Mandatory Tests" : "Daftar Item Pengujian Wajib"} ({hasil.daftarUji.length})

@@ -83,7 +83,7 @@ export default function HalamanKontak() {
       <section className="bg-white py-12 sm:py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-8 sm:gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F6F5F0] text-[14.5px]">
+            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F6F5F0] text-[14.5px] rounded-[14px] overflow-hidden">
               <a
                 href={`https://wa.me/${WA_NUMBER}`}
                 target="_blank"
@@ -131,7 +131,7 @@ export default function HalamanKontak() {
               </div>
             </div>
 
-            <div className="overflow-hidden border border-[#15499A]/16 bg-white">
+            <div className="overflow-hidden border border-[#15499A]/16 bg-white rounded-[14px]">
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d992.0!2d107.5578492!3d-7.0476329!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68ed2747ebb4b5%3A0x2e03f87bbc31e8b3!2sMagflow!5e0!3m2!1sid!2sid!4v1744200000000!5m2!1sid!2sid"
                 width="100%"
@@ -143,7 +143,7 @@ export default function HalamanKontak() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-[#15499A]/16 bg-[#EBF3FC] px-4 py-3 sm:px-6 rounded-[14px] overflow-hidden">
               <a
                 href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
                 download="Company_Profile_Magflow_Elektrindo_Persada_2026.pdf"
@@ -164,7 +164,7 @@ export default function HalamanKontak() {
             <form
               onSubmit={(e) => void handleSubmit(e)}
               noValidate
-              className="relative border border-[#15499A]/18 bg-white p-5 sm:p-10"
+              className="relative border border-[#15499A]/18 bg-white p-5 sm:p-10 rounded-[14px] overflow-hidden"
             >
               <input
                 type="text"
@@ -202,7 +202,7 @@ export default function HalamanKontak() {
                       value={fn}
                       onChange={(e) => setFn(e.target.value)}
                       placeholder="Budi Santoso…"
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                     />
                   </div>
                   <div>
@@ -223,7 +223,7 @@ export default function HalamanKontak() {
                       value={fw}
                       onChange={(e) => setFw(e.target.value)}
                       placeholder="081210616143…"
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] tabular-nums transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] tabular-nums transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                     />
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export default function HalamanKontak() {
                       value={fc}
                       onChange={(e) => setFc(e.target.value)}
                       placeholder="PT. Contoh Industri…"
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                     />
                   </div>
                   <div>
@@ -259,7 +259,7 @@ export default function HalamanKontak() {
                       name="layanan"
                       value={fsel}
                       onChange={(e) => setFsel(e.target.value)}
-                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
+                      className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                     >
                       <option value="">{isEn ? "Select service…" : "Pilih layanan…"}</option>
                       <option value="Testing & Commissioning">Testing &amp; Commissioning</option>
@@ -290,7 +290,7 @@ export default function HalamanKontak() {
                         ? "e.g. Cikarang 150/20 kV bay transformer testing, target outage June 2026…"
                         : "mis. Pengujian bay trafo 150/20 kV Cikarang, jadwal padam Juni 2026…"
                     }
-                    className="w-full border border-[#15499A]/25 bg-[#F8FAFD] p-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm"
+                    className="w-full border border-[#15499A]/25 bg-[#F8FAFD] p-3.5 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                   />
                 </div>
 
@@ -306,7 +306,7 @@ export default function HalamanKontak() {
                   {formOk && (
                     <p
                       role="status"
-                      className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3 text-[13.5px] font-medium text-[#0B192F]"
+                      className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3 text-[13.5px] font-medium text-[#0B192F] rounded-[14px] overflow-hidden"
                     >
                       {isEn
                         ? "Your project inquiry has been saved. "

@@ -59,7 +59,7 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={item.no}
-                  className={`group flex flex-col border border-[#15499A]/16 transition-colors hover:border-[#15499A] ${
+                  className={`rounded-[14px] overflow-hidden group flex flex-col border border-[#15499A]/16 transition-colors hover:border-[#15499A] ${
                     isSolar ? "bg-[#F6F5F0]" : "bg-[#EBF3FC]/60"
                   }`}
                 >
@@ -144,11 +144,11 @@ export default function HalamanLayanan() {
           </div>
 
           <div className="space-y-6 lg:col-span-6">
-            <div className="overflow-hidden border border-white/16 bg-white/5 p-2">
+            <div className="rounded-[14px] overflow-hidden border border-white/16 bg-white/5 p-2">
               <RelayTestingCanvas />
             </div>
 
-            <div className="border border-white/16 bg-white/[0.04] p-6">
+            <div className="rounded-[14px] overflow-hidden border border-white/16 bg-white/[0.04] p-6">
               <h3 className="u-pilat-15 text-[#8AB8FF]">
                 {isEn ? "Standard T&C Test Scope" : "Lingkup Pengujian Standar"}
               </h3>
@@ -186,7 +186,7 @@ export default function HalamanLayanan() {
 
           <div className="space-y-4 lg:col-span-7">
             <div className="flex justify-end">
-              <div className="inline-flex border border-[#15499A]/25 bg-white">
+              <div className="inline-flex border border-[#15499A]/25 bg-white rounded-[10px] overflow-hidden">
                 {(
                   [
                     { id: "foto", label: isEn ? "Site Photo" : "Foto Lapangan" },
@@ -210,7 +210,7 @@ export default function HalamanLayanan() {
             </div>
 
             {cirataMode === "foto" ? (
-              <div className="overflow-hidden border border-[#15499A]/16 bg-white">
+              <div className="overflow-hidden border border-[#15499A]/16 bg-white rounded-[14px]">
                 <img
                   src="/assets/generated/img-69238ca7f2343e93.jpg"
                   alt="PLTS Terapung Cirata 145 MWac"
@@ -221,7 +221,7 @@ export default function HalamanLayanan() {
                 />
               </div>
             ) : (
-              <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33] p-2">
+              <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33] p-2 rounded-[14px]">
                 <FloatingSolarCanvas />
               </div>
             )}
@@ -256,7 +256,7 @@ export default function HalamanLayanan() {
               return (
                 <div
                   key={txt.title}
-                  className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A]"
+                  className="flex flex-col border border-[#15499A]/16 bg-white transition-colors hover:border-[#15499A] rounded-[14px] overflow-hidden"
                 >
                   <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#F8FAFD]">
                     <img

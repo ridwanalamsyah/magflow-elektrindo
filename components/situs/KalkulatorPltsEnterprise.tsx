@@ -197,7 +197,7 @@ export function KalkulatorPltsEnterprise({
             <button
               type="button"
               onClick={resetSemua}
-              className="min-h-[44px] border border-[#15499A]/25 bg-white px-4 text-[13px] font-medium text-[#0B192F] transition-colors hover:border-[#15499A] hover:bg-[#EBF3FC]"
+              className="min-h-[44px] border border-[#15499A]/25 bg-white px-4 text-[13px] font-medium text-[#0B192F] transition-colors hover:border-[#15499A] hover:bg-[#EBF3FC] rounded-[14px] overflow-hidden"
             >
               {isEn ? "Reset parameters" : "Atur ulang parameter"}
             </button>
@@ -207,7 +207,7 @@ export function KalkulatorPltsEnterprise({
             <button
               type="button"
               onClick={resetSemua}
-              className="min-h-[44px] border border-[#15499A]/25 bg-white px-4 text-[13px] font-medium text-[#0B192F] transition-colors hover:border-[#15499A] hover:bg-[#EBF3FC]"
+              className="min-h-[44px] border border-[#15499A]/25 bg-white px-4 text-[13px] font-medium text-[#0B192F] transition-colors hover:border-[#15499A] hover:bg-[#EBF3FC] rounded-[14px] overflow-hidden"
             >
               {isEn ? "Reset parameters" : "Atur ulang parameter"}
             </button>
@@ -216,7 +216,7 @@ export function KalkulatorPltsEnterprise({
 
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* PANEL INPUT — Unified 0px Architectural Magflow Surface */}
-          <div className="space-y-6 border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-7 lg:col-span-5">
+          <div className="space-y-6 border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-7 lg:col-span-5 rounded-[14px] overflow-hidden">
             <div>
               <span className="mb-2 block text-[13px] font-semibold text-[#0B192F]">
                 {isEn ? "System architecture" : "Tipe sistem PLTS"}
@@ -271,7 +271,7 @@ export function KalkulatorPltsEnterprise({
                   step="0.5"
                   value={kwhHari}
                   onChange={(e) => setKwhHari(Math.max(0, Number(e.target.value)))}
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base font-medium text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 />
               </div>
               <div>
@@ -287,7 +287,7 @@ export function KalkulatorPltsEnterprise({
                   value={tagihan}
                   onChange={(e) => ubahTagihan(e.target.value)}
                   placeholder="2600000…"
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 />
               </div>
             </div>
@@ -301,7 +301,7 @@ export function KalkulatorPltsEnterprise({
                   id="plts-tarif"
                   value={tarifMode}
                   onChange={(e) => setTarifMode(e.target.value)}
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 >
                   <option value="1441">Rp1.441 / kWh (R1/B1)</option>
                   <option value="1699">Rp1.699 / kWh (R2/R3/B2)</option>
@@ -316,7 +316,7 @@ export function KalkulatorPltsEnterprise({
                     aria-label={isEn ? "Custom tariff per kWh" : "Tarif manual per kWh"}
                     value={tarifCustom}
                     onChange={(e) => setTarifCustom(Number(e.target.value))}
-                    className="mt-2 h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums sm:text-sm"
+                    className="mt-2 h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums sm:text-sm rounded-[10px]"
                   />
                 )}
               </div>
@@ -329,7 +329,7 @@ export function KalkulatorPltsEnterprise({
                   id="plts-wilayah"
                   value={psh}
                   onChange={(e) => setPsh(Number(e.target.value))}
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 >
                   {WILAYAH_PSH.map((w) => (
                     <option key={w.labelId} value={w.psh}>
@@ -352,7 +352,7 @@ export function KalkulatorPltsEnterprise({
                   min={0}
                   value={luasAtap}
                   onChange={(e) => setLuasAtap(Math.max(0, Number(e.target.value)))}
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 />
               </div>
               <div>
@@ -363,7 +363,7 @@ export function KalkulatorPltsEnterprise({
                   id="plts-modul-wp"
                   value={wpMode}
                   onChange={(e) => setWpMode(e.target.value)}
-                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                  className="h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                 >
                   <option value="450">450 Wp Mono PERC</option>
                   <option value="550">550 Wp Tier-1 (Standar)</option>
@@ -378,7 +378,7 @@ export function KalkulatorPltsEnterprise({
                     aria-label={isEn ? "Custom module wattage" : "Kapasitas modul manual"}
                     value={wpCustom}
                     onChange={(e) => setWpCustom(Number(e.target.value))}
-                    className="mt-2 h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums sm:text-sm"
+                    className="mt-2 h-11 w-full border border-[#15499A]/20 bg-white px-3 text-base tabular-nums sm:text-sm rounded-[10px]"
                   />
                 )}
               </div>
@@ -408,7 +408,7 @@ export function KalkulatorPltsEnterprise({
                       max={98}
                       value={effPct}
                       onChange={(e) => setEffPct(Number(e.target.value))}
-                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs"
+                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs rounded-[10px]"
                     />
                   </div>
                   <div>
@@ -422,7 +422,7 @@ export function KalkulatorPltsEnterprise({
                       max={60}
                       value={bufferPct}
                       onChange={(e) => setBufferPct(Number(e.target.value))}
-                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs"
+                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs rounded-[10px]"
                     />
                   </div>
                   <div>
@@ -436,7 +436,7 @@ export function KalkulatorPltsEnterprise({
                       max={40}
                       value={hargaKwpJuta}
                       onChange={(e) => setHargaKwpJuta(Number(e.target.value))}
-                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs"
+                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs rounded-[10px]"
                     />
                   </div>
                   <div>
@@ -450,7 +450,7 @@ export function KalkulatorPltsEnterprise({
                       max={20}
                       value={eskalasiPct}
                       onChange={(e) => setEskalasiPct(Number(e.target.value))}
-                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs"
+                      className="h-10 w-full border border-[#15499A]/20 bg-white px-2.5 text-base tabular-nums sm:text-xs rounded-[10px]"
                     />
                   </div>
                 </div>
@@ -533,7 +533,7 @@ export function KalkulatorPltsEnterprise({
               )}
             </div>
 
-            <div className="border border-[#15499A]/16 bg-white p-6">
+            <div className="border border-[#15499A]/16 bg-white p-6 rounded-[14px] overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="u-pilat-20 text-[#0B192F]">

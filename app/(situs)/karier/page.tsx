@@ -101,11 +101,11 @@ export default function HalamanKarier() {
               {isEn ? "Open Positions" : "Posisi Terbuka"}
             </h2>
             {memuatDaftar ? (
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14px] text-[#243247]">
+              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14px] text-[#243247] rounded-[14px] overflow-hidden">
                 {isEn ? "Loading open positions…" : "Memuat daftar lowongan aktif…"}
               </div>
             ) : lowongan.length === 0 ? (
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14.5px] leading-[1.55] text-[#243247]">
+              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14.5px] leading-[1.55] text-[#243247] rounded-[14px] overflow-hidden">
                 {isEn
                   ? "No specific project openings are listed today. Submit a general field engineering application using the form on the right."
                   : "Belum ada lowongan proyek spesifik hari ini. Kirimkan profil lamaran umum Anda melalui formulir di samping untuk jadwal mobilisasi berikutnya."}
@@ -148,7 +148,7 @@ export default function HalamanKarier() {
           <aside className="lg:col-span-5">
             <form
               onSubmit={kirimLamaran}
-              className="relative space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8"
+              className="relative space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8 rounded-[14px] overflow-hidden"
             >
               <input
                 type="text"
@@ -171,7 +171,7 @@ export default function HalamanKarier() {
                 {terkirim && (
                   <div
                     role="status"
-                    className="border border-[#15499A]/25 bg-[#EBF3FC] p-4 text-[13.5px] font-medium text-[#0B192F]"
+                    className="border border-[#15499A]/25 bg-[#EBF3FC] p-4 text-[13.5px] font-medium text-[#0B192F] rounded-[14px] overflow-hidden"
                   >
                     {isEn
                       ? "Application saved. HR will reach out via WhatsApp when your profile matches an upcoming mobilization."
@@ -197,7 +197,7 @@ export default function HalamanKarier() {
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
                     placeholder="Andi Pratama…"
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                   />
                 </div>
                 <div>
@@ -217,7 +217,7 @@ export default function HalamanKarier() {
                     value={noHp}
                     onChange={(e) => setNoHp(e.target.value)}
                     placeholder="081210616143…"
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] tabular-nums focus:border-[#15499A] sm:text-sm rounded-[10px]"
                   />
                 </div>
                 <div>
@@ -236,7 +236,7 @@ export default function HalamanKarier() {
                     value={domisili}
                     onChange={(e) => setDomisili(e.target.value)}
                     placeholder="Bandung…"
-                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                    className="h-11 w-full border border-[#15499A]/25 bg-white px-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                   />
                 </div>
                 <div>
@@ -257,7 +257,7 @@ export default function HalamanKarier() {
                         ? "e.g. 3 years 150 kV relay testing with Omicron CMC 356…"
                         : "mis. 3 tahun komisioning relay GI 150 kV memakai Omicron CMC 356…"
                     }
-                    className="w-full border border-[#15499A]/25 bg-white p-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm"
+                    className="w-full border border-[#15499A]/25 bg-white p-3.5 text-base text-[#0B192F] focus:border-[#15499A] sm:text-sm rounded-[10px]"
                   />
                 </div>
                 <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[14px] text-[#0B192F]">

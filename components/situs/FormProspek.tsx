@@ -63,7 +63,7 @@ export function FormProspek({
     return (
       <p
         role="status"
-        className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3.5 text-[14px] font-medium text-[#0B192F]"
+        className="border border-[#15499A]/25 bg-[#EBF3FC] px-4 py-3.5 text-[14px] font-medium text-[#0B192F] rounded-[14px] overflow-hidden"
       >
         {isEn
           ? "Proposal request saved. Our engineer will reach out on WhatsApp within one working day."
@@ -119,7 +119,7 @@ export function FormProspek({
   return (
     <form
       onSubmit={kirim}
-      className="relative w-full space-y-4 border border-[#15499A]/20 bg-[#EBF3FC] p-5 sm:p-6"
+      className="relative w-full space-y-4 border border-[#15499A]/20 bg-[#EBF3FC] p-5 sm:p-6 rounded-[14px] overflow-hidden"
     >
       <input
         type="text"

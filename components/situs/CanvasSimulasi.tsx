@@ -642,7 +642,7 @@ export function RelayTestingCanvas() {
 
  return (
  <div className="space-y-2.5">
- <div className="overflow-hidden border border-white/18 bg-[#030916]">
+ <div className="rounded-[14px] overflow-hidden border border-white/18 bg-[#030916]">
  <canvas ref={ref} className="block w-full" aria-label="Animasi pengujian relay Proteksi Omicron CMC 356" />
  </div>
  <div className="flex flex-wrap items-center gap-1.5">
@@ -934,7 +934,7 @@ export function FloatingSolarCanvas() {
  }, []);
 
  return (
- <div className="overflow-hidden border border-white/18 bg-[#060e1a]">
+ <div className="rounded-[14px] overflow-hidden border border-white/18 bg-[#060e1a]">
  <canvas ref={ref} className="block w-full" aria-label="Animasi PLTS terapung Cirata 145 MWac" />
  </div>
  );

@@ -43,7 +43,7 @@ export default function HalamanAplikasi() {
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell max-w-4xl">
           <h2 className="u-h3 text-[#0B192F]">Panduan Pemasangan Perangkat</h2>
-          <ol className="mt-8 divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F8FAFD]">
+          <ol className="mt-8 divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F8FAFD] rounded-[14px] overflow-hidden">
             {LANGKAH.map((l, i) => (
               <li
                 key={l}
@@ -56,7 +56,7 @@ export default function HalamanAplikasi() {
               </li>
             ))}
           </ol>
-          <p className="mt-8 border border-[#15499A]/18 bg-[#F6F5F0] px-6 py-4 text-[14px] leading-[1.55] text-[#243247]">
+          <p className="mt-8 border border-[#15499A]/18 bg-[#F6F5F0] px-6 py-4 text-[14px] leading-[1.55] text-[#243247] rounded-[14px] overflow-hidden">
             Belum menerima akun, berganti ponsel, atau lupa kata sandi? Hubungi HR. Satu akun hanya
             aktif pada satu perangkat terdaftar, dan perpindahan perangkat disetujui HR melalui Panel
             Kantor.

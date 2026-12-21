@@ -1,260 +1,179 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState } from "react";
 import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
-import { SEKTOR_LIST } from "@/components/situs/data";
+
+const ANGKA = [
+  { n: "2020", id: "Berdiri di Bandung", en: "Founded in Bandung" },
+  { n: "70–500 kV", id: "Gardu induk ditangani", en: "Substation range" },
+  { n: "65+", id: "Proyek selesai", en: "Projects delivered" },
+  { n: "3 ISO", id: "Mutu, lingkungan, K3", en: "Quality, environment, safety" },
+];
+
+const NILAI = [
+  { ikon: "M12 3l7 3v5c0 4.5-3 8.3-7 9.5-4-1.2-7-5-7-9.5V6l7-3z M9 12l2 2 4-4", id: "Keselamatan dulu", en: "Safety first", sub_id: "TBM, JSA, LOTO, APD lengkap", sub_en: "TBM, JSA, LOTO, full PPE" },
+  { ikon: "M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8a4 4 0 100 8 4 4 0 000-8z", id: "Presisi terkalibrasi", en: "Calibrated precision", sub_id: "Omicron, Kocos, Megger", sub_en: "Omicron, Kocos, Megger" },
+  { ikon: "M7 11a3 3 0 100-6 3 3 0 000 6z M17 11a3 3 0 100-6 3 3 0 000 6z M2 20c0-3 2.2-5 5-5s5 2 5 5 M12 20c0-3 2.2-5 5-5s5 2 5 5", id: "Kooperatif", en: "Cooperative", sub_id: "Satu tim dengan PLN & EPC", sub_en: "One team with PLN & EPC" },
+  { ikon: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z", id: "Jejak QR", en: "QR traceable", sub_id: "Setiap laporan bisa dicek", sub_en: "Every report verifiable" },
+];
+
+const SERTIFIKAT = [
+  { k: "ISO 9001:2015", id: "Mutu", en: "Quality" },
+  { k: "ISO 14001:2015", id: "Lingkungan", en: "Environment" },
+  { k: "ISO 45001:2018", id: "K3", en: "OH&S" },
+  { k: "SBU EL004 · IUJK", id: "Konstruksi elektrikal", en: "Electrical construction" },
+];
+
+const SEKTOR = [
+  { img: "/assets/generated/img-13f06096ee3641a2.jpg", id: "Gardu induk", en: "Substations" },
+  { img: "/assets/generated/img-69238ca7f2343e93.jpg", id: "Pembangkit & PLTS", en: "Power & solar" },
+  { img: "/assets/generated/img-5272f6841272ec39.jpg", id: "Industri & manufaktur", en: "Industry" },
+  { img: "/assets/generated/img-347402af3b67d3ea.jpg", id: "Utilitas & BUMN", en: "Utilities & SOEs" },
+];
+
+const TESTIMONI = [
+  {
+    kutip: "Appreciation for completing the KDL HSM#2 project on time and well received.",
+    nama: "Gelar Caesar",
+    peran: "Project Manager · PT. Siemens Indonesia",
+    tanggal: "2018",
+  },
+  {
+    kutip: "Appreciation for the successful completion of GI 150 kV Kentungan II, on time and well received.",
+    nama: "Widyanto Puji Raharjo",
+    peran: "Project Manager · PT. Multi Fabrindo Gemilang",
+    tanggal: "2024",
+  },
+];
 
 export default function HalamanTentang() {
   const { isEn } = useBahasa();
-  const [tab, setTab] = useState<"visi" | "nilai" | "legal">("visi");
 
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={
-          isEn
-            ? "Field Discipline, Triple ISO & Partner Trust"
-            : "Disiplin Rekayasa, Triple ISO & Apresiasi Mitra"
-        }
+        title={isEn ? "Engineering discipline you can verify" : "Disiplin rekayasa yang bisa dibuktikan"}
         description={
           isEn
-            ? "Founded in 2020 in Bandung, West Java, PT. Magflow Elektrindo Persada executes 70–500 kV substations, Testing & Commissioning, solar PV, and preventive maintenance across Indonesia."
-            : "Berdiri sejak 2020 di Bandung, Jawa Barat, PT. Magflow Elektrindo Persada menangani gardu induk 70–500 kV, Testing & Commissioning, PLTS industri, dan pemeliharaan preventif di seluruh Indonesia."
+            ? "Substations, testing & commissioning, and solar PV across Indonesia since 2020."
+            : "Gardu induk, pengujian & komisioning, dan PLTS di seluruh Indonesia sejak 2020."
         }
       />
 
-      {/* Profil & Tab Interaktif */}
-      <section className="border-b border-[#15499A]/15 bg-white py-16 lg:py-24">
-        <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden border border-[#15499A]/16 bg-[#0B1A33]">
-              <img
-                src="/assets/generated/img-1442c51ec5df0d6a.jpg"
-                alt="Gardu Induk 150 kV yang ditangani PT. Magflow Elektrindo Persada"
-                width={1200}
-                height={800}
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-6 lg:col-span-7">
-            <div
-              role="tablist"
-              aria-label={isEn ? "Company sections" : "Bagian profil perusahaan"}
-              className="grid w-full grid-cols-3 border-t border-l border-[#15499A]/20 sm:inline-flex sm:w-auto"
-            >
-              {(
-                [
-                  { id: "visi", label: isEn ? "Vision & Mission" : "Visi & Misi" },
-                  { id: "nilai", label: isEn ? "Core Values" : "Nilai Kerja" },
-                  { id: "legal", label: isEn ? "Certifications" : "Sertifikasi & ISO" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`min-h-[44px] border-r border-b border-[#15499A]/20 px-2.5 text-[12.5px] font-medium transition-colors sm:px-5 sm:text-[13.5px] ${
-                    tab === t.id
-                      ? "bg-[#15499A] text-white"
-                      : "bg-white text-[#243247] hover:bg-[#EBF3FC] hover:text-[#0B192F]"
-                  }`}
-                >
-                  {t.label}
-                </button>
+      {/* Foto + angka kunci */}
+      <section className="bg-white pt-10 sm:pt-14 lg:pt-20">
+        <div className="ant-section">
+          <div className="relative overflow-hidden rounded-[14px] bg-[#0B1A33]">
+            <img
+              src="/assets/generated/img-1442c51ec5df0d6a.jpg"
+              alt={isEn ? "A 150 kV substation built by Magflow" : "Gardu Induk 150 kV yang dikerjakan Magflow"}
+              width={1600}
+              height={900}
+              className="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
+            />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+            <dl className="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-px p-4 sm:grid-cols-4 sm:p-6 lg:p-8">
+              {ANGKA.map((a) => (
+                <div key={a.n} className="py-2 text-white sm:py-0">
+                  <dt className="text-[28px] leading-none font-light tracking-[-0.02em] sm:text-[40px] lg:text-[52px]">{a.n}</dt>
+                  <dd className="mt-2 text-[13px] text-white/75 sm:text-[14px]">{isEn ? a.en : a.id}</dd>
+                </div>
               ))}
-            </div>
-
-            {tab === "visi" && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="border border-[#15499A]/16 bg-[#EBF3FC] p-6">
-                  <h2 className="u-pilat-20 text-[#0B192F]">{isEn ? "Vision" : "Visi"}</h2>
-                  <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
-                    {isEn
-                      ? "To be Indonesia's most reliable and cooperative engineering partner across high-voltage power systems, commissioning, and solar energy."
-                      : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi surya yang paling andal serta kooperatif bagi utilitas dan industri di Indonesia."}
-                  </p>
-                </div>
-                <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6">
-                  <h2 className="u-pilat-20 text-[#0B192F]">{isEn ? "Mission" : "Misi"}</h2>
-                  <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
-                    {isEn
-                      ? "Execute every switchyard and solar project with zero-accident HSE discipline, calibrated instruments, QR-verified reporting, and on-time handover."
-                      : "Menjalankan setiap proyek dengan keselamatan kerja zero-accident, alat uji terkalibrasi, pelaporan lapangan ber-QR, dan serah terima tepat jadwal."}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {tab === "nilai" && (
-              <div className="grid border-t border-l border-[#15499A]/16 sm:grid-cols-2">
-                {[
-                  {
-                    j: isEn ? "Zero-Accident Safety" : "Keselamatan K3 Utama",
-                    d: isEn
-                      ? "Mandatory TBM, JSA, LOTO, and full PPE verification before work starts on any switchyard."
-                      : "Pelaksanaan ketat TBM, JSA, LOTO, dan kelengkapan APD sebelum pekerjaan dimulai di setiap gardu.",
-                  },
-                  {
-                    j: isEn ? "Calibrated Precision" : "Presisi Terkalibrasi",
-                    d: isEn
-                      ? "Omicron, Kocos, and Megger instruments carry active calibration certificates prior to dispatch."
-                      : "Instrumen Omicron, Kocos, dan Megger bersertifikat kalibrasi aktif sebelum dimobilisasi.",
-                  },
-                  {
-                    j: isEn ? "Cooperative Execution" : "Kooperatif di Lapangan",
-                    d: isEn
-                      ? "Direct coordination with PLN supervisors, EPC engineers, and plant asset owners."
-                      : "Koordinasi langsung dengan pengawas PLN, tim kontraktor EPC, dan pemilik fasilitas industri.",
-                  },
-                  {
-                    j: isEn ? "QR Traceability" : "Jejak Uji Berstempel QR",
-                    d: isEn
-                      ? "Witnessed T&C sheets linked to online QR verification and client portal archives."
-                      : "Lembar uji disaksikan klien dengan kode verifikasi QR daring serta arsip Portal Klien.",
-                  },
-                ].map((v) => (
-                  <div key={v.j} className="border-r border-b border-[#15499A]/16 bg-white p-6">
-                    <h3 className="u-pilat-20 text-[#0B192F]">{v.j}</h3>
-                    <p className="mt-2 text-[14.5px] leading-[1.55] text-[#243247]">{v.d}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {tab === "legal" && (
-              <div className="grid border-t border-l border-[#15499A]/16 sm:grid-cols-2">
-                {[
-                  {
-                    k: "ISO 9001:2015",
-                    v: isEn ? "Quality Management System" : "Sistem Manajemen Mutu",
-                  },
-                  {
-                    k: "ISO 14001:2015",
-                    v: isEn ? "Environmental Management" : "Sistem Manajemen Lingkungan",
-                  },
-                  {
-                    k: "ISO 45001:2018",
-                    v: isEn ? "Occupational Health & Safety" : "Keselamatan & Kesehatan Kerja",
-                  },
-                  {
-                    k: "SBU EL004 & IUJK",
-                    v: isEn
-                      ? "Power Transmission & Electrical Construction"
-                      : "Transmisi Tenaga Listrik & Konstruksi Elektrikal",
-                  },
-                ].map((c) => (
-                  <div key={c.k} className="border-r border-b border-[#15499A]/16 bg-[#F8FAFD] p-5">
-                    <p className="u-pilat-15 text-[#15499A]">{c.k}</p>
-                    <p className="mt-1.5 text-[14px] text-[#0B192F]">{c.v}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <AntoraBtn
-                href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf"
-                variant="solid-ink"
-              >
-                {isEn ? "Download Company Profile (PDF)" : "Unduh Profil Perusahaan (PDF)"}
-              </AntoraBtn>
-              <AntoraBtn href="/karier" variant="outline-ink">
-                {isEn ? "View Open Roles" : "Lihat Lowongan Tim"}
-              </AntoraBtn>
-            </div>
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* Sektor Industri */}
-      <section className="border-b border-[#15499A]/15 bg-[#F6F5F0] py-16 lg:py-24">
-        <div className="ant-shell">
-          <h2 className="u-h3 max-w-2xl text-[#0B192F]">
-            {isEn ? "Critical Sectors We Serve" : "Sektor Infrastruktur yang Kami Layani"}
-          </h2>
-
-          <div className="mt-10 grid border-t border-l border-[#15499A]/16 bg-white sm:grid-cols-2 lg:grid-cols-5">
-            {SEKTOR_LIST.map((s) => {
-              const txt = isEn ? s.en : s.id;
-              return (
-                <div key={txt.title} className="border-r border-b border-[#15499A]/16 p-6">
-                  <h3 className="u-pilat-20 text-[#0B192F]">{txt.title}</h3>
-                  <p className="mt-2.5 text-[14px] leading-[1.55] text-[#243247]">{txt.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Surat Penghargaan Resmi Mitra */}
-      <section className="bg-white py-16 lg:py-24">
-        <div className="ant-shell">
-          <h2 className="u-h3 max-w-2xl text-[#0B192F]">
+      {/* Visi: satu kalimat besar */}
+      <section className="bg-white py-16 sm:py-24 lg:py-28">
+        <div className="ant-section grid gap-6 lg:grid-cols-12 lg:gap-x-2">
+          <p className="mf-kaki-label !text-[#15499A] lg:col-span-3">{isEn ? "Our vision" : "Visi kami"}</p>
+          <p data-muncul className="text-[26px] leading-[1.2] font-light tracking-[-0.01em] text-[#0B192F] sm:text-[36px] lg:col-span-9 lg:text-[44px]">
             {isEn
-              ? "Official Letters of Recognition"
-              : "Surat Penghargaan Resmi Mitra Strategis"}
-          </h2>
+              ? "To be Indonesia's most reliable engineering partner for high-voltage power, commissioning, and solar energy."
+              : "Menjadi mitra rekayasa kelistrikan, komisioning, dan energi surya yang paling andal di Indonesia."}
+          </p>
+        </div>
+      </section>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            <div className="flex flex-col justify-between border border-[#15499A]/16 bg-[#EBF3FC] p-8">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/14 pb-4">
-                  <span className="u-pilat-20 text-[#0B192F]">PT. Siemens Indonesia</span>
-                  <span className="bg-white px-2.5 py-1 text-[12px] font-medium text-[#15499A] tabular-nums">
-                    20 Sep 2018 · KDL HSM#2
-                  </span>
-                </div>
-                <blockquote className="mt-5 text-[15px] leading-[1.65] text-[#0B192F]">
-                  “Through this letter, we express our appreciation for the success in completing
-                  the KDL HSM#2 project. We hereby give appreciation to PT. Magflow Elektrindo
-                  Persada, for achieving the project on time and well received.”
-                </blockquote>
-              </div>
-              <div className="mt-6 flex items-center justify-between border-t border-[#15499A]/15 pt-4">
-                <div>
-                  <p className="text-[14.5px] font-semibold text-[#0B192F]">Gelar Caesar</p>
-                  <p className="text-[13px] text-[#243247]">Project Manager · PT. Siemens Indonesia</p>
-                </div>
-                <span className="bg-[#15499A] px-2.5 py-1 text-[11.5px] font-medium text-white">
-                  ✓ On-Time Delivery
+      {/* Nilai kerja: ikon + judul singkat */}
+      <section className="bg-[#F6F5F0] py-16 sm:py-20">
+        <div className="ant-section">
+          <h2 className="u-h3 text-[#0B192F]">{isEn ? "How we work" : "Cara kami bekerja"}</h2>
+          <div className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {NILAI.map((n) => (
+              <div key={n.id} data-muncul className="rounded-[14px] bg-white p-6">
+                <span className="grid size-11 place-items-center rounded-[10px] bg-[#EBF3FC] text-[#15499A]">
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d={n.ikon} />
+                  </svg>
                 </span>
+                <h3 className="mt-6 text-[19px] font-medium text-[#0B192F]">{isEn ? n.en : n.id}</h3>
+                <p className="mt-1.5 text-[14.5px] text-[#4A5568]">{isEn ? n.sub_en : n.sub_id}</p>
               </div>
-            </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            <div className="flex flex-col justify-between border border-[#15499A]/16 bg-[#F6F5F0] p-8">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/14 pb-4">
-                  <span className="u-pilat-20 text-[#0B192F]">PT. Multi Fabrindo Gemilang</span>
-                  <span className="bg-white px-2.5 py-1 text-[12px] font-medium text-[#15499A] tabular-nums">
-                    22 Jan 2024 · GI 150 kV Kentungan II
+      {/* Sektor: foto, bukan paragraf */}
+      <section className="bg-white py-16 sm:py-20">
+        <div className="ant-section">
+          <h2 className="u-h3 text-[#0B192F]">{isEn ? "Sectors we serve" : "Sektor yang kami layani"}</h2>
+          <div className="mt-10 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {SEKTOR.map((s) => (
+              <figure key={s.id} data-muncul className="relative overflow-hidden rounded-[14px] bg-[#0B1A33]">
+                <img src={s.img} alt="" loading="lazy" width={600} height={750} className="aspect-[4/5] w-full object-cover" />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                <figcaption className="absolute inset-x-0 bottom-0 p-4 text-[16px] font-medium text-white sm:p-5 sm:text-[18px]">
+                  {isEn ? s.en : s.id}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sertifikasi: deret singkat */}
+      <section className="bg-white pb-16 sm:pb-20">
+        <div className="ant-section">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {SERTIFIKAT.map((c) => (
+              <div key={c.k} className="flex items-center justify-between gap-3 rounded-[14px] border border-[#15499A]/16 px-5 py-4">
+                <span className="text-[15px] font-semibold text-[#0B192F]">{c.k}</span>
+                <span className="text-[13px] text-[#4A5568]">{isEn ? c.en : c.id}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Apresiasi mitra: kutipan pendek */}
+      <section className="bg-[#0B1A33] py-16 text-white sm:py-24">
+        <div className="ant-section">
+          <p className="mf-kaki-label">{isEn ? "Letters of recognition" : "Surat apresiasi mitra"}</p>
+          <div className="mt-8 grid gap-2 md:grid-cols-2">
+            {TESTIMONI.map((t) => (
+              <figure key={t.nama} className="flex flex-col justify-between rounded-[14px] bg-white/[0.06] p-6 sm:p-8">
+                <blockquote className="text-[20px] leading-[1.35] font-light sm:text-[24px]">“{t.kutip}”</blockquote>
+                <figcaption className="mt-8 flex items-end justify-between gap-4 text-[14px]">
+                  <span>
+                    <span className="block font-medium">{t.nama}</span>
+                    <span className="text-white/60">{t.peran}</span>
                   </span>
-                </div>
-                <blockquote className="mt-5 text-[15px] leading-[1.65] text-[#0B192F]">
-                  “Through this letter we express our appreciation for the successful completion of
-                  the GI 150 kV Kentungan II (Kalasan) project. We hereby give our appreciation to
-                  PT. Magflow Elektrindo Persada, for achieving the project on time and being well
-                  received.”
-                </blockquote>
-              </div>
-              <div className="mt-6 flex items-center justify-between border-t border-[#15499A]/15 pt-4">
-                <div>
-                  <p className="text-[14.5px] font-semibold text-[#0B192F]">Widyanto Puji Raharjo</p>
-                  <p className="text-[13px] text-[#243247]">
-                    Project Manager · PT. Multi Fabrindo Gemilang
-                  </p>
-                </div>
-                <span className="bg-[#15499A] px-2.5 py-1 text-[11.5px] font-medium text-white">
-                  ✓ GI 150 kV Verified
-                </span>
-              </div>
-            </div>
+                  <span className="text-white/50 tabular-nums">{t.tanggal}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <AntoraBtn href="/assets/docs/company-profile-magflow-elektrindo-persada.pdf" variant="white-solid">
+              {isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)"}
+            </AntoraBtn>
+            <AntoraBtn href="/karier" variant="white-outline">
+              {isEn ? "Join the team" : "Bergabung dengan tim"}
+            </AntoraBtn>
           </div>
         </div>
       </section>

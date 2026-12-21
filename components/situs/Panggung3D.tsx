@@ -224,7 +224,7 @@ export function Gardu3DInteraktif({
             <p className="mt-1.5 text-[15.5px] leading-snug font-semibold text-white">
               {spekAktif.judul[L]}
             </p>
-            <div className="mt-2 inline-flex items-center gap-2 border border-[#8AB8FF]/28 bg-[#15499A]/28 px-2.5 py-1 text-[12px] font-medium text-[#CFE3FF] tabular-nums">
+            <div className="mt-2 inline-flex items-center gap-2 border border-[#8AB8FF]/28 bg-[#15499A]/28 px-2.5 py-1 text-[12px] font-medium text-[#CFE3FF] tabular-nums rounded-[6px]">
               <span>{spekAktif.metrik[L]}</span>
             </div>
             <p className="mt-2.5 text-[12.5px] leading-[1.5] text-white/76">{spekAktif.isi[L]}</p>
@@ -235,7 +235,7 @@ export function Gardu3DInteraktif({
                   type="button"
                   onClick={() => geserSpek(-1)}
                   aria-label={isEn ? "Previous subsystem" : "Subsistem sebelumnya"}
-                  className="grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
+                  className="rounded-[14px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
                 >
                   ←
                 </button>
@@ -243,7 +243,7 @@ export function Gardu3DInteraktif({
                   type="button"
                   onClick={() => geserSpek(1)}
                   aria-label={isEn ? "Next subsystem" : "Subsistem berikutnya"}
-                  className="grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
+                  className="rounded-[14px] overflow-hidden grid size-7 place-items-center border border-white/18 text-white/80 transition-colors hover:border-white hover:bg-[#15499A] hover:text-white"
                 >
                   →
                 </button>
@@ -297,7 +297,7 @@ export function Gardu3DInteraktif({
               <span className="text-white/40">·</span>
               <span className="text-white/70">{spekAktif.alat}</span>
             </div>
-            <span className="border border-[#8AB8FF]/30 bg-[#15499A]/28 px-2 py-0.5 text-[11.5px] font-medium text-[#CFE3FF] tabular-nums">
+            <span className="border border-[#8AB8FF]/30 bg-[#15499A]/28 px-2 py-0.5 text-[11.5px] font-medium text-[#CFE3FF] tabular-nums rounded-[6px]">
               {spekAktif.metrik[L]}
             </span>
           </div>
@@ -311,7 +311,7 @@ export function Gardu3DInteraktif({
                 type="button"
                 onClick={() => geserSpek(-1)}
                 aria-label={isEn ? "Previous subsystem" : "Subsistem sebelumnya"}
-                className="grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
+                className="rounded-[14px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
               >
                 ←
               </button>
@@ -319,7 +319,7 @@ export function Gardu3DInteraktif({
                 type="button"
                 onClick={() => geserSpek(1)}
                 aria-label={isEn ? "Next subsystem" : "Subsistem berikutnya"}
-                className="grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
+                className="rounded-[14px] overflow-hidden grid size-9 place-items-center border border-white/18 text-white/85 active:bg-[#15499A]"
               >
                 →
               </button>
@@ -351,7 +351,7 @@ export function PanelSurya3D({
   const dayaSeketika = kwpActual * 0.85 * faktorSurya;
 
   return (
-    <div className="border border-[#15499A]/30 bg-[#08152B] text-white">
+    <div className="border border-[#15499A]/30 bg-[#08152B] text-white rounded-[14px] overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/14 px-4 py-3.5 sm:px-5">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#8AB8FF] uppercase">

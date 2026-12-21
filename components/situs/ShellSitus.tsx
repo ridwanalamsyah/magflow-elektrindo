@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
+import { JamBandung, KabelListrik } from "./KakiHidup";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
 type GrupNav = ItemNav & { id: string; anak?: ItemNav[] };
@@ -422,7 +423,7 @@ export function ShellSitus({
       </main>
 
       <footer className="mf-kaki">
-        <div className="ant-section">
+        <div className="ant-section relative">
           {/* Kolom tautan: semua mulai di garis grid yang sama */}
           <div className="grid grid-cols-2 gap-x-2 gap-y-10 pt-16 pb-12 sm:grid-cols-4 sm:pt-20 sm:pb-16 lg:grid-cols-12 lg:pt-24">
             {[
@@ -472,11 +473,11 @@ export function ShellSitus({
               </nav>
             ))}
 
-            <div className="lg:col-span-2">
+            <div className="col-span-2 sm:col-span-1 lg:col-span-2">
               <p className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</p>
               <address className="mt-4 space-y-2.5 text-[14px] leading-[1.5] text-white/70 not-italic">
                 <span className="block">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</span>
-                <a href="mailto:magflow.e.persada@gmail.com" className="mf-kaki-tautan block">
+                <a href="mailto:magflow.e.persada@gmail.com" className="mf-kaki-tautan block [overflow-wrap:anywhere]">
                   magflow.e.persada@gmail.com
                 </a>
               </address>
@@ -509,15 +510,13 @@ export function ShellSitus({
           </div>
         </div>
 
-        {/* Tulisan merek raksasa */}
-        <div aria-hidden className="mf-kaki-merek ant-section select-none">
-          <span>MAGFLOW</span>
-        </div>
-
         {/* Baris bawah */}
         <div className="ant-section">
           <div className="flex flex-col gap-3 border-t border-white/12 py-6 text-[13px] text-white/55 sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 PT. Magflow Elektrindo Persada</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <p>© 2026 PT. Magflow Elektrindo Persada</p>
+              <JamBandung />
+            </div>
             <div className="flex items-center gap-5">
               <button type="button" onClick={toggleLang} className="transition-colors hover:text-white">
                 {lang === "id" ? "English" : "Bahasa Indonesia"}
@@ -528,6 +527,9 @@ export function ShellSitus({
             </div>
           </div>
         </div>
+
+        {/* Paling bawah: menara transmisi dengan arus mengalir */}
+        <KabelListrik />
       </footer>
     </div>
   );

@@ -827,20 +827,24 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               : "Dipercaya Utilitas Kelistrikan, EPC Global & Pemilik Industri"}
           </h3>
 
-          <div className="grid grid-cols-2 items-center gap-x-6 gap-y-10 sm:grid-cols-4 sm:gap-x-12 sm:gap-y-20 lg:gap-x-[64px] lg:gap-y-[96px]">
-            {MITRA_LIST.map((m) => (
-              <div
-                key={m.name}
-                className="mx-auto flex aspect-[3/1] w-full max-w-[78%] items-center justify-center"
-              >
-                <img
-                  src={m.img}
-                  alt={m.name}
-                  width={180}
-                  height={60}
-                  loading="lazy"
-                  className="h-full max-h-[38px] w-full object-contain opacity-80 grayscale transition-[opacity,filter] duration-150 hover:opacity-100 hover:grayscale-0 sm:max-h-[40px]"
-                />
+          <div className="space-y-8 sm:space-y-12">
+            {[MITRA_LIST.slice(0, 6), MITRA_LIST.slice(6)].map((baris, r) => (
+              <div key={r} className={`mf-pita${r === 1 ? " mf-pita--balik" : ""}`}>
+                {[0, 1].map((salinan) => (
+                  <div key={salinan} className="mf-pita-isi" aria-hidden={salinan === 1 ? true : undefined}>
+                    {[...baris, ...baris].map((m, i) => (
+                      <img
+                        key={`${m.name}-${i}`}
+                        src={m.img}
+                        alt={salinan === 0 && i < baris.length ? m.name : ""}
+                        width={180}
+                        height={60}
+                        loading="lazy"
+                        className="h-[44px] w-[150px] shrink-0 object-contain opacity-75 grayscale transition-[opacity,filter] duration-200 hover:opacity-100 hover:grayscale-0 sm:h-[52px] sm:w-[180px]"
+                      />
+                    ))}
+                  </div>
+                ))}
               </div>
             ))}
           </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MagflowBrandLockup } from "@/components/logo";
 import { useBahasa } from "./BahasaContext";
-import { KabelListrik } from "./KakiHidup";
 import { WA_NUMBER } from "./data";
 
 type ItemNav = { href: string; idn: string; en: string; ket?: string; ketEn?: string };
@@ -419,8 +418,8 @@ export function ShellSitus({
           <div className="grid gap-y-12 pt-16 pb-14 sm:pt-20 lg:grid-cols-12 lg:gap-x-8 lg:pt-24 lg:pb-20">
             {/* Identitas & kontak */}
             <div className="lg:col-span-5">
-              <MagflowBrandLockup mode="navy-surface" size="footer" />
-              <p className="mt-6 max-w-[38ch] text-[15px] leading-[1.6] text-white/65">
+              <MagflowBrandLockup mode="original" size="footer" />
+              <p className="mt-6 max-w-[38ch] text-[15px] leading-[1.6] text-[#4A5568]">
                 {isEn
                   ? "Substations 70–500 kV, protection testing & commissioning, and industrial solar PV across Indonesia since 2020."
                   : "Gardu induk 70–500 kV, pengujian & komisioning proteksi, dan PLTS industri di seluruh Indonesia sejak 2020."}
@@ -444,7 +443,7 @@ export function ShellSitus({
                 </div>
                 <div className="sm:col-span-2 lg:col-span-1">
                   <dt className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</dt>
-                  <dd className="mt-1.5 text-white/70">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</dd>
+                  <dd className="mt-1.5 text-[#243247]">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</dd>
                 </div>
               </dl>
             </div>
@@ -500,22 +499,27 @@ export function ShellSitus({
             </div>
           </div>
 
+          {/* Sertifikasi */}
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#15499A]/12 py-6 text-[13px] text-[#4A5568]">
+            <span className="mf-kaki-label">{isEn ? "Certified" : "Tersertifikasi"}</span>
+            {["ISO 9001:2015", "ISO 14001:2015", "ISO 45001:2018", "SBU EL004 · IUJK"].map((c) => (
+              <span key={c} className="font-medium text-[#243247]">{c}</span>
+            ))}
+          </div>
+
           {/* Baris bawah */}
-          <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-[#15499A]/12 py-6 text-[13px] text-[#5B6678] sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 PT. Magflow Elektrindo Persada</p>
             <div className="flex items-center gap-6">
-              <button type="button" onClick={toggleLang} className="transition-colors hover:text-white">
+              <button type="button" onClick={toggleLang} className="transition-colors hover:text-[#15499A]">
                 {lang === "id" ? "English" : "Bahasa Indonesia"}
               </button>
-              <a href="#konten-utama" className="transition-colors hover:text-white">
+              <a href="#konten-utama" className="transition-colors hover:text-[#15499A]">
                 {isEn ? "Back to top ↑" : "Kembali ke atas ↑"}
               </a>
             </div>
           </div>
         </div>
-
-        {/* Paling bawah: kabel transmisi dengan arus mengalir */}
-        <KabelListrik />
       </footer>
     </div>
   );

@@ -1070,12 +1070,11 @@
 .on-hero .ant-hero-follow { animation: on-hero-muncul 0.5s ease-out both; }
 @keyframes on-hero-muncul { from { opacity: 0; } to { opacity: 1; } }
 
-/* ===== Footer: grid rata, label sejajar, merek raksasa ===== */
+/* ===== Footer: terang, rata grid, tanpa animasi ===== */
 .mf-kaki {
-  position: relative;
-  overflow: hidden;
-  background: #0b1a33;
-  color: #fff;
+  background: #f4f6f9;
+  border-top: 1px solid rgba(21, 73, 154, 0.12);
+  color: #0b192f;
 }
 .mf-kaki-label {
   display: block;
@@ -1083,66 +1082,15 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8ab8ff;
+  color: #15499a;
 }
 .mf-kaki-tautan {
   font-size: 14.5px;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.78);
+  color: #243247;
   transition: color 150ms ease;
 }
-.mf-kaki-tautan:hover { color: #fff; }
-.mf-kaki-tombol {
-  display: inline-flex;
-  height: 48px;
-  align-items: center;
-  gap: 10px;
-  border-radius: 10px;
-  padding: 0 20px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
-  transition: background-color 160ms ease, transform 140ms ease;
-}
-.mf-kaki-tombol:hover { background: rgba(255, 255, 255, 0.08); }
-.mf-kaki-tombol:active { transform: scale(0.97); }
-.mf-kaki-tombol--utama { background: #2f6bff; box-shadow: none; }
-.mf-kaki-tombol--utama:hover { background: #4a7dff; }
-/* Kabel transmisi: menara + arus mengalir */
-.mf-kabel {
-  height: 84px;
-  opacity: 0.7;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-@media (min-width: 640px) { .mf-kabel { height: 104px; } }
-.mf-kabel-garis path {
-  fill: none;
-  stroke: rgba(138, 184, 255, 0.22);
-  stroke-width: 1.1;
-  vector-effect: non-scaling-stroke;
-}
-.mf-menara path {
-  fill: none;
-  stroke: rgba(138, 184, 255, 0.4);
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.mf-menara circle { fill: #8ab8ff; }
-.mf-kabel-arus path {
-  fill: none;
-  stroke: #9cc4ff;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 5 95;
-  stroke-dashoffset: 100;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px rgba(120, 170, 255, 0.95));
-  animation: mf-arus 2s linear infinite;
-}
-@keyframes mf-arus { to { stroke-dashoffset: 0; } }
+.mf-kaki-tautan:hover { color: #15499a; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Marquee logo klien */
 .mf-pita {
@@ -1164,7 +1112,6 @@
 @keyframes mf-pita-jalan { to { transform: translateX(-100%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mf-kabel-arus path { animation: none; opacity: 0; }
   .mf-pita { flex-wrap: wrap; justify-content: center; -webkit-mask-image: none; mask-image: none; }
   .mf-pita-isi { animation: none; flex-wrap: wrap; justify-content: center; padding: 0; }
   .mf-pita-isi[aria-hidden] { display: none; }

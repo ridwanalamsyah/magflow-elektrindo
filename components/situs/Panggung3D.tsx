@@ -355,8 +355,7 @@ export function PanelSurya3D({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/14 px-4 py-3.5 sm:px-5">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#8AB8FF] uppercase">
-            <span className="inline-block h-1.5 w-1.5 animate-pulse bg-[#8AB8FF]" />
-            <span>{isEn ? "X-RAY ROOFTOP DIGITAL TWIN" : "DIGITAL TWIN 3D ATAP INDUSTRI"}</span>
+            <span>{isEn ? "Your rooftop, simulated" : "Simulasi atap Anda"}</span>
           </div>
           <p className="mt-1 text-[13px] text-white/75 tabular-nums">
             {nPanel} modul ·{" "}

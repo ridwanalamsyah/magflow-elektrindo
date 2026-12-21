@@ -21,13 +21,6 @@ export interface ProyekItem {
   enText: { title: string; desc: string };
 }
 
-export interface PeralatanItem {
-  brand: string;
-  img: string;
-  id: { title: string; specs: string[]; avail: string };
-  en: { title: string; specs: string[]; avail: string };
-}
-
 export interface MitraItem {
   name: string;
   img: string;
@@ -55,33 +48,33 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-c5772c64764fdec8.jpg",
     href: "#contact-sec",
     id: {
-      judul: "Instalasi Listrik & Mekanikal",
+      judul: "Instalasi Listrik",
       deskripsi:
-        "Pemasangan panel MV/LV, bus duct, dan jaringan kabel daya sesuai PUIL 2011, SNI, serta ketentuan teknis PLN untuk pabrik dan fasilitas industri.",
-      cta: "Konsultasi Instalasi",
+        "Panel, kabel, dan sistem kelistrikan pabrik atau gedung, dipasang rapi dan aman sesuai standar.",
+      cta: "Konsultasi",
     },
     en: {
       judul: "Electrical & Mechanical Installation",
       deskripsi:
-        "MV/LV switchgear, bus duct, and power cable installations compliant with PUIL 2011, SNI, and PLN technical standards for industrial plants.",
+        "Panels, cabling and power systems for factories and buildings, installed neatly and safely.",
       cta: "Discuss Installation",
     },
   },
   {
     no: "02",
-    img: "/assets/generated/img-a1d165ce8da3f975.jpg",
-    href: "#tc-section",
+    img: "/assets/generated/img-0814ae070b6a2ae6.jpg",
+    href: "/tc",
     id: {
       judul: "Testing & Commissioning",
       deskripsi:
-        "Pengujian primer dan sekunder sistem LV, MV, HV hingga GITET 500 kV: uji relay proteksi, timing PMT, rasio CT/PT, dan laporan ber-QR sesuai IEC & SPLN.",
-      cta: "Lihat Alur Pengujian",
+        "Kami pastikan setiap peralatan bekerja benar sebelum dinyalakan, lengkap dengan laporan hasilnya.",
+      cta: "Selengkapnya",
     },
     en: {
       judul: "Testing & Commissioning",
       deskripsi:
-        "Primary and secondary LV, MV, HV, and 500 kV EHV testing: protection relays, CB timing, CT/PT ratio, and QR-verified reports per IEC & SPLN.",
-      cta: "Inspect T&C Workflow",
+        "We make sure every piece of equipment works before it is switched on, with a full report.",
+      cta: "Learn more",
     },
   },
   {
@@ -89,15 +82,15 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-13f06096ee3641a2.jpg",
     href: "#contact-sec",
     id: {
-      judul: "Gardu Induk & GIS 70–500 kV",
+      judul: "Gardu Induk",
       deskripsi:
-        "Ereksi bay, instalasi trafo daya, GIS 150 kV perkotaan, dan pembumian grid IEEE 80 pada gardu induk 70 kV, 150 kV, 275 kV, hingga GITET 500 kV.",
-      cta: "Konsultasi Gardu Induk",
+        "Pembangunan dan perluasan gardu induk untuk PLN maupun kawasan industri.",
+      cta: "Konsultasi",
     },
     en: {
-      judul: "70–500 kV Substations & GIS",
+      judul: "Substations",
       deskripsi:
-        "Bay erection, power transformer installation, 150 kV GIS, and IEEE 80 earthing grids across 70 kV, 150 kV, 275 kV, and 500 kV switchyards.",
+        "Building and expanding substations for PLN and industrial estates.",
       cta: "Discuss Substation Scope",
     },
   },
@@ -106,16 +99,16 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-5272f6841272ec39.jpg",
     href: "#kalkulator-plts",
     id: {
-      judul: "Pembangkit Surya & PLTS",
+      judul: "PLTS / Tenaga Surya",
       deskripsi:
-        "Instalasi dan komisioning PLTS on-grid, off-grid, hybrid stasiun terpencil, atap pabrik 500 kWp, serta pemeliharaan prediktif PLTS Terapung Cirata 145 MWac.",
-      cta: "Hitung Estimasi PLTS",
+        "PLTS atap dan terapung yang memangkas tagihan listrik, dari desain sampai perawatan.",
+      cta: "Hitung penghematan",
     },
     en: {
       judul: "Solar PV & Floating Arrays",
       deskripsi:
-        "On-grid, off-grid, and remote hybrid PV installations, 500 kWp factory rooftops, and predictive maintenance at Cirata 145 MWac floating solar.",
-      cta: "Open Solar Calculator",
+        "Rooftop and floating solar that cuts your power bill, from design to maintenance.",
+      cta: "Calculate savings",
     },
   },
   {
@@ -123,15 +116,15 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
     href: "#contact-sec",
     id: {
-      judul: "Pemeliharaan Preventif & Overhaul",
+      judul: "Pemeliharaan",
       deskripsi:
-        "Kontrak pemeliharaan berkala gardu induk dan overhaul trafo daya hingga 60 MVA: purifikasi oli, penggantian gasket, uji BDV/Tan Delta, dan kalibrasi relay.",
-      cta: "Jadwalkan Pemeliharaan",
+        "Perawatan berkala agar peralatan awet dan listrik tidak padam mendadak.",
+      cta: "Jadwalkan",
     },
     en: {
       judul: "Preventive Maintenance & Overhaul",
       deskripsi:
-        "Scheduled substation maintenance and 60 MVA transformer overhauls: oil purification, gasket replacement, BDV/Tan Delta testing, and relay calibration.",
+        "Scheduled maintenance so equipment lasts and power doesn't fail unexpectedly.",
       cta: "Schedule Maintenance",
     },
   },
@@ -140,15 +133,15 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-347402af3b67d3ea.jpg",
     href: "#contact-sec",
     id: {
-      judul: "SCADA, RTU & Otomasi Gardu",
+      judul: "Otomasi Gardu",
       deskripsi:
-        "Upgrade SCADA dan RTU gardu induk, integrasi GOOSE/MMS IEC 61850, teleproteksi antar-GI, serta pengadaan perangkat proteksi kelistrikan.",
-      cta: "Konsultasi SCADA",
+        "Sistem pemantauan dan kendali jarak jauh agar gardu lebih mudah diawasi.",
+      cta: "Konsultasi",
     },
     en: {
-      judul: "SCADA, RTU & Substation Automation",
+      judul: "Substation Automation",
       deskripsi:
-        "Substation SCADA and RTU upgrades, IEC 61850 GOOSE/MMS integration, line teleprotection, and protection hardware procurement.",
+        "Remote monitoring and control so substations are easier to supervise.",
       cta: "Discuss SCADA Upgrade",
     },
   },
@@ -157,61 +150,24 @@ export const LAYANAN_LIST: LayananItem[] = [
 export const TC_STEPS = [
   {
     no: "1",
-    id: {
-      title: "Inspeksi Pra-Komisioning",
-      desc: "Pemeriksaan fisik instalasi, terminasi kabel, dan panel terhadap gambar SLD serta spesifikasi teknis sebelum pengujian bertegangan.",
-    },
-    en: {
-      title: "Pre-Commissioning Inspection",
-      desc: "Physical verification of installation, cable terminations, and switchgear against SLD drawings before energized testing.",
-    },
+    id: { title: "Cek kesiapan", desc: "Kami periksa pemasangan dan dokumen di lokasi sebelum pengujian dimulai." },
+    en: { title: "Site check", desc: "We inspect the installation and documents on site before testing begins." },
   },
   {
     no: "2",
-    id: {
-      title: "Pengujian Primer & Sekunder",
-      desc: "Uji tahanan isolasi, tahanan kontak 200 A DC, rasio trafo/CT/PT, Tan Delta, dan timing PMT menggunakan Omicron, Kocos, serta Megger.",
-    },
-    en: {
-      title: "Primary & Secondary Testing",
-      desc: "Insulation resistance, 200 A DC micro-ohm contact testing, CT/PT/TTR ratio, Tan Delta, and CB timing using Omicron, Kocos, and Megger.",
-    },
+    id: { title: "Pengujian", desc: "Setiap peralatan diuji dengan alat ukur milik sendiri yang terkalibrasi." },
+    en: { title: "Testing", desc: "Every device is tested with our own calibrated equipment." },
   },
   {
     no: "3",
-    id: {
-      title: "Uji Proteksi & Energize Saksi PLN",
-      desc: "Injeksi relay proteksi, verifikasi trip matrix serta GOOSE IEC 61850, dan pengaliran daya bertahap bersama pengawas Hold-Point PLN.",
-    },
-    en: {
-      title: "Protection Test & Witnessed Energization",
-      desc: "Relay injection, trip matrix and IEC 61850 GOOSE checks, followed by staged energization witnessed by PLN supervisors.",
-    },
+    id: { title: "Penyalaan bersama", desc: "Listrik dinyalakan bertahap, disaksikan PLN atau pemilik aset." },
+    en: { title: "Switch-on", desc: "Power is switched on step by step, witnessed by PLN or the owner." },
   },
   {
     no: "4",
-    id: {
-      title: "Laporan Ber-QR & BAST",
-      desc: "Penerbitan laporan hasil uji berstempel QR resmi, gambar as-built, berita acara serah terima (BAST), dan pengarsipan di Portal Klien.",
-    },
-    en: {
-      title: "QR Test Dossier & Handover",
-      desc: "Delivery of QR-verified commissioning test sheets, as-built drawings, official handover (BAST), and permanent Client Portal archive.",
-    },
+    id: { title: "Serah terima", desc: "Laporan lengkap dan berita acara diserahkan, bisa diakses di Portal Klien." },
+    en: { title: "Handover", desc: "Full reports and handover documents, available in the Client Portal." },
   },
-];
-
-export const TC_SCOPE = [
-  "Uji tahanan isolasi & indeks polarisasi (Megger 5 kV)",
-  "Pengukuran tahanan pembumian grid IEEE 80",
-  "Uji tahanan kontak utama 200 A DC (Megger DLRO 200)",
-  "Injeksi sekunder & koordinasi relay proteksi (Omicron CMC 356)",
-  "Uji rasio, beban & kurva eksitasi CT/PT (Omicron CT Analyzer)",
-  "Uji waktu buka-tutup & keserempakan PMT (Kocos ACTAS P260)",
-  "Injeksi primer 2.000 A & Tan Delta trafo (Omicron CPC 100 + TD1)",
-  "Verifikasi GOOSE, MMS & interlock SCADA IEC 61850",
-  "Analisis kemurnian, titik embun & pengisian gas SF6",
-  "Rekam kualitas daya & harmonisa jaringan industri",
 ];
 
 export const PROYEK_LIST: ProyekItem[] = [
@@ -535,153 +491,6 @@ export const MITRA_LIST: MitraItem[] = [
   { name: "Krakatau Steel", img: "/assets/generated/img-6daf2323d3d96e6f.jpg" },
   { name: "Pertamina", img: "/assets/generated/img-d52538d0ec118e5c.jpg" },
   { name: "Pelindo", img: "/assets/generated/img-7368ab1369167b21.png" },
-];
-
-export const PERALATAN_LIST: PeralatanItem[] = [
-  {
-    brand: "OMICRON",
-    img: "/assets/generated/img-c9f374f45fde6a76.jpg",
-    id: {
-      title: "CMC 356 · Secondary Relay Tester",
-      specs: [
-        "Arus keluaran hingga 3×64 A dan tegangan 3×300 V",
-        "Pengujian relay jarak (21), diferensial (87), dan arus lebih (50/51)",
-        "Rentang frekuensi 10 Hz – 3 kHz dengan resolusi waktu 0,1 µs",
-        "Mendukung simulasi GOOSE, MMS, dan Sampled Values IEC 61850",
-      ],
-      avail: "Siap sewa & mobilisasi",
-    },
-    en: {
-      title: "CMC 356 · Secondary Relay Tester",
-      specs: [
-        "Output current up to 3×64 A and voltage 3×300 V",
-        "Tests distance (21), differential (87), and overcurrent (50/51) relays",
-        "Frequency 10 Hz – 3 kHz with 0.1 µs time resolution",
-        "Supports IEC 61850 GOOSE, MMS, and Sampled Values",
-      ],
-      avail: "Ready for rental & dispatch",
-    },
-  },
-  {
-    brand: "KOCOS",
-    img: "/assets/generated/img-3229bd945e39ad83.jpg",
-    id: {
-      title: "ACTAS P260 · Circuit Breaker Analyzer",
-      specs: [
-        "Ukur waktu buka-tutup PMT dengan ketelitian ±0,1 ms",
-        "Rekam profil arus kumparan trip/close dan waktu pantul kontak",
-        "Pengujian serentak 3–4 kutub hingga 16 kanal pengukuran",
-        "Perekaman kurva kecepatan dan perjalanan gerak kontak PMT",
-      ],
-      avail: "Siap sewa & mobilisasi",
-    },
-    en: {
-      title: "ACTAS P260 · Circuit Breaker Analyzer",
-      specs: [
-        "Measures CB open/close timing with ±0.1 ms accuracy",
-        "Records trip/close coil current profiles and contact bounce",
-        "Simultaneous 3–4 pole testing across 16 input channels",
-        "Captures contact velocity and travel stroke curves",
-      ],
-      avail: "Ready for rental & dispatch",
-    },
-  },
-  {
-    brand: "MEGGER",
-    img: "/assets/generated/img-6952340e03fcdee8.jpg",
-    id: {
-      title: "DLRO 200 · Micro-Ohm Meter 200 A",
-      specs: [
-        "Injeksi arus searah hingga 200 A DC dengan akurasi ±0,2%",
-        "Rentang pengukuran 0,1 µΩ hingga 100 mΩ",
-        "Uji tahanan kontak utama PMT, sambungan busbar, dan terminasi HV",
-        "Ekspor rekaman hasil ukur langsung ke lembar laporan",
-      ],
-      avail: "Siap sewa & mobilisasi",
-    },
-    en: {
-      title: "DLRO 200 · 200 A Micro-Ohm Meter",
-      specs: [
-        "Direct current injection up to 200 A DC with ±0.2% accuracy",
-        "Measurement range from 0.1 µΩ to 100 mΩ",
-        "Verifies CB main contacts, busbar joints, and HV terminations",
-        "Direct USB measurement export to commissioning sheets",
-      ],
-      avail: "Ready for rental & dispatch",
-    },
-  },
-  {
-    brand: "UJI TEGANGAN TINGGI",
-    img: "/assets/generated/img-af254109e96f6a79.jpg",
-    id: {
-      title: "HV Withstand & Insulation Diagnostics",
-      specs: [
-        "Pengujian AC/DC withstand dan VLF 6,6 kV hingga 500 kV",
-        "Tahanan isolasi (IR) dan indeks polarisasi (PI) hingga 10 kV",
-        "Pengukuran peluahan sebagian (PD) serta faktor disipasi Tan δ",
-        "Diagnostik lapangan untuk trafo daya, kabel XLPE, dan kompartemen GIS",
-      ],
-      avail: "Mobilisasi tim ke lokasi",
-    },
-    en: {
-      title: "HV Withstand & Insulation Diagnostics",
-      specs: [
-        "AC/DC withstand and VLF testing from 6.6 kV to 500 kV",
-        "Insulation resistance (IR) and polarization index (PI) up to 10 kV",
-        "Partial discharge (PD) and Tan δ dissipation factor measurement",
-        "On-site diagnostics for power transformers, XLPE cables, and GIS",
-      ],
-      avail: "Crew mobilization to site",
-    },
-  },
-  {
-    brand: "OMICRON",
-    img: "/assets/generated/img-a1d165ce8da3f975.jpg",
-    id: {
-      title: "CPC 100 + CP TD1 · Primary Injection",
-      specs: [
-        "Injeksi arus primer hingga 2.000 A dan tegangan uji 2 kV",
-        "Uji rasio belitan trafo, beban CT, serta titik jenuh eksitasi",
-        "Modul CP TD1 untuk kapasitansi dan Tan δ bushing maupun trafo",
-        "Pengukuran impedansi langkah dan sentuh jaringan pembumian",
-      ],
-      avail: "Siap sewa & mobilisasi",
-    },
-    en: {
-      title: "CPC 100 + CP TD1 · Primary Injection",
-      specs: [
-        "Primary current injection up to 2,000 A and 2 kV test output",
-        "Transformer turns ratio, CT burden, and knee-point excitation",
-        "CP TD1 module for transformer and bushing capacitance & Tan δ",
-        "Step and touch potential verification on substation earthing grids",
-      ],
-      avail: "Ready for rental & dispatch",
-    },
-  },
-  {
-    brand: "PROTEKSI & OTOMASI",
-    img: "/assets/generated/img-0814ae070b6a2ae6.jpg",
-    id: {
-      title: "Konfigurasi Relay & Integrasi IEC 61850",
-      specs: [
-        "Parameterisasi relay Siemens SIPROTEC, SEL, ABB, GE, dan Schneider",
-        "Uji koordinasi proteksi jaringan industri 20 kV hingga GITET 500 kV",
-        "Unggah/unduh setting resmi menggunakan perangkat lunak pabrikan",
-        "Validasi pesan GOOSE, interlock bay, dan pelaporan SCADA/SAS",
-      ],
-      avail: "Mobilisasi engineer ke lokasi",
-    },
-    en: {
-      title: "Relay Setting & IEC 61850 Integration",
-      specs: [
-        "Parameterization for Siemens SIPROTEC, SEL, ABB, GE, and Schneider IEDs",
-        "Protection coordination across 20 kV plants up to 500 kV switchyards",
-        "Official vendor software upload/download and setting backup",
-        "GOOSE messaging, bay interlocking, and SCADA/SAS validation",
-      ],
-      avail: "Engineer dispatch to site",
-    },
-  },
 ];
 
 export const SEKTOR_LIST = [

@@ -1,271 +1,218 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
-import { ShellSitus } from "@/components/situs/ShellSitus";
-import { useBahasa } from "@/components/situs/BahasaContext";
-import { EstimatorTc } from "@/components/situs/EstimatorTc";
+import Link from "next/link";
 import {
-  EstimatorSewaAlat,
-  MatriksStandarItp,
-  VerifikasiLaporanPublik,
-} from "@/components/situs/FiturTc";
+  AntoraBtn,
+  AntoraPageHeader,
+  ShellSitus,
+} from "@/components/situs/ShellSitus";
+import { useBahasa } from "@/components/situs/BahasaContext";
+import { TC_STEPS, WA_NUMBER } from "@/components/situs/data";
 
-const Adegan3D = dynamic(() => import("@/components/situs/Adegan3D"), { ssr: false, loading: () => null });
-
-const STUDI_KASUS_TC = [
+const YANG_DIUJI = [
   {
-    judul: "GIS 150 kV PLN Gandaria · 7 Bay",
-    klien: "PT. Siemens Indonesia · Jakarta Timur",
-    img: "/assets/generated/img-c5772c64764fdec8.jpg",
-    tantangan:
-      "Komisioning 7 bay GIS padat di area perkotaan dengan jendela padam bertahap yang ketat.",
-    alat: "Omicron CMC 356, CPC 100, Kocos ACTAS P260, SF6 Analyzer",
-    hasil:
-      "Seluruh uji interlock, proteksi diferensial, dan timing PMT lulus saksi PLN tepat jadwal.",
-  },
-  {
-    judul: "GITET 275 kV PLN Payakumbuh",
-    klien: "PT. Siemens Indonesia · Sumatera Barat",
-    img: "/assets/generated/img-e58d3287bac51485.jpg",
-    tantangan:
-      "Pengujian relay proteksi jarak (21) dan teleproteksi tegangan ekstra tinggi 275 kV antar-GITET.",
-    alat: "Omicron CMC 356 (IEC 61850), Megger DLRO 200",
-    hasil:
-      "Seluruh zona proteksi dan teleproteksi lulus uji fungsi bersama PLN dengan rekor zero-accident.",
-  },
-  {
-    judul: "GITET 500 kV Deltamas",
-    klien: "PT. Siemens Indonesia · Jawa Barat",
-    img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
-    tantangan:
-      "Verifikasi sistem pembumian grid EHV 500 kV sesuai ambang tahanan ≤ 1 Ω dan tegangan sentuh IEEE 80.",
-    alat: "Earth Tester 4-Pole, Megger DLRO 200, CPC 100",
-    hasil:
-      "Tahanan grid terukur 0,42 Ω, seluruh sambungan rangka terverifikasi dan diterima pengawas PLN.",
-  },
-  {
-    judul: "GI 150 kV Tanjung Sauh · Batam",
-    klien: "PT. Siemens Energy Indonesia · Proyek 2026",
     img: "/assets/generated/img-13f06096ee3641a2.jpg",
-    tantangan:
-      "Instalasi dan komisioning terpadu bay tegangan tinggi untuk kawasan industri Batam.",
-    alat: "Omicron CPC 100 + TD1, CMC 356, Kocos ACTAS P260",
-    hasil:
-      "Pelaksanaan aktif 2026 dengan pelaporan harian digital dan verifikasi QR laporan uji per bay.",
+    id: [
+      "Trafo & gardu induk",
+      "Dari gardu distribusi pabrik sampai gardu induk jaringan nasional.",
+    ],
+    en: [
+      "Transformers & substations",
+      "From factory distribution to national-grid substations.",
+    ],
+  },
+  {
+    img: "/assets/generated/img-c5772c64764fdec8.jpg",
+    id: [
+      "Panel & kabel",
+      "Panel tegangan menengah dan rendah, kabel, serta sambungannya.",
+    ],
+    en: [
+      "Panels & cables",
+      "Medium and low-voltage panels, cables and their joints.",
+    ],
+  },
+  {
+    img: "/assets/generated/img-347402af3b67d3ea.jpg",
+    id: [
+      "Sistem proteksi",
+      "Memastikan listrik langsung terputus saat terjadi gangguan.",
+    ],
+    en: [
+      "Protection systems",
+      "Making sure power cuts off instantly when a fault occurs.",
+    ],
   },
 ];
 
-const CHECKLIST_PRA_ENERGIZE = [
-  "Gambar SLD, skematik proteksi, dan setting relay resmi UP2B/PLN tersedia di lokasi",
-  "Izin kerja (PTW), jadwal padam UP2B, dan sistem kunci LOTO beserta pembumian aktif",
-  "Seluruh uji primer (IR/PI, TTR, Tan Delta, DLRO 200, Timing PMT) lulus batas IEC",
-  "Seluruh uji sekunder (OCR, Diferensial, Distance, Interlock & Trip Matrix) lulus",
-  "Sertifikat kalibrasi alat uji (Omicron, Kocos, Megger) aktif dan terlampir pada laporan",
-  "Saksi PLN atau pemilik aset hadir pada seluruh titik Hold Point (H) sebelum energize",
+const PROYEK_TC = [
+  {
+    img: "/assets/generated/img-e58d3287bac51485.jpg",
+    judul: "GITET 500 kV Deltamas",
+    klien: "Siemens · Jawa Barat",
+  },
+  {
+    img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
+    judul: "GITET 275 kV Payakumbuh",
+    klien: "Siemens · Sumatera Barat",
+  },
+  {
+    img: "/assets/generated/img-1442c51ec5df0d6a.jpg",
+    judul: "GI 150 kV Tanjung Sauh",
+    klien: "Siemens Energy · Batam",
+  },
 ];
 
 export default function HalamanTc() {
   const { isEn } = useBahasa();
-  const [tab, setTab] = useState<"estimator" | "standar" | "sewa" | "kasus">("estimator");
-  const [centang, setCentang] = useState<number[]>([0, 1]);
-
-  function toggleChecklist(idx: number) {
-    setCentang((prev) => (prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]));
-  }
+  const wa = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+    isEn
+      ? "Hello Magflow, I'd like to discuss a testing & commissioning job."
+      : "Halo Magflow, saya ingin konsultasi pekerjaan pengujian & komisioning.",
+  )}`;
 
   return (
     <ShellSitus>
-      {/* Seamless Full-Bleed 3D Hero (tanpa kotak, selaras dengan homepage) */}
-      <section className="relative overflow-hidden border-b border-white/12 bg-black py-16 text-white sm:py-24 lg:min-h-[520px] lg:py-24">
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_55%,#0d1a30_0%,#03050a_52%,#000_78%)]" />
-        <div className="pointer-events-none absolute inset-0 lg:left-[28%]">
-          <Adegan3D mode="relay" isEn={isEn} xray polos />
+      <AntoraPageHeader
+        eyebrow={isEn ? "Testing & commissioning" : "Pengujian & komisioning"}
+        title={isEn ? "Safe before it goes live." : "Aman sebelum menyala."}
+        description={
+          isEn
+            ? "We test every device before switch-on, so your facility starts running without surprises."
+            : "Kami uji setiap peralatan sebelum dinyalakan, agar fasilitas Anda langsung beroperasi tanpa kejutan."
+        }
+        foto="/assets/generated/img-0814ae070b6a2ae6.jpg"
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <AntoraBtn href="/kontak" variant="white-solid">
+            {isEn ? "Talk to us" : "Konsultasi gratis"}
+          </AntoraBtn>
+          <AntoraBtn href={wa} variant="white-outline" external>
+            WhatsApp
+          </AntoraBtn>
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/60 lg:bg-gradient-to-r lg:from-black lg:via-black/58 lg:to-transparent"
-        />
+      </AntoraPageHeader>
 
-        <div className="ant-shell relative z-10 flex min-h-[320px] flex-col justify-end lg:min-h-[380px] lg:justify-center">
-          <div className="max-w-xl">
-            <p className="ant-hero-follow mb-3 text-[11.5px] font-semibold tracking-[0.14em] text-[#8AB8FF] uppercase">
-              {isEn ? "IEC 61850 · OMICRON · KOCOS" : "IEC 61850 · OMICRON · KOCOS"}
-            </p>
-            <h1 className="u-h3 text-white">
-              <span className="ant-line-mask">
-                <span className="ant-line-inner">
-                  {isEn ? "Testing & Commissioning Hub" : "Pusat Testing & Commissioning"}
-                </span>
-              </span>
-            </h1>
-            <p className="ant-hero-follow mt-5 text-[16px] leading-[1.55] text-white/82">
-              {isEn
-                ? "Estimate substation commissioning duration, inspect IEC and SPLN test matrices, verify QR test certificates, or book calibrated Omicron and Kocos dispatch."
-                : "Hitung estimasi durasi dan tim T&C, pelajari matriks uji standar IEC dan SPLN, cek QR sertifikat hasil uji, hingga mobilisasi alat uji terkalibrasi."}
-            </p>
-
-            <div
-              role="tablist"
-              aria-label={isEn ? "Testing tools" : "Fitur pengujian"}
-              className="ant-hero-follow mt-8 flex flex-wrap gap-2"
-            >
-              {(
-                [
-                  { id: "estimator", label: isEn ? "Estimator" : "Estimator" },
-                  { id: "standar", label: isEn ? "ITP Matrix" : "Standar ITP" },
-                  { id: "sewa", label: isEn ? "QR & Dispatch" : "QR & Sewa" },
-                  { id: "kasus", label: isEn ? "Case Studies" : "Studi Kasus" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`min-h-[42px] rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
-                    tab === t.id
-                      ? "border-white bg-white text-[#0B1A33]"
-                      : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+      {/* Yang kami uji */}
+      <section className="bg-white py-16 sm:py-24">
+        <div className="ant-shell">
+          <h2 className="u-h3 max-w-xl text-[#0B192F]">
+            {isEn ? "What we test" : "Yang kami uji"}
+          </h2>
+          <div className="mt-10 grid gap-8 sm:grid-cols-3 lg:mt-14">
+            {YANG_DIUJI.map((x) => {
+              const [j, d] = isEn ? x.en : x.id;
+              return (
+                <div key={j}>
+                  <div className="aspect-[4/3] overflow-hidden rounded-[14px] bg-[#0B1A33]">
+                    <img
+                      src={x.img}
+                      alt={j}
+                      width={600}
+                      height={450}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <h3 className="mt-5 text-[20px] font-medium text-[#0B192F]">
+                    {j}
+                  </h3>
+                  <p className="mt-2 text-[15.5px] leading-[1.5] text-[#243247]">
+                    {d}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section className="bg-white py-14 lg:py-20">
-        <div key={tab} className="ant-shell ant-tab-panel">
-          {tab === "estimator" && <EstimatorTc isEn={isEn} />}
-
-          {tab === "standar" && (
-            <div className="space-y-10">
-              <div>
-                <h2 className="u-h3 text-[#0B192F]">
-                  {isEn ? "ITP & Acceptance Matrix" : "Matriks Standar Pengujian & ITP"}
-                </h2>
-                <p className="mt-3 max-w-2xl text-[15.5px] leading-[1.55] text-[#243247]">
-                  {isEn
-                    ? "Select primary substation equipment to inspect mandatory test items, IEC/SPLN thresholds, PLN hold points, and test instruments."
-                    : "Pilih peralatan utama gardu induk untuk melihat item uji wajib, standar acuan IEC/SPLN, batas lulus, titik saksi PLN, dan alat uji."}
-                </p>
-              </div>
-
-              <MatriksStandarItp isEn={isEn} />
-
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 sm:p-8 rounded-[14px] overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#15499A]/15 pb-4">
-                  <div>
-                    <h3 className="u-pilat-20 text-[#0B192F]">
-                      {isEn ? "Pre-Energize Readiness Checklist" : "Daftar Kesiapan Pra-Energize"}
-                    </h3>
-                    <p className="mt-1 text-[13.5px] text-[#243247]">
-                      {isEn
-                        ? "Verify documentation and test completion before PLN witnessing and energization."
-                        : "Centang kesiapan dokumen dan pengujian sebelum jadwal energize bersama pengawas PLN."}
-                    </p>
-                  </div>
-                  <span className="bg-[#15499A] px-3.5 py-1.5 text-[12.5px] font-semibold text-white tabular-nums">
-                    {centang.length} / {CHECKLIST_PRA_ENERGIZE.length}{" "}
-                    {isEn ? "Verified" : "Siap"}
+      {/* Alur */}
+      <section className="bg-[#F4F6F9] py-16 sm:py-24">
+        <div className="ant-shell">
+          <h2 className="u-h3 max-w-xl text-[#0B192F]">
+            {isEn ? "Four simple steps" : "Empat langkah sederhana"}
+          </h2>
+          <ol className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+            {TC_STEPS.map((st) => {
+              const t = isEn ? st.en : st.id;
+              return (
+                <li key={st.no} className="border-t-2 border-[#15499A] pt-5">
+                  <span className="text-[13px] font-semibold text-[#15499A] tabular-nums">
+                    0{st.no}
                   </span>
-                </div>
-                <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-                  {CHECKLIST_PRA_ENERGIZE.map((teks, idx) => {
-                    const ok = centang.includes(idx);
-                    return (
-                      <button
-                        key={teks}
-                        type="button"
-                        aria-pressed={ok}
-                        onClick={() => toggleChecklist(idx)}
-                        className={`flex min-h-[48px] items-start gap-3 border p-3.5 text-left text-[13.5px] leading-[1.5] transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] ${
-                          ok
-                            ? "border-[#15499A] bg-[#EBF3FC] text-[#0B192F]"
-                            : "border-[#15499A]/18 bg-white text-[#243247] hover:border-[#15499A]/50"
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-semibold transition-colors ${
-                            ok
-                              ? "border-[#15499A] bg-[#15499A] text-white"
-                              : "border-[#15499A]/35 bg-white"
-                          }`}
-                        >
-                          {ok ? "✓" : ""}
-                        </span>
-                        <span>{teks}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
+                  <h3 className="mt-3 text-[20px] font-medium text-[#0B192F]">
+                    {t.title}
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-[1.5] text-[#243247]">
+                    {t.desc}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
 
-          {tab === "sewa" && (
-            <div className="grid items-start gap-7 lg:grid-cols-2">
-              <VerifikasiLaporanPublik isEn={isEn} />
-              <EstimatorSewaAlat isEn={isEn} />
-            </div>
-          )}
+      {/* Proyek */}
+      <section className="bg-white py-16 sm:py-24">
+        <div className="ant-shell">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="u-h3 max-w-xl text-[#0B192F]">
+              {isEn ? "Recent work" : "Pekerjaan terbaru"}
+            </h2>
+            <Link
+              href="/proyek"
+              className="text-[15px] font-medium text-[#15499A] hover:underline"
+            >
+              {isEn ? "All projects →" : "Semua proyek →"}
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-3 lg:mt-14">
+            {PROYEK_TC.map((p) => (
+              <Link
+                key={p.judul}
+                href="/proyek"
+                className="group relative block aspect-[4/5] overflow-hidden rounded-[14px] bg-[#0B1A33]"
+              >
+                <img
+                  src={p.img}
+                  alt={p.judul}
+                  width={600}
+                  height={750}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0B1A33] via-[#0B1A33]/20 to-transparent"
+                />
+                <span className="absolute inset-x-0 bottom-0 p-6 text-white">
+                  <span className="block text-[13px] text-white/70">
+                    {p.klien}
+                  </span>
+                  <span className="mt-1 block text-[20px] font-medium">
+                    {p.judul}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
-          {tab === "kasus" && (
-            <div className="space-y-8">
-              <h2 className="u-h3 text-[#0B192F]">
-                {isEn ? "T&C Engineering Case Studies" : "Studi Kasus Testing & Commissioning"}
-              </h2>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                {STUDI_KASUS_TC.map((sk) => (
-                  <div
-                    key={sk.judul}
-                    className="group flex flex-col border border-[#15499A]/16 bg-white transition-colors duration-200 hover:border-[#15499A]/45 rounded-[14px] overflow-hidden"
-                  >
-                    <div className="aspect-[16/9] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
-                      <img
-                        src={sk.img}
-                        alt={sk.judul}
-                        width={800}
-                        height={450}
-                        loading="lazy"
-                        className="ant-photo-zoom h-full w-full object-cover"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col p-6">
-                      <p className="text-[13px] font-medium text-[#15499A]">{sk.klien}</p>
-                      <h3 className="u-pilat-20 mt-1.5 text-[#0B192F]">{sk.judul}</h3>
-                      <dl className="mt-4 space-y-3 border-t border-[#15499A]/14 pt-4 text-[14px] leading-[1.55]">
-                        <div>
-                          <dt className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
-                            {isEn ? "Challenge" : "Tantangan"}
-                          </dt>
-                          <dd className="text-[#243247]">{sk.tantangan}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
-                            {isEn ? "Test Instruments" : "Instrumen Uji"}
-                          </dt>
-                          <dd className="font-medium text-[#0B192F]">{sk.alat}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-[12px] font-semibold tracking-wide text-[#15499A] uppercase">
-                            {isEn ? "Verified Outcome" : "Hasil Verifikasi"}
-                          </dt>
-                          <dd className="text-[#0B192F]">{sk.hasil}</dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+      {/* Ajakan */}
+      <section className="ant-carbon-surface py-16 sm:py-20">
+        <div className="ant-shell flex flex-wrap items-center justify-between gap-8">
+          <h2 className="u-h3 max-w-2xl text-white">
+            {isEn
+              ? "Outage window already set? We're ready."
+              : "Jadwal padam sudah ditentukan? Kami siap."}
+          </h2>
+          <AntoraBtn href="/kontak" variant="white-solid">
+            {isEn ? "Book a team" : "Pesan tim kami"}
+          </AntoraBtn>
         </div>
       </section>
     </ShellSitus>

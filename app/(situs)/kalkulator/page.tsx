@@ -10,17 +10,10 @@ export default function HalamanKalkulator() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        eyebrow={isEn ? "Solar Engineering · 3D Simulation" : "Rekayasa Energi Surya · Simulasi 3D"}
-        title={
-          isEn
-            ? "Solar PV Calculator & Live 3D Rooftop"
-            : "Kalkulator PLTS & Tampilan 3D Panel Atap"
-        }
-        description={
-          isEn
-            ? "Adjust daily consumption, roof area, and sun elevation angle to inspect live 3D panel layout, investment cost, and 10-year payback."
-            : "Ubah konsumsi listrik harian, luas atap, dan sudut matahari (07.00–17.00) untuk memutar visual 3D susunan panel beserta proyeksi balik modal 10 tahun."
-        }
+        eyebrow={isEn ? "Solar power" : "Tenaga surya"}
+        title={isEn ? "How much could you save?" : "Berapa yang bisa Anda hemat?"}
+        description={isEn ? "Slide your monthly power bill and see your savings instantly." : "Geser tagihan listrik bulanan Anda dan lihat penghematannya langsung."}
+        foto="/assets/generated/img-5272f6841272ec39.jpg"
       />
 
       <KalkulatorPltsEnterprise lang={lang} tanpaHeader />

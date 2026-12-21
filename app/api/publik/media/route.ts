@@ -3,12 +3,12 @@ import { ambilBinding } from "@/lib/cloudflare/env";
 
 export const dynamic = "force-dynamic";
 
-const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4" };
+const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4", pdf: "application/pdf" };
 
 /** GET /api/publik/media?path=situs/… — foto & video situs yang diunggah dari panel (publik, hanya prefiks situs/). */
 export async function GET(req: Request) {
   const path = (new URL(req.url).searchParams.get("path") ?? "").trim();
-  if (!/^situs\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|mp4)$/i.test(path)) {
+  if (!/^situs\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|mp4|pdf)$/i.test(path)) {
     return NextResponse.json({ ok: false, galat: "Berkas tidak valid." }, { status: 400 });
   }
   const { media } = await ambilBinding();

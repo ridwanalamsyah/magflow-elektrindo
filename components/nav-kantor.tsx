@@ -268,13 +268,10 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 href="/kantor"
                 prefetch={true}
                 onClick={tandaiKlik("/kantor")}
-                className="hidden items-center gap-2 rounded-[8px] bg-[#FDF3E1] px-3 py-1.5 text-[12px] font-medium text-peringatan transition-colors hover:bg-[#FBE9C8] sm:inline-flex"
+                className="hidden items-center gap-1.5 text-[13px] font-medium text-peringatan underline-offset-4 transition-colors hover:underline sm:inline-flex"
               >
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-peringatan/50" />
-                  <span className="relative inline-flex size-2 rounded-full bg-peringatan" />
-                </span>
-                {antrean} menunggu keputusan
+                <span className="tabular-nums font-semibold">{antrean}</span>
+                menunggu keputusan
               </Link>
             )}
             <button

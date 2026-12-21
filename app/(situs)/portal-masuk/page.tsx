@@ -65,11 +65,7 @@ function FormPortalMasuk() {
 
           <div className="rounded-[24px] border border-[#0b192f]/[0.08] bg-white/86 p-7 shadow-[0_24px_70px_-28px_rgba(11,26,51,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-9">
             <div className="mb-6">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#15499a]/8 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide text-[#15499a]">
-                <span className="size-1.5 rounded-full bg-[#15499a]" />
-                Portal Kantor &amp; Klien
-              </span>
-              <h1 className="mt-3 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#0b192f] sm:text-[28px]">
+              <h1 className=" text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#0b192f] sm:text-[28px]">
                 Masuk ke Portal
               </h1>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[#0b192f]/60">
@@ -158,12 +154,15 @@ function FormPortalMasuk() {
               </button>
             </form>
 
-            <p className="mt-6 border-t border-[#0b192f]/8 pt-4 text-[12.5px] leading-relaxed text-[#0b192f]/55">
-              Lupa kata sandi atau kendala akun? Hubungi HR di{" "}
-              <a href="https://wa.me/6281210616143" className="font-medium whitespace-nowrap text-[#15499a] hover:underline">
-                +62 812-1061-6143
+            <p className="mt-5 text-center text-[13px] text-[#0b192f]/55">
+              <a
+                href="https://wa.me/6281210616143?text=Halo%20admin%20Magflow%2C%20saya%20butuh%20bantuan%20masuk%20ke%20portal."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#15499a] hover:underline"
+              >
+                Lupa kata sandi?
               </a>
-              .
             </p>
           </div>
 

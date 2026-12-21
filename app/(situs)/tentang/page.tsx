@@ -12,10 +12,10 @@ const ANGKA = [
 ];
 
 const NILAI = [
-  { ikon: "M12 3l7 3v5c0 4.5-3 8.3-7 9.5-4-1.2-7-5-7-9.5V6l7-3z M9 12l2 2 4-4", id: "Keselamatan dulu", en: "Safety first", sub_id: "TBM, JSA, LOTO, APD lengkap", sub_en: "TBM, JSA, LOTO, full PPE" },
-  { ikon: "M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8a4 4 0 100 8 4 4 0 000-8z", id: "Presisi terkalibrasi", en: "Calibrated precision", sub_id: "Omicron, Kocos, Megger", sub_en: "Omicron, Kocos, Megger" },
+  { ikon: "M12 3l7 3v5c0 4.5-3 8.3-7 9.5-4-1.2-7-5-7-9.5V6l7-3z M9 12l2 2 4-4", id: "Keselamatan dulu", en: "Safety first", sub_id: "Nol kecelakaan kerja", sub_en: "Zero accidents" },
+  { ikon: "M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8a4 4 0 100 8 4 4 0 000-8z", id: "Teliti", en: "Precise", sub_id: "Alat ukur milik sendiri", sub_en: "Our own test equipment" },
   { ikon: "M7 11a3 3 0 100-6 3 3 0 000 6z M17 11a3 3 0 100-6 3 3 0 000 6z M2 20c0-3 2.2-5 5-5s5 2 5 5 M12 20c0-3 2.2-5 5-5s5 2 5 5", id: "Kooperatif", en: "Cooperative", sub_id: "Satu tim dengan PLN & EPC", sub_en: "One team with PLN & EPC" },
-  { ikon: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z", id: "Jejak QR", en: "QR traceable", sub_id: "Setiap laporan bisa dicek", sub_en: "Every report verifiable" },
+  { ikon: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z", id: "Transparan", en: "Transparent", sub_id: "Progres & laporan bisa dipantau", sub_en: "Progress & reports you can follow" },
 ];
 
 const SERTIFIKAT = [
@@ -53,7 +53,9 @@ export default function HalamanTentang() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "Engineering discipline you can verify" : "Disiplin rekayasa yang bisa dibuktikan"}
+        eyebrow={isEn ? "About us" : "Tentang kami"}
+        title={isEn ? "Power that's built right." : "Listrik yang dikerjakan dengan benar."}
+        foto="/assets/generated/img-05ba4fef9b197a50.jpg"
         description={
           isEn
             ? "Substations, testing & commissioning, and solar PV across Indonesia since 2020."

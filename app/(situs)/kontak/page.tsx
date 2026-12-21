@@ -72,12 +72,10 @@ export default function HalamanKontak() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "Speak with Our Engineers" : "Diskusikan Kebutuhan Proyek Anda"}
-        description={
-          isEn
-            ? "1×24 hour response from our commissioning team for tenders, substation T&C, solar PV surveys, or calibrated equipment dispatch."
-            : "Respons dalam 1×24 jam hari kerja dari tim engineering kami untuk tender, Testing & Commissioning gardu induk, survei PLTS, maupun sewa alat uji."
-        }
+        eyebrow={isEn ? "Contact" : "Kontak"}
+        title={isEn ? "Let's talk about your project." : "Ceritakan proyek Anda."}
+        description={isEn ? "We reply within one working day." : "Kami balas dalam satu hari kerja."}
+        foto="/assets/generated/img-32ae3cdc287f6d2e.jpg"
       />
 
       <section className="bg-white py-12 sm:py-16 lg:py-24">

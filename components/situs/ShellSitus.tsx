@@ -17,25 +17,38 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Layanan",
     en: "Services",
     anak: [
-      { href: "/layanan", idn: "Gardu induk & instalasi", en: "Substations & installation", ket: "GI 70–500 kV, panel MV/LV, PLTS industri", ketEn: "70–500 kV substations, MV/LV panels, industrial PV" },
-      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning", ket: "Omicron & Kocos, laporan ber-QR", ketEn: "Omicron & Kocos, QR-verified reports" },
-      { href: "/kalkulator", idn: "Kalkulator PLTS", en: "Solar PV calculator", ket: "Estimasi kapasitas & balik modal", ketEn: "Capacity & payback estimate" },
-    ],
-  },
-  {
-    id: "perusahaan",
-    href: "/tentang",
-    idn: "Perusahaan",
-    en: "Company",
-    anak: [
-      { href: "/tentang", idn: "Tentang kami", en: "About us", ket: "Sejarah, ISO, dan sertifikasi", ketEn: "History, ISO, and certifications" },
-      { href: "/karier", idn: "Karier", en: "Careers", ket: "Lowongan engineer & teknisi", ketEn: "Engineer & technician openings" },
-      { href: "/aplikasi", idn: "Aplikasi FieldOps", en: "FieldOps app", ket: "Aplikasi Android tim lapangan", ketEn: "Android app for field teams" },
+      { href: "/layanan", idn: "Gardu induk & instalasi", en: "Substations & installation", ket: "Dari perencanaan sampai siap beroperasi", ketEn: "From planning to energised" },
+      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning", ket: "Memastikan peralatan aman sebelum menyala", ketEn: "Making sure equipment is safe to energise" },
+      { href: "/kalkulator", idn: "Tenaga surya (PLTS)", en: "Solar power (PV)", ket: "Hitung penghematan listrik Anda", ketEn: "See how much you could save" },
     ],
   },
   { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
-  { id: "portal", href: "/portal-masuk", idn: "Masuk portal", en: "Portal login" },
+  { id: "tentang", href: "/tentang", idn: "Tentang", en: "About" },
+  { id: "karier", href: "/karier", idn: "Karier", en: "Careers" },
 ];
+
+const KONTAK_AWAL = { wa: WA_NUMBER, telepon: "+62 812-1061-6143", email: "magflow.e.persada@gmail.com", alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat" };
+
+/** Kontak footer dari Panel Kantor (Situs web › Kontak); bawaan dipakai sampai data termuat. */
+function useKontakSitus() {
+  const [k, setK] = useState(KONTAK_AWAL);
+  useEffect(() => {
+    let batal = false;
+    fetch("/api/publik/situs")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { kontak?: Partial<typeof KONTAK_AWAL> } | null) => {
+        if (!batal && d?.kontak) setK((x) => ({ ...x, ...Object.fromEntries(Object.entries(d.kontak!).filter(([, v]) => typeof v === "string" && v.trim())) }));
+      })
+      .catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, []);
+  return k;
+}
+
+/** Profil perusahaan (PDF) — berkasnya bisa diganti dari panel. */
+export const URL_COMPRO = "/api/publik/compro";
 
 /** Panah turun bergaris tipis. */
 function Chevron({ buka, besar = false }: { buka: boolean; besar?: boolean }) {
@@ -147,38 +160,40 @@ export function AntoraBtn({
 }
 
 /** Subpage Architectural Header on Deep Magflow Electrical Navy with Line-Masked Entrance. */
+/** Judul halaman: foto latar bergradasi, label kecil, judul besar, satu kalimat ringkas. */
 export function AntoraPageHeader({
+  eyebrow,
   title,
   description,
+  foto = "/assets/generated/img-13f06096ee3641a2.jpg",
   children,
 }: {
   eyebrow?: string;
   title: string;
   description: string;
+  foto?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <section className="ant-carbon-surface border-b border-white/12 pt-10 pb-10 sm:pt-14 sm:pb-14 lg:pt-24 lg:pb-20">
-      <div className="ant-section">
-        <div className="grid items-start gap-5 sm:gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <h1 className="u-h3 text-white">
-              <span className="ant-line-mask">
-                <span className="ant-line-inner">{title}</span>
-              </span>
-            </h1>
-          </div>
-          <div className="ant-hero-follow lg:col-span-5 lg:justify-self-end lg:text-right">
-            <p className="max-w-[508px] text-[15.5px] leading-[1.45] text-white/85 sm:text-[18px] sm:leading-[1.4]">
-              {description}
-            </p>
-          </div>
-        </div>
-        {children && (
-          <div className="ant-hero-follow mt-8 border-t border-white/15 pt-6 sm:mt-12 sm:pt-8">
-            {children}
-          </div>
+    <section className="mf-judul relative isolate overflow-hidden bg-[#0B1A33] text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0B1A33_0%,rgba(11,26,51,0.92)_38%,rgba(11,26,51,0.45)_100%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0B1A33]/70 to-transparent" />
+      <div className="ant-section pt-14 pb-14 sm:pt-20 sm:pb-16 lg:pt-28 lg:pb-24">
+        {eyebrow && (
+          <p className="ant-hero-follow mb-5 flex items-center gap-3 text-[13px] font-medium tracking-[0.08em] text-[#8AB8FF] uppercase">
+            <span aria-hidden="true" className="h-px w-8 bg-[#8AB8FF]" />
+            {eyebrow}
+          </p>
         )}
+        <h1 className="max-w-[18ch] text-[40px] leading-[1.02] font-semibold tracking-[-0.035em] sm:text-[56px] lg:text-[72px]">
+          <span className="ant-line-mask">
+            <span className="ant-line-inner">{title}</span>
+          </span>
+        </h1>
+        <p className="ant-hero-follow mt-6 max-w-[560px] text-[16px] leading-[1.5] text-white/80 sm:text-[19px]">{description}</p>
+        {children && <div className="ant-hero-follow mt-10 sm:mt-12">{children}</div>}
       </div>
     </section>
   );
@@ -193,6 +208,7 @@ export function ShellSitus({
   heroGelap?: boolean;
 }) {
   const pathname = usePathname();
+  const kontak = useKontakSitus();
   const { lang, isEn, toggleLang } = useBahasa();
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -319,6 +335,15 @@ export function ShellSitus({
           </nav>
 
           <div className="relative z-10 flex items-center gap-1.5 self-stretch">
+            <a href={URL_COMPRO} target="_blank" rel="noopener" className="mf-nav-tautan hidden xl:inline-flex">
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                <path d="M6.5 1v7.5M6.5 8.5 3.5 5.5M6.5 8.5l3-3M1.5 11.5h10" stroke="currentColor" strokeWidth="1.3" />
+              </svg>
+              Company profile
+            </a>
+            <Link href="/portal-masuk" className="mf-nav-tautan hidden xl:inline-flex">
+              {isEn ? "Log in" : "Masuk"}
+            </Link>
             <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
               {lang === "id" ? "EN" : "ID"}
             </button>
@@ -396,6 +421,15 @@ export function ShellSitus({
             ))}
           </ul>
 
+          <div className="mf-menu-baris mt-6 flex flex-col gap-1 text-[16px] text-[#0b192f]/70" style={{ animationDelay: "320ms" }}>
+            <a href={URL_COMPRO} target="_blank" rel="noopener" className="flex min-h-[44px] items-center">
+              {isEn ? "Download company profile (PDF)" : "Unduh company profile (PDF)"}
+            </a>
+            <Link href="/portal-masuk" className="flex min-h-[44px] items-center">
+              {isEn ? "Client & staff login" : "Masuk portal klien & kantor"}
+            </Link>
+          </div>
+
           <div className="mf-menu-baris mt-auto pt-8" style={{ animationDelay: "380ms" }}>
             <Link href="/kontak" className="flex min-h-[52px] items-center justify-center rounded-xl bg-[#15499a] text-[16px] font-medium text-white active:bg-[#0f3a7d]">
               {isEn ? "Get in Touch" : "Hubungi Kami"}
@@ -421,29 +455,29 @@ export function ShellSitus({
               <MagflowBrandLockup mode="original" size="footer" />
               <p className="mt-5 max-w-[38ch] text-[15px] leading-[1.6] text-[#4A5568]">
                 {isEn
-                  ? "Substations 70–500 kV, protection testing & commissioning, and industrial solar PV across Indonesia since 2020."
-                  : "Gardu induk 70–500 kV, pengujian & komisioning proteksi, dan PLTS industri di seluruh Indonesia sejak 2020."}
+                  ? "Substations, testing and industrial solar across Indonesia since 2020."
+                  : "Gardu induk, pengujian, dan PLTS industri di seluruh Indonesia sejak 2020."}
               </p>
               <dl className="mt-6 grid gap-x-8 gap-y-4 text-[14px] sm:grid-cols-2">
                 <div>
                   <dt className="mf-kaki-label">WhatsApp</dt>
                   <dd className="mt-1.5">
-                    <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mf-kaki-tautan">
-                      +62 812-1061-6143
+                    <a href={`https://wa.me/${kontak.wa}`} target="_blank" rel="noopener noreferrer" className="mf-kaki-tautan">
+                      {kontak.telepon}
                     </a>
                   </dd>
                 </div>
                 <div>
                   <dt className="mf-kaki-label">Email</dt>
                   <dd className="mt-1.5">
-                    <a href="mailto:magflow.e.persada@gmail.com" className="mf-kaki-tautan [overflow-wrap:anywhere]">
-                      magflow.e.persada@gmail.com
+                    <a href={`mailto:${kontak.email}`} className="mf-kaki-tautan [overflow-wrap:anywhere]">
+                      {kontak.email}
                     </a>
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="mf-kaki-label">{isEn ? "Office" : "Kantor"}</dt>
-                  <dd className="mt-1.5 text-[#243247]">Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat</dd>
+                  <dd className="mt-1.5 text-[#243247]">{kontak.alamat}</dd>
                 </div>
               </dl>
             </div>
@@ -471,7 +505,7 @@ export function ShellSitus({
                 {
                   judul: isEn ? "Resources" : "Sumber",
                   isi: [
-                    { href: "/assets/docs/company-profile-magflow-elektrindo-persada.pdf", label: isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)", unduh: true },
+                    { href: URL_COMPRO, label: isEn ? "Company profile (PDF)" : "Profil perusahaan (PDF)", unduh: true },
                     { href: "/aplikasi", label: isEn ? "Android app" : "Aplikasi Android" },
                     { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },
                   ],
@@ -483,7 +517,7 @@ export function ShellSitus({
                     {k.isi.map((t) => (
                       <li key={t.href}>
                         {"unduh" in t ? (
-                          <a href={t.href} download className="mf-kaki-tautan">
+                          <a href={t.href} target="_blank" rel="noopener" className="mf-kaki-tautan">
                             {t.label}
                           </a>
                         ) : (

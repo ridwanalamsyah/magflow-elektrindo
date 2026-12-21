@@ -86,12 +86,10 @@ export default function HalamanKarier() {
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "Join Our Commissioning Crews" : "Bergabung Bersama Tim Lapangan"}
-        description={
-          isEn
-            ? "We recruit T&C protection engineers, HSE officers, and project-based field technicians for 70–500 kV substations and industrial solar PV."
-            : "Kami membuka rekrutmen engineer proteksi T&C, petugas K3, dan teknisi proyek untuk gardu induk 70–500 kV serta PLTS industri."
-        }
+        eyebrow={isEn ? "Careers" : "Karier"}
+        title={isEn ? "Build Indonesia's grid with us." : "Bangun jaringan listrik Indonesia bersama kami."}
+        description={isEn ? "Engineers, safety officers and field technicians, across Indonesia." : "Engineer, petugas K3, dan teknisi lapangan di seluruh Indonesia."}
+        foto="/assets/generated/img-55f1d0b21cf73983.jpg"
       />
 
       <section className="bg-white py-16 lg:py-24">

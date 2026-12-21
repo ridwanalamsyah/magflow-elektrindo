@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
-import { VerifikasiLaporanPublik } from "./FiturTc";
 import { Kisah3D } from "./Kisah3D";
 import { MITRA_LIST, PROYEK_LIST, WA_NUMBER, type ProyekItem } from "./data";
 import type { KontenSitus } from "@/lib/server/situs-konten";
@@ -299,7 +298,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   <span className="size-1.5 rounded-full bg-white" /> {h ? (isEn ? h.kartu_judul_en : h.kartu_judul_id) : isEn ? "Explore testing" : "Lihat pengujian"}
                 </span>
                 <span className="mt-2 block text-[15.5px] leading-[1.4] text-white/90">
-                  {h ? (isEn ? h.kartu_isi_en : h.kartu_isi_id) : isEn ? "Omicron & Kocos test fleet, QR-certified reports for every test." : "Armada uji Omicron & Kocos, laporan berstempel QR untuk setiap pengujian."}
+                  {h ? (isEn ? h.kartu_isi_en : h.kartu_isi_id) : isEn ? "Every device checked before it goes live." : "Setiap peralatan dicek sebelum dinyalakan."}
                 </span>
               </Link>
             </div>
@@ -440,18 +439,18 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   <div className="mb-8 lg:mb-[58px] lg:min-h-[48px]">
                     <h3 className="u-pilat-20 leading-[24px] transition-colors duration-200 group-hover:text-[#15499A]">
                       {isEn
-                        ? "Testing, Protection & QR Reports"
-                        : "Testing, Proteksi & Sertifikat QR"}
+                        ? "Testing & Commissioning"
+                        : "Pengujian & Komisioning"}
                     </h3>
                   </div>
                   <p className="text-[15px] leading-[1.5] text-[#243247]">
                     {isEn
-                      ? "Engineers run witnessed primary-secondary tests, IEC 61850 relay settings, and CB timing with calibrated Omicron and Kocos instruments."
-                      : "Engineer kami menjalankan uji primer-sekunder, proteksi relay IEC 61850, dan timing PMT memakai Omicron serta Kocos terkalibrasi berstempel QR."}
+                      ? "We make sure transformers, breakers and protection work properly, so your site switches on safely and on time."
+                      : "Kami pastikan trafo, pemutus, dan sistem proteksi bekerja benar, agar fasilitas Anda menyala aman dan tepat waktu."}
                   </p>
                   <span className="mt-auto flex items-center gap-[10px] pt-[32px] text-[15px] leading-[22px] font-medium text-[#15499A]">
                     <span className="ant-draw-link">
-                      {isEn ? "Open testing & QR hub" : "Buka pusat pengujian"}
+                      {isEn ? "Learn more" : "Selengkapnya"}
                     </span>
                     <PanahKecil />
                   </span>
@@ -557,39 +556,39 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               </h2>
               <p className="mb-7 text-[16px] leading-[1.5] text-[#C7DCFA] sm:mb-8 sm:text-[17px]">
                 {isEn
-                  ? "Magflow Elektrindo Persada executes high-voltage commissioning on schedule with our own calibrated test instruments and QR-verified field reports."
-                  : "Magflow Elektrindo Persada mengeksekusi proyek tegangan tinggi tepat jadwal dengan armada alat uji milik sendiri dan laporan digital berstempel QR."}
+                  ? "One team from design to switch-on, so you deal with fewer parties and fewer delays."
+                  : "Satu tim dari perencanaan sampai listrik menyala, jadi Anda berurusan dengan lebih sedikit pihak dan lebih sedikit penundaan."}
               </p>
-              <AntoraBtn href="/tc" variant="white-outline">
-                {isEn ? "Explore Testing Hub" : "Pusat Pengujian"}
+              <AntoraBtn href="/layanan" variant="white-outline">
+                {isEn ? "Our services" : "Lihat layanan"}
               </AntoraBtn>
             </div>
 
             <div className="grid gap-px overflow-hidden rounded-[14px] border border-white/12 bg-white/12 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
               {[
                 {
-                  j: isEn ? "Calibrated" : "Terkalibrasi",
+                  j: isEn ? "Own equipment" : "Peralatan sendiri",
                   d: isEn
-                    ? "In-house Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, and Megger instruments ready for immediate site dispatch."
-                    : "Armada Omicron CMC 356, CPC 100 + TD1, Kocos ACTAS P260, dan Megger milik sendiri dengan kalibrasi aktif siap dimobilisasi.",
+                    ? "Our own test equipment, ready to mobilise, so work isn't held up waiting for rentals."
+                    : "Alat uji milik sendiri yang siap berangkat, jadi pekerjaan tidak tertahan menunggu sewa.",
                 },
                 {
                   j: isEn ? "Reliable" : "Andal",
                   d: isEn
-                    ? "65+ completed substation and industrial power projects with zero-accident HSE discipline alongside PLN, Siemens, and Pertamina."
-                    : "65+ proyek gardu induk dan kelistrikan industri tuntas dengan disiplin K3 zero-accident bersama PLN, Siemens, dan Pertamina.",
+                    ? "65+ projects delivered with PLN, Siemens and Pertamina, with zero accidents."
+                    : "65+ proyek tuntas bersama PLN, Siemens, dan Pertamina tanpa kecelakaan kerja.",
                 },
                 {
-                  j: isEn ? "Traceable" : "Terverifikasi",
+                  j: isEn ? "Clear reporting" : "Laporan jelas",
                   d: isEn
-                    ? "Every commissioning test sheet carries an official QR code linked to witness records and instrument serial numbers."
-                    : "Setiap lembar hasil uji memiliki kode QR resmi yang membuktikan keaslian pengukuran, saksi lapangan, dan seri alat uji.",
+                    ? "Daily progress and complete test reports, so you always know where your project stands."
+                    : "Progres harian dan laporan uji lengkap, jadi Anda selalu tahu posisi proyek.",
                 },
                 {
-                  j: isEn ? "At Any Scale" : "Skala Penuh",
+                  j: isEn ? "Any scale" : "Besar atau kecil",
                   d: isEn
-                    ? "One engineering crew covering 20 kV factory switchgear and rooftop PV up to 500 kV extra-high-voltage switchyards."
-                    : "Satu tim rekayasa mulai dari distribusi pabrik 20 kV dan PLTS atap hingga switchyard GITET 500 kV.",
+                    ? "From factory panels and rooftop solar to the largest national-grid substations."
+                    : "Dari panel pabrik dan PLTS atap sampai gardu induk jaringan nasional.",
                 },
               ].map((item, idx) => (
                 <div key={item.j} className="bg-[#0B1A33]/80 p-6 backdrop-blur-sm sm:p-7">
@@ -793,38 +792,10 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
       </section>
 
       {/* =================================================================
-          9. VERIFIKASI QR (#verifikasi) & BORDERLESS PARTNER LOGOS
+          9. LOGO KLIEN
           ================================================================= */}
       <section id="verifikasi" className="ant-section ant-mb scroll-mt-20">
-        <div className="grid items-start gap-8 border-t border-[#15499A]/16 pt-[24px] sm:gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 data-muncul className="u-h3 text-[#0B192F]">
-              {isEn ? (
-                <>
-                  QR-Verified
-                  <br />
-                  Test Records
-                </>
-              ) : (
-                <>
-                  Verifikasi
-                  <br />
-                  Hasil Uji QR
-                </>
-              )}
-            </h2>
-            <p className="mt-4 max-w-md text-[15.5px] leading-[1.45] text-[#243247] sm:mt-6 sm:text-[16px]">
-              {isEn
-                ? "Project owners and PLN supervisors can verify the authenticity of every PT. Magflow Elektrindo Persada commissioning report and technician badge online."
-                : "Pemilik proyek dan pengawas PLN dapat memeriksa langsung keaslian setiap laporan pengujian PT. Magflow Elektrindo Persada serta kartu identitas teknisi lapangan."}
-            </p>
-          </div>
-          <div className="lg:col-span-6 lg:col-start-7">
-            <VerifikasiLaporanPublik isEn={isEn} />
-          </div>
-        </div>
-
-        <div className="mt-16 sm:mt-[140px] lg:mt-[208px]">
+        <div className="border-t border-[#15499A]/16 pt-16 sm:pt-[104px]">
           <h3 className="u-pilat-15 mb-10 text-center text-[#15499A] sm:mb-[104px]">
             {isEn
               ? "Trusted by Utilities, Global EPCs & Industrial Leaders"

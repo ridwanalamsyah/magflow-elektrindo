@@ -2,11 +2,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
+import {
+  AntoraBtn,
+  AntoraPageHeader,
+  ShellSitus,
+} from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
-import { PROYEK_LIST, WA_NUMBER, type ProyekItem } from "@/components/situs/data";
+import {
+  PROYEK_LIST,
+  WA_NUMBER,
+  type ProyekItem,
+} from "@/components/situs/data";
 
-export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: ProyekItem[] }) {
+export function DaftarProyek({
+  proyekList = PROYEK_LIST,
+}: {
+  proyekList?: ProyekItem[];
+}) {
   const { isEn } = useBahasa();
   const [filter, setFilter] = useState<"all" | ProyekItem["cat"]>("all");
   const [cari, setCari] = useState("");
@@ -42,7 +54,8 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
     return proyekList.filter((p) => {
       if (filter !== "all" && p.cat !== filter) return false;
       if (!q) return true;
-      const hay = `${p.client} ${p.year} ${p.idText.title} ${p.enText.title} ${p.tags.join(" ")}`.toLowerCase();
+      const hay =
+        `${p.client} ${p.year} ${p.idText.title} ${p.enText.title} ${p.tags.join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
   }, [filter, cari, proyekList]);
@@ -50,63 +63,72 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
   return (
     <ShellSitus>
       <AntoraPageHeader
-        title={isEn ? "65+ Completed Grid & Solar Deployments" : "Rekam Jejak 65+ Proyek Gardu & PLTS"}
+        eyebrow={isEn ? "Projects" : "Proyek"}
+        title={
+          isEn
+            ? "65+ projects across Indonesia."
+            : "65+ proyek di seluruh Indonesia."
+        }
         description={
           isEn
-            ? "Documented 70–500 kV substations, floating and industrial solar PV installations, relay maintenance, and SCADA upgrades across Indonesia."
-            : "Dokumentasi proyek gardu induk 70–500 kV, PLTS terapung dan atap industri, pemeliharaan proteksi, serta integrasi SCADA di seluruh Indonesia."
+            ? "Substations, solar and industrial power for PLN, Siemens, Pertamina and more."
+            : "Gardu induk, PLTS, dan kelistrikan industri untuk PLN, Siemens, Pertamina, dan lainnya."
         }
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { k: "all", id: "Semua", en: "All" },
-                { k: "hv", id: "Tegangan Tinggi", en: "High Voltage" },
-                { k: "solar", id: "PLTS", en: "Solar PV" },
-                { k: "maint", id: "Pemeliharaan", en: "Maintenance" },
-                { k: "install", id: "Instalasi", en: "Installation" },
-                { k: "ongoing", id: "Berjalan", en: "Ongoing" },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.k}
-                type="button"
-                aria-pressed={filter === f.k}
-                onClick={() => setFilter(f.k)}
-                className={`min-h-[40px] rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] ${
-                  filter === f.k
-                    ? "border-white bg-white text-[#0B1A33]"
-                    : "border-white/22 bg-white/[0.06] text-white/85 hover:bg-white/14 hover:text-white"
-                }`}
-              >
-                {isEn ? f.en : f.id}
-              </button>
-            ))}
-          </div>
+        foto="/assets/generated/img-1442c51ec5df0d6a.jpg"
+      />
 
-          <div className="w-full sm:max-w-xs">
-            <label htmlFor="cari-proyek-input" className="sr-only">
-              {isEn ? "Search projects" : "Cari proyek"}
-            </label>
-            <input
-              id="cari-proyek-input"
-              name="cari_proyek"
-              type="search"
-              autoComplete="off"
-              value={cari}
-              onChange={(e) => setCari(e.target.value)}
-              placeholder={
-                isEn ? "Search client, city, or voltage…" : "Cari klien, kota, atau tegangan…"
-              }
-              className="h-11 w-full rounded-xl border border-white/25 bg-white px-4 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#8AB8FF] focus:outline-none sm:text-sm"
-            />
-          </div>
-        </div>
-      </AntoraPageHeader>
-
-      <section className="bg-white py-16 sm:py-20 lg:py-24">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
+          <div className="mb-10 sm:mb-14">
+            <div className="flex flex-col gap-5 border-b border-[#0B192F]/10 lg:flex-row lg:items-end lg:justify-between">
+              <div className="-mx-5 flex gap-7 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                {(
+                  [
+                    { k: "all", id: "Semua", en: "All" },
+                    { k: "hv", id: "Tegangan Tinggi", en: "High Voltage" },
+                    { k: "solar", id: "PLTS", en: "Solar PV" },
+                    { k: "maint", id: "Pemeliharaan", en: "Maintenance" },
+                    { k: "install", id: "Instalasi", en: "Installation" },
+                    { k: "ongoing", id: "Berjalan", en: "Ongoing" },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.k}
+                    type="button"
+                    aria-pressed={filter === f.k}
+                    onClick={() => setFilter(f.k)}
+                    className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-[15px] font-medium transition-colors ${
+                      filter === f.k
+                        ? "border-[#15499A] text-[#0B192F]"
+                        : "border-transparent text-[#243247]/55 hover:text-[#0B192F]"
+                    }`}
+                  >
+                    {isEn ? f.en : f.id}
+                  </button>
+                ))}
+              </div>
+
+              <div className="w-full pb-3 lg:max-w-xs">
+                <label htmlFor="cari-proyek-input" className="sr-only">
+                  {isEn ? "Search projects" : "Cari proyek"}
+                </label>
+                <input
+                  id="cari-proyek-input"
+                  name="cari_proyek"
+                  type="search"
+                  autoComplete="off"
+                  value={cari}
+                  onChange={(e) => setCari(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? "Search client, city, or voltage…"
+                      : "Cari klien, kota, atau tegangan…"
+                  }
+                  className="h-11 w-full rounded-[10px] border border-[#0B192F]/12 bg-[#F4F6F9] px-4 text-base text-[#0B192F] transition-colors placeholder:text-[#243247]/55 focus:border-[#15499A] focus:bg-white focus:outline-none sm:text-sm"
+                />
+              </div>
+            </div>
+          </div>
           {daftar.length === 0 ? (
             <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">
               <p className="u-pilat-20 text-[#0B192F]">
@@ -131,7 +153,10 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
               </button>
             </div>
           ) : (
-            <div key={filter} className="ant-tab-panel grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              key={filter}
+              className="ant-tab-panel grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {daftar.map((p) => {
                 const txt = isEn ? p.enText : p.idText;
                 return (
@@ -159,7 +184,9 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <p className="text-[13px] font-medium text-[#15499A]">{p.client}</p>
+                        <p className="text-[13px] font-medium text-[#15499A]">
+                          {p.client}
+                        </p>
                         <h2 className="u-pilat-20 mt-1.5 text-[#0B192F] transition-colors duration-200 group-hover:text-[#15499A]">
                           {txt.title}
                         </h2>
@@ -229,7 +256,9 @@ export function DaftarProyek({ proyekList = PROYEK_LIST }: { proyekList?: Proyek
               <button
                 type="button"
                 onClick={tutupModal}
-                aria-label={isEn ? "Close project dialog" : "Tutup detail proyek"}
+                aria-label={
+                  isEn ? "Close project dialog" : "Tutup detail proyek"
+                }
                 className="absolute top-0 right-0 flex h-12 w-12 items-center justify-center bg-white text-xl text-[#0B192F] transition-[background-color,transform] duration-150 hover:bg-[#EBF3FC] active:scale-[0.95]"
               >
                 ×

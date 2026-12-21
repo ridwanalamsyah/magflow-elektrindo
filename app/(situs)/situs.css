@@ -1116,3 +1116,10 @@
   .mf-pita-isi { animation: none; flex-wrap: wrap; justify-content: center; padding: 0; }
   .mf-pita-isi[aria-hidden] { display: none; }
 }
+
+/* Penggeser kalkulator */
+.mf-geser{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,#15499a 0,#15499a var(--isi,50%),rgba(11,25,47,.1) var(--isi,50%));cursor:pointer}
+.mf-geser::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #15499a;box-shadow:0 4px 12px -2px rgba(21,73,154,.45);transition:transform .15s}
+.mf-geser::-webkit-slider-thumb:hover{transform:scale(1.12)}
+.mf-geser::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #15499a;box-shadow:0 4px 12px -2px rgba(21,73,154,.45)}
+.mf-geser:focus-visible{outline:2px solid #15499a;outline-offset:6px}

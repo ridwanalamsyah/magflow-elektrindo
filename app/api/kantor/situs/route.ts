@@ -14,10 +14,12 @@ const JENIS = new Map([
   ["image/png", "png"],
   ["image/webp", "webp"],
   ["video/mp4", "mp4"],
+  ["application/pdf", "pdf"],
 ]);
 function cocokIsi(b: Uint8Array, mime: string) {
   if (mime === "image/png") return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
   if (mime === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8;
+  if (mime === "application/pdf") return String.fromCharCode(...b.slice(0, 5)) === "%PDF-";
   if (mime === "image/webp") return String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
   return String.fromCharCode(...b.slice(4, 8)) === "ftyp";
 }
@@ -48,7 +50,7 @@ const AKSI = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("proyek_simpan"), data: PROYEK }),
   z.object({ aksi: z.literal("proyek_hapus"), data: z.object({ id: z.string().uuid() }) }),
   z.object({ aksi: z.literal("proyek_tampil"), data: z.object({ id: z.string().uuid(), tampil: z.boolean() }) }),
-  z.object({ aksi: z.literal("konten_reset"), data: z.object({ kunci: z.enum(["hero", "pernyataan", "kontak"]) }) }),
+  z.object({ aksi: z.literal("konten_reset"), data: z.object({ kunci: z.enum(["hero", "pernyataan", "kontak", "dokumen"]) }) }),
 ]);
 
 async function audit(ctx: Konteks, aksi: string, data: unknown) {
@@ -65,7 +67,7 @@ async function simpanKonten(ctx: Konteks, kunci: keyof KontenSitus, tambahan: Re
 /**
  * POST /api/kantor/situs
  * - JSON {aksi, data}: simpan konten (hero/pernyataan/kontak) dan kelola proyek portofolio.
- * - multipart (berkas + tujuan=hero_video|hero_poster|proyek + id): unggah foto/video situs.
+ * - multipart (berkas + tujuan=hero_video|hero_poster|proyek|compro + id): unggah foto/video situs.
  */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
@@ -78,10 +80,12 @@ export const POST = tangani(async (req: Request) => {
     const berkas = f.get("berkas");
     if (!(berkas instanceof File) || !berkas.size) throw new GalatApi(422, "Pilih berkas.", "isian_tidak_lengkap");
     const ext = JENIS.get(berkas.type);
-    if (!ext) throw new GalatApi(422, "Berkas harus JPG, PNG, WEBP, atau video MP4.", "data_tidak_valid");
+    if (!ext) throw new GalatApi(422, "Berkas harus JPG, PNG, WEBP, video MP4, atau PDF.", "data_tidak_valid");
     const video = ext === "mp4";
-    if (video !== (tujuan === "hero_video")) throw new GalatApi(422, tujuan === "hero_video" ? "Video latar harus MP4." : "Pilih foto (JPG/PNG/WEBP).", "data_tidak_valid");
-    const batas = video ? 20 : 8;
+    const pdf = ext === "pdf";
+    if (pdf !== (tujuan === "compro")) throw new GalatApi(422, tujuan === "compro" ? "Company profile harus berupa PDF." : "Pilih foto (JPG/PNG/WEBP).", "data_tidak_valid");
+    if (!pdf && video !== (tujuan === "hero_video")) throw new GalatApi(422, tujuan === "hero_video" ? "Video latar harus MP4." : "Pilih foto (JPG/PNG/WEBP).", "data_tidak_valid");
+    const batas = video || pdf ? 20 : 8;
     if (berkas.size > batas * 1024 * 1024) throw new GalatApi(422, `Ukuran maksimal ${batas} MB.`, "data_tidak_valid");
     const isi = new Uint8Array(await berkas.arrayBuffer());
     if (!cocokIsi(isi, berkas.type)) throw new GalatApi(422, "Isi berkas tidak sesuai jenisnya.", "data_tidak_valid");
@@ -91,6 +95,7 @@ export const POST = tangani(async (req: Request) => {
 
     if (tujuan === "hero_video") await simpanKonten(ctx, "hero", { video: path });
     else if (tujuan === "hero_poster") await simpanKonten(ctx, "hero", { poster: path });
+    else if (tujuan === "compro") await simpanKonten(ctx, "dokumen", { compro: path });
     else if (tujuan === "proyek") {
       const id = String(f.get("id") ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) throw new GalatApi(400, "Proyek tidak valid.", "data_tidak_valid");

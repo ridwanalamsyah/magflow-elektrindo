@@ -29,22 +29,26 @@ export interface KontenKontak {
   email: string;
   alamat: string;
 }
+export interface KontenDokumen {
+  compro: string;
+}
 export interface KontenSitus {
   hero: KontenHero;
   pernyataan: KontenPernyataan;
   kontak: KontenKontak;
+  dokumen: KontenDokumen;
 }
 
 export const KONTEN_BAWAAN: KontenSitus = {
   hero: {
     judul_id: "Lapisan daya\nuntuk jaringan Indonesia.",
     judul_en: "The power layer\nfor Indonesia’s grid.",
-    sub_id: "Gardu induk hingga 500 kV, pengujian proteksi terkalibrasi, dan PLTS industri — selesai tepat jadwal di seluruh Indonesia.",
-    sub_en: "Substations up to 500 kV, calibrated protection testing, and industrial solar — delivered on schedule across Indonesia.",
+    sub_id: "Gardu induk, pengujian, dan PLTS industri — selesai tepat jadwal di seluruh Indonesia.",
+    sub_en: "Substations, testing and industrial solar — delivered on schedule across Indonesia.",
     kartu_judul_id: "Lihat pengujian",
     kartu_judul_en: "Explore testing",
-    kartu_isi_id: "Armada uji Omicron & Kocos, laporan berstempel QR untuk setiap pengujian.",
-    kartu_isi_en: "Omicron & Kocos test fleet, QR-certified reports for every test.",
+    kartu_isi_id: "Setiap peralatan dicek sebelum dinyalakan.",
+    kartu_isi_en: "Every device checked before it goes live.",
     kartu_tautan: "/tc",
     video: "/assets/hero-gardu.mp4",
     poster: "/assets/generated/img-e58d3287bac51485.jpg",
@@ -56,8 +60,11 @@ export const KONTEN_BAWAAN: KontenSitus = {
   kontak: {
     wa: "6281210616143",
     telepon: "+62 812-1061-6143",
-    email: "info@magflow.co.id",
-    alamat: "Jakarta, Indonesia",
+    email: "magflow.e.persada@gmail.com",
+    alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat",
+  },
+  dokumen: {
+    compro: "/assets/docs/company-profile-magflow-elektrindo-persada.pdf",
   },
 };
 
@@ -82,6 +89,7 @@ export async function muatKontenSitus(db: KlienCloudflare): Promise<KontenSitus>
   }
   hasil.hero.video = urlMediaSitus(hasil.hero.video);
   hasil.hero.poster = urlMediaSitus(hasil.hero.poster);
+  hasil.dokumen.compro = urlMediaSitus(hasil.dokumen.compro);
   return hasil;
 }
 

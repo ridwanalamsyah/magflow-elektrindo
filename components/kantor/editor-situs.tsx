@@ -373,3 +373,78 @@ function PendengarPerubahan({ onUbah }: { onUbah: () => void }) {
   }, []);
   return null;
 }
+
+/** Ganti berkas company profile (PDF) yang diunduh dari navigasi & footer situs. */
+export function UnggahCompro({ saatIni, bawaan }: { saatIni: string; bawaan: boolean }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [berkas, setBerkas] = useState<File | null>(null);
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+
+  async function kirimBerkas() {
+    if (!berkas) return;
+    setSibuk(true);
+    setGalat(null);
+    const fd = new FormData();
+    fd.set("tujuan", "compro");
+    fd.set("berkas", berkas);
+    const res = await fetch("/api/kantor/situs", { method: "POST", body: fd }).catch(() => null);
+    const d = (await res?.json().catch(() => null)) as { ok?: boolean; galat?: string } | null;
+    setSibuk(false);
+    if (!d?.ok) return setGalat(d?.galat ?? "Unggah gagal.");
+    kabari("Company profile diganti");
+    setBerkas(null);
+    router.refresh();
+  }
+
+  async function kembalikan() {
+    setSibuk(true);
+    const r = await kirim({ aksi: "konten_reset", data: { kunci: "dokumen" } });
+    setSibuk(false);
+    if (!r.ok) return setGalat(r.galat ?? "Gagal.");
+    kabari("Kembali ke berkas bawaan");
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-garis bg-latar px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-isi font-medium">{berkas ? berkas.name : bawaan ? "Berkas bawaan" : "Berkas unggahan panel"}</p>
+          <p className="text-[12px] text-samar">{berkas ? `${(berkas.size / 1024 / 1024).toFixed(1)} MB · belum disimpan` : "Dipakai tombol Company profile di navigasi dan footer."}</p>
+        </div>
+        <a href={saatIni} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
+          Lihat berkas
+        </a>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          setBerkas(e.target.files?.[0] ?? null);
+          setGalat(null);
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => input.current?.click()} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+          Pilih PDF baru
+        </button>
+        {berkas && (
+          <button type="button" disabled={sibuk} onClick={kirimBerkas} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+            {sibuk ? "Mengunggah…" : "Simpan"}
+          </button>
+        )}
+        {!bawaan && !berkas && (
+          <button type="button" disabled={sibuk} onClick={kembalikan} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+            Pakai berkas bawaan
+          </button>
+        )}
+      </div>
+      <p className="text-[12px] text-samar">PDF maksimal 20 MB.</p>
+      {galat && <p className="text-label text-bahaya">{galat}</p>}
+    </div>
+  );
+}

@@ -167,11 +167,11 @@ export default async function HariIni() {
 
   return (
     <>
-      <section className="kartu mb-5 px-5 py-5 sm:px-7 sm:py-6">
+      <section className="kartu mb-5 border-t-2 border-t-aksen bg-gradient-to-br from-[#f7faff] via-white to-white px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-label text-samar">{tanggal}</p>
-            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-[26px]">
+            <p className="text-[12px] font-medium tracking-wide text-aksen/80">{tanggal}</p>
+            <h1 className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.015em] text-teks sm:text-[26px]">
               {sapa}, {ctx.pegawai.nama.split(" ")[0]}
             </h1>
             <p className="mt-1.5 max-w-xl text-label text-teks-2">

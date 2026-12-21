@@ -51,11 +51,28 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const tabAsli = useSearchParams().get("tab");
   const [tujuanOptimis, setTujuanOptimis] = useState<{ pathname: string; tab: string | null } | null>(null);
   const [lembar, setLembar] = useState(false);
+  const [aksiBuka, setAksiBuka] = useState(false);
   const tutupRef = useRef<HTMLButtonElement>(null);
+  const aksiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTujuanOptimis(null);
+    setAksiBuka(false);
   }, [pathnameAsli, tabAsli]);
+
+  useEffect(() => {
+    if (!aksiBuka) return;
+    const klikLuar = (e: MouseEvent) => {
+      if (aksiRef.current && !aksiRef.current.contains(e.target as Node)) setAksiBuka(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAksiBuka(false);
+    document.addEventListener("mousedown", klikLuar);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", klikLuar);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [aksiBuka]);
 
   const pathname = tujuanOptimis?.pathname ?? pathnameAsli;
   const tab = tujuanOptimis ? tujuanOptimis.tab : tabAsli;
@@ -134,8 +151,8 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
 
   return (
     <>
-      {/* Sidebar (desktop): netral, menu aktif berupa kartu putih tanpa garis warna */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis/70 bg-[#fafafa] text-teks md:flex">
+      {/* Sidebar (desktop): putih bersih di atas kanvas cool-slate, biru hanya aksen tipis menu aktif */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu text-teks md:flex">
         <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
           <Logo className="h-5 w-auto shrink-0" />
           <span className="leading-tight">
@@ -148,7 +165,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             {sorot && (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-kartu shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)] ${sorot.siap ? "sorot-menu" : ""}`}
+                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-[#eef3fb] ${sorot.siap ? "sorot-menu" : ""}`}
                 style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
               />
             )}
@@ -253,14 +270,59 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               type="button"
               onClick={bukaPalet}
               aria-label="Cari (Ctrl+K)"
-              className="group flex items-center gap-2 rounded-lg border border-garis bg-kartu px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/30 hover:text-teks md:w-64 md:px-3"
+              className="group flex items-center gap-2 rounded-lg border border-garis bg-latar/60 px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/35 hover:bg-kartu hover:text-teks md:w-60 md:px-3"
             >
               <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] shrink-0">
                 <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
               </svg>
               <span className="hidden flex-1 text-left md:inline">Cari apa saja…</span>
-              <kbd className="hidden rounded border border-garis bg-latar px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
+              <kbd className="hidden rounded border border-garis bg-kartu px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
             </button>
+            {menu.some((m) => ["proyek", "keuangan", "tim", "situs"].includes(m.id)) && (
+              <div className="relative hidden sm:block" ref={aksiRef}>
+                <button
+                  type="button"
+                  onClick={() => setAksiBuka((v) => !v)}
+                  aria-expanded={aksiBuka}
+                  aria-haspopup="menu"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-aksen px-3 text-[13px] font-medium text-white transition hover:bg-[#0d3677] active:scale-[0.98]"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden className="size-3.5">
+                    <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+                  </svg>
+                  <span>Baru</span>
+                </button>
+                {aksiBuka && (
+                  <div
+                    role="menu"
+                    className="absolute top-full right-0 z-50 mt-2 w-52 rounded-xl border border-garis bg-kartu p-1.5 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.2)]"
+                  >
+                    {[
+                      { id: "proyek", label: "Proyek & Site", href: "/kantor/proyek" },
+                      { id: "keuangan", label: "Tagihan & Keuangan", href: "/kantor/keuangan" },
+                      { id: "tim", label: "Pengumuman Tim", href: "/kantor/tim?tab=pengumuman" },
+                      { id: "situs", label: "Edit Situs Web", href: "/kantor/situs" },
+                    ]
+                      .filter((it) => menu.some((m) => m.id === it.id))
+                      .map((it) => (
+                        <Link
+                          key={it.href}
+                          href={it.href}
+                          role="menuitem"
+                          onClick={(e) => {
+                            setAksiBuka(false);
+                            tandaiKlik(it.href)(e);
+                          }}
+                          className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] text-teks-2 transition-colors hover:bg-latar hover:text-teks"
+                        >
+                          <span>{it.label}</span>
+                          <span aria-hidden className="text-[11px] text-samar">→</span>
+                        </Link>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
             {antrean > 0 && (
               <Link
                 href="/kantor"

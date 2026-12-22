@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { DaftarPutusan, type KelompokPutusan } from "@/components/kantor/daftar-putusan";
-import { Angka, Bagian, IkonPanel, Kepala, type NamaIkon } from "@/components/kantor/ui";
+import { SapaanLangit, waktuHari, type LokasiCuaca } from "@/components/kantor/sapaan-langit";
+import { Bagian, IkonPanel, type NamaIkon } from "@/components/kantor/ui";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
@@ -156,7 +157,7 @@ export default async function HariIni() {
   const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
   const lihatRingkasan = punyaGlobal(ctx, ["direktur", "finance", "hr"]);
-  const [antrean, hadir, ditugaskan, proyek, tempo, ringkasan, umum] = await Promise.all([
+  const [antrean, hadir, ditugaskan, proyek, tempo, ringkasan, umum, lokasi] = await Promise.all([
     muatAntrean(ctx),
     ctx.sb.from("attendance").select("employee_id, waktu_server").eq("jenis", "masuk").gte("waktu_server", `${hari7[0]}T00:00:00+07:00`),
     ctx.sb.from("assignments").select("employee_id").is("tanggal_selesai", null),
@@ -166,7 +167,9 @@ export default async function HariIni() {
       : Promise.resolve({ data: null }),
     lihatRingkasan ? ctx.sb.from("daily_summaries").select("tanggal, isi").order("tanggal", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     ctx.sb.from("announcements").select("id, judul, isi, penting, sampai, created_at").order("created_at", { ascending: false }).limit(10),
+    ctx.sb.from("projects").select("kode, sites(nama, lat, lng)").eq("status", "berjalan").order("kode").limit(5),
   ]);
+  const siteCuaca = ((lokasi.data ?? []) as { sites: LokasiCuaca[] | null }[]).flatMap((p) => p.sites ?? [])[0] ?? null;
   const ringkas = (ringkasan.data?.isi ?? null) as Record<string, number> | null;
   const pengumuman = (umum.data ?? []).filter((a) => !a.sampai || (a.sampai as string) >= hariIni).slice(0, 3);
   const perHari = new Map<string, Set<string>>(hari7.map((h) => [h, new Set()]));
@@ -180,7 +183,7 @@ export default async function HariIni() {
   const total = antrean.reduce((n, g) => n + g.butir.length, 0);
   const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
   const jam = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
-  const sapa = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 19 ? "Selamat sore" : "Selamat malam";
+  const sapa = `Selamat ${waktuHari(jam)}`;
   const jumlahKelompok: Record<KelompokPutusan, number> = { orang: 0, uang: 0, lapangan: 0 };
   for (const g of antrean) jumlahKelompok[KELOMPOK[g.id]] += g.butir.length;
   const urutan = [...antrean].sort((a, b) => Number(GRUP_DARURAT.has(b.id)) - Number(GRUP_DARURAT.has(a.id)));
@@ -189,43 +192,16 @@ export default async function HariIni() {
 
   return (
     <>
-      <Kepala
-        atas={tanggal}
-        judul={`${sapa}, ${ctx.pegawai.nama.split(" ")[0]}`}
-        keterangan={
-          darurat ? (
-            <span className="font-medium text-[#ffb4ab]">{darurat} hal darurat perlu ditangani lebih dulu.</span>
-          ) : total ? undefined : (
-            "Semua pengajuan sudah ditangani. Selamat bekerja."
-          )
-        }
-        angka={
+      <SapaanLangit waktu={waktuHari(jam)} tanggal={tanggal} sapaan={`${sapa}, ${ctx.pegawai.nama.split(" ")[0]}`} site={siteCuaca}>
+        {darurat > 0 && (
           <>
-        <Angka label="Menunggu keputusan" nilai={total} ikon="antrean" />
-        <Angka
-          label="Hadir hari ini"
-          nilai={jumlahHadir}
-          ikon="hadir"
-          nada="aksen"
-          ket={jumlahTugas ? `dari ${jumlahTugas} orang bertugas di site` : `rata-rata ${rataRata}/hari`}
-          href="/kantor/tim/absensi"
-        />
-        <Angka label="Proyek berjalan" nilai={proyek.count ?? 0} ikon="proyek" nada="aksen" ket="Status berjalan" href="/kantor/proyek" />
-        {lihatUang && tempo.data ? (
-          <Angka
-            label="Jatuh tempo 7 hari"
-            nilai={formatRupiahRingkas(tempo.data.reduce((n, r) => n + Number(r.nominal), 0))}
-            ket={`${tempo.data.length} tagihan`}
-            ikon="uang"
-            nada={tempo.data.length ? "peringatan" : "baik"}
-            href="/kantor/keuangan"
-          />
-        ) : (
-          <Angka label="Rata-rata hadir" nilai={rataRata} ikon="kalender" nada="aksen" ket="6 hari terakhir" />
-        )}
+            <span className="langit-darurat">{darurat} hal darurat</span>
+            {total > darurat ? " dan " : " menunggu Anda."}
           </>
-        }
-      />
+        )}
+        {total > darurat && `${total - darurat} keputusan menunggu Anda.`}
+        {total === 0 && "Semua pengajuan sudah ditangani."}
+      </SapaanLangit>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div id="antrean" className="min-w-0 scroll-mt-24 space-y-5">
@@ -271,6 +247,24 @@ export default async function HariIni() {
         </div>
 
         <aside className="min-w-0 space-y-5">
+          <Bagian judul="Angka hari ini">
+            <dl className="text-label">
+              {(
+                [
+                  ["Sudah absen masuk", jumlahTugas ? `${jumlahHadir} dari ${jumlahTugas} orang` : `${jumlahHadir} orang`, "/kantor/tim/absensi"],
+                  ["Proyek berjalan", String(proyek.count ?? 0), "/kantor/proyek"],
+                  ...(lihatUang && tempo.data ? [["Jatuh tempo 7 hari", formatRupiahRingkas(tempo.data.reduce((n, r) => n + Number(r.nominal), 0)), "/kantor/keuangan"]] : []),
+                ] as [string, string, string][]
+              ).map(([k, v, href]) => (
+                <div key={k} className="border-b border-garis last:border-0">
+                  <Link prefetch={false} href={href} className="group flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-teks-2 group-hover:text-aksen">{k}</dt>
+                    <dd className="font-semibold text-teks tabular-nums">{v}</dd>
+                  </Link>
+                </div>
+              ))}
+            </dl>
+          </Bagian>
           {jalan.length > 0 && (
             <Bagian judul="Proyek berjalan" aksi={<Link href="/kantor/proyek" className="text-label text-aksen hover:underline">Semua</Link>}>
               <ul className="space-y-5">

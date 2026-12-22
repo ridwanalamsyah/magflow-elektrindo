@@ -25,6 +25,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -44,35 +50,59 @@ import id.magflow.fieldops.ui.tema.Warna
 val LocalAtasGelap = staticCompositionLocalOf { false }
 
 /**
- * Ikon bilah status gelap (untuk layar yang puncaknya terang). Bawaan aplikasi ikon putih,
- * karena hampir semua layar dibuka dengan kepala navy.
+ * Ikon bilah status putih selama layar ini tampil (layar berkepala foto navy);
+ * warna semula dikembalikan saat layar ditinggal.
  */
 @Composable
-fun IkonStatusGelap() {
+fun IkonStatusPutih() {
     val view = LocalView.current
     if (view.isInEditMode) return
     DisposableEffect(Unit) {
         val jendela = (view.context as? Activity)?.window
         val c = jendela?.let { WindowCompat.getInsetsController(it, view) }
-        c?.isAppearanceLightStatusBars = true
-        onDispose { c?.isAppearanceLightStatusBars = false }
+        val semula = c?.isAppearanceLightStatusBars
+        c?.isAppearanceLightStatusBars = false
+        onDispose { if (semula != null) c.isAppearanceLightStatusBars = semula }
     }
 }
 
-/** Latar navy berfoto proyek: foto redup dengan gradien navy ke bawah, persis kepala halaman website. */
+/**
+ * Latar navy berfoto proyek: foto redup dengan gradien navy ke bawah, persis kepala halaman website.
+ * Gerak: foto memperbesar pelan saat layar dibuka; saat digulir ([geser] px) foto bergeser lebih lambat
+ * dari isi (paralaks) dan isi memudar.
+ */
 @Composable
-fun LatarFoto(modifier: Modifier = Modifier, foto: Int = R.drawable.foto_kepala, kuat: Float = 0.38f, isi: @Composable BoxScope.() -> Unit) {
-    Box(modifier.background(Warna.Navy)) {
+fun LatarFoto(
+    modifier: Modifier = Modifier,
+    foto: Int = R.drawable.foto_kepala,
+    kuat: Float = 0.38f,
+    geser: () -> Float = { 0f },
+    isi: @Composable BoxScope.() -> Unit,
+) {
+    val dikurangi = id.magflow.fieldops.ui.tema.LocalGerakDikurangi.current
+    val perbesar = remember { Animatable(if (dikurangi) 1f else 1.12f) }
+    LaunchedEffect(Unit) { perbesar.animateTo(1f, tween(1400, easing = id.magflow.fieldops.ui.tema.Gerak.Keluar)) }
+    Box(modifier.clipToBounds().background(Warna.Navy)) {
         Image(
             painterResource(foto), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().alpha(kuat),
+            modifier = Modifier.matchParentSize().graphicsLayer {
+                alpha = kuat
+                translationY = geser() * 0.45f
+                scaleX = perbesar.value; scaleY = perbesar.value
+            },
         )
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0f to Warna.Navy.copy(alpha = 0.55f), 0.55f to Warna.Navy.copy(alpha = 0.7f), 1f to Warna.Navy),
             ),
         )
-        CompositionLocalProvider(LocalAtasGelap provides true) { isi() }
+        CompositionLocalProvider(LocalAtasGelap provides true) {
+            Box(Modifier.graphicsLayer {
+                val g = geser()
+                alpha = (1f - g / (size.height * 0.55f)).coerceIn(0f, 1f)
+                translationY = g * 0.2f
+            }) { isi() }
+        }
     }
 }
 
@@ -101,10 +131,11 @@ fun KepalaFoto(
     keterangan: String? = null,
     bawahTambahan: Dp = 34.dp,
     ukuranJudul: Int = 30,
+    geser: () -> Float = { 0f },
     atas: @Composable RowScope.() -> Unit = {},
     isi: @Composable ColumnScope.() -> Unit = {},
 ) {
-    LatarFoto(modifier.fillMaxWidth()) {
+    LatarFoto(modifier.fillMaxWidth(), geser = geser) {
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 22.dp + bawahTambahan)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { atas() }
             Spacer(Modifier.height(6.dp))

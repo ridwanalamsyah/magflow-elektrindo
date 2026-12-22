@@ -158,7 +158,7 @@ fun Layar(
             LazyColumn(
                 state = daftar,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = isi,
             )
@@ -205,7 +205,7 @@ fun LayarGulir(
                 KepalaLayar(judul, kembali, subjudul, aksi, bergulir = gulir.value > 0)
                 CompositionLocalProvider(LocalAtasGelap provides gelap) {
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
                             .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         content = isi,
@@ -248,8 +248,9 @@ private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?, gelap: Boole
 }
 
 /**
- * Kepala layar navy seperti kepala halaman website: tombol kembali transparan, judul putih,
- * konteks biru langit di bawahnya. Bayangan tipis muncul saat isi digulir.
+ * Kepala layar ringkas: tombol kembali bulat, judul dan konteks di bawahnya, rata kiri.
+ * Menyatu dengan latar di puncak; saat isi digulir berubah putih dengan garis tipis.
+ * Layar tab (tanpa kembali) memakai judul sedikit lebih besar.
  */
 @Composable
 fun KepalaLayar(
@@ -259,28 +260,29 @@ fun KepalaLayar(
     aksi: @Composable RowScope.() -> Unit = {},
     bergulir: Boolean = true,
 ) {
-    val bayang by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.SEDANG), label = "bayangKepala")
-    CompositionLocalProvider(LocalAtasGelap provides true) {
-        Row(
-            Modifier.fillMaxWidth()
-                .graphicsLayer { shadowElevation = 6.dp.toPx() * bayang }
-                .background(Warna.Navy)
-                .statusBarsPadding().heightIn(min = 60.dp).padding(start = if (kembali != null) 10.dp else 20.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (kembali != null) {
-                TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
-                Spacer(Modifier.width(8.dp))
+    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.SEDANG), label = "garisKepala")
+    val latar = MaterialTheme.colorScheme.background
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRect(androidx.compose.ui.graphics.lerp(latar, Color.White, garis))
+                drawLine(Warna.Garis.copy(alpha = garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             }
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                Text(
-                    judul, style = if (kembali == null) MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.BiruLangit, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            aksi()
+            .statusBarsPadding().heightIn(min = 60.dp).padding(start = if (kembali != null) 12.dp else 18.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (kembali != null) {
+            TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
+            Spacer(Modifier.width(10.dp))
         }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                judul, style = if (kembali == null) MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        aksi()
     }
 }
 
@@ -317,7 +319,7 @@ fun JudulBesar(judul: String, keterangan: String? = null, modifier: Modifier = M
 
 /** Kartu putih tanpa garis tepi, berbayang lembut kebiruan seperti kartu di website. */
 @Composable
-fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, isi: @Composable ColumnScope.() -> Unit) {
+fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 20.dp, isi: @Composable ColumnScope.() -> Unit) {
     val sumber = remember { MutableInteractionSource() }
     val dasar = modifier.fillMaxWidth()
         .then(if (onClick != null) Modifier.efekTekan(sumber, 0.985f) else Modifier)

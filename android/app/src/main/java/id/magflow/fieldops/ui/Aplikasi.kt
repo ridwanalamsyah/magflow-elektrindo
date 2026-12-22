@@ -198,88 +198,58 @@ private val TAB = listOf(
 private val RUTE_TAB = TAB.map { it.rute }.toSet()
 
 /**
- * Tab bar menempel di bawah: sorot biru muda bersudut meluncur dengan pegas ke tab aktif, ikon berganti terisi dan memantul.
- * Tombol Absen di tengah menonjol bulat bergradien dan berdenyut selama belum absen hari ini.
+ * Tab bar menempel di bawah: lima tab setara (Absen jadi tab biasa, bukan lingkaran menonjol).
+ * Garis biru tipis di puncak meluncur dengan pegas ke tab aktif; ikon berganti terisi dan memantul.
+ * Titik oranye statis di ikon Absen menandai belum absen hari ini.
  */
 @Composable
 private fun BilahTab(rute: String?, perluAbsen: Boolean, pilih: (String) -> Unit, absen: () -> Unit) {
     val slot = listOf(TAB[0].rute, TAB[1].rute, "absen", TAB[2].rute, TAB[3].rute)
-    val indeks = slot.indexOf(rute).coerceAtLeast(0)
+    val indeks = slot.indexOf(rute)
     val dikurangi = LocalGerakDikurangi.current
-    val posisi by animateFloatAsState(indeks.toFloat(), if (dikurangi) tween(0) else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), label = "pilTab")
-    Box(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(top = 14.dp)) {
-        Box(Modifier.align(Alignment.TopCenter).offset(y = (-14).dp).fillMaxWidth().height(1.dp).background(Warna.Garis))
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().height(60.dp).background(Color.White),
-        ) {
+    val posisi by animateFloatAsState(indeks.coerceAtLeast(0).toFloat(), if (dikurangi) tween(0) else spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "garisTab")
+    Box(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Warna.Garis))
+        BoxWithConstraints(Modifier.fillMaxWidth().height(62.dp)) {
             val lebarSlot = maxWidth / 5
-            // Penanda tab aktif: garis biru tipis di puncak tab, meluncur dengan pegas (tanpa kotak/pil).
-            Box(
-                Modifier.offset(x = lebarSlot * posisi + lebarSlot / 2 - 12.dp, y = 0.dp).size(24.dp, 2.dp)
-                    .graphicsLayer { alpha = if (indeks == 2) 0f else 1f }
-                    .background(Warna.Biru),
-            )
+            if (indeks >= 0) {
+                Box(Modifier.offset(x = lebarSlot * posisi + lebarSlot / 2 - 14.dp).size(28.dp, 2.dp).clip(RoundedCornerShape(1.dp)).background(Warna.Biru))
+            }
             Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 TAB.take(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
-                Spacer(Modifier.weight(1f))
+                ItemTab(TAB_ABSEN, false, Modifier.weight(1f), titik = perluAbsen, onClick = absen)
                 TAB.drop(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
             }
         }
-        TombolAbsenTengah(perluAbsen, Modifier.align(Alignment.TopCenter).offset(y = (-30).dp), absen)
     }
 }
 
+private val TAB_ABSEN = Tab("absen", "Absen", Icons.Rounded.Fingerprint, Icons.Rounded.Fingerprint)
+
 @Composable
-private fun ItemTab(t: Tab, aktif: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ItemTab(t: Tab, aktif: Boolean, modifier: Modifier, titik: Boolean = false, onClick: () -> Unit) {
     val dikurangi = LocalGerakDikurangi.current
     val pantul = remember { Animatable(1f) }
     LaunchedEffect(aktif) {
-        if (aktif && !dikurangi) { pantul.snapTo(0.7f); pantul.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium)) }
+        if (aktif && !dikurangi) { pantul.snapTo(0.8f); pantul.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
     }
     val warna by animateColorAsState(if (aktif) Warna.Biru else Color(0xFF8A96A8), tween(Gerak.CEPAT), label = "warnaTab")
+    val sumber = remember { MutableInteractionSource() }
     Column(
-        modifier.fillMaxHeight().selectable(aktif, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = onClick),
+        modifier.fillMaxHeight().efekTekan(sumber, 0.9f).selectable(aktif, interactionSource = sumber, indication = null, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        AnimatedContent(aktif, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "ikonTab") { a ->
-            Icon(if (a) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = pantul.value; scaleY = pantul.value })
+        Box {
+            AnimatedContent(aktif, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "ikonTab") { a ->
+                Icon(if (a) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = pantul.value; scaleY = pantul.value }.then(if (t.rute == "absen") Modifier.ikonBersama("absen") else Modifier))
+            }
+            if (titik) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(9.dp).clip(CircleShape).background(Color(0xFFF59E0B)).border(1.5.dp, Color.White, CircleShape))
         }
         Text(
             t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
             fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
-            color = warna, modifier = Modifier.padding(top = 2.dp),
+            color = warna, modifier = Modifier.padding(top = 3.dp),
         )
-    }
-}
-
-/** Tombol Absen bulat bergradien biru di tengah; cincin berdenyut mengajak absen selama belum absen. */
-@Composable
-private fun TombolAbsenTengah(perluAbsen: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val sumber = remember { MutableInteractionSource() }
-    val dikurangi = LocalGerakDikurangi.current
-    // Tanpa denyut: tombol cukup menonjol; titik oranye statis menandai belum absen.
-    val denyut = 0f
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
-            if (denyut > 0f) {
-                Box(
-                    Modifier.size(58.dp).graphicsLayer { scaleX = 1f + denyut * 0.45f; scaleY = 1f + denyut * 0.45f; alpha = (1f - denyut) * 0.55f }
-                        .clip(CircleShape).background(Warna.Biru),
-                )
-            }
-            Box(
-                Modifier.size(58.dp).efekTekan(sumber, 0.88f)
-                    .shadow(10.dp, CircleShape, ambientColor = Warna.Navy, spotColor = Warna.Navy)
-                    .clip(CircleShape).background(Warna.Biru)
-                    .border(3.dp, Color.White, CircleShape)
-                    .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = "Buka absen", onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Fingerprint, null, tint = Color.White, modifier = Modifier.size(28.dp).ikonBersama("absen"))
-            }
-            if (perluAbsen) Box(Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp).size(12.dp).clip(CircleShape).background(Color(0xFFF59E0B)).border(2.dp, Color.White, CircleShape))
-        }
-        Text("Absen", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Warna.Biru)
     }
 }
 

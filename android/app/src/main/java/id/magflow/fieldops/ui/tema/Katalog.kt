@@ -191,5 +191,5 @@ val LocalDiTab = compositionLocalOf { false }
 fun ruangBawah(): Dp {
     if (!LocalDiTab.current) return 0.dp
     val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return 96.dp + nav
+    return 76.dp + nav
 }

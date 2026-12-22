@@ -71,7 +71,7 @@ import id.magflow.fieldops.ui.komponen.Isian
 import id.magflow.fieldops.ui.komponen.Kartu
 import id.magflow.fieldops.ui.komponen.LatarFoto
 import id.magflow.fieldops.ui.komponen.Alis
-import id.magflow.fieldops.ui.komponen.IkonStatusGelap
+import id.magflow.fieldops.ui.komponen.IkonStatusPutih
 import id.magflow.fieldops.ui.komponen.bayangKartu
 import id.magflow.fieldops.ui.komponen.SudutKartu
 import androidx.compose.foundation.layout.offset
@@ -110,6 +110,7 @@ fun LayarMasuk() {
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()),
     ) {
+        IkonStatusPutih()
         // Kepala berfoto seperti website: logo putih, alis, judul besar.
         LatarFoto(Modifier.fillMaxWidth(), foto = R.drawable.foto_masuk, kuat = 0.45f) {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 64.dp)) {
@@ -315,7 +316,6 @@ fun LayarBuatPin(onSelesai: () -> Unit) {
         return
     }
 
-    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -378,7 +378,6 @@ fun LayarKunci(onBuka: () -> Unit) {
     }
     LaunchedEffect(Unit) { if (bisaBiometrik) bukaBiometrik() }
 
-    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -555,7 +554,6 @@ fun LayarMuatAwal(galat: String?, onCoba: () -> Unit) {
     val cakupan = rememberCoroutineScope()
     if (galat == null) {
         // Kerangka berbentuk beranda supaya tidak ada yang melompat saat data tiba.
-        IkonStatusGelap()
         Column(
             Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().padding(16.dp)
                 .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite; contentDescription = "Menyiapkan data proyek" },
@@ -573,7 +571,6 @@ fun LayarMuatAwal(galat: String?, onCoba: () -> Unit) {
         }
         return
     }
-    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,

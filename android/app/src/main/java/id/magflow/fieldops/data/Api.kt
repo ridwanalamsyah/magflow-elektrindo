@@ -216,6 +216,14 @@ class Api(private val sesi: Sesi) {
         tujuan
     }
 
+    /** Laporan aplikasi tertutup sendiri; dikirim tanpa token dan tanpa ID HP. True bila diterima server. */
+    suspend fun laporkanGalat(pesan: String, lokasi: String, rincian: String, versi: String): Boolean = withContext(Dispatchers.IO) {
+        val body = buildJsonObject {
+            put("sumber", "aplikasi"); put("pesan", pesan.take(900)); put("lokasi", lokasi.take(300)); put("rincian", rincian.take(7000)); put("versi", versi.take(50))
+        }.toString().toRequestBody(json)
+        runCatching { http.newCall(Request.Builder().url("$dasar/api/publik/galat").post(body).build()).execute().use { it.code < 500 } }.getOrDefault(false)
+    }
+
     fun urlVerifikasi(kode: String) = "$dasar/verifikasi/$kode"
     fun urlKartu(nik: String) = "$dasar/kartu/$nik"
 }

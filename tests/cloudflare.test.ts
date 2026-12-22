@@ -1,3 +1,4 @@
+import { MIGRASI } from "../cloudflare/sql-migrasi.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ function buatD1Memori(): D1Database {
   sqlite.exec("PRAGMA foreign_keys = ON;");
   const akar = path.resolve(import.meta.dirname, "..");
   sqlite.exec(readFileSync(path.join(akar, "cloudflare/migrations/0001_skema_penuh.sql"), "utf8"));
+  for (const m of MIGRASI) for (const q of m.sql) sqlite.exec(q);
   sqlite.exec(readFileSync(path.join(akar, "cloudflare/seed.sql"), "utf8"));
 
   function buatStmt(sql: string, params: unknown[] = []) {

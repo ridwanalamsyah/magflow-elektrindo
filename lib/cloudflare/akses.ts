@@ -141,6 +141,10 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
     case "vendor_quotes":
       return internal && adaPeran(aktor, ["pm", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
+    case "weekly_summaries":
+    case "galat_log":
+      return internal && adaPeranGlobal(aktor, ["direktur"]) ? null : { sql: "0 = 1", params: [] };
+
     case "daily_summaries":
       return internal && adaPeranGlobal(aktor, ["direktur", "finance", "hr"]) ? null : { sql: "0 = 1", params: [] };
 
@@ -352,6 +356,8 @@ export function cekIzinTulis(
     case "auth_sessions":
     case "employee_totp":
     case "daily_summaries":
+    case "weekly_summaries":
+    case "galat_log":
     case "site_content":
     case "site_projects":
     case "site_isi":

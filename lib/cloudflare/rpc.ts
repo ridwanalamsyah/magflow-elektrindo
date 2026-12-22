@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { hitungJarakMeter } from "../lokasi.ts";
+import { hitungPph21, iuranPengurang, statusPtkpSah, type TahunBerjalan } from "../pajak.ts";
 import { tanggalLokal } from "../salat.ts";
 import { adaPeranGlobal, type KonteksAktor } from "./akses.ts";
 import { SKEMA_TABEL } from "./skema.ts";
@@ -259,6 +260,48 @@ export async function kartuIdentitasPublik(
   };
 }
 
+/** Bruto, iuran pengurang, dan pajak Januari sampai November tahun yang sama; hanya dibutuhkan untuk hitungan Desember. */
+async function pajakTahunBerjalan(db: D1Database, employeeId: string, bulan: string, persenBpjs: number): Promise<TahunBerjalan> {
+  if (bulan.slice(5, 7) !== "12") return { bulan: 0, bruto: 0, iuran: 0, pajak: 0 };
+  const r = await db
+    .prepare(
+      `SELECT COUNT(*) AS n, SUM(l.gaji_pokok + l.tunjangan + l.uang_makan + l.transport + l.lembur + l.sppd + l.bonus) AS bruto,
+              SUM(l.potongan_bpjs) AS bpjs, SUM(l.pph21) AS pajak
+       FROM payroll_lines l JOIN payroll_periods p ON p.id = l.period_id
+       WHERE l.employee_id = ? AND p.bulan >= ? AND p.bulan < ?`,
+    )
+    .bind(employeeId, `${bulan.slice(0, 4)}-01-01`, bulan)
+    .first<{ n: number; bruto: number | null; bpjs: number | null; pajak: number | null }>();
+  return { bulan: Number(r?.n ?? 0), bruto: Number(r?.bruto ?? 0), iuran: iuranPengurang(Number(r?.bpjs ?? 0), persenBpjs), pajak: Number(r?.pajak ?? 0) };
+}
+
+/** Hitung ulang PPh 21 otomatis satu baris gaji setelah bonus berubah atau isian manual dilepas. */
+export async function hitungUlangPph(db: D1Database, lineId: string): Promise<void> {
+  const l = await db
+    .prepare(
+      `SELECT l.*, p.bulan, p.status AS status_periode, s.status_ptkp, s.bpjs_persen_karyawan
+       FROM payroll_lines l JOIN payroll_periods p ON p.id = l.period_id LEFT JOIN salary_components s ON s.employee_id = l.employee_id WHERE l.id = ?`,
+    )
+    .bind(lineId)
+    .first<Record<string, unknown>>();
+  if (!l || l.status_periode === "dikunci" || Number(l.pph21_manual)) return;
+  const n = (k: string) => Number(l[k] ?? 0);
+  const bruto = n("gaji_pokok") + n("tunjangan") + n("uang_makan") + n("transport") + n("lembur") + n("sppd") + n("bonus");
+  const persen = n("bpjs_persen_karyawan");
+  const bulan = String(l.bulan);
+  const h = statusPtkpSah(l.status_ptkp)
+    ? hitungPph21({
+        status: l.status_ptkp,
+        bulanKe: Number(bulan.slice(5, 7)),
+        bruto,
+        iuran: iuranPengurang(n("potongan_bpjs"), persen),
+        tahun: await pajakTahunBerjalan(db, String(l.employee_id), bulan, persen),
+      })
+    : { pajak: 0, dasar: null };
+  const bersih = bruto - n("potongan_bpjs") - h.pajak - n("potongan_lain") - n("potongan_kasbon");
+  await db.prepare("UPDATE payroll_lines SET pph21 = ?, pph21_dasar = ?, bersih = ? WHERE id = ?").bind(h.pajak, h.dasar, bersih, lineId).run();
+}
+
 /** `rekap_payroll(p_bulan)` — perhitungan lengkap payroll bulanan/harian, tarif site, lembur, SPPD, BPJS, & kasbon. */
 export async function rekapPayroll(
   db: D1Database,
@@ -291,9 +334,9 @@ export async function rekapPayroll(
 
   // Simpan penyesuaian manual (bonus, PPh21, potongan lain, catatan) sebelum hitung ulang.
   const { results: manualRows } = await db
-    .prepare("SELECT employee_id, bonus, pph21, potongan_lain, catatan FROM payroll_lines WHERE period_id = ?")
+    .prepare("SELECT employee_id, bonus, pph21, pph21_manual, potongan_lain, catatan FROM payroll_lines WHERE period_id = ?")
     .bind(period.id)
-    .all<{ employee_id: string; bonus: number; pph21: number; potongan_lain: number; catatan: string | null }>();
+    .all<{ employee_id: string; bonus: number; pph21: number; pph21_manual: number; potongan_lain: number; catatan: string | null }>();
   const manualMap = new Map((manualRows ?? []).map((r) => [r.employee_id, r]));
 
   await db.prepare("DELETE FROM kasbon_potongan WHERE period_id = ?").bind(period.id).run();
@@ -505,7 +548,24 @@ export async function rekapPayroll(
 
     const man = manualMap.get(emp.id);
     const vBonus = Number(man?.bonus ?? 0);
-    const vPph = Number(man?.pph21 ?? 0);
+    const pphManual = Boolean(Number(man?.pph21_manual ?? 0));
+    let vPph = Number(man?.pph21 ?? 0);
+    let vPphDasar: string | null = pphManual ? "Diisi manual" : null;
+    if (!pphManual) {
+      vPph = 0;
+      const status = sc?.status_ptkp;
+      if (statusPtkpSah(status)) {
+        const h = hitungPph21({
+          status,
+          bulanKe: Number(vBulan.slice(5, 7)),
+          bruto: vGp + vTun + vMakan + vTrans + vLembur + vSppd + vBonus,
+          iuran: iuranPengurang(vBpjs, bpjsPersen),
+          tahun: await pajakTahunBerjalan(db, emp.id, vBulan, bpjsPersen),
+        });
+        vPph = h.pajak;
+        vPphDasar = h.dasar;
+      }
+    }
     const vLain = Number(man?.potongan_lain ?? 0);
     const vCatatan = man?.catatan ?? null;
     const bersih = vGp + vTun + vMakan + vTrans + vLembur + vSppd + vBonus - vBpjs - vPph - vLain - vKasbon;
@@ -515,8 +575,8 @@ export async function rekapPayroll(
         `INSERT INTO payroll_lines (
           id, period_id, employee_id, hari_masuk, hari_di_site, lembur_jam, hari_sppd,
           gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus,
-          potongan_bpjs, pph21, potongan_lain, potongan_kasbon, catatan, bersih
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          potongan_bpjs, pph21, pph21_manual, pph21_dasar, potongan_lain, potongan_kasbon, catatan, bersih
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         lineId,
@@ -535,6 +595,8 @@ export async function rekapPayroll(
         vBonus,
         vBpjs,
         vPph,
+        pphManual ? 1 : 0,
+        vPphDasar,
         vLain,
         vKasbon,
         vCatatan,
@@ -621,6 +683,10 @@ export async function jalankanRpc(
 
     case "rekap_payroll":
       return rekapPayroll(db, aktor, String(args.p_bulan ?? ""), modeAdmin);
+
+    case "hitung_ulang_pph":
+      if (!modeAdmin) throw new AksesDitolakError();
+      return hitungUlangPph(db, String(args.p_line ?? ""));
 
     case "nomor_hp_terdaftar": {
       const r = await db

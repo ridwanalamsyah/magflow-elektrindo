@@ -7,7 +7,9 @@ import id.magflow.fieldops.data.Api
 import id.magflow.fieldops.data.DbLapangan
 import id.magflow.fieldops.data.Repo
 import id.magflow.fieldops.data.Sesi
+import id.magflow.fieldops.util.CatatGalat
 import id.magflow.fieldops.util.Notifikasi
+import kotlinx.coroutines.launch
 
 /** Wadah dependensi satu aplikasi. */
 class Wadah(app: Application) {
@@ -29,10 +31,14 @@ class MagflowApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        CatatGalat.pasang(this)
         wadah = Wadah(this)
         WorkManager.initialize(this, workManagerConfiguration)
         Notifikasi.siapkanKanal(this)
         // Basis data lama (versi PWA-hybrid) tidak dipakai lagi.
         deleteDatabase("magflow_fieldops_v2.db")
+        CatatGalat.baca(this)?.let { (pesan, lokasi, rincian) ->
+            wadah.cakupan.launch { if (wadah.api.laporkanGalat(pesan, lokasi, rincian, CatatGalat.versi)) CatatGalat.hapus(this@MagflowApp) }
+        }
     }
 }

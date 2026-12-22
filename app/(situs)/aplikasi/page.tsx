@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 import { GambarAplikasi } from "@/components/situs/GambarUnduhan";
+import { VERSI_APLIKASI } from "@/lib/versi-aplikasi";
 import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default function HalamanAplikasi() {
             Unduh APK Android
           </AntoraBtn>
           <span className="text-[13px] text-white/75 tabular-nums">
-            Versi 3.3 · Android 8+ · Tersimpan luring
+            Versi {VERSI_APLIKASI.nama} · Android 8 ke atas
           </span>
           <Link
             href="/portal-masuk"

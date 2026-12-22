@@ -443,6 +443,8 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   performance_reviews: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
   announcements: { pk: "id", autoUuid: true, booleans: ["penting"], timestamptz: ["created_at"] },
   tenders: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  weekly_summaries: { pk: "minggu", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
+  galat_log: { pk: "kunci", autoUuid: false, booleans: ["selesai"], timestamptz: ["pertama", "terakhir"] },
   daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
   employee_totp: { pk: "employee_id", autoUuid: false, jsons: ["kode_cadangan"], booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
   site_content: { pk: "kunci", autoUuid: false, jsons: ["nilai"], timestamptz: ["updated_at"], audit: true },

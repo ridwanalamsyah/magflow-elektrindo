@@ -60,6 +60,9 @@ interface KirimanDao {
     @Query("SELECT COUNT(*) FROM antrean WHERE status IN ('tersimpan','mengirim')")
     fun jumlahMenunggu(): Flow<Int>
 
+    @Query("SELECT * FROM antrean WHERE dibuat >= :sejak AND aksi = :aksi AND status <> 'gagal'")
+    suspend fun sejak(sejak: Long, aksi: String): List<Kiriman>
+
     @Query("SELECT COUNT(*) FROM antrean WHERE status = 'mengirim'")
     fun jumlahMengirim(): Flow<Int>
 

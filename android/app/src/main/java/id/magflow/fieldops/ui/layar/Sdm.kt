@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.biometric.BiometricManager
 import id.magflow.fieldops.BuildConfig
+import id.magflow.fieldops.data.Pengingat
 import id.magflow.fieldops.data.Kiriman
 import id.magflow.fieldops.data.Persetujuan
 import id.magflow.fieldops.data.Sinkron
@@ -588,6 +589,7 @@ private val TANYA = listOf(
     "Lokasi palsu terdeteksi" to "Hapus atau matikan aplikasi pengubah lokasi dan opsi pengembang \"lokasi tiruan\". Kejadian ini tercatat untuk HR.",
     "Ganti atau kehilangan HP" to "Masuk di HP baru lalu kirim alasan pindah HP. HR menyetujui dari Panel Kantor dan HP lama otomatis nonaktif.",
     "Lupa PIN" to "Pilih \"Lupa PIN\" di layar kunci, lalu masuk ulang dengan kata sandi. Lupa kata sandi? Hubungi HR.",
+    "Pengingat absen tidak muncul" to "Izinkan notifikasi FieldOps di pengaturan HP dan keluarkan FieldOps dari penghemat baterai. Pengingat bisa dinyalakan atau dimatikan di Akun.",
     "Kiriman gagal" to "Buka Antrean kiriman. Alasan gagal tertulis di sana. Perbaiki lalu kirim ulang, atau hubungi site lead.",
 )
 
@@ -638,6 +640,7 @@ fun LayarAkun(mulaiKeluar: Boolean = false) {
     val cakupan = rememberCoroutineScope()
     val lapangan by w.sesi.modeLapangan.collectAsState()
     var biometrik by remember { mutableStateOf(w.sesi.biometrikAktif) }
+    var pengingat by remember { mutableStateOf(w.sesi.pengingatAbsen) }
     val bisaBiometrik = remember { BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS }
     var konfirmasiKeluar by remember { mutableStateOf(mulaiKeluar) }
     var belumTerkirim by remember { mutableStateOf(false) }
@@ -672,6 +675,7 @@ fun LayarAkun(mulaiKeluar: Boolean = false) {
         JudulBagian("Pengaturan")
         GrupMenu {
             BarisSaklar("Mode lapangan", lapangan, { w.sesi.setModeLapangan(it) }, "Huruf besar dan kontras tinggi")
+            BarisSaklar("Ingatkan absen", pengingat, { pengingat = it; w.sesi.pengingatAbsen = it; Pengingat.jadwalkan(ctx, w) }, "Sebelum jam masuk dan sesudah jam pulang")
             if (bisaBiometrik) BarisSaklar("Buka dengan sidik jari", biometrik, { biometrik = it; w.sesi.biometrikAktif = it })
             BarisMenu(null, "Wajah terdaftar", "Daftar ulang lewat HR") {
                 Text("${b.profil.wajahTerdaftar.size.coerceAtLeast(w.sesi.wajahTersimpan().size)} dari 3 arah", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)

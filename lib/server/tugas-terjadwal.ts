@@ -9,8 +9,9 @@ import { kirimWa as kirimPesanWa, type KonfigWa } from "./wa.ts";
  * - 17.00 WIB: pengingat laporan harian bagi yang sudah absen tetapi belum melapor.
  * - 18.00 WIB: ringkasan harian untuk direktur (disimpan di daily_summaries).
  * - 07.00 WIB: perawatan terjadwal jatuh tempo menjadi tiket; sertifikat habis 30 hari masuk jadwal
- *   pelatihan; pengingat jaminan, kendaraan, dan tender.
- * - Senin 08.00 WIB: laporan mingguan otomatis untuk klien setiap proyek berjalan.
+ *   pelatihan; pengingat jaminan, kendaraan, tender, tagihan klien, dan hutang vendor; gangguan sistem baru.
+ * - Senin 08.00 WIB: laporan mingguan otomatis untuk klien setiap proyek berjalan dan ringkasan
+ *   minggu lalu untuk direktur (disimpan di weekly_summaries).
  *
  * Notifikasi masuk ke tabel `notifications` (tampil di aplikasi HP & panel). Bila token gateway
  * WhatsApp diatur (lihat lib/server/wa.ts), pesan penting juga dikirim lewat WhatsApp.
@@ -210,7 +211,154 @@ export async function tugasPagi(db: D1Database) {
     const org = await peran(db, ["direktur", "pm"]);
     await kabari(db, org.map((x) => x.id), "tugas", `${tdr.length} tender ditutup dalam 3 hari`, tdr.map((t) => `${t.nama} (${t.batas})`).join(", "), "/kantor/penjualan?tab=tender");
   }
-  return { perawatan: rencana.length, pelatihan: sert.length };
+  // 6. Tagihan klien dan hutang vendor yang mendekati atau lewat jatuh tempo.
+  const tagihan = await pengingatTagihan(db, tanggal);
+
+  // 7. Jenis gangguan baru sejak kemarin (rinciannya di panel, tab Gangguan).
+  const galat = Number((await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM galat_log WHERE selesai = 0 AND pertama >= ?", new Date(Date.now() - 86_400_000).toISOString()))?.n ?? 0);
+  if (galat) {
+    const dir = await peran(db, ["direktur"]);
+    await kabari(db, dir.map((d) => d.id), "sistem", `${galat} gangguan sistem baru tercatat`, "Lihat rinciannya di Akun dan akses, tab Gangguan.", "/kantor/akses?tab=gangguan");
+  }
+  return { perawatan: rencana.length, pelatihan: sert.length, tagihan, galat };
+}
+
+/** Hari pengingat: 7 dan 3 hari sebelum, hari-H, sehari sesudah, lalu tiap 7 hari selama belum dibayar. */
+export function saatnyaDiingatkan(sisaHari: number) {
+  return [7, 3, 0, -1].includes(sisaHari) || (sisaHari < 0 && sisaHari % 7 === 0);
+}
+
+const sisaHari = (jatuhTempo: string, tanggal: string) => Math.round((Date.parse(`${jatuhTempo}T00:00:00Z`) - Date.parse(`${tanggal}T00:00:00Z`)) / 86_400_000);
+const kapan = (sisa: number) => (sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`);
+
+/** Pengingat untuk bagian keuangan. Klien tidak dihubungi otomatis; pesannya dikirim orang dari halaman Tagihan. */
+async function pengingatTagihan(db: D1Database, tanggal: string) {
+  const inv = (
+    await semua<{ nomor: string; nominal: number; jatuh_tempo: string; klien: string | null }>(
+      db,
+      `SELECT i.nomor, i.nominal, i.jatuh_tempo, COALESCE(k.klien_nama, p.klien) AS klien FROM invoices i
+       LEFT JOIN kontrak_klien k ON k.id = i.kontrak_id LEFT JOIN projects p ON p.id = i.project_id
+       WHERE i.status IN ('terkirim', 'lewat_tempo') ORDER BY i.jatuh_tempo`,
+    )
+  )
+    .map((i) => ({ ...i, sisa: sisaHari(i.jatuh_tempo, tanggal) }))
+    .filter((i) => saatnyaDiingatkan(i.sisa));
+  const bill = (await semua<{ nomor: string; nominal: number; jatuh_tempo: string; vendor: string }>(db, "SELECT nomor, nominal, jatuh_tempo, vendor FROM vendor_bills WHERE status <> 'lunas' ORDER BY jatuh_tempo"))
+    .map((b) => ({ ...b, sisa: sisaHari(b.jatuh_tempo, tanggal) }))
+    .filter((b) => saatnyaDiingatkan(b.sisa));
+  const lebih = (n: number) => (n > 4 ? `, dan ${n - 4} lainnya` : "");
+  const fin = inv.length || bill.length ? (await peran(db, ["finance", "direktur"])).map((f) => f.id) : [];
+  if (inv.length)
+    await kabari(db, fin, "tugas", `${inv.length} tagihan klien perlu ditindaklanjuti`, inv.slice(0, 4).map((i) => `${i.klien ?? i.nomor} ${rp(i.nominal)}, ${kapan(i.sisa)}`).join("; ") + lebih(inv.length), "/kantor/keuangan");
+  if (bill.length)
+    await kabari(db, fin, "tugas", `${bill.length} hutang vendor perlu dibayar`, bill.slice(0, 4).map((b) => `${b.vendor} ${rp(b.nominal)}, ${kapan(b.sisa)}`).join("; ") + lebih(bill.length), "/kantor/keuangan?tab=hutang");
+  return inv.length + bill.length;
+}
+
+export interface RingkasanMingguan {
+  mulai: string;
+  sampai: string;
+  orangHari: number;
+  orangHariLalu: number;
+  laporan: number;
+  insiden: number;
+  cedera: number;
+  sos: number;
+  kasMasuk: number;
+  kasKeluar: number;
+  tagihanTerbit: number;
+  piutangLewat: number;
+  menungguLewat: { nomor: string; klien: string; nominal: number; hari: number }[];
+  tempoDepan: number;
+  tempoDepanJumlah: number;
+  hutangDepan: number;
+  prospekBaru: number;
+  keputusan: number;
+  proyek: { id: string; kode: string; nama: string; progres: number | null; naik: number | null; terlambat: number }[];
+}
+
+/** Senin pagi: rekap Senin sampai Minggu yang baru lewat untuk direktur. Dibuat sekali per minggu. */
+export async function ringkasanMingguan(db: D1Database, o: Opsi): Promise<RingkasanMingguan> {
+  const kini = wib();
+  const geser = (t: string, n: number) => new Date(Date.parse(`${t}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const seninIni = geser(kini.tanggal, -((kini.hari + 6) % 7));
+  const mulai = geser(seninIni, -7);
+  const sampai = geser(seninIni, -1);
+  const a = awalHariUtc(mulai);
+  const b = awalHariUtc(seninIni);
+  const n = async (sql: string, ...p: unknown[]) => Number((await satu<{ n: number }>(db, sql, ...p))?.n ?? 0);
+  const orangHari = (dari: string, ke: string) =>
+    n("SELECT COUNT(*) AS n FROM (SELECT DISTINCT employee_id, date(waktu_server, '+7 hours') FROM attendance WHERE jenis = 'masuk' AND status = 'disetujui' AND waktu_server >= ? AND waktu_server < ?)", dari, ke);
+  const kas = (arah: string) => n("SELECT COALESCE(SUM(nominal), 0) AS n FROM bank_transactions WHERE arah = ? AND tanggal BETWEEN ? AND ?", arah, mulai, sampai);
+
+  const lewat = await semua<{ nomor: string; klien: string | null; nominal: number; jatuh_tempo: string }>(
+    db,
+    `SELECT i.nomor, i.nominal, i.jatuh_tempo, COALESCE(k.klien_nama, p.klien) AS klien FROM invoices i
+     LEFT JOIN kontrak_klien k ON k.id = i.kontrak_id LEFT JOIN projects p ON p.id = i.project_id
+     WHERE i.status IN ('terkirim', 'lewat_tempo') AND i.jatuh_tempo < ? ORDER BY i.jatuh_tempo`,
+    kini.tanggal,
+  );
+  const depan = await satu<{ n: number; j: number }>(db, "SELECT COALESCE(SUM(nominal), 0) AS n, COUNT(*) AS j FROM invoices WHERE status IN ('terkirim', 'lewat_tempo') AND jatuh_tempo BETWEEN ? AND ?", kini.tanggal, geser(kini.tanggal, 7));
+
+  // Progres proyek = rata-rata laporan diterima terakhir tiap site, sama dengan angka di Portal Klien.
+  const progres = (batas: string) =>
+    semua<{ project_id: string; p: number }>(
+      db,
+      `SELECT s.project_id, AVG((SELECT d.progres_persen FROM daily_reports d WHERE d.site_id = s.id AND d.status = 'diterima' AND d.tanggal <= ? ORDER BY d.tanggal DESC, d.created_at DESC LIMIT 1)) AS p
+       FROM sites s GROUP BY s.project_id`,
+      batas,
+    );
+  const [akhir, awal] = await Promise.all([progres(sampai), progres(geser(mulai, -1))]);
+  const nilai = (d: { project_id: string; p: number | null }[], id: string) => {
+    const x = d.find((r) => r.project_id === id)?.p;
+    return x === null || x === undefined ? null : Math.round(Number(x));
+  };
+  const proyek = (
+    await semua<{ id: string; kode: string; nama: string; terlambat: number }>(
+      db,
+      "SELECT p.id, p.kode, p.nama, (SELECT COUNT(*) FROM project_tasks t WHERE t.project_id = p.id AND t.selesai < ? AND t.progres < 100) AS terlambat FROM projects p WHERE p.status = 'berjalan' ORDER BY p.kode",
+      kini.tanggal,
+    )
+  ).map((p) => {
+    const k = nilai(akhir, p.id);
+    return { id: p.id, kode: p.kode, nama: p.nama, progres: k, naik: k === null ? null : k - (nilai(awal, p.id) ?? 0), terlambat: Number(p.terlambat) };
+  });
+
+  const isi: RingkasanMingguan = {
+    mulai,
+    sampai,
+    orangHari: await orangHari(a, b),
+    orangHariLalu: await orangHari(awalHariUtc(geser(mulai, -7)), a),
+    laporan: await n("SELECT COUNT(*) AS n FROM daily_reports WHERE tanggal BETWEEN ? AND ?", mulai, sampai),
+    insiden: await n("SELECT COUNT(*) AS n FROM incidents WHERE created_at >= ? AND created_at < ?", a, b),
+    cedera: await n("SELECT COUNT(*) AS n FROM incidents WHERE created_at >= ? AND created_at < ? AND cedera = 1", a, b),
+    sos: await n("SELECT COUNT(*) AS n FROM sos_events WHERE waktu >= ? AND waktu < ?", a, b),
+    kasMasuk: await kas("masuk"),
+    kasKeluar: await kas("keluar"),
+    tagihanTerbit: await n("SELECT COALESCE(SUM(nominal), 0) AS n FROM invoices WHERE status <> 'draf' AND COALESCE(tanggal, date(created_at, '+7 hours')) BETWEEN ? AND ?", mulai, sampai),
+    piutangLewat: lewat.reduce((s, i) => s + Number(i.nominal), 0),
+    menungguLewat: lewat.slice(0, 5).map((i) => ({ nomor: i.nomor, klien: i.klien ?? "Klien", nominal: Number(i.nominal), hari: -sisaHari(i.jatuh_tempo, kini.tanggal) })),
+    tempoDepan: Number(depan?.n ?? 0),
+    tempoDepanJumlah: Number(depan?.j ?? 0),
+    hutangDepan: await n("SELECT COALESCE(SUM(nominal), 0) AS n FROM vendor_bills WHERE status <> 'lunas' AND jatuh_tempo <= ?", geser(kini.tanggal, 7)),
+    prospekBaru: await n("SELECT COUNT(*) AS n FROM prospects WHERE created_at >= ? AND created_at < ?", a, b),
+    keputusan:
+      (await n("SELECT COUNT(*) AS n FROM requests WHERE status = 'menunggu'")) +
+      (await n("SELECT COUNT(*) AS n FROM purchase_orders WHERE status IN ('menunggu', 'menunggu_direktur')")) +
+      (await n("SELECT COUNT(*) AS n FROM material_requests WHERE status = 'menunggu'")),
+    proyek,
+  };
+  await db.prepare("INSERT OR REPLACE INTO weekly_summaries (minggu, isi, dibuat_at) VALUES (?, ?, ?)").bind(mulai, JSON.stringify(isi), new Date().toISOString()).run();
+  const dir = await peran(db, ["direktur"]);
+  const pokok = [
+    `Kas masuk ${rp(isi.kasMasuk)}, keluar ${rp(isi.kasKeluar)}`,
+    `piutang lewat tempo ${rp(isi.piutangLewat)}`,
+    `${isi.orangHari} orang-hari kerja, ${isi.laporan} laporan`,
+    isi.insiden ? `${isi.insiden} insiden K3` : "tanpa insiden K3",
+  ].join("; ");
+  await kabari(db, dir.map((d) => d.id), "sistem", `Ringkasan minggu ${mulai}`, `${pokok}.`, `/kantor/mingguan?minggu=${mulai}`);
+  await kirimWa(o, dir.map((d) => d.no_hp), `Ringkasan Magflow ${mulai} sampai ${sampai}\n${pokok}.\n${o.siteUrl}/kantor/mingguan?minggu=${mulai}`);
+  return isi;
 }
 
 /** Senin pagi: catat laporan mingguan dan beri tahu akun klien tiap proyek berjalan. */
@@ -240,7 +388,11 @@ export async function jalankanTugasJam(db: D1Database, o: Opsi, paksa?: string) 
   const { jam, hari } = wib();
   const hasil: Record<string, unknown> = { eskalasi: await eskalasiTiket(db) };
   if (paksa === "pagi" || jam === 7) hasil.pagi = await tugasPagi(db);
-  if (paksa === "mingguan" || (jam === 8 && hari === 1)) hasil.mingguan = await laporanMingguan(db, o);
+  if (paksa === "mingguan" || (jam === 8 && hari === 1)) {
+    hasil.mingguan = await laporanMingguan(db, o);
+    hasil.ringkasanMingguan = await ringkasanMingguan(db, o);
+  }
+  if (paksa === "ringkasan-mingguan") hasil.ringkasanMingguan = await ringkasanMingguan(db, o);
   if (paksa === "pengingat" || jam === 17) hasil.pengingat = await pengingatLaporan(db, o);
   if (paksa === "ringkasan" || jam === 18) hasil.ringkasan = await ringkasanHarian(db, o);
   return hasil;

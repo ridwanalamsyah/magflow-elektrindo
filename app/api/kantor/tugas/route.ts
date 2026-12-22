@@ -8,7 +8,7 @@ import { konfigWa } from "@/lib/server/wa";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/kantor/tugas?jenis=pengingat|ringkasan|pagi|mingguan — jalankan tugas terjadwal sekarang
+ * POST /api/kantor/tugas?jenis=pengingat|ringkasan|pagi|mingguan|ringkasan-mingguan — jalankan tugas terjadwal sekarang
  * (direktur). Tugasnya idempoten, jadi aman dijalankan ulang.
  */
 export const POST = tangani(async (req: Request) => {
@@ -16,7 +16,7 @@ export const POST = tangani(async (req: Request) => {
   wajibInternal(ctx);
   if (!punyaPeranGlobal(ctx, ["direktur"])) throw new GalatApi(403, "Khusus direktur.", "tanpa_hak");
   const jenis = new URL(req.url).searchParams.get("jenis") ?? "";
-  if (!["pengingat", "ringkasan", "pagi", "mingguan"].includes(jenis)) throw new GalatApi(400, "Jenis tugas tidak dikenal.", "data_tidak_valid");
+  if (!["pengingat", "ringkasan", "pagi", "mingguan", "ringkasan-mingguan"].includes(jenis)) throw new GalatApi(400, "Jenis tugas tidak dikenal.", "data_tidak_valid");
   const { env } = await getCloudflareContext({ async: true });
   const { db, siteUrl } = ekstrakBindingDariEnv(env as CloudflareEnv);
   const hasil = await jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }, jenis);

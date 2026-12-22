@@ -5,6 +5,7 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import { ekstrakBindingDariEnv } from "../lib/cloudflare/env.ts";
 import { buatDanSimpanBackup } from "../lib/server/backup-db.ts";
 import { jalankanTugasJam } from "../lib/server/tugas-terjadwal.ts";
+import { catatGalat } from "../lib/server/galat.ts";
 import { konfigWa } from "../lib/server/wa.ts";
 import { konfigLuar, salinKeLuar } from "../lib/server/cadangan-luar.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
@@ -63,6 +64,13 @@ async function jalankanTugasHarian(env: CloudflareEnv): Promise<void> {
   ]);
 }
 
+/** Tugas terjadwal yang gagal ikut muncul di panel, tab Gangguan. */
+const catatTugasGagal = (db: Parameters<typeof catatGalat>[0]) => async (e: unknown) => {
+  console.error("[tugas]", e);
+  const g = e instanceof Error ? e : new Error(String(e));
+  await catatGalat(db, { sumber: "server", pesan: `${g.name}: ${g.message}`, lokasi: "tugas terjadwal", rincian: g.stack ?? "" }).catch(() => undefined);
+};
+
 const worker = {
   fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return handler.fetch(request, env, ctx);
@@ -75,7 +83,7 @@ const worker = {
     ctx.waitUntil(salinLuar(env));
     // Cron tiap jam: pengingat 17.00, ringkasan 18.00, eskalasi tiket, tugas pagi, laporan mingguan.
     const { db, siteUrl } = ekstrakBindingDariEnv(env);
-    ctx.waitUntil(jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }).then(() => undefined));
+    ctx.waitUntil(jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }).then(() => undefined).catch(catatTugasGagal(db)));
   },
 };
 

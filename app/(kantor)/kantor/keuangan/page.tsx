@@ -1,3 +1,4 @@
+import { nomorWa } from "@/lib/server/wa";
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
@@ -18,6 +19,16 @@ const BANK = { cocok: ["Cocok", "baik"], perlu_cek: ["Perlu dicek", "peringatan"
 type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
+/** Pesan pengingat yang sudah terisi; staf membaca dan mengirimnya sendiri dari WhatsApp. */
+function pesanPenagihan(t: { nomor: string; nominal: number; jatuhTempo: string; lewat: boolean; kontak: string | null; hp: string | null }) {
+  const isi = [
+    `Yth. ${t.kontak || "Bapak/Ibu"},`,
+    `kami dari PT. Magflow Elektrindo Persada mengingatkan invoice ${t.nomor} sebesar ${formatRupiah(t.nominal)} yang ${t.lewat ? "sudah jatuh tempo pada" : "jatuh tempo"} ${formatTanggalPendek(t.jatuhTempo)}.`,
+    "Bila sudah ditransfer, mohon kirim bukti transfernya agar segera kami cocokkan. Terima kasih.",
+  ].join("\n\n");
+  return `https://wa.me/${(nomorWa([t.hp])[0] ?? "").replace(/^0/, "62")}?text=${encodeURIComponent(isi)}`;
+}
+
 export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
@@ -34,11 +45,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
 
   if (tab === "tagihan") {
     const [{ data }, { data: bk }] = await Promise.all([
-      ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id, projects(kode, klien), kontrak_klien(klien_nama, nomor_po)").order("jatuh_tempo", { ascending: false }),
+      ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id, projects(kode, klien), kontrak_klien(klien_nama, nomor_po, kontak_nama, kontak_hp)").order("jatuh_tempo", { ascending: false }),
       ctx.sb.from("arsip_dokumen").select("id, invoice_id").eq("jenis", "bukti_transfer").order("created_at", { ascending: true }),
     ]);
     const bukti = new Map((bk ?? []).map((b) => [b.invoice_id as string, b.id as string]));
     const rows = (data ?? []).map((i) => ({ ...i, lewat: (i.status === "terkirim" || i.status === "lewat_tempo") && (i.jatuh_tempo as string) < hariIni }));
+    const tempoDekat = new Date(Date.parse(`${hariIni}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
     const piutang = rows.filter((r) => r.status === "terkirim" || r.status === "lewat_tempo");
     return (
       <>
@@ -73,7 +85,8 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                 {rows.map((r) => {
                   const [l, n] = r.lewat ? (["Lewat tempo", "bahaya"] as const) : lb(INV, r.status);
                   const p = r.projects as unknown as { kode: string; klien: string } | null;
-                  const k = r.kontrak_klien as unknown as { klien_nama: string; nomor_po: string } | null;
+                  const k = r.kontrak_klien as unknown as { klien_nama: string; nomor_po: string; kontak_nama: string | null; kontak_hp: string | null } | null;
+                  const terbuka = r.status === "terkirim" || r.status === "lewat_tempo";
                   return (
                     <tr key={r.id as string}>
                       <Sel>
@@ -105,7 +118,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" />}
                         {r.status !== "lunas" && <Kelola jenis="tagihan" id={r.id as string} />}
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
-                        {(r.status === "terkirim" || r.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                        {terbuka && (r.jatuh_tempo as string) <= tempoDekat && (
+                          <a href={pesanPenagihan({ nomor: r.nomor as string, nominal: Number(r.nominal), jatuhTempo: r.jatuh_tempo as string, lewat: r.lewat, kontak: k?.kontak_nama ?? null, hp: k?.kontak_hp ?? null })} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                            Ingatkan lewat WhatsApp
+                          </a>
+                        )}
+                        {terbuka && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
                         </span>
                       </Sel>
                     </tr>

@@ -18,15 +18,35 @@ import id.magflow.fieldops.data.Sesi
 object Notifikasi {
     private const val KANAL_UMUM = "umum"
     private const val KANAL_K3 = "k3"
+    private const val KANAL_PENGINGAT = "pengingat"
+    private const val ID_PENGINGAT = 7001
 
     fun siapkanKanal(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(KANAL_UMUM, "Tugas & persetujuan", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(KANAL_PENGINGAT, "Pengingat absen", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(
             NotificationChannel(KANAL_K3, "Darurat & K3", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "SOS, insiden, dan peringatan petir"
             },
         )
+    }
+
+    fun ingatkanAbsen(context: Context, judul: String, isi: String) {
+        val buka = PendingIntent.getActivity(
+            context, ID_PENGINGAT,
+            Intent(context, MainActivity::class.java).putExtra("buka", "absen").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, KANAL_PENGINGAT)
+            .setSmallIcon(R.drawable.ic_notif).setColor(0xFF15499A.toInt())
+            .setContentTitle(judul).setContentText(isi).setStyle(NotificationCompat.BigTextStyle().bigText(isi))
+            .setContentIntent(buka).setAutoCancel(true)
+            // Pengingat yang tidak dibuka hilang sendiri supaya tidak menumpuk.
+            .setTimeoutAfter(3 * 3600_000L)
+            .build()
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        runCatching { NotificationManagerCompat.from(context).notify(ID_PENGINGAT, n) }
     }
 
     /** Tampilkan notifikasi server yang belum pernah ditampilkan di HP ini. */

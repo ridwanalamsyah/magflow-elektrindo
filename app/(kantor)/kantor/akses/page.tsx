@@ -43,6 +43,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
   const tab = t === "klien" ? "klien" : t === "riwayat" ? "riwayat" : "karyawan";
   const direktur = punyaGlobal(ctx, ["direktur"]);
   if (t === "cadangan" && direktur) return <Cadangan />;
+  if (t === "gangguan" && direktur) return <Gangguan ctx={ctx} />;
 
   const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }] = await Promise.all([
     ctx.sb.from("employees").select("id, nama, jabatan, email, no_hp, jenis, auth_user_id").eq("aktif", true).order("nama"),
@@ -241,7 +242,7 @@ function KepalaAkses({ tab, direktur }: { tab: string; direktur: boolean }) {
           { id: "karyawan", label: "Karyawan", href: "/kantor/akses" },
           { id: "klien", label: "Klien", href: "/kantor/akses?tab=klien" },
           { id: "riwayat", label: "Riwayat perubahan", href: "/kantor/akses?tab=riwayat" },
-          ...(direktur ? [{ id: "cadangan", label: "Cadangan data", href: "/kantor/akses?tab=cadangan" }] : []),
+          ...(direktur ? [{ id: "cadangan", label: "Cadangan data", href: "/kantor/akses?tab=cadangan" }, { id: "gangguan", label: "Gangguan", href: "/kantor/akses?tab=gangguan" }] : []),
         ]}
       />
     </>
@@ -302,6 +303,49 @@ async function Cadangan() {
           <Pulihkan />
         </Bagian>
       </div>
+    </>
+  );
+}
+
+const NAMA_SUMBER: Record<string, string> = { situs: "Situs", panel: "Panel Kantor", portal: "Portal Klien", server: "Server", aplikasi: "Aplikasi Android" };
+
+/** Galat yang tercatat otomatis dari situs, panel, portal, server, dan aplikasi. */
+async function Gangguan({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> }) {
+  const { data } = await ctx.sb.from("galat_log").select("kunci, sumber, pesan, lokasi, rincian, versi, jumlah, pertama, terakhir").eq("selesai", false).order("terakhir", { ascending: false }).limit(50);
+  const daftar = (data ?? []) as Record<string, string | number>[];
+  return (
+    <>
+      <KepalaAkses tab="gangguan" direktur />
+      <Bagian judul="Gangguan yang tercatat" keterangan="Kesalahan di situs, panel, portal, server, dan aplikasi masuk ke sini sendiri. Email, nomor, dan isi data tidak ikut tersimpan.">
+        {daftar.length === 0 ? (
+          <Kosong>Tidak ada gangguan yang perlu diperiksa.</Kosong>
+        ) : (
+          <ul className="divide-y divide-garis">
+            {daftar.map((g) => (
+              <li key={g.kunci} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1 basis-72">
+                  <p className="text-label text-teks-2">
+                    {NAMA_SUMBER[g.sumber] ?? g.sumber}
+                    {g.lokasi ? ` · ${g.lokasi}` : ""}
+                    {g.versi ? ` · versi ${g.versi}` : ""}
+                  </p>
+                  <p className="mt-0.5 text-isi font-medium break-words text-teks">{g.pesan}</p>
+                  <p className="mt-0.5 text-[12px] text-samar">
+                    {Number(g.jumlah) === 1 ? "1 kali" : `${Number(g.jumlah).toLocaleString("id-ID")} kali sejak ${waktuWib(String(g.pertama))}`}, terakhir {waktuWib(String(g.terakhir))}
+                  </p>
+                  {g.rincian && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-label text-aksen">Rincian teknis</summary>
+                      <pre className="mt-2 max-h-56 overflow-auto rounded-lg bg-latar p-3 text-[12px] leading-relaxed whitespace-pre-wrap text-teks-2">{g.rincian}</pre>
+                    </details>
+                  )}
+                </div>
+                <TombolAksi aksi="galat_selesai" payload={{ kunci: g.kunci }} label="Selesai" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Bagian>
     </>
   );
 }

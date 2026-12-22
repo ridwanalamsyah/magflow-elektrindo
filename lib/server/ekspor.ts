@@ -235,7 +235,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
       const { data: baris } = await ctx.sb
         .from("payroll_lines")
         .select(
-          "id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nik, nama, jabatan, rekening)",
+          "id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, pph21_dasar, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nik, nama, jabatan, rekening)",
         )
         .eq("period_id", per.id);
       const { data: rinci } = await ctx.sb
@@ -282,6 +282,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
               rp("Cicilan kasbon"),
               rp("Potongan lain"),
               rp("Gaji bersih"),
+              { judul: "Dasar PPh 21", lebar: 24 },
               { judul: "Catatan" },
             ],
             urut.map((b) => {
@@ -296,6 +297,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
                 Number(b.lembur_jam),
                 Number(b.hari_sppd),
                 ...["gaji_pokok", "tunjangan", "uang_makan", "transport", "lembur", "sppd", "bonus", "potongan_bpjs", "pph21", "potongan_kasbon", "potongan_lain", "bersih"].map((k) => Number(b[k] ?? 0)),
+                (b.pph21_dasar as string) ?? "",
                 b.catatan as string,
               ];
             }),

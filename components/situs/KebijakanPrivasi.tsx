@@ -19,6 +19,7 @@ const ISI: { j: [string, string]; p: [string, string][] }[] = [
       ["Lokasi dan foto diambil saat absen, membuat laporan, atau mengirim tanda darurat. Lokasi dipakai untuk memastikan absen dilakukan di tempat kerja.", "Location and photos are taken when clocking in, reporting, or raising an emergency. Location confirms that attendance happens at the workplace."],
       ["Data wajah dipakai hanya untuk mencocokkan orang saat absen, bukan untuk hal lain.", "Face data is used only to match the person at attendance, and for nothing else."],
       ["Data gaji, kasbon, sertifikat, dan catatan keselamatan dipakai untuk urusan kepegawaian. Aksesnya dibatasi menurut jabatan.", "Pay, advances, certificates and safety records are used for employment matters. Access is limited by role."],
+      ["Bila aplikasi atau situs mengalami gangguan, laporan teknis singkat terkirim otomatis agar bisa kami perbaiki. Nomor telepon, email, dan angka panjang disamarkan lebih dulu.", "If the app or site fails, a short technical report is sent automatically so we can fix it. Phone numbers, emails and long numbers are masked first."],
     ],
   },
   {

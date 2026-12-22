@@ -79,5 +79,17 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "INSERT OR IGNORE INTO test_templates (id, nama, deskripsi, batas_galat, kolom, status, dipakai) VALUES ('00000000-0000-0000-0000-000000000905', 'Rasio trafo per tap', 'Isi tegangan tiap tap dari pelat nama, galatnya dihitung otomatis', 0.5, '[{\"kode\":\"tap_a\",\"label\":\"Fasa A\",\"jenis\":\"rasio_tap\",\"batas\":0.5,\"satuan\":\"\"},{\"kode\":\"tap_b\",\"label\":\"Fasa B\",\"jenis\":\"rasio_tap\",\"batas\":0.5,\"satuan\":\"\"},{\"kode\":\"tap_c\",\"label\":\"Fasa C\",\"jenis\":\"rasio_tap\",\"batas\":0.5,\"satuan\":\"\"}]', 'draf', 0);",
       "INSERT OR IGNORE INTO test_templates (id, nama, deskripsi, batas_galat, kolom, status, dipakai) VALUES ('00000000-0000-0000-0000-000000000906', 'Waktu trip relai arus lebih', 'Waktu seharusnya dihitung dari setelan dan kurva, lalu dibandingkan dengan hasil ukur', 5, '[{\"kode\":\"trip_2x\",\"label\":\"Uji pada 2× setelan\",\"jenis\":\"waktu_rele\",\"batas\":5,\"satuan\":\"s\"},{\"kode\":\"trip_5x\",\"label\":\"Uji pada 5× setelan\",\"jenis\":\"waktu_rele\",\"batas\":5,\"satuan\":\"s\"}]', 'draf', 0);"
     ]
+  },
+  {
+    "id": "0007_pajak_dan_pemantauan",
+    "sql": [
+      "ALTER TABLE salary_components ADD COLUMN status_ptkp TEXT;",
+      "ALTER TABLE payroll_lines ADD COLUMN pph21_manual INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE payroll_lines ADD COLUMN pph21_dasar TEXT;",
+      "UPDATE payroll_lines SET pph21_manual = 1, pph21_dasar = 'Diisi manual' WHERE pph21 <> 0;",
+      "CREATE TABLE IF NOT EXISTS galat_log (\n  kunci     TEXT PRIMARY KEY,\n  sumber    TEXT NOT NULL CHECK (sumber IN ('situs', 'panel', 'portal', 'server', 'aplikasi')),\n  pesan     TEXT NOT NULL,\n  lokasi    TEXT NOT NULL DEFAULT '',\n  rincian   TEXT NOT NULL DEFAULT '',\n  versi     TEXT NOT NULL DEFAULT '',\n  jumlah    INTEGER NOT NULL DEFAULT 1,\n  pertama   TEXT NOT NULL,\n  terakhir  TEXT NOT NULL,\n  selesai   INTEGER NOT NULL DEFAULT 0\n);",
+      "CREATE INDEX IF NOT EXISTS galat_log_terakhir_idx ON galat_log (selesai, terakhir);",
+      "CREATE TABLE IF NOT EXISTS weekly_summaries (\n  minggu    TEXT PRIMARY KEY,\n  isi       TEXT NOT NULL,\n  dibuat_at TEXT NOT NULL\n);"
+    ]
   }
 ];

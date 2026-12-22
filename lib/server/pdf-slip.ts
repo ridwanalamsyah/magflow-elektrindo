@@ -209,10 +209,11 @@ function halSlip(h: Hal, d: DataSlip, b: BarisSlip) {
     ["Lembur", b.lembur],
     ["Perjalanan dinas", b.sppd],
     ["Bonus / penyesuaian", b.bonus],
+    ["Pengembalian PPh 21", Math.max(0, -b.pph21)],
   ].filter(([, v], i) => i === 0 || v) as [string, number][];
   const potongan: [string, number][] = [
     ["BPJS karyawan", b.potongan_bpjs],
-    ["PPh 21", b.pph21],
+    ["PPh 21", Math.max(0, b.pph21)],
     ["Cicilan kasbon", b.potongan_kasbon],
     ["Potongan lain", b.potongan_lain],
   ].filter(([, v]) => v) as [string, number][];

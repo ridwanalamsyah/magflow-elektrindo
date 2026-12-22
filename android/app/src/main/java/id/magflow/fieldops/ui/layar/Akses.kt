@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Sos
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.unit.sp
@@ -361,6 +362,25 @@ fun LayarPdp(onSetuju: () -> Unit) {
                 onSetuju()
             }
         })
+    }
+}
+
+// ----------------------------------------------------------------------------- Panduan singkat, sekali per akun
+
+@Composable
+fun LayarPanduan(onMulai: () -> Unit) {
+    KerangkaAwal("Sehari-hari di site", "Empat hal yang paling sering dipakai.", langkah = null) {
+        listOf(
+            Triple(Icons.Outlined.Face, "Absen dari Beranda", "Tekan Absen masuk saat tiba dan Absen pulang sebelum berangkat"),
+            Triple(Icons.Outlined.PhotoCamera, "Kirim laporan harian", "Buka tab Laporan, isi progres dan foto sebelum pukul 18.00"),
+            Triple(Icons.Outlined.CloudOff, "Tanpa sinyal tetap bisa", "Isian disimpan di HP dan terkirim sendiri saat ada sinyal"),
+            Triple(Icons.Outlined.Sos, "Keadaan darurat", "Tombol SOS di tab K3 mengirim lokasi Anda ke tim K3"),
+        ).forEach { (ikon, judul, isi) -> BarisMenu(ikon, judul, isi); Pemisah() }
+        Text(
+            "Pengingat absen menyala. Bisa dimatikan di Akun.",
+            style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(vertical = 14.dp),
+        )
+        TombolUtama("Mulai", onClick = onMulai)
     }
 }
 

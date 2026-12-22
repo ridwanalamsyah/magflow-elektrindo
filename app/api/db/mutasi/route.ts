@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { STATUS_PTKP } from "@/lib/pajak";
 import { z } from "zod";
 import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
 import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
@@ -185,6 +186,7 @@ const SKEMA = {
     skema: z.enum(["bulanan", "harian"]).optional(),
     upahHarian: z.number().int().min(0).optional(),
     bpjsPersen: z.number().min(0).max(20).optional(),
+    statusPtkp: z.enum(["", ...STATUS_PTKP]).optional(),
   }),
   lowongan_buat: z.object({
     judul: teks(160),
@@ -285,6 +287,7 @@ const SKEMA = {
     bulan: z.string().regex(/^\d{4}-\d{2}-01$/),
     bonus: z.number().int().min(0).max(1_000_000_000).optional(),
     pph21: z.number().int().min(0).max(1_000_000_000).optional(),
+    pph21Mode: z.enum(["", "otomatis"]).optional(),
     potonganLain: z.number().int().min(0).max(1_000_000_000).optional(),
     catatan: z.string().trim().max(200).optional(),
   }),
@@ -1097,6 +1100,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         skema: d.skema ?? "bulanan",
         upah_harian: d.upahHarian ?? 0,
         ...(d.bpjsPersen !== undefined ? { bpjs_persen_karyawan: d.bpjsPersen } : {}),
+        ...(d.statusPtkp !== undefined ? { status_ptkp: d.statusPtkp || null } : {}),
         diperbarui: new Date().toISOString(),
       });
       if (error) galatDb(error, "Komponen gaji gagal disimpan.");
@@ -1522,23 +1526,28 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (per.status === "dikunci") throw new GalatApi(409, "Periode sudah dikunci.", "terkunci");
       const { data: b } = await ctx.admin
         .from("payroll_lines")
-        .select("id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, catatan")
+        .select("id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, pph21_manual, potongan_lain, potongan_kasbon, catatan")
         .eq("period_id", per.id)
         .eq("employee_id", d.employeeId)
         .maybeSingle();
       if (!b) throw new GalatApi(404, "Karyawan ini tidak ada di rekap periode tersebut.", "tidak_ada");
       const bonus = d.bonus ?? Number(b.bonus);
       const pph21 = d.pph21 ?? Number(b.pph21);
+      const manual = d.pph21Mode === "otomatis" ? 0 : d.pph21 !== undefined ? 1 : Number(b.pph21_manual ?? 0);
       const lain = d.potonganLain ?? Number(b.potongan_lain);
       const n = (k: string) => Number((b as Record<string, unknown>)[k] ?? 0);
       const bersih = n("gaji_pokok") + n("tunjangan") + n("uang_makan") + n("transport") + n("lembur") + n("sppd") + bonus - n("potongan_bpjs") - pph21 - lain - n("potongan_kasbon");
       const { error } = await ctx.admin
         .from("payroll_lines")
-        .update({ bonus, pph21, potongan_lain: lain, catatan: d.catatan === undefined ? b.catatan : d.catatan || null, bersih })
+        .update({ bonus, pph21, pph21_manual: manual, pph21_dasar: manual ? "Diisi manual" : null, potongan_lain: lain, catatan: d.catatan === undefined ? b.catatan : d.catatan || null, bersih })
         .eq("id", b.id);
       if (error) galatDb(error, "Penyesuaian gagal disimpan.");
-      await catatAudit(ctx, "PAYROLL_PENYESUAIAN", "payroll_lines", { id: b.id, bonus, pph21, potongan_lain: lain });
-      return { id: b.id as string, bersih };
+      if (!manual) {
+        const { error: ePph } = await ctx.admin.rpc("hitung_ulang_pph", { p_line: b.id });
+        if (ePph) galatDb(ePph, "PPh 21 gagal dihitung.");
+      }
+      await catatAudit(ctx, "PAYROLL_PENYESUAIAN", "payroll_lines", { id: b.id, bonus, ...(manual ? { pph21 } : { pph21: "otomatis" }), potongan_lain: lain });
+      return { id: b.id as string };
     }
 
     case "absen_manual_buat": {

@@ -3,6 +3,7 @@ import { Kelola } from "@/components/kantor/kelola";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
+import { STATUS_PTKP } from "@/lib/pajak";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
@@ -18,6 +19,7 @@ const STATUS_KASBON = {
 } as const;
 const TAB = ["periode", "tarif", "komponen", "kasbon"] as const;
 type R = Record<string, unknown>;
+const LABEL_PTKP = (s: string) => `${s} · ${s[0] === "K" ? "menikah" : "belum menikah"}, ${s.slice(-1) === "0" ? "tanpa tanggungan" : `${s.slice(-1)} tanggungan`}`;
 const n = (v: unknown) => Number(v ?? 0);
 
 function tglPendek(iso: string) {
@@ -51,7 +53,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
   const { data: baris } = periode
     ? await ctx.sb
         .from("payroll_lines")
-        .select("id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, bersih, catatan")
+        .select("id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, pph21_dasar, potongan_lain, potongan_kasbon, bersih, catatan")
         .eq("period_id", periode.id)
     : { data: [] as R[] };
   const { data: rinci } = (baris ?? []).length
@@ -220,6 +222,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                           </Sel>
                           <Sel kanan>
                             {formatRupiah(n(r.potongan_bpjs) + n(r.pph21) + n(r.potongan_lain) + n(r.potongan_kasbon))}
+                            {r.pph21_dasar ? <Sub>PPh 21 {formatRupiahRingkas(n(r.pph21))} · {r.pph21_dasar as string}</Sub> : null}
                             {n(r.potongan_kasbon) > 0 && <Sub>kasbon {formatRupiahRingkas(n(r.potongan_kasbon))}</Sub>}
                           </Sel>
                           <Sel kanan>
@@ -240,7 +243,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           </Bagian>
 
           {periode && (baris ?? []).length > 0 && !terkunci && (
-            <Bagian judul="Penyesuaian per karyawan" keterangan="Bonus, PPh 21, dan potongan lain. Tetap tersimpan walau periode direkap ulang. Isian kosong tidak mengubah nilai lama.">
+            <Bagian judul="Penyesuaian per karyawan" keterangan="Bonus, PPh 21, dan potongan lain. PPh 21 yang diketik di sini menggantikan hitungan otomatis. Tetap tersimpan walau periode direkap ulang. Isian kosong tidak mengubah nilai lama.">
               <FormAksi
                 aksi="payroll_baris_ubah"
                 tetap={{ bulan: `${bulan}-01` }}
@@ -249,7 +252,8 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                 isian={[
                   { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: (baris ?? []).map((r) => ({ nilai: r.employee_id as string, label: (namaEmp.get(r.employee_id as string)?.nama as string) ?? "Karyawan" })) },
                   { nama: "bonus", label: "Bonus / tambahan", tipe: "rupiah" },
-                  { nama: "pph21", label: "PPh 21", tipe: "rupiah" },
+                  { nama: "pph21", label: "PPh 21 (isi manual)", tipe: "rupiah" },
+                  { nama: "pph21Mode", label: "Hitungan PPh 21", tipe: "pilih", opsi: [{ nilai: "otomatis", label: "Kembalikan ke otomatis" }] },
                   { nama: "potonganLain", label: "Potongan lain", tipe: "rupiah" },
                   { nama: "catatan", label: "Catatan di slip", tipe: "teks" },
                 ]}
@@ -299,7 +303,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
         <div className="space-y-5">
           <Bagian rapat>
             <div className="px-5">
-              <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "BPJS"]} kanan={[2, 3, 4, 5, 6]}>
+              <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "BPJS", "Status pajak"]} kanan={[2, 3, 4, 5, 6, 7]}>
                 {(emp ?? []).map((e) => {
                   const k = kompMap.get(e.id as string);
                   return (
@@ -320,9 +324,10 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                           <Sel kanan>{n(k.tunjangan_site_harian) ? formatRupiah(n(k.tunjangan_site_harian)) : "Ikut tarif site"}</Sel>
                           <Sel kanan>{n(k.tarif_lembur_jam) ? formatRupiah(n(k.tarif_lembur_jam)) : "Ikut tarif site"}</Sel>
                           <Sel kanan>{n(k.bpjs_persen_karyawan)}%</Sel>
+                          <Sel kanan>{(k.status_ptkp as string) || "Belum diisi"}</Sel>
                         </>
                       ) : (
-                        <td colSpan={6} className="px-5 py-3 text-right text-label text-peringatan">
+                        <td colSpan={7} className="px-5 py-3 text-right text-label text-peringatan">
                           Belum diisi
                         </td>
                       )}
@@ -351,6 +356,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                   { nama: "tarifLemburJam", label: "Upah lembur per jam", tipe: "rupiah" },
                   { nama: "uangSppdHarian", label: "Uang perjalanan dinas per hari", tipe: "rupiah" },
                   { nama: "bpjsPersen", label: "Potongan BPJS karyawan (%)", tipe: "angka", bawaan: "4", petunjuk: "JHT 2% + JP 1% + Kesehatan 1%. Isi 0 bila tidak dipotong." },
+                  { nama: "statusPtkp", label: "Status pajak (PTKP)", tipe: "pilih", opsi: STATUS_PTKP.map((s) => ({ nilai: s, label: LABEL_PTKP(s) })), petunjuk: "Setelah diisi, PPh 21 dihitung otomatis tiap rekap." },
                 ]}
               />
             </Bagian>

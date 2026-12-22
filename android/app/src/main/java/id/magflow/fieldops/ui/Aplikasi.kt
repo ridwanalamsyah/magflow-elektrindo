@@ -73,6 +73,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.magflow.fieldops.Wadah
+import id.magflow.fieldops.data.Pengingat
 import id.magflow.fieldops.data.Sinkron
 import id.magflow.fieldops.data.StatusSesi
 import id.magflow.fieldops.ui.layar.*
@@ -144,6 +145,9 @@ private fun Aktif(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> 
         return
     }
 
+    // Jam kerja bisa berubah saat pindah site; pengingat mengikuti data terbaru.
+    LaunchedEffect(data.site?.id, data.site?.jamMasuk, data.site?.jamPulang) { Pengingat.jadwalkan(ctx, w) }
+
     // Persetujuan data pribadi & wajah wajib sebelum memakai fitur lapangan.
     var pdpOk by remember { mutableStateOf(data.profil.pdpDisetujui || w.sesi.pdpDisetujuiLokal) }
     if (!pdpOk) {
@@ -161,6 +165,11 @@ private fun Aktif(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> 
     }
     if (!wajahOk) {
         LayarDaftarWajah { wajahOk = true }
+        return
+    }
+    var panduanOk by remember { mutableStateOf(w.sesi.panduanDibaca) }
+    if (!panduanOk) {
+        LayarPanduan { w.sesi.panduanDibaca = true; panduanOk = true }
         return
     }
     Utama(bukaDari)

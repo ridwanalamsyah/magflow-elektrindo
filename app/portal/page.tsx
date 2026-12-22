@@ -163,6 +163,61 @@ export default async function PortalKlien({
   );
 }
 
+const TAHAP_AWAL = 6;
+
+/** Tahap pekerjaan dengan target tanggal dan progres masing-masing. */
+function JadwalProyek({ j }: { j: NonNullable<DataPortal["jadwal"]> }) {
+  // Yang sudah selesai lama tidak perlu memenuhi layar; tetap bisa dibuka.
+  const aktif = j.tahap.filter((t) => t.keadaan !== "selesai");
+  const utama = (aktif.length ? aktif : j.tahap).slice(0, TAHAP_AWAL);
+  const lainnya = j.tahap.filter((t) => !utama.includes(t));
+  const baris = (t: (typeof j.tahap)[number]) => (
+    <li key={t.id} className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center">
+      <div className="min-w-0">
+        <p className="text-isi font-medium text-teks">{t.nama}</p>
+        <p className={`text-label ${t.keadaan === "lewat" ? "text-peringatan" : "text-samar"}`}>
+          {t.keadaan === "lewat"
+            ? `Target ${formatTanggalPendek(t.selesai)}, masih dikerjakan`
+            : t.keadaan === "nanti"
+              ? `Mulai ${formatTanggalPendek(t.mulai)}`
+              : `${formatTanggalPendek(t.mulai, false)} sampai ${formatTanggalPendek(t.selesai)}`}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-latar">
+          <span className={`block h-full rounded-[3px] ${t.keadaan === "selesai" ? "bg-baik" : "bg-aksen"}`} style={{ width: `${t.progres}%` }} />
+        </span>
+        <span className="w-14 text-right text-label font-semibold text-teks tabular-nums">{t.keadaan === "selesai" ? "Selesai" : `${t.progres}%`}</span>
+      </div>
+    </li>
+  );
+  return (
+    <Bagian id="jadwal" kel="ringkasan" ikon="proyek" judul="Jadwal pekerjaan" keterangan={`${j.selesai} dari ${j.tahap.length} tahap selesai${j.berikutnya ? `. Berikutnya ${j.berikutnya.nama}, ${formatTanggalPendek(j.berikutnya.mulai, false)}` : ""}.`}>
+      <div className="relative mb-3 pt-1" role="img" aria-label={`Realisasi ${j.realisasi} persen, rencana sampai hari ini ${j.rencana} persen`}>
+        <div className="relative h-2 rounded-[4px] bg-latar">
+          <span className="absolute inset-y-0 left-0 rounded-[4px] bg-aksen" style={{ width: `${j.realisasi}%` }} />
+          <span className="absolute -inset-y-1 w-[2px] rounded-[1px] bg-teks" style={{ left: `calc(${Math.min(j.rencana, 100)}% - 1px)` }} />
+        </div>
+        <div className="mt-2.5 flex flex-wrap justify-between gap-x-6 gap-y-1 text-label text-teks-2">
+          <span>
+            Selesai menurut tahap <span className="font-semibold text-teks tabular-nums">{j.realisasi}%</span>
+          </span>
+          <span>
+            Rencana sampai hari ini <span className="font-semibold text-teks tabular-nums">{j.rencana}%</span>
+          </span>
+        </div>
+      </div>
+      <ul className="divide-y divide-garis">{utama.map(baris)}</ul>
+      {lainnya.length > 0 && (
+        <details className="mt-1 border-t border-garis pt-3">
+          <summary className="cursor-pointer py-1 text-label font-medium text-aksen">Lihat {lainnya.length} tahap lainnya</summary>
+          <ul className="divide-y divide-garis">{lainnya.map(baris)}</ul>
+        </details>
+      )}
+    </Bagian>
+  );
+}
+
 function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
   const p = d.proyek!;
   const menunggu = d.bast.filter((b) => b.status === "menunggu_ttd");
@@ -182,6 +237,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
   const bagian: BagianPortal[] = [
     { id: "ringkasan", label: "Ringkasan", ikon: "hari-ini", tab: "ringkasan" },
     ...(menunggu.length ? [{ id: "tanda-tangan", label: "Tanda tangan", ikon: "ttd", jumlah: menunggu.length, tab: "ringkasan" }] : []),
+    ...(d.jadwal ? [{ id: "jadwal", label: "Jadwal", ikon: "proyek", tab: "ringkasan" }] : []),
     { id: "lapangan", label: "Kabar lapangan", ikon: "lapangan", tab: "kabar" },
     ...(adaTagihan ? [{ id: "tagihan", label: "Tagihan & BAST", ikon: "keuangan", tab: "tagihan" }] : []),
     { id: "dokumen", label: "Dokumen", ikon: "dokumen", tab: "dokumen" },
@@ -311,6 +367,8 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           <Angka label="Tiket aktif" nilai={tiketAktif} ikon="antrean" nada={tiketAktif ? "peringatan" : "baik"} ket={tiketAktif ? "Sedang kami tangani" : "Tidak ada gangguan"} />
           <Angka label="Dokumen uji" nilai={d.dokumenUji.length} ikon="laporan" nada="aksen" ket={`${d.dokumenUji.filter((u) => u.lulus).length} lulus`} />
         </div>
+
+        {d.jadwal && <JadwalProyek j={d.jadwal} />}
 
             <Bagian id="lapangan" kel="kabar" ikon="lapangan" judul="Kabar dari lapangan" keterangan="Laporan harian yang sudah diperiksa tim proyek.">
               {d.kabar.length === 0 ? (

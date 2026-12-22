@@ -1,5 +1,6 @@
 import { bacaKonteks, GalatApi, type Konteks } from "@/lib/server/konteks";
 import { statusTagihan } from "@/lib/format";
+import { susunJadwalKlien, type JadwalKlien } from "@/lib/server/jadwal-klien";
 
 /**
  * Data Portal Klien, dibaca di server dari sesi cookie.
@@ -35,6 +36,7 @@ export interface DataPortal {
   progres: number | null;
   progresDiperbarui: string | null;
   sites: { id: string; nama: string; progres: number | null }[];
+  jadwal: JadwalKlien | null;
   kabar: KabarLapangan[];
   dokumenUji: { kode: string; judul: string; tanggal: string; lulus: boolean }[];
   bast: {
@@ -95,6 +97,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     progres: null,
     progresDiperbarui: null,
     sites: [],
+    jadwal: null,
     kabar: [],
     dokumenUji: [],
     bast: [],
@@ -181,11 +184,12 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     laporan = (data ?? []) as unknown as typeof laporan;
   }
 
-  const [dokP, asetP, mingP, buktiP] = await Promise.all([
+  const [dokP, asetP, mingP, buktiP, tugasP] = await Promise.all([
     db.from("project_documents").select("id, judul, jenis, created_at").eq("project_id", pid).eq("tampil_klien", true).order("created_at", { ascending: false }),
     db.from("client_assets").select("id, nama, merek, tipe, nomor_seri, lokasi, garansi_sampai").eq("project_id", pid).order("nama"),
     db.from("weekly_reports").select("minggu").eq("project_id", pid).order("minggu", { ascending: false }).limit(12),
     db.from("arsip_dokumen").select("invoice_id, created_at").eq("project_id", pid).eq("jenis", "bukti_transfer").order("created_at", { ascending: true }),
+    db.from("project_tasks").select("id, nama, mulai, selesai, bobot, progres, urutan").eq("project_id", pid),
   ]);
   const asetIds = (asetP.data ?? []).map((a) => a.id as string);
   const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus, ditinjau_at)").in("asset_id", asetIds) : { data: [] };
@@ -241,6 +245,10 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     progres,
     progresDiperbarui,
     sites: sitesProgres,
+    jadwal: susunJadwalKlien(
+      ((tugasP.data ?? []) as Record<string, unknown>[]).map((t) => ({ id: t.id as string, nama: t.nama as string, mulai: t.mulai as string, selesai: t.selesai as string, bobot: Number(t.bobot), progres: Number(t.progres), urutan: Number(t.urutan) })),
+      new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10),
+    ),
     kabar: kabarMentah.map((l, i) => ({
       id: l.id,
       tanggal: l.tanggal,

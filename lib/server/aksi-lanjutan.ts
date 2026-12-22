@@ -28,6 +28,7 @@ export const SKEMA_LANJUTAN = {
   kelola_buat: z.object({ jenis: jenisKelola, nilai: nilaiKelola }),
   kelola_ubah: z.object({ jenis: jenisKelola, id: uuid, nilai: nilaiKelola }),
   kelola_hapus: z.object({ jenis: jenisKelola, id: uuid }),
+  galat_selesai: z.object({ kunci: z.string().regex(/^[0-9a-f]{24}$/) }),
   izin_kerja_cabut: z.object({ id: uuid, alasan: teks(300) }),
   // Proyek: jadwal
   jadwal_simpan: z
@@ -444,6 +445,14 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
       const d = data as D<"pengumuman_hapus">;
       wajibPeran(ctx, ["hr", "hse", "pm", "direktur"]);
       return hapus(ctx, "announcements", d.id);
+    }
+
+    case "galat_selesai": {
+      const d = data as D<"galat_selesai">;
+      if (!punyaPeranGlobal(ctx, ["direktur"])) throw new GalatApi(403, "Khusus direktur.", "tanpa_hak");
+      const { error } = await ctx.admin.from("galat_log").update({ selesai: true }).eq("kunci", d.kunci);
+      if (error) galatDb(error, "Gagal menandai.");
+      return { kunci: d.kunci };
     }
 
     // ---------------------------------------------------------- tender

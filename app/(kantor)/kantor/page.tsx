@@ -286,7 +286,7 @@ export default async function HariIni() {
             </Bagian>
           )}
           {ringkas && ringkasan.data && (
-            <Bagian judul="Ringkasan harian" keterangan={`Rekap otomatis pukul 18.00 · ${formatTanggalPendek(ringkasan.data.tanggal as string)}`}>
+            <Bagian judul="Ringkasan harian" aksi={punyaGlobal(ctx, ["direktur"]) ? <Link prefetch={false} href="/kantor/mingguan" className="text-label text-aksen hover:underline">Mingguan</Link> : undefined} keterangan={`Rekap otomatis pukul 18.00 · ${formatTanggalPendek(ringkasan.data.tanggal as string)}`}>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-label">
                 {[
                   ["Hadir", `${ringkas.hadir ?? 0} orang`],

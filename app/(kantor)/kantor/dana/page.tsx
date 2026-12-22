@@ -2,7 +2,7 @@ import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
-import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
+import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { TombolUnduh } from "@/components/kantor/unduh";
@@ -83,7 +83,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
                       <Sel>
                         {(s?.nama as string) ?? "Site"}
                         <Sub>
-                          {nama.get(d.diajukan_oleh as string) ?? "Karyawan"} · {d.tanggal as string}
+                          {nama.get(d.diajukan_oleh as string) ?? "Karyawan"} · {formatTanggalPendek(d.tanggal as string)}
                         </Sub>
                       </Sel>
                       <Sel>

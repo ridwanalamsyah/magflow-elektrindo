@@ -108,6 +108,16 @@ class Sesi(private val context: Context) {
         get() = prefs.getBoolean("pdp", false)
         set(v) = prefs.edit().putBoolean("pdp", v).apply()
 
+    /** Pengingat absen masuk dan pulang; bisa dimatikan di Akun. */
+    var pengingatAbsen: Boolean
+        get() = prefs.getBoolean("pengingat_absen", true)
+        set(v) = prefs.edit().putBoolean("pengingat_absen", v).apply()
+
+    /** Panduan singkat sudah pernah dibaca di akun ini. */
+    var panduanDibaca: Boolean
+        get() = prefs.getBoolean("panduan_dibaca", false)
+        set(v) = prefs.edit().putBoolean("panduan_dibaca", v).apply()
+
     /** Selisih jam server − jam HP (ms) dari respons terakhir. */
     var selisihJamServer: Long
         get() = prefs.getLong("selisih_jam", 0L)

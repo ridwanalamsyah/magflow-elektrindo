@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { BersihkanPwaLama } from "@/components/bersihkan-pwa-lama";
 import { PenyediaBahasa } from "@/lib/bahasa";
 import "./globals.css";
+import { PemantauGalat } from "@/components/galat";
 
 // Huruf disimpan di proyek (Inter dan Geist, lisensi OFL) agar build tidak bergantung pada server Google Fonts.
 const inter = localFont({ src: "./fonts/inter-latin.woff2", variable: "--font-inter", weight: "400 600", display: "swap" });
@@ -40,6 +41,7 @@ export default function RootLayout({
       <body className={`${inter.variable} ${geist.variable} font-sans antialiased`}>
         <PenyediaBahasa>{children}</PenyediaBahasa>
         <BersihkanPwaLama />
+        <PemantauGalat />
       </body>
     </html>
   );

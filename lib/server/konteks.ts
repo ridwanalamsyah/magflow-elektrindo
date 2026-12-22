@@ -9,6 +9,7 @@ import {
 } from "@/lib/cloudflare/client";
 import { urlDasarSitus } from "@/lib/cloudflare/env";
 import type { Peran } from "@/lib/peran";
+import { catatGalatServer } from "@/lib/server/galat";
 
 /**
  * Konteks pengguna untuk seluruh route handler & Server Component di Cloudflare Workers + D1 + R2.
@@ -239,6 +240,8 @@ export function tangani<A extends unknown[]>(fn: (...args: A) => Promise<Respons
         return NextResponse.json({ ok: false, galat: e.message, kode: e.kode }, { status: e.status });
       }
       console.error("[api]", e);
+      const req = args[0];
+      await catatGalatServer(e, req instanceof Request ? new URL(req.url).pathname : "api");
       return NextResponse.json(
         { ok: false, galat: "Terjadi gangguan di server. Coba lagi sebentar.", kode: "galat_server" },
         { status: 500 },

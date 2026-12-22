@@ -91,6 +91,7 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
 
         fun hentikanSemua(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(NAMA_BERKALA)
+            Pengingat.hentikan(context)
         }
     }
 }

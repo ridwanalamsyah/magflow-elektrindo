@@ -89,7 +89,7 @@ export default function HalamanKarier() {
         eyebrow={isEn ? "Careers" : "Karier"}
         title={isEn ? "Build Indonesia's grid with us." : "Bangun jaringan listrik Indonesia bersama kami."}
         description={isEn ? "Engineers, safety officers and field technicians, across Indonesia." : "Engineer, petugas K3, dan teknisi lapangan di seluruh Indonesia."}
-        foto="/assets/generated/img-55f1d0b21cf73983.jpg"
+        foto="/assets/judul/karier.jpg"
       />
 
       <section className="bg-white py-16 lg:py-24">

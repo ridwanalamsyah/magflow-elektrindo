@@ -82,7 +82,7 @@ export default function HalamanTc() {
             ? "We test every device before switch-on, so your facility starts running without surprises."
             : "Kami uji setiap peralatan sebelum dinyalakan, agar fasilitas Anda langsung beroperasi tanpa kejutan."
         }
-        foto="/assets/generated/img-0814ae070b6a2ae6.jpg"
+        foto="/assets/judul/tc.jpg"
       >
         <div className="flex flex-wrap items-center gap-4">
           <AntoraBtn href="/kontak" variant="white-solid">

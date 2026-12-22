@@ -74,7 +74,7 @@ export function DaftarProyek({
             ? "Substations, solar and industrial power for PLN, Siemens, Pertamina and more."
             : "Gardu induk, PLTS, dan kelistrikan industri untuk PLN, Siemens, Pertamina, dan lainnya."
         }
-        foto="/assets/generated/img-1442c51ec5df0d6a.jpg"
+        foto="/assets/judul/proyek.jpg"
       />
 
       <section className="bg-white py-12 sm:py-16 lg:py-20">

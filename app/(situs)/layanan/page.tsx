@@ -27,7 +27,7 @@ export default function HalamanLayanan() {
             ? "One team to plan, build, test and maintain your power systems."
             : "Satu tim untuk merencanakan, membangun, menguji, dan merawat sistem kelistrikan Anda."
         }
-        foto="/assets/generated/img-1442c51ec5df0d6a.jpg"
+        foto="/assets/judul/layanan.jpg"
       >
         <AntoraBtn href="/kontak" variant="white-solid">
           {isEn ? "Talk to us" : "Konsultasi gratis"}

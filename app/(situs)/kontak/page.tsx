@@ -75,7 +75,7 @@ export default function HalamanKontak() {
         eyebrow={isEn ? "Contact" : "Kontak"}
         title={isEn ? "Let's talk about your project." : "Ceritakan proyek Anda."}
         description={isEn ? "We reply within one working day." : "Kami balas dalam satu hari kerja."}
-        foto="/assets/generated/img-32ae3cdc287f6d2e.jpg"
+        foto="/assets/judul/kontak.jpg"
       />
 
       <section className="bg-white py-12 sm:py-16 lg:py-24">

@@ -55,7 +55,7 @@ export default function HalamanTentang() {
       <AntoraPageHeader
         eyebrow={isEn ? "About us" : "Tentang kami"}
         title={isEn ? "Power that's built right." : "Listrik yang dikerjakan dengan benar."}
-        foto="/assets/generated/img-05ba4fef9b197a50.jpg"
+        foto="/assets/judul/tentang.jpg"
         description={
           isEn
             ? "Substations, testing & commissioning, and solar PV across Indonesia since 2020."

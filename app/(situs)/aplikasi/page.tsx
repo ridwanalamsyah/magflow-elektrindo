@@ -24,7 +24,7 @@ export default function HalamanAplikasi() {
         eyebrow="Aplikasi tim lapangan"
         title="Magflow FieldOps"
         description="Absen, laporan harian, dan K3 dari ponsel — tetap jalan walau tanpa sinyal."
-        foto="/assets/generated/img-55f1d0b21cf73983.jpg"
+        foto="/assets/judul/aplikasi.jpg"
       >
         <div className="flex flex-wrap items-center gap-5">
           <AntoraBtn href={APK_DOWNLOAD_URL} variant="solid-light">

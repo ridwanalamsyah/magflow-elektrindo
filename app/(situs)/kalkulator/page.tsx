@@ -13,7 +13,7 @@ export default function HalamanKalkulator() {
         eyebrow={isEn ? "Solar power" : "Tenaga surya"}
         title={isEn ? "How much could you save?" : "Berapa yang bisa Anda hemat?"}
         description={isEn ? "Slide your monthly power bill and see your savings instantly." : "Geser tagihan listrik bulanan Anda dan lihat penghematannya langsung."}
-        foto="/assets/generated/img-5272f6841272ec39.jpg"
+        foto="/assets/judul/kalkulator.jpg"
       />
 
       <KalkulatorPltsEnterprise lang={lang} tanpaHeader />

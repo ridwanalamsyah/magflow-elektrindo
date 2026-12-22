@@ -42,6 +42,7 @@ export default function HalamanUnduhan() {
         eyebrow={isEn ? "Downloads" : "Unduhan"}
         title={isEn ? "Everything in one place." : "Semua berkas di satu tempat."}
         description={isEn ? "Company profile and apps from PT. Magflow Elektrindo Persada." : "Company profile dan aplikasi resmi PT. Magflow Elektrindo Persada."}
+        foto="/assets/judul/unduhan.jpg"
       />
 
       <section className="bg-[#F4F6F9] py-14 sm:py-20">

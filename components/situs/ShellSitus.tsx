@@ -174,7 +174,7 @@ export function AntoraPageHeader({
   eyebrow,
   title,
   description,
-  foto = "/assets/generated/img-13f06096ee3641a2.jpg",
+  foto = "/assets/judul/layanan.jpg",
   children,
 }: {
   eyebrow?: string;
@@ -186,9 +186,9 @@ export function AntoraPageHeader({
   return (
     <section className="mf-judul relative isolate overflow-hidden bg-[#0B1A33] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0B1A33_0%,rgba(11,26,51,0.92)_38%,rgba(11,26,51,0.45)_100%)]" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0B1A33]/70 to-transparent" />
+      <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(11,26,51,0.94)_0%,rgba(11,26,51,0.78)_40%,rgba(11,26,51,0.15)_100%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0B1A33]/50 to-transparent" />
       <div className="ant-section pt-14 pb-14 sm:pt-20 sm:pb-16 lg:pt-28 lg:pb-24">
         {eyebrow && (
           <p className="ant-hero-follow mb-5 flex items-center gap-3 text-[13px] font-medium tracking-[0.08em] text-[#8AB8FF] uppercase">

@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import Link from "next/link";
 import { AntoraPageHeader, ShellSitus, URL_COMPRO } from "@/components/situs/ShellSitus";
+import { GambarAplikasi, GambarCompro } from "@/components/situs/GambarUnduhan";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
 
@@ -19,7 +19,7 @@ export default function HalamanUnduhan() {
   const { isEn } = useBahasa();
   const item = [
     {
-      img: "/assets/generated/img-e58d3287bac51485.jpg",
+      gambar: <GambarCompro alt={isEn ? "Cover and pages of the Magflow company profile" : "Sampul dan isi company profile Magflow"} />,
       label: "PDF",
       judul: "Company profile",
       isi: isEn ? "Our services, track record and certifications in one document." : "Layanan, rekam jejak, dan sertifikasi kami dalam satu dokumen.",
@@ -27,7 +27,7 @@ export default function HalamanUnduhan() {
       kedua: { href: URL_COMPRO, teks: isEn ? "View" : "Lihat dulu" },
     },
     {
-      img: "/assets/generated/img-55f1d0b21cf73983.jpg",
+      gambar: <GambarAplikasi alt={isEn ? "Home and report screens of the FieldOps app" : "Layar Beranda dan Laporan aplikasi FieldOps"} />,
       label: "Android",
       judul: "Magflow FieldOps",
       isi: isEn ? "App for Magflow field teams: attendance, daily reports and safety." : "Aplikasi untuk tim lapangan Magflow: absen, laporan harian, dan K3.",
@@ -49,8 +49,8 @@ export default function HalamanUnduhan() {
         <div className="ant-shell grid gap-6 md:grid-cols-2">
           {item.map((x) => (
             <article key={x.judul} className="overflow-hidden rounded-[18px] bg-white shadow-[0_1px_0_rgba(11,25,47,0.04),0_20px_50px_-30px_rgba(11,25,47,0.3)]">
-              <div className="relative aspect-[16/9] bg-[#0B1A33]">
-                <img src={x.img} alt="" className="h-full w-full object-cover" />
+              <div className="relative">
+                {x.gambar}
                 <span className="absolute top-4 left-4 rounded-[6px] bg-white/92 px-2.5 py-1 text-[12px] font-semibold text-[#0B192F]">{x.label}</span>
               </div>
               <div className="p-6 sm:p-8">

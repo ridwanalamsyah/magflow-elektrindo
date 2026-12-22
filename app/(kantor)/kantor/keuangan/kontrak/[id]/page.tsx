@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TombolAksi } from "@/components/kantor/aksi";
+import { Kelola } from "@/components/kantor/kelola";
 import { FormTermin, UnggahArsip } from "@/components/kantor/penagihan";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -79,6 +80,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
   const lunas = rows.filter((t) => t.status === "lunas").reduce((n, t) => n + Number(t.nominal), 0);
   const persenTagih = total ? (ditagih / total) * 100 : 0;
   const saranUrut = Math.max(0, ...(semuaNomor ?? []).map((r) => urutDariNomor(r.nomor as string) ?? 0)) + 1;
+  const ubahItem = rows.length === 0 && k.status === "berjalan";
   const ars = (arsip ?? []) as Arsip[];
   const arsipKontrak = ars.filter((a) => !a.invoice_id);
   const adaPo = arsipKontrak.some((a) => a.jenis === "po_klien" || a.jenis === "kontrak");
@@ -108,11 +110,14 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
           </>
         }
         aksi={
-          k.status === "berjalan" ? (
+          <>
+          <Kelola jenis="kontrak" id={id} label="Ubah kontrak" kembali="/kantor/keuangan?tab=kontrak" />
+          {k.status === "berjalan" ? (
             <TombolAksi aksi="kontrak_status" payload={{ id, status: "selesai" }} label="Tandai kontrak selesai" tahan />
           ) : (
             <TombolAksi aksi="kontrak_status" payload={{ id, status: "berjalan" }} label="Buka kembali kontrak" />
-          )
+          )}
+          </>
         }
       />
 
@@ -194,6 +199,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                           Unduh paket lengkap
                         </a>
                         <UnggahArsip invoiceId={t.id as string} jenis={["faktur_pajak", "bapp", "progres", "bukti_transfer", "lainnya"]} label="Unggah dokumen" />
+                        {t.status !== "lunas" && <Kelola jenis="tagihan" id={t.id as string} />}
                         {t.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {(t.status === "terkirim" || t.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "lunas" }} label="Tandai lunas" tahan />}
                         {t.status === "draf" && i === rows.length - 1 && <TombolAksi aksi="termin_hapus" payload={{ id: t.id }} label="Hapus draf" varian="bahaya" tahan />}
@@ -218,9 +224,9 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
             )}
           </Bagian>
 
-          <Bagian rapat judul="Item PO">
+          <Bagian rapat judul="Item PO" keterangan={rows.length ? "Item terkunci karena tagihan sudah dibuat dari PO ini." : undefined} aksi={ubahItem ? <Kelola jenis="kontrak_item" tetap={{ kontrak_id: id }} label="Tambah item" /> : undefined}>
             <div className="px-5">
-              <Tabel kepala={["Item", "Jumlah", "Harga satuan", "Total"]} kanan={[1, 2, 3]}>
+              <Tabel kepala={["Item", "Jumlah", "Harga satuan", "Total", ""]} kanan={[1, 2, 3]}>
                 {(item ?? []).map((i) => (
                   <tr key={i.id as string}>
                     <Sel>
@@ -232,6 +238,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                     </Sel>
                     <Sel kanan>{formatRupiah(Number(i.harga_satuan))}</Sel>
                     <Sel kanan>{formatRupiah(Math.round(Number(i.qty) * Number(i.harga_satuan)))}</Sel>
+                    <Sel kanan>{ubahItem && <Kelola jenis="kontrak_item" id={i.id as string} />}</Sel>
                   </tr>
                 ))}
               </Tabel>

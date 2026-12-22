@@ -90,9 +90,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" />}{" "}
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" />}
+                        {r.status !== "lunas" && <Kelola jenis="tagihan" id={r.id as string} />}
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {(r.status === "terkirim" || r.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                        </span>
                       </Sel>
                     </tr>
                   );
@@ -264,7 +267,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   const rows = data ?? [];
   return (
     <>
-      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." aksi={<TombolUnduh href="/api/kantor/ekspor/mutasi_bank" />} />
+      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." aksi={
+          <>
+            <TombolUnduh href="/api/kantor/ekspor/mutasi_bank" />
+            <Kelola jenis="mutasi_bank" label="Catat mutasi" utama />
+          </>
+        } />
       <div className="space-y-5">
         <Bagian judul="Impor mutasi">
           <FormAksi
@@ -307,7 +315,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
-                      <Sel kanan>{r.status === "perlu_cek" && <TombolAksi aksi="bank_tandai" payload={{ id: r.id }} label="Sudah dicek" />}</Sel>
+                      <Sel kanan>
+                        <span className="inline-flex flex-wrap justify-end gap-2">
+                          {r.status === "perlu_cek" && <TombolAksi aksi="bank_tandai" payload={{ id: r.id }} label="Sudah dicek" />}
+                          {r.status !== "cocok" && <Kelola jenis="mutasi_bank" id={r.id as string} />}
+                        </span>
+                      </Sel>
                     </tr>
                   );
                 })}

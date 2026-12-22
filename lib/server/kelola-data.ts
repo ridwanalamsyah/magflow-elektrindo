@@ -1,4 +1,4 @@
-import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
+import { hitungHariCuti, kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import type { DataKelola, IsianKelola, JenisKelola } from "@/lib/kelola";
 import type { Peran } from "@/lib/peran";
@@ -28,6 +28,8 @@ interface Aturan {
   kunciHapus?: (r: Baris) => string | null;
   /** Data lain yang masih memakai baris ini. */
   dipakai?: { tabel: string; kolom: string; pesan: string }[];
+  /** Kunci yang bergantung pada data lain; berlaku untuk mengubah dan menghapus. */
+  kunciData?: (ctx: Konteks, r: Baris) => Promise<string | null>;
   sebelumBuat?: (ctx: Konteks, n: Baris) => Promise<Baris>;
   sesudahBuat?: (ctx: Konteks, id: string, n: Baris, projectId: string | null) => Promise<void>;
   sebelumUbah?: (ctx: Konteks, n: Baris, lama: Baris) => Promise<Baris> | Baris;
@@ -673,6 +675,218 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
     ],
   },
   // ------------------------------------------------------------------ DOKUMEN
+  // ------------------------------------------------------------------ Proyek dan orang
+  proyek: {
+    tabel: "projects",
+    sebutan: "Proyek",
+    peran: ["direktur"],
+    judul: (r) => `${r.kode} · ${r.nama}`,
+    isian: [],
+    kunciHapus: selain(["rencana", "ditunda"], "Proyek yang berjalan atau selesai disimpan sebagai arsip. Pakai tombol Tunda atau Tandai selesai."),
+    dipakai: [
+      ...terpakai("Hapus dulu semua site di proyek ini.", ["sites", "project_id"]),
+      ...terpakai(
+        "Proyek ini sudah punya catatan (kontrak, tagihan, PO, dokumen, jadwal, atau mutu). Tandai selesai atau tunda saja.",
+        ["kontrak_klien", "project_id"], ["invoices", "project_id"], ["purchase_orders", "project_id"], ["bast_handovers", "project_id"], ["arsip_dokumen", "project_id"],
+        ["project_documents", "project_id"], ["project_tasks", "project_id"], ["project_budget", "project_id"], ["project_risks", "project_id"], ["meeting_minutes", "project_id"],
+        ["itp_items", "project_id"], ["quality_findings", "project_id"], ["test_records", "project_id"], ["guarantees", "project_id"], ["letter_numbers", "project_id"],
+        ["client_assets", "project_id"], ["maintenance_plans", "project_id"], ["plts_monthly_reports", "project_id"], ["service_tickets", "project_id"], ["material_requests", "project_id"],
+        ["reimbursements", "project_id"], ["announcements", "project_id"], ["vehicle_logs", "project_id"], ["weekly_reports", "project_id"],
+      ),
+    ],
+  },
+  site: {
+    tabel: "sites",
+    sebutan: "Site",
+    peran: ["pm", "direktur"],
+    lingkup: "project_id",
+    judul: (r) => String(r.nama),
+    isian: [],
+    dipakai: terpakai(
+      "Site ini sudah punya catatan (penugasan, absen, laporan, atau K3), jadi tidak bisa dihapus.",
+      ["assignments", "site_id"], ["attendance", "site_id"], ["absen_manual", "site_id"], ["team_attendance_batches", "site_id"], ["daily_reports", "site_id"], ["timesheets", "site_id"],
+      ["dana_operasional", "site_id"], ["fit_to_work_checks", "site_id"], ["incidents", "site_id"], ["inspections", "site_id"], ["toolbox_meetings", "site_id"], ["work_permits", "site_id"],
+      ["outage_windows", "site_id"], ["sos_events", "site_id"], ["material_requests", "site_id"], ["test_records", "site_id"], ["payroll_line_sites", "site_id"], ["location_anomalies", "site_id"], ["tarif_site", "site_id"],
+    ),
+  },
+  karyawan: {
+    tabel: "employees",
+    sebutan: "Akun",
+    peran: ["hr", "direktur"],
+    judul: (r) => String(r.nama),
+    isian: [],
+    kunciHapus: (r) => (r.auth_user_id ? "Akunnya sudah pernah dibuat. Nonaktifkan saja agar riwayatnya tetap ada." : null),
+    dipakai: [
+      ...terpakai("Cabut dulu peran atau tautan proyeknya.", ["user_roles", "employee_id"]),
+      ...terpakai(
+        "Orang ini sudah punya riwayat kerja. Nonaktifkan saja.",
+        ["assignments", "employee_id"], ["attendance", "employee_id"], ["absen_manual", "employee_id"], ["daily_reports", "employee_id"], ["requests", "employee_id"], ["reimbursements", "employee_id"],
+        ["payroll_lines", "employee_id"], ["salary_components", "employee_id"], ["kasbon", "employee_id"], ["certificates", "employee_id"], ["trainings", "employee_id"], ["performance_reviews", "employee_id"],
+        ["incidents", "pelapor_id"], ["toolbox_meetings", "pemimpin_id"], ["inspections", "petugas_id"], ["work_permits", "pemasang_id"], ["dana_operasional", "diajukan_oleh"],
+        ["equipment_assets", "dipegang_oleh"], ["equipment_handovers", "employee_id"], ["vehicles", "dipegang_oleh"], ["vehicle_logs", "employee_id"],
+      ),
+    ],
+  },
+  timesheet: {
+    tabel: "timesheets",
+    sebutan: "Timesheet",
+    peran: ["pm", "site_lead", "direktur"],
+    lingkup: "site_id",
+    judul: (r) => `${String(r.tanggal)} · ${String(r.pengawas_nama)}`,
+    isian: [],
+    kunciHapus: (r) => (Date.now() - Date.parse(String(r.created_at)) < 86_400_000 ? null : "Timesheet bertanda tangan pengawas disimpan sebagai bukti setelah 24 jam."),
+  },
+  survei: {
+    tabel: "roof_surveys",
+    sebutan: "Survei atap",
+    peran: ["pm", "finance", "direktur"],
+    judul: (r) => String(r.nama_lokasi),
+    isian: [
+      { nama: "nama_lokasi", label: "Lokasi", wajib: true, lebar: "penuh" },
+      { nama: "klien", label: "Klien" },
+      { nama: "luas_atap_m2", label: "Luas atap (m²)", tipe: "desimal", wajib: true, min: 1 },
+      { nama: "jenis_atap", label: "Jenis atap", wajib: true },
+      { nama: "orientasi", label: "Arah hadap", wajib: true },
+      { nama: "kemiringan_deg", label: "Kemiringan (derajat)", tipe: "desimal", kosongNol: true, maksAngka: 90 },
+      { nama: "catatan", label: "Catatan", tipe: "panjang" },
+    ],
+  },
+  pengajuan: {
+    tabel: "requests",
+    sebutan: "Pengajuan",
+    peran: ["hr", "direktur"],
+    bisaBuat: true,
+    judul: (r) => `${String(r.jenis)} · ${tglWib(r.mulai)}`,
+    isian: [
+      { nama: "employee_id", label: "Karyawan", tipe: "pilih", sumber: "karyawan", wajib: true, hanyaBuat: true, lebar: "penuh" },
+      { nama: "jenis", label: "Jenis", tipe: "pilih", wajib: true, bawaan: "cuti", opsi: pilih({ cuti: "Cuti", izin: "Izin atau sakit", lembur: "Lembur", sppd: "Perjalanan dinas" }) },
+      { nama: "jam", label: "Jam lembur", tipe: "desimal", petunjuk: "Isi hanya untuk lembur", maksAngka: 24 },
+      { nama: "mulai", label: "Mulai", tipe: "tanggal", wajib: true, bawaan: "hari-ini" },
+      { nama: "selesai", label: "Selesai", tipe: "tanggal", petunjuk: "Kosongkan bila satu hari" },
+      { nama: "alasan", label: "Alasan", tipe: "panjang", wajib: true, maks: 500 },
+    ],
+    kunciUbah: selain(["menunggu"], "Pengajuan ini sudah diputuskan."),
+    kunciHapus: (r) =>
+      status(r) === "menunggu" || (status(r) === "disetujui" && r.jenis !== "lembur" && tglWib(r.mulai) > hariIni())
+        ? null
+        : "Pengajuan yang sudah diputuskan dan sudah berjalan disimpan sebagai riwayat.",
+    sebelumBuat: async (ctx, n) => ({ ...(await susunPengajuan(ctx, n)), status: "menunggu" }),
+    sebelumUbah: (ctx, n, lama) => susunPengajuan(ctx, n, lama),
+    sesudahBuat: async (ctx, _id, n) => {
+      await kabari(ctx, [String(n.employee_id)], "persetujuan", "Pengajuan dicatat kantor", `${n.jenis} mulai ${tglWib(n.mulai)}: ${n.alasan}. Menunggu persetujuan.`);
+    },
+    sesudahHapus: async (ctx, lama) => {
+      if (lama.status === "disetujui" && lama.jenis === "cuti") {
+        const { data: e } = await ctx.admin.from("employees").select("sisa_cuti").eq("id", String(lama.employee_id)).maybeSingle();
+        await ctx.admin.from("employees").update({ sisa_cuti: Number(e?.sisa_cuti ?? 0) + hitungHariCuti(String(lama.mulai), String(lama.selesai ?? lama.mulai)) }).eq("id", String(lama.employee_id));
+      }
+      if (lama.employee_id !== ctx.pegawai.id) await kabari(ctx, [String(lama.employee_id)], "persetujuan", "Pengajuan dibatalkan", `${lama.jenis} mulai ${tglWib(lama.mulai)} dibatalkan kantor.`);
+    },
+  },
+  kasbon: {
+    tabel: "kasbon",
+    sebutan: "Kasbon",
+    peran: ["hr", "finance", "direktur"],
+    judul: (r) => String(r.alasan),
+    isian: [
+      { nama: "nominal", label: "Nominal", tipe: "rupiah", wajib: true, min: 1, maksAngka: 1_000_000_000 },
+      { nama: "tenor_bulan", label: "Dicicil berapa bulan", tipe: "pilih", wajib: true, bilangan: true, opsi: Array.from({ length: 24 }, (_, i) => ({ nilai: String(i + 1), label: `${i + 1} bulan` })) },
+      { nama: "tanggal", label: "Tanggal", tipe: "tanggal", wajib: true },
+      { nama: "alasan", label: "Keperluan", tipe: "panjang", wajib: true, maks: 500 },
+    ],
+    kunciUbah: selain(["menunggu"], "Kasbon ini sudah diputuskan."),
+    kunciHapus: selain(["menunggu"], "Kasbon yang sudah diputuskan disimpan sebagai riwayat."),
+    sebelumUbah: (_c, n) => ({ ...n, cicilan: Math.ceil(Number(n.nominal) / Number(n.tenor_bulan)) }),
+  },
+
+  // ------------------------------------------------------------------ Kontrak dan kas
+  kontrak: {
+    tabel: "kontrak_klien",
+    sebutan: "Kontrak",
+    peran: ["finance", "direktur"],
+    judul: (r) => `${r.klien_nama} · PO ${r.nomor_po}`,
+    isian: [
+      { nama: "klien_nama", label: "Nama klien", wajib: true },
+      { nama: "klien_kode", label: "Kode klien", wajib: true, petunjuk: "2 sampai 10 huruf atau angka, dipakai di nomor invoice" },
+      { nama: "klien_alamat", label: "Alamat penagihan", tipe: "panjang", wajib: true, maks: 500 },
+      { nama: "klien_npwp", label: "NPWP" },
+      { nama: "project_id", label: "Proyek", tipe: "pilih", sumber: "proyek" },
+      { nama: "kontak_nama", label: "Nama kontak" },
+      { nama: "kontak_hp", label: "HP kontak" },
+      { nama: "nomor_po", label: "Nomor PO", wajib: true },
+      { nama: "tanggal_po", label: "Tanggal PO", tipe: "tanggal", wajib: true },
+      { nama: "judul", label: "Judul", wajib: true, lebar: "penuh" },
+      { nama: "pekerjaan", label: "Uraian pekerjaan", tipe: "panjang", wajib: true, maks: 400 },
+      { nama: "lokasi", label: "Lokasi" },
+      { nama: "termin_hari", label: "Jatuh tempo (hari)", tipe: "angka", wajib: true, maksAngka: 365 },
+      { nama: "ppn_persen", label: "PPN (%)", tipe: "desimal", wajib: true, maksAngka: 100 },
+      { nama: "dpp_pembilang", label: "DPP pembilang", tipe: "angka", wajib: true, min: 1, maksAngka: 100 },
+      { nama: "dpp_penyebut", label: "DPP penyebut", tipe: "angka", wajib: true, min: 1, maksAngka: 100 },
+    ],
+    kunciUbah: (r) => (status(r) === "selesai" ? "Kontrak ini sudah ditandai selesai. Buka kembali kontraknya untuk mengubah." : null),
+    dipakai: terpakai("Kontrak ini sudah punya tagihan atau dokumen. Hapus dulu isinya, atau tandai selesai.", ["invoices", "kontrak_id"], ["arsip_dokumen", "kontrak_id"]),
+    sebelumUbah: async (ctx, n, lama) => {
+      const kode = String(n.klien_kode).toUpperCase();
+      if (!/^[A-Z0-9]{2,10}$/.test(kode)) throw new GalatApi(422, "Kode klien 2 sampai 10 huruf atau angka.", "data_tidak_valid");
+      const pajakBeda = ["ppn_persen", "dpp_pembilang", "dpp_penyebut"].some((x) => Number(n[x]) !== Number(lama[x]));
+      if ((pajakBeda || kode !== lama.klien_kode) && (await adaTagihan(ctx, lama.id))) throw new GalatApi(409, "Kode klien dan pajak tidak bisa diganti karena tagihan sudah dibuat dari kontrak ini.", "terkunci");
+      return { ...n, klien_kode: kode };
+    },
+  },
+  kontrak_item: {
+    tabel: "kontrak_item",
+    sebutan: "Item PO",
+    peran: ["finance", "direktur"],
+    bisaBuat: true,
+    judul: (r) => String(r.judul),
+    isian: [
+      { nama: "kontrak_id", label: "Kontrak", tipe: "sembunyi", wajib: true, hanyaBuat: true },
+      { nama: "judul", label: "Item", wajib: true, lebar: "penuh" },
+      { nama: "uraian", label: "Uraian", tipe: "panjang", maks: 500 },
+      { nama: "qty", label: "Jumlah", tipe: "desimal", wajib: true, min: 0.0001, maksAngka: 1e9 },
+      { nama: "satuan", label: "Satuan", wajib: true, maks: 20 },
+      { nama: "harga_satuan", label: "Harga satuan", tipe: "rupiah", wajib: true, maksAngka: 1e13 },
+    ],
+    kunciData: async (ctx, r) => ((await adaTagihan(ctx, r.kontrak_id)) ? "Tagihan sudah dibuat dari kontrak ini, jadi nilai PO tidak bisa diubah. Hapus dulu draf tagihannya." : null),
+    sebelumBuat: async (ctx, n) => {
+      const { data: k } = await ctx.admin.from("kontrak_klien").select("id, status").eq("id", String(n.kontrak_id)).maybeSingle();
+      if (!k || k.status !== "berjalan") throw new GalatApi(409, "Kontrak tidak ditemukan atau sudah selesai.", "terkunci");
+      if (await adaTagihan(ctx, n.kontrak_id)) throw new GalatApi(409, "Tagihan sudah dibuat dari kontrak ini, jadi item tidak bisa ditambah.", "terkunci");
+      const { data } = await ctx.admin.from("kontrak_item").select("urut").eq("kontrak_id", String(n.kontrak_id));
+      return { ...n, urut: Math.max(0, ...(data ?? []).map((x) => Number(x.urut))) + 1 };
+    },
+  },
+  tagihan: {
+    tabel: "invoices",
+    sebutan: "Tagihan",
+    peran: ["finance", "direktur"],
+    judul: (r) => String(r.nomor),
+    bisaHapus: false,
+    isian: [
+      { nama: "keterangan", label: "Keterangan", tipe: "panjang", wajib: true, maks: 500 },
+      { nama: "jatuh_tempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
+      { nama: "nomor_faktur", label: "Nomor faktur pajak" },
+    ],
+    kunciUbah: (r) => (status(r) === "lunas" ? "Tagihan ini sudah lunas." : null),
+    sebelumUbah: (_c, n, lama) => (lama.status === "lewat_tempo" && String(n.jatuh_tempo) >= hariIni() ? { ...n, status: "terkirim" } : n),
+  },
+  mutasi_bank: {
+    tabel: "bank_transactions",
+    sebutan: "Mutasi bank",
+    peran: ["finance", "direktur"],
+    bisaBuat: true,
+    judul: (r) => String(r.keterangan),
+    isian: [
+      { nama: "tanggal", label: "Tanggal", tipe: "tanggal", wajib: true, bawaan: "hari-ini" },
+      { nama: "arah", label: "Arah", tipe: "pilih", wajib: true, bawaan: "masuk", opsi: pilih({ masuk: "Masuk", keluar: "Keluar" }) },
+      { nama: "nominal", label: "Nominal", tipe: "rupiah", wajib: true, min: 1 },
+      { nama: "referensi_no", label: "Nomor tagihan terkait" },
+      { nama: "keterangan", label: "Keterangan", wajib: true, lebar: "penuh" },
+    ],
+    kunciUbah: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan." : null),
+    kunciHapus: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan." : null),
+    sebelumBuat: async (_c, n) => ({ ...n, status: "manual" }),
+  },
   template_uji: {
     tabel: "test_templates",
     sebutan: "Template uji",
@@ -719,8 +933,37 @@ function susunKolomUji(baris: Baris[], lama: Baris[]) {
 
 // ---------------------------------------------------------------------- mesin
 
+function terpakai(pesan: string, ...pasangan: [string, string][]) {
+  return pasangan.map(([tabel, kolom]) => ({ tabel, kolom, pesan }));
+}
+
+const adaTagihan = async (ctx: Konteks, kontrakId: unknown) => {
+  const { data } = await ctx.admin.from("invoices").select("id").eq("kontrak_id", String(kontrakId)).limit(1);
+  return Boolean(data?.length);
+};
+
+/** Pengajuan disimpan sebagai awal dan akhir hari WIB, sama dengan yang dikirim aplikasi. */
+async function susunPengajuan(ctx: Konteks, n: Baris, lama?: Baris): Promise<Baris> {
+  const mulai = String(n.mulai);
+  const selesai = String(n.selesai ?? n.mulai);
+  if (selesai < mulai) throw new GalatApi(422, "Tanggal selesai sebelum tanggal mulai.", "data_tidak_valid");
+  if (n.jenis === "lembur") {
+    if (!(Number(n.jam) > 0)) throw new GalatApi(422, "Jumlah jam lembur belum diisi.", "data_tidak_valid");
+    // Jam masuk dan pulang dari absen tetap dipakai selama tanggalnya tidak diganti.
+    if (lama?.jenis === "lembur" && tglWib(lama.mulai) === mulai) return { ...n, mulai: lama.mulai, selesai: lama.selesai };
+  }
+  if (n.jenis === "cuti") {
+    const { data: e } = await ctx.admin.from("employees").select("sisa_cuti").eq("id", String(n.employee_id ?? lama?.employee_id)).maybeSingle();
+    const hari = hitungHariCuti(mulai, selesai);
+    if (hari > Number(e?.sisa_cuti ?? 0)) throw new GalatApi(422, `Sisa cuti ${Number(e?.sisa_cuti ?? 0)} hari, pengajuan ${hari} hari.`, "cuti_kurang");
+  }
+  return { ...n, jam: n.jenis === "lembur" ? n.jam : null, mulai: `${mulai}T00:00:00+07:00`, selesai: `${selesai}T23:59:59+07:00` };
+}
+
 const WIB = 7 * 3_600_000;
 const keWaktuLokal = (iso: string) => new Date(Date.parse(iso) + WIB).toISOString().slice(0, 16);
+/** Tanggal polos dipakai apa adanya; waktu lengkap dibaca sebagai tanggal WIB. */
+const tglWib = (v: unknown) => (String(v).includes("T") ? keWaktuLokal(String(v)).slice(0, 10) : String(v).slice(0, 10));
 const hariIni = () => new Date(Date.now() + WIB).toISOString().slice(0, 10);
 
 function salah(label: string, pesan = "belum diisi"): never {
@@ -746,6 +989,9 @@ function bacaIsian(i: IsianKelola, mentah: unknown): unknown {
     return i.kosongNol ? 0 : null;
   }
   switch (i.tipe) {
+    case "sembunyi":
+      if (!/^[0-9a-f-]{36}$/i.test(s)) salah(i.label, "tidak valid");
+      return s;
     case "angka":
     case "rupiah":
     case "desimal": {
@@ -781,7 +1027,7 @@ function tampilIsian(i: IsianKelola, v: unknown): unknown {
   if (i.tipe === "baris") return (Array.isArray(v) ? (v as Baris[]) : []).map((b) => Object.fromEntries((i.kolom ?? []).map((k) => [k.nama, tampilIsian(k, b[k.nama])])));
   if (v == null || v === "-") return "";
   if (i.tipe === "waktu") return keWaktuLokal(String(v));
-  if (i.tipe === "tanggal") return String(v).slice(0, 10);
+  if (i.tipe === "tanggal") return tglWib(v);
   if (i.tipe === "desimal") return String(v).replace(".", ",");
   return String(v);
 }
@@ -828,15 +1074,20 @@ async function ambilBaris(ctx: Konteks, a: Aturan, id: string, peran: Peran[]) {
   return { r, pid };
 }
 
+async function alasanKunci(ctx: Konteks, a: Aturan, r: Baris) {
+  return a.kunciUbah?.(r) ?? (a.isian.length ? ((await a.kunciData?.(ctx, r)) ?? null) : null);
+}
+
 async function alasanHapus(ctx: Konteks, a: Aturan, r: Baris) {
   if (a.bisaHapus === false) return "Data ini tidak bisa dihapus agar penomorannya tetap urut.";
   const k = a.kunciHapus?.(r);
   if (k) return k;
   for (const p of a.dipakai ?? []) {
-    const { data } = await ctx.admin.from(p.tabel).select("id").eq(p.kolom, r.id).limit(1);
+    const { data, error } = await ctx.admin.from(p.tabel).select(p.kolom).eq(p.kolom, r.id).limit(1);
+    if (error) galatDb(error, "Pemakaian data gagal diperiksa.");
     if (data?.length) return p.pesan;
   }
-  return null;
+  return (await a.kunciData?.(ctx, r)) ?? null;
 }
 
 async function catat(ctx: Konteks, aksi: string, tabel: string, baru: unknown) {
@@ -875,7 +1126,7 @@ export async function bacaKelola(ctx: Konteks, jenis: string, id?: string | null
     judul: r ? a.judul(r) : null,
     isian,
     nilai,
-    kunciUbah: r ? (a.kunciUbah?.(r) ?? null) : null,
+    kunciUbah: r ? await alasanKunci(ctx, a, r) : null,
     kunciHapus: r && bolehHapus ? await alasanHapus(ctx, a, r) : null,
     bisaHapus: bolehHapus && a.bisaHapus !== false,
   };
@@ -907,7 +1158,7 @@ export async function ubahKelola(ctx: Konteks, jenis: string, id: string, nilai:
   wajibInternal(ctx);
   const a = aturan(jenis);
   const { r } = await ambilBaris(ctx, a, id, a.peran);
-  const k = a.isian.length ? a.kunciUbah?.(r) : "Data ini tidak bisa diubah.";
+  const k = a.isian.length ? await alasanKunci(ctx, a, r) : "Data ini diubah lewat formnya sendiri.";
   if (k) throw new GalatApi(409, k, "terkunci");
   let n = rapikan(a, nilai, false);
   // Memindahkan data ke site/proyek lain butuh peran di tujuan juga.

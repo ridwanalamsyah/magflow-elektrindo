@@ -5,7 +5,8 @@ import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
-import { Kinerja, Pelatihan, Pengumuman } from "./lanjutan";
+import { Kelola } from "@/components/kantor/kelola";
+import { Kinerja, Pelatihan, Pengajuan, Pengumuman } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: 
 export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string; tab?: string; periode?: string }> }) {
   const ctx = await konteksKantor();
   const { q, nonaktif, tab, periode } = await searchParams;
+  if (tab === "pengajuan") return punya(ctx, ["pm", "hr", "direktur"]) ? <Pengajuan ctx={ctx} /> : <TanpaAkses />;
   if (tab === "pelatihan") return punya(ctx, ["pm", "hr", "hse", "direktur"]) ? <Pelatihan ctx={ctx} /> : <TanpaAkses />;
   if (tab === "kinerja") return punya(ctx, ["pm", "hr", "direktur"]) ? <Kinerja ctx={ctx} periode={periode} /> : <TanpaAkses />;
   if (tab === "pengumuman") return punya(ctx, ["pm", "hr", "hse", "finance", "direktur"]) ? <Pengumuman ctx={ctx} /> : <TanpaAkses />;
@@ -22,7 +24,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
-  let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif").eq("jenis", "internal").order("nama");
+  let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif, auth_user_id").eq("jenis", "internal").order("nama");
   if (!nonaktif) qe = qe.eq("aktif", true);
   if (q) qe = qe.or(`nama.ilike.%${q.replace(/[%,()]/g, "")}%,nik.ilike.%${q.replace(/[%,()]/g, "")}%,jabatan.ilike.%${q.replace(/[%,()]/g, "")}%`);
   const [{ data: emp }, { data: sert }, { data: tugas }, { data: hadir }, { data: peran }] = await Promise.all([
@@ -102,6 +104,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                       {hr && e.id !== ctx.pegawai.id && (
                         <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
                       )}
+                      {hr && !e.auth_user_id && <Kelola jenis="karyawan" id={e.id as string} label="Hapus" />}
                       </span>
                     </Sel>
                   </tr>

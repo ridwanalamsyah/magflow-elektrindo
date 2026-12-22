@@ -4,16 +4,17 @@ export type JenisKelola =
   | "insiden" | "izin_kerja" | "padam" | "toolbox" | "inspeksi"
   | "temuan" | "itp" | "bast" | "notulen" | "risiko"
   | "prospek" | "penawaran" | "tender"
-  | "hutang" | "opname" | "po" | "jaminan" | "nomor_surat" | "dana"
+  | "kontrak" | "kontrak_item" | "tagihan" | "mutasi_bank" | "hutang" | "opname" | "po" | "jaminan" | "nomor_surat" | "dana"
   | "alat" | "sewa" | "surat_jalan" | "permintaan" | "vendor_penawaran" | "kendaraan"
-  | "pelatihan" | "kinerja" | "pengumuman" | "lowongan" | "pelamar"
+  | "pengajuan" | "kasbon" | "karyawan" | "pelatihan" | "kinerja" | "pengumuman" | "lowongan" | "pelamar"
+  | "proyek" | "site" | "timesheet" | "survei"
   | "tiket" | "perawatan" | "aset" | "plts" | "template_uji";
 
 export interface IsianKelola {
   /** Nama kolom di database. */
   nama: string;
   label: string;
-  tipe?: "teks" | "panjang" | "angka" | "desimal" | "rupiah" | "tanggal" | "waktu" | "pilih" | "email" | "hp" | "centang" | "banyak" | "baris";
+  tipe?: "teks" | "panjang" | "angka" | "desimal" | "rupiah" | "tanggal" | "waktu" | "pilih" | "email" | "hp" | "centang" | "banyak" | "baris" | "sembunyi";
   opsi?: { nilai: string; label: string }[];
   /** Pilihan diambil dari data panel sesuai peran. */
   sumber?: "site" | "proyek" | "karyawan";

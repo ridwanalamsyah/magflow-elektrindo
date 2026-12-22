@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Kelola } from "@/components/kantor/kelola";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { FormSandi } from "@/components/kantor/form-sandi";
 import { ResetDuaLangkah } from "@/components/kantor/dua-langkah";
@@ -14,6 +16,7 @@ const PERUBAHAN: Record<string, string> = {
   TOTP_RESET: "Kode masuk dua langkah direset",
   TOTP_MATI: "Kode masuk dua langkah dimatikan",
   UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
+  GANTI_SANDI_SENDIRI: "Kata sandi diganti sendiri",
   TERBIT_SANDI_APLIKASI: "Kata sandi baru diterbitkan",
 };
 /** Kalimat riwayat perubahan dari catatan sistem. */
@@ -169,6 +172,12 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
                       </Sel>
                       <Sel kanan>
                         <span className="inline-flex flex-col items-end gap-1.5">
+                          {tab === "klien" && (
+                            <Link prefetch={false} href={`/kantor/tim/${e.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                              Ubah data
+                            </Link>
+                          )}
+                          {tab === "klien" && !e.auth_user_id && <Kelola jenis="karyawan" id={e.id as string} label="Hapus" />}
                           <FormSandi employeeId={e.id as string} nama={e.nama as string} sudahAda={Boolean(e.auth_user_id)} />
                           {totpAktif.has(e.id as string) && (
                             <span className="inline-flex items-center gap-2 text-[12px] text-samar">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Kelola } from "@/components/kantor/kelola";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
@@ -452,6 +453,7 @@ async function Kasbon({ kasbon, namaEmp, opsiEmp, saya }: { kasbon: R[]; namaEmp
           {aksi && k.employee_id !== saya ? (
             <div className="flex flex-wrap gap-2">
               <TombolAksi aksi="kasbon_putuskan" payload={{ id: k.id as string, setuju: true }} label="Setujui" varian="utama" />
+              <Kelola jenis="kasbon" id={k.id as string} />
               <TombolAksi aksi="kasbon_putuskan" payload={{ id: k.id as string, setuju: false }} label="Tolak" varian="bahaya" alasan={{ label: "Alasan ditolak", wajib: true }} kunciAlasan="catatan" />
             </div>
           ) : (

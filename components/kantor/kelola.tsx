@@ -15,19 +15,19 @@ const KELAS_ISIAN = "h-11 w-full rounded-lg border border-garis bg-kartu px-3 te
  * Tombol untuk mencatat (`id` kosong), mengubah, atau menghapus satu data.
  * Form disusun server sesuai jenis data; di ponsel tampil sebagai lembar dari bawah.
  */
-export function Kelola({ jenis, id, label, utama = false, tetap }: { jenis: JenisKelola; id?: string; label?: string; utama?: boolean; tetap?: Record<string, string> }) {
+export function Kelola({ jenis, id, label, utama = false, tetap, kembali }: { jenis: JenisKelola; id?: string; label?: string; utama?: boolean; tetap?: Record<string, string>; kembali?: string }) {
   const [buka, setBuka] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setBuka(true)} className={`tombol ${utama ? "tombol-utama" : "tombol-kedua"} !min-h-9 !px-3.5 text-label whitespace-nowrap`}>
         {label ?? "Ubah"}
       </button>
-      {buka && createPortal(<Lembar jenis={jenis} id={id} tetap={tetap} tutup={() => setBuka(false)} />, document.body)}
+      {buka && createPortal(<Lembar jenis={jenis} id={id} tetap={tetap} kembali={kembali} tutup={() => setBuka(false)} />, document.body)}
     </>
   );
 }
 
-function Lembar({ jenis, id, tetap, tutup }: { jenis: JenisKelola; id?: string; tetap?: Record<string, string>; tutup: () => void }) {
+function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?: string; tetap?: Record<string, string>; kembali?: string; tutup: () => void }) {
   const router = useRouter();
   const [data, setData] = useState<DataKelola | null>(null);
   const [nilai, setNilai] = useState<Nilai>({});
@@ -68,6 +68,8 @@ function Lembar({ jenis, id, tetap, tutup }: { jenis: JenisKelola; id?: string; 
     if (!h.ok) return setGalat(h.galat ?? "Gagal. Coba lagi.");
     kabari(h.data?.nomor ? `${pesan} (${h.data.nomor})` : pesan);
     tutup();
+    // Halaman rinciannya ikut hilang setelah dihapus.
+    if (aksi === "kelola_hapus" && kembali) router.replace(kembali);
     router.refresh();
   }
 
@@ -100,7 +102,7 @@ function Lembar({ jenis, id, tetap, tutup }: { jenis: JenisKelola; id?: string; 
           {data?.kunciUbah && data.isian.length > 0 && <p className="rounded-lg bg-latar px-4 py-3 text-label text-teks-2">{data.kunciUbah}</p>}
           {bisaIsi && (
             <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-              {data.isian.map((i) => (
+              {data.isian.filter((i) => i.tipe !== "sembunyi").map((i) => (
                 <Isian key={i.nama} i={i} v={nilai[i.nama]} ubah={(v) => setNilai((n) => ({ ...n, [i.nama]: v }))} />
               ))}
             </div>

@@ -9,6 +9,7 @@ import { ProgresMiring } from "@/components/ui-moments";
 import { Angka, Kosong, Lencana, Saring, type Nada } from "@/components/kantor/ui";
 import { IkonPortal, IsiPortal, type BagianPortal, type TabPortal } from "@/components/portal/nav-portal";
 import { Logo } from "@/components/logo";
+import { GantiSandi } from "@/components/web/ganti-sandi";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import {
   formatJam,
@@ -564,6 +565,11 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                 );
               })}
             </ul>
+          </Bagian>
+        )}
+        {!d.internal && (
+          <Bagian id="akun" kel="bantuan" ikon="dokumen" judul="Kata sandi" keterangan="Ganti kata sandi untuk masuk portal ini.">
+            <GantiSandi />
           </Bagian>
         )}
     </IsiPortal>

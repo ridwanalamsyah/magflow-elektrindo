@@ -123,6 +123,11 @@ export default async function DetailProyek({ params, searchParams }: { params: P
                 { nama: "selesai", label: "Target selesai", tipe: "tanggal", bawaan: (p.selesai as string) ?? "", kosongNull: true },
               ]}
             />
+            {(p.status === "rencana" || p.status === "ditunda") && bolehKelola(ctx, "proyek") && (
+              <div className="mt-4 border-t border-garis pt-4">
+                <Kelola jenis="proyek" id={id} label="Hapus proyek" kembali="/kantor/proyek" />
+              </div>
+            )}
           </Bagian>
         </div>
       )}
@@ -323,6 +328,9 @@ async function Tim({ ctx, id, sites, siteIds, emp, kelola }: { ctx: Ctx; id: str
                     { nama: "jamPulang", label: "Jam pulang", wajib: true, bawaan: String(s.jam_pulang).slice(0, 5), petunjuk: "Format 16:30" },
                   ]}
                 />
+                <div className="mt-3">
+                  <Kelola jenis="site" id={s.id as string} label="Hapus site" />
+                </div>
               </div>
             )}
           </Bagian>
@@ -386,8 +394,16 @@ async function Laporan({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteIds:
     .order("created_at", { ascending: false })
     .limit(60);
   const daftar = data ?? [];
-  if (!daftar.length) return <Kosong>Belum ada laporan harian dari lapangan.</Kosong>;
+  const timesheet = <Timesheet ctx={ctx} siteIds={siteIds} namaSite={namaSite} namaEmp={namaEmp} />;
+  if (!daftar.length)
+    return (
+      <div className="space-y-5">
+        <Kosong>Belum ada laporan harian dari lapangan.</Kosong>
+        {timesheet}
+      </div>
+    );
   return (
+    <div className="space-y-5">
     <Bagian rapat>
       <ul className="divide-y divide-garis">
         {daftar.map((l) => {
@@ -425,6 +441,8 @@ async function Laporan({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteIds:
         })}
       </ul>
     </Bagian>
+    {timesheet}
+    </div>
   );
 }
 
@@ -742,5 +760,54 @@ async function Keuangan({
         </>
       )}
     </div>
+  );
+}
+
+/** Timesheet bertanda tangan pengawas klien, diisi site lead dari aplikasi. */
+async function Timesheet({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteIds: string[]; namaSite: Map<string, string>; namaEmp: Map<string, string> }) {
+  const { data } = await ctx.sb
+    .from("timesheets")
+    .select("id, site_id, tanggal, uraian, jam_mulai, jam_selesai, jumlah_personel, pengawas_nama, ttd_url, dibuat_oleh, created_at")
+    .in("site_id", siteIds)
+    .order("tanggal", { ascending: false })
+    .limit(60);
+  const daftar = data ?? [];
+  return (
+    <Bagian judul="Timesheet" keterangan="Jam kerja tim yang ditandatangani pengawas klien di aplikasi." rapat={daftar.length > 0}>
+      {daftar.length === 0 ? (
+        <Kosong>Belum ada timesheet.</Kosong>
+      ) : (
+        <div className="px-5">
+          <Tabel kepala={["Tanggal", "Pekerjaan", "Personel", "Pengawas", ""]} kanan={[2]}>
+            {daftar.map((t) => (
+              <tr key={t.id as string}>
+                <Sel>
+                  {formatTanggalPendek(t.tanggal as string)}
+                  <Sub>
+                    {String(t.jam_mulai).slice(0, 5)}–{String(t.jam_selesai).slice(0, 5)}
+                  </Sub>
+                </Sel>
+                <Sel>
+                  {t.uraian as string}
+                  <Sub>
+                    {namaSite.get(t.site_id as string)} · {namaEmp.get(t.dibuat_oleh as string)}
+                  </Sub>
+                </Sel>
+                <Sel kanan>{t.jumlah_personel as number} orang</Sel>
+                <Sel>
+                  {t.pengawas_nama as string}
+                  <Sub>
+                    <a href={`/api/kantor/berkas?path=${encodeURIComponent(t.ttd_url as string)}`} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                      Lihat tanda tangan
+                    </a>
+                  </Sub>
+                </Sel>
+                <Sel kanan>{Date.now() - Date.parse(t.created_at as string) < 86_400_000 && bolehKelola(ctx, "timesheet") && <Kelola jenis="timesheet" id={t.id as string} label="Hapus" />}</Sel>
+              </tr>
+            ))}
+          </Tabel>
+        </div>
+      )}
+    </Bagian>
   );
 }

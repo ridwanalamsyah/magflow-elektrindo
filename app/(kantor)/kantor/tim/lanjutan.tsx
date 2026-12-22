@@ -287,3 +287,77 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
     </>
   );
 }
+
+const STATUS_PENGAJUAN = { menunggu: ["Menunggu", "peringatan"], disetujui: ["Disetujui", "baik"], ditolak: ["Ditolak", "bahaya"], dibatalkan: ["Dibatalkan", "netral"] } as const;
+const JENIS_PENGAJUAN: Record<string, string> = { cuti: "Cuti", izin: "Izin atau sakit", lembur: "Lembur", sppd: "Perjalanan dinas" };
+
+/** Cuti, izin, lembur, dan perjalanan dinas: dari aplikasi atau dicatat HR atas nama karyawan. */
+export async function Pengajuan({ ctx }: { ctx: Ctx }) {
+  const [{ data }, { data: emp }] = await Promise.all([
+    ctx.sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, status, created_at").order("created_at", { ascending: false }).limit(200),
+    ctx.admin.from("employees").select("id, nama, jabatan, sisa_cuti"),
+  ]);
+  const nama = new Map((emp ?? []).map((e) => [e.id as string, e]));
+  const kelola = bolehKelola(ctx, "pengajuan");
+  const wib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" });
+  const hariIni = wib.format(new Date());
+  const rows = data ?? [];
+  const tunggu = rows.filter((r) => r.status === "menunggu");
+  const tabel = (isi: typeof rows) => (
+    <div className="px-5">
+      <Tabel kepala={["Karyawan", "Pengajuan", "Tanggal", "Status", ""]}>
+        {isi.map((r) => {
+          const e = nama.get(r.employee_id as string);
+          const [l, n] = STATUS_PENGAJUAN[r.status as keyof typeof STATUS_PENGAJUAN] ?? [String(r.status), "netral"];
+          const mulai = wib.format(new Date(r.mulai as string));
+          const selesai = r.selesai ? wib.format(new Date(r.selesai as string)) : mulai;
+          const bisaBatal = r.status === "menunggu" || (r.status === "disetujui" && r.jenis !== "lembur" && mulai > hariIni);
+          return (
+            <tr key={r.id as string}>
+              <Sel>
+                <span className="font-medium">{(e?.nama as string) ?? "Karyawan"}</span>
+                <Sub>Sisa cuti {Number(e?.sisa_cuti ?? 0)} hari</Sub>
+              </Sel>
+              <Sel>
+                {JENIS_PENGAJUAN[r.jenis as string] ?? (r.jenis as string)}
+                {r.jam ? ` ${Number(r.jam).toLocaleString("id-ID")} jam` : ""}
+                {r.alasan ? <Sub>{r.alasan as string}</Sub> : null}
+              </Sel>
+              <Sel>
+                {formatTanggalPendek(mulai)}
+                {selesai !== mulai ? <Sub>sampai {formatTanggalPendek(selesai)}</Sub> : null}
+              </Sel>
+              <Sel>
+                <Lencana nada={n}>{l}</Lencana>
+              </Sel>
+              <Sel kanan>
+                <span className="inline-flex flex-wrap justify-end gap-2">
+                  {r.status === "menunggu" && r.employee_id !== ctx.pegawai.id && (
+                    <>
+                      <TombolAksi aksi="pengajuan_putuskan" payload={{ objek: "requests", id: r.id, keputusan: "disetujui" }} label="Setujui" tahan />
+                      <TombolAksi aksi="pengajuan_putuskan" payload={{ objek: "requests", id: r.id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" alasan={{ label: "Alasan penolakan", wajib: true }} kunciAlasan="catatan" />
+                    </>
+                  )}
+                  {kelola && bisaBatal && <Kelola jenis="pengajuan" id={r.id as string} label={r.status === "menunggu" ? "Ubah" : "Batalkan"} />}
+                </span>
+              </Sel>
+            </tr>
+          );
+        })}
+      </Tabel>
+    </div>
+  );
+  return (
+    <>
+      <Kepala judul="Cuti dan izin" keterangan="Pengajuan dari aplikasi, atau dicatat kantor atas nama karyawan. Cuti yang disetujui memotong sisa cuti." aksi={kelola ? <Kelola jenis="pengajuan" label="Catat pengajuan" utama /> : undefined} />
+      <div className="space-y-5">
+        <Bagian judul={`Menunggu keputusan (${tunggu.length})`} rapat={tunggu.length > 0}>
+          {tunggu.length ? tabel(tunggu) : <Kosong>Tidak ada yang menunggu.</Kosong>}
+        </Bagian>
+        <Bagian judul="Riwayat" rapat={rows.length > tunggu.length}>
+          {rows.length > tunggu.length ? tabel(rows.filter((r) => r.status !== "menunggu")) : <Kosong>Belum ada riwayat.</Kosong>}
+        </Bagian>
+      </div>
+    </>
+  );
+}

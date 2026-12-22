@@ -48,6 +48,6 @@
     ]
   },
   "vars": {
-    "NEXT_PUBLIC_SITE_URL": "https://magflow-elektrindo.ridwanalamsyah122.workers.dev"
+    "NEXT_PUBLIC_SITE_URL": "https://magflow.ridwanalamsyah122.workers.dev"
   }
 }

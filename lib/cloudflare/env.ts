@@ -2,7 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { buatD1DariDurableObject, buatR2DariKv } from "./bindings.ts";
 
-const DEFAULT_SITE_URL = "https://magflow-elektrindo.ridwanalamsyah122.workers.dev";
+const DEFAULT_SITE_URL = "https://magflow.ridwanalamsyah122.workers.dev";
 
 interface BindingOverride {
   db: D1Database;

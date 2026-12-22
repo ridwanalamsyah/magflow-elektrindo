@@ -35,7 +35,7 @@ async function bacaKonfigNotif(): Promise<{ konfig: KonfigNotif; waitUntil?: (p:
   return {
     waitUntil,
     konfig: {
-      siteUrl: (baca("NEXT_PUBLIC_SITE_URL") ?? "https://magflow-elektrindo.ridwanalamsyah122.workers.dev").replace(
+      siteUrl: (baca("NEXT_PUBLIC_SITE_URL") ?? "https://magflow.ridwanalamsyah122.workers.dev").replace(
         /\/+$/,
         "",
       ),

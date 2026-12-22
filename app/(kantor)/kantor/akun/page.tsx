@@ -1,4 +1,5 @@
 import { DuaLangkah } from "@/components/kantor/dua-langkah";
+import { GantiSandi } from "@/components/web/ganti-sandi";
 import { Bagian, Kepala } from "@/components/kantor/ui";
 import { LABEL_PERAN } from "@/lib/peran";
 import { konteksKantor } from "@/lib/server/kantor";
@@ -30,6 +31,9 @@ export default async function AkunSaya() {
             ))}
           </dl>
           <p className="mt-4 text-label text-samar">Perubahan data diri dilakukan oleh HR.</p>
+        </Bagian>
+        <Bagian judul="Kata sandi" keterangan="Ganti bila Anda masih memakai kata sandi awal dari HR.">
+          <GantiSandi />
         </Bagian>
         <Bagian
           judul="Verifikasi dua langkah"

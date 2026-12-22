@@ -508,6 +508,9 @@ const temuan_selesai: Penangan<"temuan_selesai"> = async (ctx, d) => {
   return { id: d.id };
 };
 
+/** Jumlah hari cuti termasuk hari pertama dan terakhir; akhir hari boleh tersimpan sebagai 23.59. */
+export const hitungHariCuti = (mulai: string, selesai: string) => Math.floor((Date.parse(selesai) - Date.parse(mulai)) / 86_400_000) + 1;
+
 const pengajuan: Penangan<"pengajuan"> = async (ctx, d) => {
   let jam: number | null = null;
   let mulai = `${d.mulai}T00:00:00+07:00`;
@@ -531,7 +534,7 @@ const pengajuan: Penangan<"pengajuan"> = async (ctx, d) => {
     selesai = jp;
   }
   if (d.jenis === "cuti") {
-    const hari = Math.round((Date.parse(d.selesai ?? d.mulai) - Date.parse(d.mulai)) / 86_400_000) + 1;
+    const hari = hitungHariCuti(d.mulai, d.selesai ?? d.mulai);
     if (hari > (ctx.pegawai.sisa_cuti ?? 0)) {
       throw new GalatApi(422, `Sisa cuti ${ctx.pegawai.sisa_cuti ?? 0} hari, pengajuan ${hari} hari.`, "cuti_kurang");
     }
@@ -604,7 +607,7 @@ const putuskan: Penangan<"putuskan"> = async (ctx, d) => {
   if (d.objek === "requests" && d.keputusan === "disetujui") {
     const { data: rq } = await ctx.admin.from("requests").select("jenis, mulai, selesai, employee_id").eq("id", d.id).single();
     if (rq?.jenis === "cuti") {
-      const hari = Math.round((Date.parse(String(rq.selesai ?? rq.mulai)) - Date.parse(String(rq.mulai))) / 86_400_000) + 1;
+      const hari = hitungHariCuti(String(rq.mulai), String(rq.selesai ?? rq.mulai));
       const { data: e } = await ctx.admin.from("employees").select("sisa_cuti").eq("id", rq.employee_id).single();
       await ctx.admin.from("employees").update({ sisa_cuti: Math.max(0, Number(e?.sisa_cuti ?? 0) - hari) }).eq("id", rq.employee_id);
     }

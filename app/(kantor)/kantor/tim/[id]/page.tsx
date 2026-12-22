@@ -23,9 +23,10 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
     .from("employees")
     .select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, bpjs_tk, bpjs_kes, rekening, sisa_cuti, aktif, auth_user_id, jenis")
     .eq("id", id)
-    .eq("jenis", "internal")
     .maybeSingle();
   if (!e) notFound();
+  const klien = e.jenis === "klien";
+  if (klien && !kelolaData) notFound();
   const [{ data: sert }, { data: tugas }, { data: peran }] = await Promise.all([
     ctx.sb.from("certificates").select("id, jenis, nomor, berlaku_sampai, file_url").eq("employee_id", id).order("berlaku_sampai"),
     ctx.sb.from("assignments").select("id, tanggal_mulai, sites(nama, project_id, projects(kode, nama))").eq("employee_id", id).is("tanggal_selesai", null),
@@ -50,13 +51,14 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
           </>
         }
         aksi={
-          <Link href="/kantor/tim" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+          <Link href={klien ? "/kantor/akses?tab=klien" : "/kantor/tim"} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
             Kembali ke daftar
           </Link>
         }
       />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
+          {!klien && (
           <Bagian
             rapat
             judul="Sertifikat"
@@ -125,8 +127,24 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
               </div>
             )}
           </Bagian>
+          )}
 
-          {kelolaData ? (
+          {klien ? (
+            <Bagian judul="Data klien" keterangan="Mengganti email juga mengganti email masuk Portal Klien.">
+              <FormAksi
+                aksi="karyawan_ubah"
+                tetap={{ id, statusKontrak: "eksternal" }}
+                tombol="Simpan perubahan"
+                berhasil="Data klien tersimpan"
+                isian={[
+                  { nama: "nama", label: "Nama dan perusahaan", wajib: true, bawaan: e.nama as string },
+                  { nama: "email", label: "Email", tipe: "email", wajib: true, bawaan: (e.email as string) ?? "" },
+                  { nama: "noHp", label: "Nomor HP", tipe: "hp", wajib: true, bawaan: (e.no_hp as string) ?? "" },
+                  { nama: "jabatan", label: "Jabatan", bawaan: (e.jabatan as string) ?? "", kosongNull: true },
+                ]}
+              />
+            </Bagian>
+          ) : kelolaData ? (
             <Bagian judul="Data karyawan" keterangan="Nomor HP dipakai untuk masuk aplikasi. Mengganti email juga mengganti email masuk Panel Kantor.">
               <FormAksi
                 aksi="karyawan_ubah"
@@ -177,6 +195,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
         </div>
 
         <div className="min-w-0 space-y-5">
+          {!klien && (
           <Bagian judul="Penugasan aktif" keterangan="Penugasan diatur dari halaman proyek, tab Tim dan site.">
             {daftarTugas.length === 0 ? (
               <p className="text-label text-samar">Di kantor, tidak sedang ditugaskan.</p>
@@ -195,6 +214,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
               </ul>
             )}
           </Bagian>
+          )}
           <Bagian judul="Akun">
             <dl className="space-y-3 text-label">
               <div>

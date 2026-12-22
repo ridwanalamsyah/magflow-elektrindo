@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APK_DOWNLOAD_URL } from "@/components/situs/data";
+import { GambarAplikasi } from "@/components/situs/GambarUnduhan";
 import { AntoraBtn, AntoraPageHeader, ShellSitus } from "@/components/situs/ShellSitus";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default function HalamanAplikasi() {
       <AntoraPageHeader
         eyebrow="Aplikasi tim lapangan"
         title="Magflow FieldOps"
-        description="Absen, laporan harian, dan K3 dari ponsel — tetap jalan walau tanpa sinyal."
+        description="Absen, laporan harian, dan K3 dari ponsel, tetap jalan walau tanpa sinyal."
         foto="/assets/judul/aplikasi.jpg"
       >
         <div className="flex flex-wrap items-center gap-5">
@@ -44,7 +45,12 @@ export default function HalamanAplikasi() {
 
       <section className="bg-white py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
-          <h2 className="u-h3 text-[#0B192F] lg:col-span-4">Cara memasang</h2>
+          <div className="lg:col-span-4">
+            <h2 className="u-h3 text-[#0B192F]">Cara memasang</h2>
+            <div className="mt-6 overflow-hidden rounded-[14px]">
+              <GambarAplikasi alt="Layar Beranda dan Laporan aplikasi FieldOps" />
+            </div>
+          </div>
           <div className="lg:col-span-8">
           <ol className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F8FAFD] rounded-[14px] overflow-hidden">
             {LANGKAH.map((l, i) => (

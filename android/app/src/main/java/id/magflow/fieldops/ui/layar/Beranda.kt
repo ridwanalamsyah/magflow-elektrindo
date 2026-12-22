@@ -294,10 +294,11 @@ private fun KepalaSapa(b: Beranda, sekarang: Long, geser: () -> Float) {
                     Icon(ikonCuaca(c.kode), null, tint = Warna.BiruLangit, modifier = Modifier.size(18.dp))
                     Text("${c.suhuC}°", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
                     Text(" ${c.kondisi}", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
-                    c.perJam.firstOrNull { it.peluangHujan >= 50 }?.let { h ->
-                        Text("  ·  hujan ${h.peluangHujan}% pukul ${h.jam}", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                    }
                 }
+                Text(
+                    saranCuaca(c), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp).muncul(4),
+                )
             }
         },
         atas = {
@@ -714,6 +715,24 @@ private fun KartuCuaca(c: Cuaca?, modifier: Modifier) {
             }
         }
         Text("Angka = peluang hujan di lokasi site.", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = Warna.TeksSamar, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+/**
+ * Satu kalimat saran kerja dari prakiraan beberapa jam ke depan, diurutkan dari yang paling
+ * berisiko: petir, hujan, panas, lalu cuaca aman.
+ */
+internal fun saranCuaca(c: Cuaca): String {
+    val depan = c.perJam.take(8)
+    val petir = depan.firstOrNull { it.kode >= 95 }
+    val hujan = depan.firstOrNull { it.peluangHujan >= 50 || it.kode in 61..82 }
+    return when {
+        c.kode >= 95 -> "Petir sekarang. Hentikan kerja di switchyard dan area terbuka."
+        petir != null -> "Potensi petir mulai ${petir.jam}. Selesaikan kerja di area terbuka sebelumnya."
+        c.kode in 61..82 -> "Sedang hujan. Pakai jas hujan dan hati-hati di lantai licin."
+        hujan != null -> "Hujan mulai ${hujan.jam}, siapkan jas hujan."
+        c.suhuC >= 32 -> "Panas terik. Minum air tiap jam dan istirahat di tempat teduh."
+        else -> "Cuaca aman untuk kerja lapangan."
     }
 }
 

@@ -28,7 +28,7 @@ export function Kepala({
         <div className="min-w-0">
           {atas && <p className="kepala-atas mb-1.5 text-label">{atas}</p>}
           <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-balance sm:text-[32px]">{judul}</h1>
-          {keterangan && <p className="mt-1.5 max-w-2xl text-label text-pretty text-white/80">{keterangan}</p>}
+          {keterangan && <p className="mt-1.5 max-w-2xl text-label text-pretty kepala-ket">{keterangan}</p>}
         </div>
         {aksi && <div className="kepala-aksi flex flex-wrap items-start gap-2 sm:justify-end">{aksi}</div>}
       </div>

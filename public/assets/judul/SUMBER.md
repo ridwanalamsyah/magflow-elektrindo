@@ -22,17 +22,6 @@ Foto kepala Panel Kantor (folder `panel/`):
 | panel/penjualan.webp | photo-1521791136064-7986c2920216 |
 | panel/layanan.webp | photo-1621905251918-48416bd8575a |
 | panel/keuangan.webp | photo-1554224154-26032ffc0d07 |
-| panel/kontrak.webp | photo-1450101499163-c8848c66ca85 |
-| panel/kas.webp | photo-1579621970563-ebec7560ff3e |
 | panel/gudang.webp | photo-1553413077-190dd305871c |
-| panel/kirim.webp | photo-1519003722824-194d4455a60c |
 | panel/k3.webp | photo-1589939705384-5185137a7f0f |
-| panel/dokumen.webp | photo-1568667256549-094345857637 |
 | panel/karyawan.webp | photo-1541888946425-d81bb19240f5 |
-| panel/jadwal.webp | photo-1435527173128-983b87201f4d |
-| panel/gaji.webp | photo-1554224155-6726b3ff858f |
-| panel/rekrutmen.webp | photo-1517048676732-d65bc937f952 |
-| panel/kinerja.webp | photo-1552664730-d307ca884978 |
-| panel/pelatihan.webp | photo-1524178232363-1fb2b075b655 |
-| panel/akses.webp | photo-1614064641938-3bbee52942c7 |
-| panel/situs.webp | photo-1467232004584-a241de8bcf5d |

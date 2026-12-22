@@ -2,24 +2,26 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-const KEUANGAN: Record<string, string> = { kontrak: "kontrak", po: "kontrak", jaminan: "kontrak", profil: "kontrak", arsip: "dokumen", arus: "kas", bank: "kas" };
-const GUDANG: Record<string, string> = { surat: "kirim", kendaraan: "kirim" };
-const TIM: Record<string, string> = { pengajuan: "jadwal", pelatihan: "pelatihan", kinerja: "kinerja", pengumuman: "pelatihan" };
-const BAGIAN: Record<string, string> = { proyek: "proyek", penjualan: "penjualan", layanan: "layanan", k3: "k3", dokumen: "dokumen", payroll: "gaji", dana: "keuangan", rekrutmen: "rekrutmen", akses: "akses", akun: "akses", situs: "situs" };
+/** Bagian utama yang halaman depannya berfoto. Halaman lain memakai kepala polos. */
+const FOTO: Record<string, string> = { proyek: "proyek", penjualan: "penjualan", layanan: "layanan", keuangan: "keuangan", gudang: "gudang", k3: "k3", tim: "karyawan" };
+/** Di bagian ini tiap tab adalah menu sendiri, jadi hanya tab pertamanya yang berfoto. */
+const TAB_DEPAN: Record<string, string> = { keuangan: "tagihan", gudang: "alat", tim: "" };
 
-/** Foto kepala mengikuti bagian yang sedang dibuka. Kosong berarti foto gardu bawaan. */
-function fotoUntuk(alamat: string, tab: string) {
-  const [, , bagian = "", anak = ""] = alamat.split("/");
-  if (bagian === "keuangan") return anak === "kontrak" ? "kontrak" : (KEUANGAN[tab] ?? "keuangan");
-  if (bagian === "gudang") return GUDANG[tab] ?? "gudang";
-  if (bagian === "tim") return anak === "absensi" ? "jadwal" : (TIM[tab] ?? "karyawan");
-  return BAGIAN[bagian];
+function fotoUntuk(alamat: string, tab: string | null) {
+  const [, , bagian, anak] = alamat.split("/");
+  if (!bagian) return "gardu";
+  if (anak || (bagian in TAB_DEPAN && tab && tab !== TAB_DEPAN[bagian])) return null;
+  return FOTO[bagian] ?? null;
 }
 
 export function LatarPanel({ children }: { children: React.ReactNode }) {
-  const foto = fotoUntuk(usePathname(), useSearchParams().get("tab") ?? "");
+  const foto = fotoUntuk(usePathname(), useSearchParams().get("tab"));
   return (
-    <div className="panel min-h-dvh" style={foto ? ({ "--foto": `url("/assets/judul/panel/${foto}.webp")` } as React.CSSProperties) : undefined}>
+    <div
+      className="panel min-h-dvh"
+      data-polos={foto ? undefined : ""}
+      style={foto && foto !== "gardu" ? ({ "--foto": `url("/assets/judul/panel/${foto}.webp")` } as React.CSSProperties) : undefined}
+    >
       {children}
     </div>
   );

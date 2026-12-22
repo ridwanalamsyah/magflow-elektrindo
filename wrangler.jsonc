@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": "cloudflare/worker.ts",
-  "name": "magflow-elektrindo",
+  "name": "magflow",
   "account_id": "eb973714dff1ba9b61ebb03cc61ad1de",
   "workers_dev": true,
   "compatibility_date": "2026-12-01",
@@ -16,7 +16,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "magflow-elektrindo"
+      "service": "magflow"
     }
   ],
   "durable_objects": {

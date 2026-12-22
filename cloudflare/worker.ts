@@ -5,6 +5,8 @@ import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-
 import { ekstrakBindingDariEnv } from "../lib/cloudflare/env.ts";
 import { buatDanSimpanBackup } from "../lib/server/backup-db.ts";
 import { jalankanTugasJam } from "../lib/server/tugas-terjadwal.ts";
+import { konfigWa } from "../lib/server/wa.ts";
+import { konfigLuar, salinKeLuar } from "../lib/server/cadangan-luar.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
 
 export { MagflowSqliteDO };
@@ -48,10 +50,16 @@ async function hapusMediaAbsenLama(env: CloudflareEnv): Promise<number> {
   return kunciMedia.length + yatim.length;
 }
 
+/** Salinan ke penyimpanan luar (bila diatur): database tiap hari, foto baru sedikit demi sedikit tiap jam. */
+async function salinLuar(env: CloudflareEnv, database?: { nama: string; isi: Uint8Array }): Promise<void> {
+  const { db, media } = ekstrakBindingDariEnv(env);
+  await salinKeLuar(konfigLuar(env as unknown as Record<string, unknown>), db, media, database);
+}
+
 async function jalankanTugasHarian(env: CloudflareEnv): Promise<void> {
   await Promise.allSettled([
     hapusMediaAbsenLama(env),
-    buatDanSimpanBackup(env, "cron-harian"),
+    buatDanSimpanBackup(env, "cron-harian").then((h) => salinLuar(env, { nama: h.ringkasan.key.replace("backup/", "database/"), isi: h.gzipBytes })),
   ]);
 }
 
@@ -64,10 +72,10 @@ const worker = {
       ctx.waitUntil(jalankanTugasHarian(env));
       return;
     }
+    ctx.waitUntil(salinLuar(env));
     // Cron tiap jam: pengingat 17.00, ringkasan 18.00, eskalasi tiket, tugas pagi, laporan mingguan.
     const { db, siteUrl } = ekstrakBindingDariEnv(env);
-    const e = env as unknown as Record<string, string | undefined>;
-    ctx.waitUntil(jalankanTugasJam(db, { siteUrl, waUrl: e.WA_GATEWAY_URL, waToken: e.WA_GATEWAY_TOKEN }).then(() => undefined));
+    ctx.waitUntil(jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }).then(() => undefined));
   },
 };
 

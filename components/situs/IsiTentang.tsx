@@ -158,7 +158,7 @@ export function IsiTentang({ tim, kutipan }: { tim: IsiSitus[]; kutipan: IsiSitu
       {/* Apresiasi mitra: kutipan pendek */}
       <section className="bg-[#0B1A33] py-16 text-white sm:py-24">
         <div className="ant-section">
-          <p className="mf-kaki-label">{isEn ? "Letters of recognition" : "Surat apresiasi mitra"}</p>
+          <p className="mf-kaki-label" style={{ color: "rgba(255,255,255,.7)" }}>{isEn ? "Letters of recognition" : "Surat apresiasi mitra"}</p>
           <div className="mt-8 grid gap-2 md:grid-cols-2">
             {[...kutipan.map((k) => ({ kutip: k.isi, nama: k.judul, peran: k.keterangan, tanggal: k.tanggal.slice(0, 4) })), ...TESTIMONI].map((t) => (
               <figure key={t.nama} className="flex flex-col justify-between rounded-[14px] bg-white/[0.06] p-6 sm:p-8">

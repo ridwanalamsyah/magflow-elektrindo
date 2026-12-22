@@ -50,8 +50,8 @@ export interface DataPortal {
     revisi: string | null;
   }[];
   notif: { id: string; judul: string; isi: string; tautan: string | null; dibaca: boolean; waktu: string }[];
-  invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean }[];
-  tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string }[];
+  invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean; bukti: string | null }[];
+  tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string; foto: string[] }[];
   produksi: { bulan: string; produksi: number; target: number; hemat: number; co2: number }[];
   dokProyek: { id: string; judul: string; jenis: string; tanggal: string }[];
   aset: { id: string; nama: string; keterangan: string; garansiSampai: string | null; uji: { kode: string; judul: string; tanggal: string; lulus: boolean }[] }[];
@@ -142,7 +142,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .order("jatuh_tempo", { ascending: false }),
     db
       .from("service_tickets")
-      .select("id, judul, status, batas_respons, teknisi_nama, created_at")
+      .select("id, judul, status, batas_respons, teknisi_nama, created_at, foto")
       .eq("project_id", pid)
       .order("created_at", { ascending: false })
       .limit(20),
@@ -181,10 +181,11 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     laporan = (data ?? []) as unknown as typeof laporan;
   }
 
-  const [dokP, asetP, mingP] = await Promise.all([
+  const [dokP, asetP, mingP, buktiP] = await Promise.all([
     db.from("project_documents").select("id, judul, jenis, created_at").eq("project_id", pid).eq("tampil_klien", true).order("created_at", { ascending: false }),
     db.from("client_assets").select("id, nama, merek, tipe, nomor_seri, lokasi, garansi_sampai").eq("project_id", pid).order("nama"),
     db.from("weekly_reports").select("minggu").eq("project_id", pid).order("minggu", { ascending: false }).limit(12),
+    db.from("arsip_dokumen").select("invoice_id, created_at").eq("project_id", pid).eq("jenis", "bukti_transfer").order("created_at", { ascending: true }),
   ]);
   const asetIds = (asetP.data ?? []).map((a) => a.id as string);
   const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus, ditinjau_at)").in("asset_id", asetIds) : { data: [] };
@@ -199,12 +200,20 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
 
   const kabarMentah = laporan.slice(0, 6);
   const pathFoto = kabarMentah.map((l) => l.foto_sesudah?.[0] ?? l.foto_progres?.[0] ?? null);
-  const minta = pathFoto.filter((p): p is string => Boolean(p));
+  const tiketTampil = ((tik.data ?? []) as { foto: string[] | null }[]).slice(0, 5);
+  const minta = [...pathFoto.filter((p): p is string => Boolean(p)), ...tiketTampil.flatMap((t) => t.foto ?? [])];
   const urlFoto = new Map<string, string>();
   if (minta.length) {
     const { data } = await db.storage.from("fieldops-media").createSignedUrls(minta, 3600);
-    for (const d of data ?? []) if (d.path && d.signedUrl) urlFoto.set(d.path, d.signedUrl);
+    // Alamat relatif: konteks portal dibuat dari permintaan buatan, jadi nama server di alamat aslinya tidak berlaku.
+    for (const d of data ?? []) {
+      if (!d.path || !d.signedUrl) continue;
+      const u = new URL(d.signedUrl);
+      urlFoto.set(d.path, u.pathname + u.search);
+    }
   }
+
+  const bukti = new Map(((buktiP.data ?? []) as { invoice_id: string | null; created_at: string }[]).map((b) => [b.invoice_id, b.created_at]));
 
   const p = pr.data as {
     id: string;
@@ -287,11 +296,11 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       revisi: b.revisi_at ? (b.revisi_catatan ?? "") : null,
     })),
     invoice: ((inv.data ?? []) as { id: string; nomor: string; keterangan: string; nominal: number; jatuh_tempo: string; status: string; kontrak_id: string | null }[]).map(
-      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: statusTagihan(i.status, i.jatuh_tempo), pdf: !!i.kontrak_id }),
+      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: statusTagihan(i.status, i.jatuh_tempo), pdf: !!i.kontrak_id, bukti: bukti.get(i.id) ?? null }),
     ),
     tiket: (
-      (tik.data ?? []) as { id: string; judul: string; status: string; batas_respons: string; teknisi_nama: string | null; created_at: string }[]
-    ).map((t) => ({ id: t.id, judul: t.judul, status: t.status, batasRespons: t.batas_respons, teknisi: t.teknisi_nama, dibuat: t.created_at })),
+      (tik.data ?? []) as { id: string; judul: string; status: string; batas_respons: string; teknisi_nama: string | null; created_at: string; foto: string[] | null }[]
+    ).map((t) => ({ id: t.id, judul: t.judul, status: t.status, batasRespons: t.batas_respons, teknisi: t.teknisi_nama, dibuat: t.created_at, foto: (t.foto ?? []).map((x) => urlFoto.get(x)).filter((x): x is string => Boolean(x)) })),
     produksi: (
       (plts.data ?? []) as { bulan: string; produksi_kwh: number; target_kwh: number; penghematan_rp: number; co2_ton: number }[]
     )

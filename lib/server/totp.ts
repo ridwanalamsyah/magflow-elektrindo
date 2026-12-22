@@ -76,3 +76,14 @@ export function uriOtpauth(rahasia: string, akun: string): string {
   const label = encodeURIComponent(`Magflow:${akun}`);
   return `otpauth://totp/${label}?secret=${rahasia}&issuer=Magflow&algorithm=SHA1&digits=6&period=${LANGKAH_DETIK}`;
 }
+
+/** Delapan kode cadangan sekali pakai (8 angka) untuk masuk saat HP autentikator hilang. */
+export function buatKodeCadangan(): string[] {
+  const b = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(b, (n) => (n % 100_000_000).toString().padStart(8, "0"));
+}
+
+export async function hashKodeCadangan(kode: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`magflow-cadangan:${kode}`)));
+  return Array.from(h, (x) => x.toString(16).padStart(2, "0")).join("");
+}

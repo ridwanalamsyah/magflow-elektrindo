@@ -905,7 +905,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
         tambah: "Tambah pengukuran",
         kolom: [
           { nama: "label", label: "Nama pengukuran", wajib: true, petunjuk: "Contoh: Tahanan isolasi HV–G" },
-          { nama: "jenis", label: "Cara menilai", tipe: "pilih", wajib: true, bawaan: "min", opsi: pilih({ min: "Minimal", maks: "Maksimal", rasio: "Mendekati nilai nominal", pilihan: "Sesuai / tidak sesuai" }) },
+          { nama: "jenis", label: "Cara menilai", tipe: "pilih", wajib: true, bawaan: "min", opsi: pilih({ min: "Minimal", maks: "Maksimal", rasio: "Mendekati nilai nominal", pilihan: "Sesuai / tidak sesuai", ip: "Hitung indeks polarisasi (minimal)", isolasi_suhu: "Hitung tahanan isolasi 20 °C (minimal, MΩ)", rasio_tap: "Hitung rasio per tap (galat maks. %)", waktu_rele: "Hitung waktu trip relai (galat maks. %)" }) },
           { nama: "angka", label: "Angka acuan", tipe: "desimal" },
           { nama: "satuan", label: "Satuan" },
         ],

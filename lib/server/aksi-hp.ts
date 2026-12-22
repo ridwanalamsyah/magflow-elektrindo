@@ -5,6 +5,8 @@ import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
 import { galatDb, GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import type { Peran } from "@/lib/peran";
+import { kirimWa, konfigWa } from "@/lib/server/wa";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 type Hasil = Record<string, unknown>;
 type Baris = Record<string, unknown>;
@@ -268,6 +270,16 @@ const izin_kerja_cabut: Penangan<"izin_kerja_cabut"> = async (ctx, d) => {
   return { id: wp.id };
 };
 
+/** SOS juga dikirim lewat WhatsApp karena notifikasi aplikasi baru terlihat saat aplikasi dibuka. */
+async function waDarurat(ctx: Konteks, penerima: string[], pesan: string): Promise<number> {
+  if (!penerima.length) return 0;
+  const { env } = await getCloudflareContext({ async: true });
+  const konfig = konfigWa(env as unknown as Record<string, unknown>);
+  if (!konfig) return 0;
+  const { data } = await ctx.admin.from("employees").select("no_hp").in("id", penerima).eq("aktif", true);
+  return kirimWa(konfig, (data ?? []).map((e) => e.no_hp as string), pesan);
+}
+
 const sos: Penangan<"sos"> = async (ctx, d) => {
   let projectId: string | null = null;
   let namaSite = "lokasi kerja";
@@ -293,8 +305,10 @@ const sos: Penangan<"sos"> = async (ctx, d) => {
     .single();
   if (error || !data) galatDb(error, "SOS gagal dikirim.");
   const peta = d.lat != null && d.lng != null ? ` Lokasi: https://maps.google.com/?q=${d.lat},${d.lng}` : "";
-  await kabari(ctx, penerima, "k3", `SOS: ${ctx.pegawai.nama}`, `${d.jenis.replace("_", " ")} di ${namaSite}. Hubungi ${ctx.pegawai.no_hp}.${peta}`);
-  return { id: data.id, penerima: penerima.length };
+  const isi = `${d.jenis.replace("_", " ")} di ${namaSite}. Hubungi ${ctx.pegawai.no_hp}.${peta}`;
+  await kabari(ctx, penerima, "k3", `SOS: ${ctx.pegawai.nama}`, isi);
+  const lewatWa = await waDarurat(ctx, penerima, `*SOS dari ${ctx.pegawai.nama}*\n${isi}\n\nSegera hubungi dan pastikan kondisinya. Pesan otomatis dari aplikasi Magflow.`);
+  return { id: data.id, penerima: penerima.length, whatsapp: lewatWa };
 };
 
 const sos_batal: Penangan<"sos_batal"> = async (ctx, d) => {
@@ -307,7 +321,9 @@ const sos_batal: Penangan<"sos_batal"> = async (ctx, d) => {
     .select("id, penerima");
   if (error) galatDb(error, "SOS gagal dibatalkan.");
   if (data?.length) {
-    await kabari(ctx, (data[0].penerima as string[]) ?? [], "k3", `SOS dibatalkan: ${ctx.pegawai.nama}`, "Pengirim membatalkan sinyal darurat.");
+    const ke = (data[0].penerima as string[]) ?? [];
+    await kabari(ctx, ke, "k3", `SOS dibatalkan: ${ctx.pegawai.nama}`, "Pengirim membatalkan sinyal darurat.");
+    await waDarurat(ctx, ke, `SOS dari ${ctx.pegawai.nama} dibatalkan oleh pengirimnya.`);
   }
   return { dibatalkan: Boolean(data?.length) };
 };

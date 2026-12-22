@@ -17,7 +17,7 @@ const Isian = z.object({
 
 /** POST /api/auth/sandi — karyawan atau klien mengganti kata sandinya sendiri. Semua sesi lama dicabut. */
 export const POST = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { tanpaDuaLangkah: true });
   if (!(await cekBatasLajuPersisten(`ganti-sandi:${ctx.pegawai.id}`, 5))) {
     throw new GalatApi(429, "Terlalu banyak percobaan. Coba lagi 10 menit lagi.", "terlalu_sering");
   }

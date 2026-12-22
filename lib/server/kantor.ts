@@ -12,6 +12,7 @@ export const konteksKantor = cache(async (): Promise<Konteks> => {
   try {
     ctx = await bacaKonteks(new Request("http://kantor.lokal/"));
   } catch (e) {
+    if (e instanceof GalatApi && e.kode === "perlu_dua_langkah") redirect("/pengaman");
     if (e instanceof GalatApi && (e.status === 401 || e.status === 403)) redirect("/portal-masuk?tab=karyawan");
     throw e;
   }

@@ -84,7 +84,8 @@ export async function GET(req: Request, context: { params: Promise<{ kode: strin
       ],
       baris: (json.hasil as HasilKolom[]).map((h, i) => {
         const satuan = kolom.get(h.kode)?.satuan;
-        return [String(i + 1), h.label, `${angka(h.nilai)}${satuan ? ` ${satuan}` : ""}`, h.keterangan, h.lulus ? "Lulus" : "Tidak lulus"];
+        const isian = h.masukan?.map((m) => `${m.label}: ${angka(m.nilai)}${m.satuan ? ` ${m.satuan}` : ""}`).join(" · ");
+        return [String(i + 1), isian ? `${h.label}\n${isian}` : h.label, `${angka(h.nilai)}${satuan ? ` ${satuan}` : ""}`, h.keterangan, h.lulus ? "Lulus" : "Tidak lulus"];
       }),
     });
   } else {

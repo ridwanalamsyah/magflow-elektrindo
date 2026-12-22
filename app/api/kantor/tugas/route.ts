@@ -3,6 +3,7 @@ import { ekstrakBindingDariEnv } from "@/lib/cloudflare/env";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { bacaKonteks, GalatApi, punyaPeranGlobal, tangani, wajibInternal } from "@/lib/server/konteks";
 import { jalankanTugasJam } from "@/lib/server/tugas-terjadwal";
+import { konfigWa } from "@/lib/server/wa";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,7 @@ export const POST = tangani(async (req: Request) => {
   if (!["pengingat", "ringkasan", "pagi", "mingguan"].includes(jenis)) throw new GalatApi(400, "Jenis tugas tidak dikenal.", "data_tidak_valid");
   const { env } = await getCloudflareContext({ async: true });
   const { db, siteUrl } = ekstrakBindingDariEnv(env as CloudflareEnv);
-  const e = env as unknown as Record<string, string | undefined>;
-  const hasil = await jalankanTugasJam(db, { siteUrl, waUrl: e.WA_GATEWAY_URL, waToken: e.WA_GATEWAY_TOKEN }, jenis);
+  const hasil = await jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }, jenis);
   await ctx.admin.from("audit_log").insert({ aktor_id: ctx.pegawai.id, aksi: "TUGAS_MANUAL", tabel: "tugas", data_baru: { jenis } });
   return NextResponse.json({ ok: true, hasil });
 });

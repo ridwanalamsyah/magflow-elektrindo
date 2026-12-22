@@ -198,21 +198,29 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
     }
   }
 
-  private buatDump(): TabelDump[] {
-    const sql = this.ctx.storage.sql;
-    const tabel = sql
+  private buatDaftarTabel(): string[] {
+    return this.ctx.storage.sql
       .exec<{ name: string }>(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT IN ('_magflow_meta', '_rate_limits') ORDER BY name",
       )
-      .toArray();
+      .toArray()
+      .map((t) => t.name);
+  }
 
+  /** Hanya kolom biasa (`hidden = 0`), tanpa kolom GENERATED ALWAYS (`hidden = 2` atau `3`). */
+  private kolomBiasa(name: string): string[] {
+    return this.ctx.storage.sql
+      .exec<{ name: string; hidden: number }>(`PRAGMA table_xinfo(${kutipId(name)})`)
+      .toArray()
+      .filter((c) => Number(c.hidden) === 0)
+      .map((c) => c.name);
+  }
+
+  private buatDump(): TabelDump[] {
+    const sql = this.ctx.storage.sql;
     const hasil: TabelDump[] = [];
-    for (const { name } of tabel) {
-      // Hanya kolom biasa (`hidden = 0`), abaikan kolom GENERATED ALWAYS (`hidden = 2` atau `3`).
-      const info = sql
-        .exec<{ name: string; hidden: number }>(`PRAGMA table_xinfo(${kutipId(name)})`)
-        .toArray();
-      const cols = info.filter((c) => Number(c.hidden) === 0).map((c) => c.name);
+    for (const name of this.buatDaftarTabel()) {
+      const cols = this.kolomBiasa(name);
       if (cols.length === 0) continue;
       const proyeksi = cols.map(kutipId).join(", ");
       const objekBaris = sql
@@ -222,6 +230,52 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
       hasil.push({ name, cols, rows });
     }
     return hasil;
+  }
+
+  /**
+   * Mengganti isi semua tabel dengan isi cadangan dalam satu transaksi. Bila satu baris saja gagal,
+   * semuanya batal dan data lama tetap utuh. Trigger penjaga dilepas selama proses lalu dipasang lagi.
+   */
+  private pulihkan(tables: TabelDump[]): { baris: number; dilewati: string[] } {
+    const sql = this.ctx.storage.sql;
+    const dilewati: string[] = [];
+    let baris = 0;
+    const kini = new Map(this.buatDaftarTabel().map((n) => [n, this.kolomBiasa(n)]));
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("PRAGMA defer_foreign_keys = ON;");
+      const pemicu = sql.exec<{ name: string; sql: string }>("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL").toArray();
+      for (const t of pemicu) sql.exec(`DROP TRIGGER ${kutipId(t.name)}`);
+      const pakai = tables.filter((t) => {
+        if (kini.has(t.name)) return true;
+        dilewati.push(t.name);
+        return false;
+      });
+      // Sesi masuk yang sekarang dipertahankan (selama akunnya ada), supaya pemulih tidak terlempar keluar
+      // dan sesi yang sudah dicabut tidak hidup lagi.
+      const kolSesi = kini.get("auth_sessions") ?? [];
+      const sesi = kolSesi.length ? sql.exec(`SELECT ${kolSesi.map(kutipId).join(", ")} FROM auth_sessions`).toArray() : [];
+      for (const t of pakai) sql.exec(`DELETE FROM ${kutipId(t.name)}`);
+      for (const t of pakai) {
+        if (t.name === "auth_sessions") continue;
+        const ada = kini.get(t.name)!;
+        const idx = t.cols.map((c, i) => (ada.includes(c) ? i : -1)).filter((i) => i >= 0);
+        if (!idx.length) continue;
+        const ins = `INSERT INTO ${kutipId(t.name)} (${idx.map((i) => kutipId(t.cols[i])).join(", ")}) VALUES (${idx.map(() => "?").join(", ")})`;
+        for (const r of t.rows) {
+          sql.exec(ins, ...idx.map((i) => r[i]));
+          baris++;
+        }
+      }
+      if (kolSesi.length) {
+        const akun = new Set(sql.exec<{ id: string }>("SELECT id FROM auth_users").toArray().map((u) => u.id));
+        const ins = `INSERT INTO auth_sessions (${kolSesi.map(kutipId).join(", ")}) VALUES (${kolSesi.map(() => "?").join(", ")})`;
+        for (const r of sesi) if (akun.has(String(r.user_id))) sql.exec(ins, ...kolSesi.map((k) => r[k]));
+      }
+      const yatim = sql.exec("PRAGMA foreign_key_check;").toArray();
+      if (yatim.length) throw new Error(`Relasi data tidak lengkap (${yatim.length} baris).`);
+      for (const t of pemicu) sql.exec(t.sql);
+    });
+    return { baris, dilewati };
   }
 
   private cekBatasLajuSqlite(kunci: string, maks: number, jendelaMs: number): boolean {
@@ -280,6 +334,17 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
         this.terapkanMigrasi();
       }
       return Response.json({ ok: true, tables: this.buatDump() });
+    }
+
+    if (url.pathname === "/restore" && request.method === "POST") {
+      await this.pastikanSkemaDanMigrasiApac();
+      this.terapkanMigrasi();
+      try {
+        const { tables } = (await request.json()) as { tables: TabelDump[] };
+        return Response.json({ ok: true, ...this.pulihkan(tables) });
+      } catch (e) {
+        return Response.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 400 });
+      }
     }
 
     if (url.pathname === "/ratelimit") {

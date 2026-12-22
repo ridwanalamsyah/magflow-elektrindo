@@ -124,21 +124,22 @@ function FormPortalMasuk() {
               {perluKode && (
                 <div className="masuk-kartu space-y-2 rounded-xl border border-[#15499a]/18 bg-[#f4f7fd] p-3.5">
                   <label htmlFor="portal-kode" className="block text-[12.5px] font-medium text-[#0b192f]/75">
-                    Kode 6 angka dari Google Authenticator
+                    Kode 6 angka dari aplikasi autentikator
                   </label>
                   <input
                     id="portal-kode"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
+                    pattern="[0-9]{6}|[0-9]{8}"
+                    maxLength={8}
                     required
                     autoFocus
                     placeholder="000000"
                     value={kode}
-                    onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                     className="h-12 w-full rounded-xl border border-[#0b192f]/14 bg-white px-4 text-center text-[22px] font-semibold tracking-[0.45em] text-[#0b192f] tabular-nums focus:border-[#15499a] focus:ring-4 focus:ring-[#15499a]/12 focus:outline-none"
                   />
+                  <p className="text-[12px] text-[#0b192f]/55">HP hilang? Ketik salah satu kode cadangan 8 angka Anda.</p>
                 </div>
               )}
 

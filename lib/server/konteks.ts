@@ -75,7 +75,7 @@ const cacheKonteksIsolate = new Map<
 
 export async function bacaKonteks(
   req: Request,
-  opsi: { wajibPerangkat?: boolean } = {},
+  opsi: { wajibPerangkat?: boolean; /** Hanya untuk rute pengaturan dua langkah. */ tanpaDuaLangkah?: boolean; /** Rute panel yang juga dibuka aplikasi HP. */ dariHp?: boolean } = {},
 ): Promise<Konteks> {
   const reqHost = (() => {
     try {
@@ -97,6 +97,7 @@ export async function bacaKonteks(
   const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
 
   let user: PenggunaAuth | null = null;
+  let duaLangkah = false;
   if (token) {
     const { data } = await admin.auth.getUser(token);
     user = data.user;
@@ -105,6 +106,7 @@ export async function bacaKonteks(
     const { data } = await serverSb.auth.getClaims();
     const c = data?.claims;
     user = c?.sub ? { id: c.sub, email: c.email, user_metadata: {} } : null;
+    duaLangkah = Boolean(c?.duaLangkah);
   }
   if (!user) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
 
@@ -144,6 +146,17 @@ export async function bacaKonteks(
     }
   }
 
+  // Verifikasi dua langkah. Peran yang memegang uang, gaji, dan data pribadi wajib memakainya di panel.
+  const wajibKode = peranWajibDuaLangkah(peran);
+  if (token) {
+    // Token aplikasi HP diperoleh tanpa kode, jadi tidak boleh membuka rute panel untuk peran tersebut.
+    if (wajibKode && !opsi.wajibPerangkat && !opsi.dariHp) throw new GalatApi(403, "Buka Panel Kantor lewat peramban untuk tindakan ini.", "tanpa_hak");
+  } else if (!duaLangkah && !opsi.tanpaDuaLangkah && pegawai.jenis === "internal") {
+    const { data: t } = await admin.from("employee_totp").select("aktif").eq("employee_id", pegawai.id).maybeSingle();
+    if (t?.aktif) throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
+    if (wajibKode) throw new GalatApi(403, "Aktifkan kode masuk dua langkah dulu.", "perlu_dua_langkah");
+  }
+
   const perangkatId = req.headers.get("x-perangkat");
   if (opsi.wajibPerangkat) {
     if (!perangkatId) throw new GalatApi(403, "Perangkat tidak dikenali.", "perangkat_nonaktif");
@@ -180,6 +193,12 @@ export async function bacaKonteks(
     peran,
     perangkatId,
   };
+}
+
+/** Direktur, finance, dan HR wajib memakai kode masuk dua langkah di Panel Kantor. */
+export const PERAN_DUA_LANGKAH: Peran[] = ["direktur", "finance", "hr"];
+export function peranWajibDuaLangkah(peran: { role: string }[]): boolean {
+  return peran.some((p) => PERAN_DUA_LANGKAH.includes(p.role as Peran));
 }
 
 /** Punya salah satu peran, global atau pada proyek tertentu. */

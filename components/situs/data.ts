@@ -1,3 +1,5 @@
+import { VERSI_APLIKASI } from "@/lib/versi-aplikasi";
+
 export type Lang = "id" | "en";
 
 export interface LayananItem {
@@ -32,8 +34,8 @@ export interface MitraItem {
 }
 
 export const WA_NUMBER = "6281210616143";
-/** APK aplikasi lapangan, disajikan dari situs ini (versi 3.0.0). */
-export const APK_DOWNLOAD_URL = "/unduh/magflow-fieldops.apk";
+/** APK aplikasi lapangan, disajikan dari situs ini. */
+export const APK_DOWNLOAD_URL: string = VERSI_APLIKASI.unduh;
 
 export const ISO_CHIPS = [
   { color: "#60a5fa", id: "ISO 9001:2015 Sistem Mutu", en: "ISO 9001:2015 Quality Management" },

@@ -16,6 +16,8 @@ export interface KlaimJwt {
   ver?: number;
   iat: number;
   exp: number;
+  /** Bukan isi token: dibaca dari auth_sessions, true bila sesi ini sudah lolos kode dua langkah. */
+  duaLangkah?: boolean;
 }
 
 function keHex(bytes: Uint8Array): string {

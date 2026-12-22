@@ -9,8 +9,8 @@ const ISIAN = [
 ] as const;
 
 /** Ganti kata sandi sendiri; setelah berhasil semua perangkat harus masuk lagi. */
-export function GantiSandi() {
-  const [buka, setBuka] = useState(false);
+export function GantiSandi({ langsung = false }: { langsung?: boolean }) {
+  const [buka, setBuka] = useState(langsung);
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
 
@@ -70,9 +70,11 @@ export function GantiSandi() {
         <button type="submit" disabled={sibuk} className="tombol tombol-utama">
           {sibuk ? "Menyimpan…" : "Simpan kata sandi"}
         </button>
-        <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua">
-          Batal
-        </button>
+        {!langsung && (
+          <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua">
+            Batal
+          </button>
+        )}
       </div>
     </form>
   );

@@ -9,14 +9,16 @@ export const dynamic = "force-dynamic";
  * Karyawan lain: hanya slip miliknya sendiri dan hanya bila periode sudah dikunci.
  */
 export const GET = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { dariHp: true });
   wajibInternal(ctx);
   const u = new URL(req.url);
   const bulan = u.searchParams.get("bulan") ?? "";
   if (!/^\d{4}-\d{2}$/.test(bulan)) throw new GalatApi(400, "Bulan tidak valid.", "data_tidak_valid");
   const minta = u.searchParams.get("employee") ?? undefined;
   if (minta && !/^[0-9a-f-]{36}$/i.test(minta)) throw new GalatApi(400, "Karyawan tidak valid.", "data_tidak_valid");
-  const kantor = punyaPeranGlobal(ctx, ["hr", "finance", "direktur"]);
+  // Dari aplikasi HP hanya slip sendiri, apa pun perannya.
+  const dariHp = Boolean(req.headers.get("authorization"));
+  const kantor = !dariHp && punyaPeranGlobal(ctx, ["hr", "finance", "direktur"]);
   const employeeId = kantor ? minta : ctx.pegawai.id;
   if (!kantor && minta && minta !== ctx.pegawai.id) throw new GalatApi(403, "Slip ini bukan milik Anda.", "tanpa_hak");
 

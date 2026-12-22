@@ -39,7 +39,7 @@ const NAV_GRUP: GrupNav[] = [
 const KONTAK_AWAL = { wa: WA_NUMBER, telepon: "+62 812-1061-6143", email: "magflow.e.persada@gmail.com", alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat" };
 
 /** Kontak footer dari Panel Kantor (Situs web › Kontak); bawaan dipakai sampai data termuat. */
-function useKontakSitus() {
+export function useKontakSitus() {
   const [k, setK] = useState(KONTAK_AWAL);
   useEffect(() => {
     let batal = false;
@@ -508,6 +508,7 @@ export function ShellSitus({
                     { href: "/unduhan", label: isEn ? "Downloads" : "Unduhan" },
                     { href: URL_COMPRO, label: isEn ? "Company profile (PDF)" : "Company profile (PDF)", unduh: true },
                     { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },
+                    { href: "/privasi", label: isEn ? "Privacy" : "Kebijakan privasi" },
                   ],
                 },
               ].map((k) => (

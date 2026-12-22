@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { FormProspek } from "@/components/situs/FormProspek";
 import { OdometerAngka } from "@/components/ui-moments";
 import { AntoraBtn } from "./ShellSitus";
+import { hitungPlts } from "@/lib/plts";
 import { PanelSurya3D } from "./Panggung3D";
 import { type Lang, WA_NUMBER, WILAYAH_PSH } from "./data";
 
@@ -58,71 +59,10 @@ export function KalkulatorPltsEnterprise({
   const tarif = tarifMode === "custom" ? Math.max(tarifCustom, 1) : Number(tarifMode);
   const wp = wpMode === "custom" ? Math.max(wpCustom, 1) : Number(wpMode);
 
-  const hasil = useMemo(() => {
-    const kwh = Math.max(kwhHari, 0);
-    const eff = Math.min(99, Math.max(1, effPct)) / 100;
-    const buf = Math.min(100, Math.max(0, bufferPct)) / 100;
-    const wpKwp = wp / 1000;
-    const hargaKwp = Math.max(hargaKwpJuta, 0) * 1e6;
-    const eskalasi = Math.max(eskalasiPct, 0) / 100;
-
-    const energiKotor = kwh > 0 ? kwh / eff : 0;
-    const kwpMinimum = psh > 0 ? energiKotor / psh : 0;
-    const kwpTarget = kwpMinimum * (1 + buf);
-    const nPanel = kwpTarget > 0 && wpKwp > 0 ? Math.ceil(kwpTarget / wpKwp) : 0;
-    const kwpActual = nPanel * wpKwp;
-
-    const produksiBersih = kwpActual * psh * eff;
-    const produksiTahunan = produksiBersih * 365;
-    // Penghematan hanya dari listrik yang benar-benar terpakai (tidak melebihi tagihan).
-    const terpakaiTahunan = Math.min(produksiTahunan, kwh * 365);
-    const biayaInvestasi = kwpActual * hargaKwp;
-    const hematTahun1 = terpakaiTahunan * tarif;
-    const roi = hematTahun1 > 0 ? biayaInvestasi / hematTahun1 : null;
-
-    let totalHemat = 0;
-    let kumulatif = -biayaInvestasi;
-    let breakeven: number | null = null;
-    const hematPerTahun: number[] = [];
-
-    for (let yr = 1; yr <= 10; yr++) {
-      const h = terpakaiTahunan * tarif * Math.pow(1 + eskalasi, yr - 1);
-      totalHemat += h;
-      const sebelum = kumulatif;
-      kumulatif += h;
-      if (breakeven === null && h > 0 && kumulatif >= 0) {
-        breakeven = yr - 1 + (0 - sebelum) / h;
-      }
-      hematPerTahun.push(h);
-    }
-
-    const netProfit10 = totalHemat - biayaInvestasi;
-    const returnPct10 = biayaInvestasi > 0 ? Math.round((totalHemat / biayaInvestasi) * 100) : 0;
-    const kebutuhanTahunan = kwh * 365;
-    const coveragePct =
-      kebutuhanTahunan > 0 ? Math.min(Math.round((produksiTahunan / kebutuhanTahunan) * 100), 100) : 0;
-    const co2Ton = (produksiTahunan * 0.87) / 1000;
-    const maxPanelByRoof = luasAtap > 0 ? Math.floor(luasAtap / 3.5) : 0;
-    const roofWarning = luasAtap > 0 && maxPanelByRoof > 0 && nPanel > maxPanelByRoof;
-
-    return {
-      nPanel,
-      kwpActual,
-      produksiBersih,
-      biayaInvestasi,
-      hematTahun1,
-      roi,
-      totalHemat,
-      netProfit10,
-      returnPct10,
-      breakeven,
-      hematPerTahun,
-      coveragePct,
-      co2Ton,
-      maxPanelByRoof,
-      roofWarning,
-    };
-  }, [kwhHari, effPct, bufferPct, wp, psh, hargaKwpJuta, eskalasiPct, tarif, luasAtap]);
+  const hasil = useMemo(
+    () => hitungPlts({ kwhHari, tarif, luasAtap, wp, psh, effPct, bufferPct, hargaKwpJuta, eskalasiPct }),
+    [kwhHari, effPct, bufferPct, wp, psh, hargaKwpJuta, eskalasiPct, tarif, luasAtap],
+  );
 
   function ubahSistem(type: SystemType) {
     setSysType(type);
@@ -165,9 +105,11 @@ export function KalkulatorPltsEnterprise({
       panel: hasil.nPanel,
       watt_panel: wp,
       wilayah: namaWilayah,
-      balik_modal_tahun: hasil.roi ? Number(hasil.roi.toFixed(1)) : "belum tercapai",
+      balik_modal_tahun: hasil.breakeven ? Number(hasil.breakeven.toFixed(1)) : "lebih dari 10",
     },
   };
+
+  const urlPdf = `/api/pdf/plts?${new URLSearchParams({ kwh: String(kwhHari), tarif: String(tarif), atap: String(luasAtap), wp: String(wp), psh: String(psh), eff: String(effPct), buffer: String(bufferPct), harga: String(hargaKwpJuta), eskalasi: String(eskalasiPct), sistem: sysType })}`;
 
   const maxBar = Math.max(...hasil.hematPerTahun, 1);
   const breakYear = hasil.breakeven ? Math.ceil(hasil.breakeven) : -1;
@@ -372,7 +314,7 @@ export function KalkulatorPltsEnterprise({
               <dl className="relative mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/12 pt-6 sm:grid-cols-4">
                 <div>
                   <dt className="text-[12.5px] text-white/60">{isEn ? "Payback" : "Balik modal"}</dt>
-                  <dd className="mt-1 text-[22px] font-semibold tabular-nums">{hasil.roi ? `${des(hasil.roi)} ${isEn ? "yrs" : "thn"}` : "–"}</dd>
+                  <dd className="mt-1 text-[22px] font-semibold tabular-nums">{hasil.breakeven ? `${des(hasil.breakeven)} ${isEn ? "yrs" : "thn"}` : isEn ? ">10 yrs" : ">10 thn"}</dd>
                 </div>
                 <div>
                   <dt className="text-[12.5px] text-white/60">{isEn ? "Investment" : "Investasi"}</dt>
@@ -432,6 +374,12 @@ export function KalkulatorPltsEnterprise({
                 {isEn ? "Chat on WhatsApp" : "Tanya lewat WhatsApp"}
               </AntoraBtn>
             </div>
+            <a href={urlPdf} download className="inline-flex min-h-[44px] items-center gap-2.5 text-[15px] font-medium text-[#15499A] underline-offset-4 hover:underline">
+              <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M7.5 1v8.5M4 6.5l3.5 3.5L11 6.5M1.5 13.5h12" />
+              </svg>
+              {isEn ? "Save this result as a PDF" : "Simpan hasil ini sebagai PDF"}
+            </a>
             <p className="text-[12.5px] text-[#243247]/60">
               {isEn ? "Indicative estimate. Final figures follow a site survey." : "Perkiraan awal. Angka final mengikuti survei lokasi."}
             </p>

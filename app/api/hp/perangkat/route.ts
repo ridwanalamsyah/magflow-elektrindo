@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/hp/perangkat — status HP ini: aktif, menunggu_hr, ditolak, atau nonaktif. */
 export const GET = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { dariHp: true });
   if (!ctx.perangkatId) throw new GalatApi(400, "Perangkat tidak dikenali.", "perangkat_nonaktif");
   const { data } = await ctx.admin
     .from("devices")
@@ -20,7 +20,7 @@ export const GET = tangani(async (req: Request) => {
 
 /** POST /api/hp/perangkat — kirim alasan pindah HP ke HR. */
 export const POST = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { dariHp: true });
   const parsed = z.object({ alasan: z.string().trim().min(5).max(300) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success || !ctx.perangkatId) throw new GalatApi(400, "Tuliskan alasan pindah HP.", "isian_tidak_lengkap");
   const { data, error } = await ctx.sb.rpc("daftarkan_perangkat", {

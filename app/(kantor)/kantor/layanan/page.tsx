@@ -25,7 +25,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
   const pid = (proyek ?? []).map((p) => p.id as string);
   const namaP = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
   const [{ data: tiket }, { data: plts }, { data: teknisi }] = await Promise.all([
-    ctx.sb.from("service_tickets").select("id, klien, judul, batas_respons, eskalasi_pm, teknisi_nama, status, created_at, project_id").in("project_id", pid.length ? pid : kosong).order("status").order("batas_respons"),
+    ctx.sb.from("service_tickets").select("id, klien, judul, batas_respons, eskalasi_pm, teknisi_nama, status, created_at, project_id, foto").in("project_id", pid.length ? pid : kosong).order("status").order("batas_respons"),
     ctx.sb.from("plts_monthly_reports").select("id, project_id, bulan, produksi_kwh, target_kwh, penghematan_rp, co2_ton").in("project_id", pid.length ? pid : kosong).order("bulan", { ascending: false }).limit(60),
     ctx.admin.from("user_roles").select("employees(nama)").in("role", ["teknisi", "site_lead"]),
   ]);
@@ -69,6 +69,16 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                             {x.klien as string} · {namaP.get(x.project_id as string) ?? ""} · {formatTanggalPendek(x.created_at as string, false)}
                             {x.eskalasi_pm ? <span className="text-bahaya"> · dieskalasi ke PM</span> : null}
                           </Sub>
+                          {((x.foto as string[] | null) ?? []).length > 0 && (
+                            <span className="mt-2 flex flex-wrap gap-2">
+                              {(x.foto as string[]).map((f, n) => (
+                                <a key={f} href={`/api/kantor/berkas?path=${encodeURIComponent(f)}`} target="_blank" rel="noreferrer">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={`/api/kantor/berkas?path=${encodeURIComponent(f)}`} alt={`Foto gangguan ${n + 1}`} loading="lazy" className="size-12 rounded-lg bg-latar object-cover" />
+                                </a>
+                              ))}
+                            </span>
+                          )}
                         </Sel>
                         <Sel>
                           {formatTanggalPendek(x.batas_respons as string, false)}, {formatJam(x.batas_respons as string)} WIB

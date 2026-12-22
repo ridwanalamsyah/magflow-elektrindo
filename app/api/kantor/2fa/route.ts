@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { bacaKonteks, galatDb, GalatApi, punyaPeranGlobal, tangani, wajibInternal, type Konteks } from "@/lib/server/konteks";
+import { bacaKonteks, galatDb, GalatApi, peranWajibDuaLangkah, punyaPeranGlobal, tangani, wajibInternal, type Konteks } from "@/lib/server/konteks";
+import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
+import { buatKlienServer } from "@/lib/cloudflare/client";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
-import { buatRahasia, cocokkanKode, uriOtpauth } from "@/lib/server/totp";
+import { buatKodeCadangan, buatRahasia, cocokkanKode, hashKodeCadangan, uriOtpauth } from "@/lib/server/totp";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,7 @@ const AKSI = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("mulai") }),
   z.object({ aksi: z.literal("aktifkan"), kode }),
   z.object({ aksi: z.literal("matikan"), kode }),
+  z.object({ aksi: z.literal("cadangan"), kode }),
   z.object({ aksi: z.literal("reset"), employeeId: z.string().uuid() }),
 ]);
 
@@ -24,7 +27,7 @@ async function audit(ctx: Konteks, aksi: string, data: unknown) {
  * reset (HR/direktur) mematikan 2FA karyawan lain yang kehilangan HP.
  */
 export const POST = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { tanpaDuaLangkah: true });
   wajibInternal(ctx);
   const p = AKSI.safeParse(await req.json().catch(() => null));
   if (!p.success) throw new GalatApi(422, p.error.issues[0]?.message ?? "Isian belum lengkap.", "data_tidak_valid");
@@ -32,6 +35,7 @@ export const POST = tangani(async (req: Request) => {
   const me = ctx.pegawai.id;
 
   if (d.aksi === "reset") {
+    await bacaKonteks(req); // mereset milik orang lain butuh sesi yang sudah lolos dua langkah
     if (!punyaPeranGlobal(ctx, ["hr", "direktur"])) throw new GalatApi(403, "Hanya HR atau direktur yang bisa mereset verifikasi dua langkah.", "tanpa_hak");
     if (d.employeeId === me) throw new GalatApi(403, "Matikan verifikasi dua langkah Anda sendiri lewat kode aplikasi.", "tanpa_hak");
     const { error } = await ctx.admin.from("employee_totp").delete().eq("employee_id", d.employeeId);
@@ -44,6 +48,7 @@ export const POST = tangani(async (req: Request) => {
 
   if (d.aksi === "mulai") {
     if (ada?.aktif) throw new GalatApi(409, "Verifikasi dua langkah sudah aktif.", "konflik");
+    if (await masihSandiBawaan(ctx)) throw new GalatApi(422, "Ganti kata sandi bawaan dulu, lalu masuk lagi.", "sandi_bawaan");
     const rahasia = buatRahasia();
     const { error } = await ctx.admin.from("employee_totp").upsert({ employee_id: me, rahasia, aktif: false, dipakai_terakhir: null }, { onConflict: "employee_id" });
     if (error) galatDb(error, "Gagal menyiapkan verifikasi dua langkah.");
@@ -60,13 +65,27 @@ export const POST = tangani(async (req: Request) => {
 
   if (d.aksi === "aktifkan") {
     if (ada.aktif) return NextResponse.json({ ok: true });
-    const { error } = await ctx.admin.from("employee_totp").update({ aktif: true, dipakai_terakhir: langkah }).eq("employee_id", me);
+    const cadangan = buatKodeCadangan();
+    const { error } = await ctx.admin
+      .from("employee_totp")
+      .update({ aktif: true, dipakai_terakhir: langkah, kode_cadangan: await Promise.all(cadangan.map(hashKodeCadangan)) })
+      .eq("employee_id", me);
     if (error) galatDb(error, "Gagal mengaktifkan.");
+    await (await buatKlienServer()).auth.tandaiDuaLangkah();
     await audit(ctx, "TOTP_AKTIF", {});
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, cadangan });
   }
 
   if (!ada.aktif) throw new GalatApi(409, "Verifikasi dua langkah belum aktif.", "konflik");
+  if (d.aksi === "cadangan") {
+    const baru = buatKodeCadangan();
+    const { error } = await ctx.admin.from("employee_totp").update({ dipakai_terakhir: langkah, kode_cadangan: await Promise.all(baru.map(hashKodeCadangan)) }).eq("employee_id", me);
+    if (error) galatDb(error, "Kode cadangan gagal dibuat.");
+    await audit(ctx, "TOTP_CADANGAN_BARU", {});
+    return NextResponse.json({ ok: true, cadangan: baru });
+  }
+
+  if (peranWajibDuaLangkah(ctx.peran)) throw new GalatApi(403, "Peran Anda wajib memakai kode masuk dua langkah. Ganti HP? Minta HR atau direktur mereset.", "tanpa_hak");
   const { error } = await ctx.admin.from("employee_totp").delete().eq("employee_id", me);
   if (error) galatDb(error, "Gagal mematikan.");
   await audit(ctx, "TOTP_MATI", {});

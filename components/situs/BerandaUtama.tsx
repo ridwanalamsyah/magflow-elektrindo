@@ -1,13 +1,16 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
 import { Kisah3D } from "./Kisah3D";
+import { KabarLapangan } from "./IsiBerkala";
+import { PanduKebutuhan } from "./PanduKebutuhan";
+import { PetaProyek } from "./PetaProyek";
 import { MITRA_LIST, PROYEK_LIST, WA_NUMBER, type ProyekItem } from "./data";
-import type { KontenSitus } from "@/lib/server/situs-konten";
+import type { IsiSitus, KontenSitus } from "@/lib/server/situs-konten";
 
 const SEKTOR_MARQUEE = [
   {
@@ -82,37 +85,13 @@ function PanahPanjang({ kiri = false }: { kiri?: boolean }) {
   );
 }
 
-export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = [] }: { konten?: KontenSitus; proyekList?: ProyekItem[]; sorotanCms?: string[] }) {
+export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = [], kabar = [] }: { konten?: KontenSitus; proyekList?: ProyekItem[]; sorotanCms?: string[]; kabar?: IsiSitus[] }) {
   const { isEn } = useBahasa();
   const akarRef = useRef<HTMLDivElement>(null);
   const videoHeroRef = useRef<HTMLVideoElement>(null);
   const statementRef = useRef<HTMLParagraphElement>(null);
   const trackSektorRef = useRef<HTMLDivElement>(null);
   const trackProyekRef = useRef<HTMLDivElement>(null);
-  const [proyekDipilih, setProyekDipilih] = useState<ProyekItem | null>(null);
-  const [modalTerbuka, setModalTerbuka] = useState(false);
-
-  function bukaProyek(p: ProyekItem) {
-    setProyekDipilih(p);
-    requestAnimationFrame(() => setModalTerbuka(true));
-  }
-
-  function tutupProyek() {
-    setModalTerbuka(false);
-    window.setTimeout(() => setProyekDipilih(null), 120);
-  }
-
-  useEffect(() => {
-    if (!proyekDipilih) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && tutupProyek();
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [proyekDipilih]);
 
   // 100% automatic muted background video playback across desktop & mobile (zero manual Play button)
   useEffect(() => {
@@ -657,6 +636,8 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         </div>
       </section>
 
+      <PetaProyek proyekList={proyekList} />
+
       {/* =================================================================
           7. "DI LAPANGAN & GARDU INDUK" (3-Photo Field Collage + Film-Develop)
           ================================================================= */}
@@ -763,10 +744,9 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           {proyekSorotan.map((p) => {
             const t = isEn ? p.enText : p.idText;
             return (
-              <button
+              <Link
                 key={p.id}
-                type="button"
-                onClick={() => bukaProyek(p)}
+                href={`/proyek/${p.id}`}
                 className="group flex w-[80vw] shrink-0 cursor-pointer flex-col text-left transition-transform duration-150 active:scale-[0.99] sm:w-[44vw] lg:w-[31%]"
               >
                 <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-[14px] bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10 sm:mb-[24px]">
@@ -785,11 +765,15 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 <h3 className="u-pilat-20 grow pt-1 pr-[4%] text-[#0B192F] transition-colors duration-150 group-hover:text-[#15499A] sm:pt-2 sm:pr-[8%]">
                   {t.title}
                 </h3>
-              </button>
+              </Link>
             );
           })}
         </div>
       </section>
+
+      <KabarLapangan kabar={kabar} />
+
+      <PanduKebutuhan />
 
       {/* =================================================================
           9. LOGO KLIEN
@@ -863,64 +847,6 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           </div>
         </div>
       </section>
-
-      {/* Modal Detail Proyek dengan transisi masuk/keluar presisi */}
-      {proyekDipilih && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          data-state={modalTerbuka ? "open" : "closed"}
-          aria-label={isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
-          onClick={tutupProyek}
-          className="ant-overlay-backdrop fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#07152B]/75 p-4 backdrop-blur-[2px]"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            data-state={modalTerbuka ? "open" : "closed"}
-            className="ant-modal-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain border border-[#15499A] bg-white shadow-[0_32px_80px_-24px_rgba(7,21,43,0.65)] rounded-[14px]"
-          >
-            <div className="relative aspect-[16/10] bg-[#0B1A33]">
-              <img
-                src={proyekDipilih.img}
-                alt={isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
-                width={960}
-                height={600}
-                className="h-full w-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={tutupProyek}
-                aria-label={isEn ? "Close project dialog" : "Tutup detail proyek"}
-                className="absolute top-0 right-0 grid h-12 w-12 place-items-center bg-white text-xl text-[#0B192F] transition-[background-color,transform] duration-150 hover:bg-[#EBF3FC] active:scale-[0.95]"
-              >
-                ×
-              </button>
-            </div>
-            <div className="p-6 sm:p-8">
-              <p className="text-[14px] font-medium text-[#15499A] tabular-nums">
-                {proyekDipilih.client} · {proyekDipilih.year}
-              </p>
-              <h3 className="u-pilat-20 mt-2 text-[#0B192F]">
-                {isEn ? proyekDipilih.enText.title : proyekDipilih.idText.title}
-              </h3>
-              <p className="mt-4 text-[16px] leading-[1.5] text-[#243247]">
-                {isEn ? proyekDipilih.enText.desc : proyekDipilih.idText.desc}
-              </p>
-              <div className="mt-8 flex justify-end border-t border-[#15499A]/15 pt-6">
-                <AntoraBtn
-                  href={`https://wa.me/${nomorWa}?text=${encodeURIComponent(
-                    `Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi untuk proyek serupa "${proyekDipilih.idText.title}".`,
-                  )}`}
-                  variant="black-solid"
-                  external
-                >
-                  {isEn ? "Discuss Similar Project" : "Konsultasi Proyek Serupa"}
-                </AntoraBtn>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
           </div>
         </div>
       </div>

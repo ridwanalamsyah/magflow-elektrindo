@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { kirimWa as kirimPesanWa, type KonfigWa } from "./wa.ts";
 
 /**
  * Tugas terjadwal (Cron Trigger tiap jam, lihat cloudflare/worker.ts). Semua tugas idempoten:
@@ -11,14 +12,13 @@ import type { D1Database } from "@cloudflare/workers-types";
  *   pelatihan; pengingat jaminan, kendaraan, dan tender.
  * - Senin 08.00 WIB: laporan mingguan otomatis untuk klien setiap proyek berjalan.
  *
- * Notifikasi masuk ke tabel `notifications` (tampil di aplikasi HP & panel). Bila WA_GATEWAY_URL dan
- * WA_GATEWAY_TOKEN diatur, pesan penting juga dikirim lewat WhatsApp gateway (format Fonnte: target, message).
+ * Notifikasi masuk ke tabel `notifications` (tampil di aplikasi HP & panel). Bila token gateway
+ * WhatsApp diatur (lihat lib/server/wa.ts), pesan penting juga dikirim lewat WhatsApp.
  */
 
 type Kategori = "persetujuan" | "k3" | "tugas" | "sistem";
 interface Opsi {
-  waUrl?: string;
-  waToken?: string;
+  wa?: KonfigWa | null;
   siteUrl: string;
 }
 
@@ -53,16 +53,7 @@ async function kabari(db: D1Database, ke: string[], kategori: Kategori, judul: s
   }
 }
 
-async function kirimWa(o: Opsi, noHp: string[], pesan: string) {
-  if (!o.waUrl || !o.waToken || !noHp.length) return;
-  const target = noHp.map((n) => n.replace(/^\+?62/, "0").replace(/\D/g, "")).join(",");
-  try {
-    const body = new URLSearchParams({ target, message: pesan, countryCode: "62" });
-    await fetch(o.waUrl, { method: "POST", headers: { Authorization: o.waToken, "Content-Type": "application/x-www-form-urlencoded" }, body });
-  } catch {
-    /* gateway mati tidak boleh menggagalkan tugas lain */
-  }
-}
+const kirimWa = (o: Opsi, noHp: string[], pesan: string) => kirimPesanWa(o.wa ?? null, noHp, pesan);
 
 async function peran(db: D1Database, daftar: string[], projectId: string | null = null): Promise<{ id: string; no_hp: string }[]> {
   const tanda = daftar.map(() => "?").join(",");

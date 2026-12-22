@@ -64,6 +64,11 @@ class D1AuthAdminClient {
     return { data: { user: kePengguna(u) }, error: null };
   }
 
+  async memakaiHash(id: string, hash: string): Promise<boolean> {
+    const u = await this.db.prepare("SELECT 1 AS ada FROM auth_users WHERE id = ? AND password_hash = ? LIMIT 1").bind(id, hash).first<{ ada: number }>();
+    return Boolean(u);
+  }
+
   async createUser(input: {
     email: string;
     password: string;
@@ -221,16 +226,18 @@ export class D1AuthClient {
     if (!u || (klaim.ver !== undefined && u.token_version !== klaim.ver)) {
       return { data: null, error: null };
     }
+    let duaLangkah = false;
     if (klaim.sid) {
       const s = await this.db
-        .prepare("SELECT revoked, expires_at FROM auth_sessions WHERE id = ? LIMIT 1")
+        .prepare("SELECT revoked, expires_at, dua_langkah FROM auth_sessions WHERE id = ? LIMIT 1")
         .bind(klaim.sid)
-        .first<{ revoked: number; expires_at: number }>();
+        .first<{ revoked: number; expires_at: number; dua_langkah: number }>();
       if (!s || s.revoked === 1 || s.expires_at <= Math.floor(Date.now() / 1000)) {
         return { data: null, error: null };
       }
+      duaLangkah = s.dua_langkah === 1;
     }
-    return { data: { claims: klaim }, error: null };
+    return { data: { claims: { ...klaim, duaLangkah } }, error: null };
   }
 
   async getUser(tokenOpsional?: string): Promise<{
@@ -357,6 +364,13 @@ export class D1AuthClient {
       },
       error: null,
     };
+  }
+
+  /** Menandai sesi web ini sudah lolos kode dua langkah. Token dari aplikasi HP tidak pernah ditandai. */
+  async tandaiDuaLangkah(tokenOpsional?: string): Promise<void> {
+    const token = this.ambilTokenAktif(tokenOpsional);
+    const klaim = token ? await verifikasiJwt(token, this.rahasia) : null;
+    if (klaim?.sid) await this.db.prepare("UPDATE auth_sessions SET dua_langkah = 1 WHERE id = ?").bind(klaim.sid).run();
   }
 
   async signOut(): Promise<{ error: null }> {

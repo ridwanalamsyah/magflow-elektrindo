@@ -195,11 +195,7 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
                   <li key={k.kode} className="rounded-lg bg-latar px-3 py-2 text-label">
                     <span className="text-teks">{k.label}</span>
                     <span className="block text-[12px] text-samar">
-                      {k.jenis === "rasio" && k.nominal != null
-                        ? `Nominal ${k.nominal}${k.satuan ? ` ${k.satuan}` : ""}, galat maks. ${k.galatMaksPersen ?? t.batas_galat}%`
-                        : k.batas != null
-                          ? `Minimal ${k.batas}${k.satuan ? ` ${k.satuan}` : ""}`
-                          : (k.satuan ?? "")}
+                      {acuanKolom(k, Number(t.batas_galat))}
                     </span>
                   </li>
                 ))}
@@ -210,4 +206,28 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
       )}
     </div>
   );
+}
+
+/** Kalimat batas penilaian satu butir uji. */
+function acuanKolom(k: { jenis: string; satuan?: string; nominal?: number; galatMaksPersen?: number; batas?: number }, galatUmum: number) {
+  const satuan = k.satuan ? ` ${k.satuan}` : "";
+  const n = (x?: number) => Number(x ?? 0).toLocaleString("id-ID");
+  switch (k.jenis) {
+    case "rasio":
+      return `Nominal ${n(k.nominal)}${satuan}, galat maks. ${n(k.galatMaksPersen ?? galatUmum)}%`;
+    case "min":
+      return `Minimal ${n(k.batas)}${satuan}`;
+    case "maks":
+      return `Maksimal ${n(k.batas)}${satuan}`;
+    case "ip":
+      return `Dihitung dari menit ke-1 dan ke-10, minimal ${n(k.batas)}`;
+    case "isolasi_suhu":
+      return `Dikoreksi ke 20 °C, minimal ${n(k.batas)} MΩ`;
+    case "rasio_tap":
+      return `Dihitung dari pelat nama, galat maks. ${n(k.batas)}%`;
+    case "waktu_rele":
+      return `Dihitung dari setelan relai, galat maks. ${n(k.batas)}%`;
+    default:
+      return "Sesuai atau tidak sesuai";
+  }
 }

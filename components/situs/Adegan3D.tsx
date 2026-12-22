@@ -771,6 +771,8 @@ export interface Adegan3DProps {
   onPilih?: (id: string | null) => void;
   /** Mode latar: tanpa titik, tombol zoom, dan seret; kamera hanya mengikuti gulir halaman. */
   polos?: boolean;
+  /** Pada mode latar: tampilkan titik kecil yang bisa disentuh. */
+  titikAwam?: boolean;
 }
 
 /**
@@ -787,6 +789,7 @@ export default function Adegan3D({
   aktifId = null,
   onPilih,
   polos = false,
+  titikAwam = false,
 }: Adegan3DProps) {
   const wadahRef = useRef<HTMLDivElement | null>(null);
   const titikRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -1144,6 +1147,22 @@ export default function Adegan3D({
           </button>
         );
       })}
+
+      {polos && titikAwam && daftar.map((t, i) => (
+        <button
+          key={t.id}
+          ref={(el) => {
+            titikRef.current[i] = el;
+          }}
+          type="button"
+          onClick={() => onPilih?.(aktifId === t.id ? null : t.id)}
+          aria-pressed={aktifId === t.id}
+          aria-label={(t.awam?.nama ?? t.judul)[L]}
+          className="group absolute top-0 left-0 z-10 grid size-12 place-items-center opacity-0"
+        >
+          <span className={`block rounded-full border-2 transition-[width,height,background-color] duration-200 ${aktifId === t.id ? "size-5 border-white bg-[#D02F2A]" : "size-3.5 border-white bg-[#15499A] group-hover:size-5"}`} />
+        </button>
+      ))}
 
       {/* Kontrol Zoom Sudut Kanan Atas (0px Architectural Hairline) */}
       <div className={`absolute top-3 right-3 z-10 flex-col ${polos ? "hidden" : "flex"} border border-white/20 bg-[#081428]/85 backdrop-blur-sm`}>

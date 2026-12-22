@@ -1,10 +1,13 @@
+import { naikkanVersiMutasi } from "../cloudflare/bindings.ts";
 import { ekstrakBindingDariEnv } from "../cloudflare/env.ts";
+
+export type SumberBackup = "cron-harian" | "unduh-direktur" | "sebelum-pulih";
 
 export interface RingkasanBackup {
   key: string;
   tanggal: string;
   dibuatPada: string;
-  sumber: "cron-harian" | "unduh-direktur";
+  sumber: SumberBackup;
   jumlahTabel: number;
   jumlahBaris: number;
   ukuranByte: number;
@@ -38,20 +41,14 @@ export function tanggalWibHariIni(): string {
  */
 export async function buatDanSimpanBackup(
   env: CloudflareEnv,
-  sumber: "cron-harian" | "unduh-direktur",
+  sumber: SumberBackup,
 ): Promise<{ jsonTeks: string; gzipBytes: Uint8Array; ringkasan: RingkasanBackup }> {
   if (!env.SQLITE_DO) {
     throw new Error("Binding SQLITE_DO tidak tersedia untuk pencadangan.");
   }
   const { media } = ekstrakBindingDariEnv(env);
   const id = env.SQLITE_DO.idFromName("magflow-apac-v1");
-  const stub = (() => {
-    try {
-      return env.SQLITE_DO.get(id, { locationHint: "apac" });
-    } catch {
-      return env.SQLITE_DO.get(id);
-    }
-  })();
+  const stub = env.SQLITE_DO.get(id, { locationHint: "apac" });
 
   const res = await stub.fetch("http://sqlite-do/dump", {
     headers: { "X-Magflow-Target": "apac-v1" },
@@ -78,7 +75,8 @@ export async function buatDanSimpanBackup(
   });
 
   const gzipBytes = await kompresGzip(jsonTeks);
-  const key = `backup/db-${tanggal}.json.gz`;
+  // Cadangan sebelum pemulihan punya nama sendiri supaya tidak tertimpa cadangan harian.
+  const key = sumber === "sebelum-pulih" ? `backup/db-sebelum-pulih-${dibuatPada.replace(/[:.]/g, "-")}.json.gz` : `backup/db-${tanggal}.json.gz`;
 
   await media.put(key, gzipBytes, {
     httpMetadata: { contentType: "application/gzip" },
@@ -109,4 +107,39 @@ export async function buatDanSimpanBackup(
   }
 
   return { jsonTeks, gzipBytes, ringkasan };
+}
+
+export interface PaketCadangan {
+  versi: number;
+  dibuatPada: string;
+  tables: TabelDump[];
+}
+
+/** Membaca berkas .json.gz (atau .json) buatan buatDanSimpanBackup dan memastikan bentuknya benar. */
+export async function bacaPaketCadangan(isi: Uint8Array): Promise<PaketCadangan> {
+  const gz = isi[0] === 0x1f && isi[1] === 0x8b;
+  const teks = gz ? await new Response(new Blob([isi as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(isi);
+  const p = JSON.parse(teks) as PaketCadangan;
+  const sah =
+    p?.versi === 1 &&
+    typeof p.dibuatPada === "string" &&
+    Array.isArray(p.tables) &&
+    p.tables.every((t) => typeof t.name === "string" && Array.isArray(t.cols) && Array.isArray(t.rows) && t.rows.every((r) => Array.isArray(r) && r.length === t.cols.length)) &&
+    ["employees", "auth_users", "user_roles"].every((n) => p.tables.some((t) => t.name === n && t.rows.length > 0));
+  if (!sah) throw new Error("bukan cadangan");
+  return p;
+}
+
+export async function pulihkanDatabase(env: CloudflareEnv, tables: TabelDump[]): Promise<{ ok: boolean; baris: number; dilewati: string[] }> {
+  if (!env.SQLITE_DO) return { ok: false, baris: 0, dilewati: [] };
+  const stub = env.SQLITE_DO.get(env.SQLITE_DO.idFromName("magflow-apac-v1"), { locationHint: "apac" });
+  const r = await stub.fetch("http://sqlite-do/restore", {
+    method: "POST",
+    headers: { "X-Magflow-Target": "apac-v1", "Content-Type": "application/json" },
+    body: JSON.stringify({ tables }),
+  });
+  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; baris?: number; dilewati?: string[]; error?: string };
+  if (!j.ok) console.error("[pulihkan]", j.error);
+  naikkanVersiMutasi();
+  return { ok: Boolean(j.ok), baris: j.baris ?? 0, dilewati: j.dilewati ?? [] };
 }

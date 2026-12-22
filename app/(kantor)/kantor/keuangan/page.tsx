@@ -33,7 +33,11 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
   if (tab === "tagihan") {
-    const { data } = await ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id, projects(kode, klien), kontrak_klien(klien_nama, nomor_po)").order("jatuh_tempo", { ascending: false });
+    const [{ data }, { data: bk }] = await Promise.all([
+      ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, kontrak_id, projects(kode, klien), kontrak_klien(klien_nama, nomor_po)").order("jatuh_tempo", { ascending: false }),
+      ctx.sb.from("arsip_dokumen").select("id, invoice_id").eq("jenis", "bukti_transfer").order("created_at", { ascending: true }),
+    ]);
+    const bukti = new Map((bk ?? []).map((b) => [b.invoice_id as string, b.id as string]));
     const rows = (data ?? []).map((i) => ({ ...i, lewat: (i.status === "terkirim" || i.status === "lewat_tempo") && (i.jatuh_tempo as string) < hariIni }));
     const piutang = rows.filter((r) => r.status === "terkirim" || r.status === "lewat_tempo");
     return (
@@ -90,6 +94,11 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                       <Sel>{formatTanggalPendek(r.jatuh_tempo as string)}</Sel>
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
+                        {bukti.has(r.id as string) && (
+                          <a href={`/api/kantor/arsip?id=${bukti.get(r.id as string)}`} target="_blank" rel="noreferrer" className="mt-1 block text-[12px] font-medium text-aksen hover:underline">
+                            Lihat bukti transfer
+                          </a>
+                        )}
                       </Sel>
                       <Sel kanan>
                         <span className="inline-flex flex-wrap items-center justify-end gap-2">

@@ -199,8 +199,8 @@ export function buatR2DariKv(kv: KVNamespace): R2Bucket {
       const daftar = Array.isArray(keys) ? keys : [keys];
       await Promise.all(daftar.map((k) => kv.delete(k)));
     },
-    async list(opts?: { prefix?: string; limit?: number }) {
-      const res = await kv.list<MetaObjekKv>({ prefix: opts?.prefix, limit: opts?.limit });
+    async list(opts?: { prefix?: string; limit?: number; cursor?: string }) {
+      const res = await kv.list<MetaObjekKv>({ prefix: opts?.prefix, limit: opts?.limit, cursor: opts?.cursor });
       return {
         objects: res.keys.map((k) => ({
           key: k.name,
@@ -208,6 +208,7 @@ export function buatR2DariKv(kv: KVNamespace): R2Bucket {
           uploaded: new Date(k.metadata?.uploaded ?? Date.now()),
         })),
         truncated: !res.list_complete,
+        cursor: res.list_complete ? undefined : res.cursor,
         delimitedPrefixes: [],
       };
     },

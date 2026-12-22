@@ -3,12 +3,13 @@ import { GantiSandi } from "@/components/web/ganti-sandi";
 import { Bagian, Kepala } from "@/components/kantor/ui";
 import { LABEL_PERAN } from "@/lib/peran";
 import { konteksKantor } from "@/lib/server/kantor";
+import { peranWajibDuaLangkah } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
 
 export default async function AkunSaya() {
   const ctx = await konteksKantor();
-  const { data: totp } = await ctx.admin.from("employee_totp").select("aktif").eq("employee_id", ctx.pegawai.id).maybeSingle();
+  const { data: totp } = await ctx.admin.from("employee_totp").select("aktif, kode_cadangan").eq("employee_id", ctx.pegawai.id).maybeSingle();
   const peran = [...new Set(ctx.peran.map((p) => LABEL_PERAN[p.role]))];
 
   return (
@@ -37,9 +38,9 @@ export default async function AkunSaya() {
         </Bagian>
         <Bagian
           judul="Verifikasi dua langkah"
-          keterangan="Lapisan pengaman tambahan: selain kata sandi, masuk Panel Kantor meminta 6 angka dari aplikasi autentikator di HP Anda. Sangat dianjurkan untuk direktur, finance, dan HR."
+          keterangan="Lapisan pengaman tambahan: selain kata sandi, masuk Panel Kantor meminta 6 angka dari aplikasi autentikator di HP Anda. Wajib untuk direktur, keuangan, dan HR."
         >
-          <DuaLangkah aktif={Boolean(totp?.aktif)} />
+          <DuaLangkah aktif={Boolean(totp?.aktif)} wajib={peranWajibDuaLangkah(ctx.peran)} sisaCadangan={((totp?.kode_cadangan as string[] | null) ?? []).length} />
         </Bagian>
       </div>
     </>

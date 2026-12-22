@@ -296,6 +296,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   service_tickets: {
     pk: "id",
     autoUuid: true,
+    jsons: ["foto"],
     booleans: ["eskalasi_pm"],
     timestamptz: ["batas_respons", "created_at"],
   },
@@ -443,8 +444,9 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   announcements: { pk: "id", autoUuid: true, booleans: ["penting"], timestamptz: ["created_at"] },
   tenders: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
   daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
-  employee_totp: { pk: "employee_id", autoUuid: false, booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
+  employee_totp: { pk: "employee_id", autoUuid: false, jsons: ["kode_cadangan"], booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
   site_content: { pk: "kunci", autoUuid: false, jsons: ["nilai"], timestamptz: ["updated_at"], audit: true },
+  site_isi: { pk: "id", autoUuid: true, booleans: ["tampil"], timestamptz: ["created_at"], audit: true },
   site_projects: { pk: "id", autoUuid: true, jsons: ["tags"], booleans: ["tampil", "sorotan"], timestamptz: ["created_at"], audit: true },
 };
 

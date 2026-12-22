@@ -8,6 +8,8 @@ export interface TitikSpek3D {
   metrik: [string, string];
   alat: string;
   isi: [string, string];
+  /** Nama dan penjelasan sehari-hari untuk pengunjung umum. */
+  awam?: { nama: [string, string]; isi: [string, string] };
 }
 
 export const LABEL_MODE_3D: Record<
@@ -52,6 +54,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["Trafo Daya & Belitan Inti", "Power Transformer & Core"],
       metrik: ["Tan δ ≤ 0,5% · TTR ±0,5%", "Tan δ ≤ 0.5% · TTR ±0.5%"],
       alat: "Omicron CPC 100 + TD1",
+      awam: { nama: ["Trafo", "Transformer"], isi: ["Mengubah tegangan listrik yang sangat tinggi menjadi lebih rendah supaya bisa disalurkan ke kota dan pabrik.", "Steps very high voltage down so power can be sent on to cities and factories."] },
       isi: [
         "Uji rasio belitan, faktor disipasi dielektrik bushing, tahanan belitan DC, serta SFRA sebelum energize.",
         "Turns ratio, bushing dielectric dissipation factor, DC winding resistance, and SFRA verified prior to energization.",
@@ -64,6 +67,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["PMT SF6 & Pemisah 3-Fasa", "3-Phase SF6 Circuit Breaker"],
       metrik: ["Kontak ≤ 50 µΩ · Δt ≤ 2 ms", "Contact ≤ 50 µΩ · Δt ≤ 2 ms"],
       alat: "Kocos ACTAS P260 · DLRO 200",
+      awam: { nama: ["Pemutus arus", "Circuit breaker"], isi: ["Sakelar raksasa. Saat ada gangguan, alat ini memutus aliran listrik dalam sekejap.", "A giant switch. When something goes wrong it cuts the power in an instant."] },
       isi: [
         "Keserempakan buka-tutup kutub R-S-T, kurva perjalanan kontak, arus koil trip, dan tahanan kontak mikro-ohm.",
         "R-S-T pole open/close simultaneity, travel curve, trip coil current, and micro-ohm contact resistance.",
@@ -76,6 +80,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["Gantry, Busbar & Pembumian", "Gantry, Busbar & Earthing"],
       metrik: ["R-Grid 0,42 Ω (Batas ≤ 1 Ω)", "Grid 0.42 Ω (Limit ≤ 1 Ω)"],
       alat: "Earth Tester 4-Pole · IEEE 80",
+      awam: { nama: ["Tiang dan kabel utama", "Gantry and main conductors"], isi: ["Menopang kabel yang membawa listrik dari satu alat ke alat lain, jauh dari jangkauan orang.", "Holds the conductors that carry power between equipment, well out of reach."] },
       isi: [
         "Verifikasi sambungan konduktor busbar atas, tegangan sentuh/langkah IEEE 80, dan kontinuitas grid gardu.",
         "Overhead busbar joint verification, IEEE 80 touch/step potential, and switchyard earthing continuity.",
@@ -88,6 +93,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["Kabinet Proteksi IEC 61850", "IEC 61850 Protection Bay"],
       metrik: ["GOOSE < 3 ms · 100% Matrix", "GOOSE < 3 ms · 100% Matrix"],
       alat: "Omicron CMC 356",
+      awam: { nama: ["Ruang kendali", "Control cabinet"], isi: ["Otaknya gardu. Memantau semua peralatan dan memberi perintah ketika ada yang tidak normal.", "The brain of the substation. It watches every device and acts when something is off."] },
       isi: [
         "Injeksi sekunder proteksi diferensial (87T), jarak (21), interlock bay, dan integrasi sinyal SCADA ke pusat kendali.",
         "Secondary injection for differential (87T), distance (21), bay interlocks, and SCADA point-to-point verification.",

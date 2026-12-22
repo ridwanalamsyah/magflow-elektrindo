@@ -6,7 +6,12 @@ import { ResetDuaLangkah } from "@/components/kantor/dua-langkah";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
+import { ambilBinding } from "@/lib/cloudflare/env";
+import type { RingkasanBackup } from "@/lib/server/backup-db";
+import { konfigLuar, type StatusLuar } from "@/lib/server/cadangan-luar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { Pulihkan, UnduhLengkap } from "@/components/kantor/cadangan";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +20,9 @@ const PERUBAHAN: Record<string, string> = {
   TOTP_AKTIF: "Kode masuk dua langkah diaktifkan",
   TOTP_RESET: "Kode masuk dua langkah direset",
   TOTP_MATI: "Kode masuk dua langkah dimatikan",
+  TOTP_CADANGAN: "Masuk memakai kode cadangan",
+  TOTP_CADANGAN_BARU: "Kode cadangan dibuat ulang",
+  PULIHKAN_DATABASE: "Data dipulihkan dari cadangan",
   UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
   GANTI_SANDI_SENDIRI: "Kata sandi diganti sendiri",
   TERBIT_SANDI_APLIKASI: "Kata sandi baru diterbitkan",
@@ -34,6 +42,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
   const { tab: t } = await searchParams;
   const tab = t === "klien" ? "klien" : t === "riwayat" ? "riwayat" : "karyawan";
   const direktur = punyaGlobal(ctx, ["direktur"]);
+  if (t === "cadangan" && direktur) return <Cadangan />;
 
   const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }] = await Promise.all([
     ctx.sb.from("employees").select("id, nama, jabatan, email, no_hp, jenis, auth_user_id").eq("aktif", true).order("nama"),
@@ -60,25 +69,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <Kepala
-        judul="Akun dan akses"
-        keterangan="Kata sandi, HP terdaftar, dan peran setiap akun. Semua perubahan tercatat."
-        aksi={
-          direktur ? (
-            <a href="/api/kantor/backup" download className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-              Unduh backup database
-            </a>
-          ) : undefined
-        }
-      />
-      <Tab
-        aktif={tab}
-        item={[
-          { id: "karyawan", label: "Karyawan", href: "/kantor/akses" },
-          { id: "klien", label: "Klien", href: "/kantor/akses?tab=klien" },
-          { id: "riwayat", label: "Riwayat perubahan", href: "/kantor/akses?tab=riwayat" },
-        ]}
-      />
+      <KepalaAkses tab={tab} direktur={direktur} />
 
       {tab !== "riwayat" && tunggu.length > 0 && tab === "karyawan" && (
         <div className="mb-5">
@@ -236,6 +227,81 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
           )}
         </div>
       )}
+    </>
+  );
+}
+
+function KepalaAkses({ tab, direktur }: { tab: string; direktur: boolean }) {
+  return (
+    <>
+      <Kepala judul="Akun dan akses" keterangan="Kata sandi, HP terdaftar, dan peran setiap akun. Semua perubahan tercatat." />
+      <Tab
+        aktif={tab}
+        item={[
+          { id: "karyawan", label: "Karyawan", href: "/kantor/akses" },
+          { id: "klien", label: "Klien", href: "/kantor/akses?tab=klien" },
+          { id: "riwayat", label: "Riwayat perubahan", href: "/kantor/akses?tab=riwayat" },
+          ...(direktur ? [{ id: "cadangan", label: "Cadangan data", href: "/kantor/akses?tab=cadangan" }] : []),
+        ]}
+      />
+    </>
+  );
+}
+
+async function bacaJson<T>(kunci: string): Promise<T | null> {
+  try {
+    const { media } = await ambilBinding();
+    const o = await media.get(kunci);
+    return o ? (JSON.parse(new TextDecoder().decode(await o.arrayBuffer())) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+const waktuWib = (iso: string) => `${formatTanggalPendek(iso)}, ${new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
+
+async function Cadangan() {
+  const { env } = await getCloudflareContext({ async: true });
+  const luarAktif = Boolean(konfigLuar(env as unknown as Record<string, unknown>));
+  const [akhir, luar] = await Promise.all([bacaJson<RingkasanBackup>("backup/terakhir.json"), luarAktif ? bacaJson<StatusLuar>("backup/luar.json") : null]);
+  const umurJam = akhir ? (Date.now() - Date.parse(akhir.dibuatPada)) / 3600_000 : Infinity;
+  return (
+    <>
+      <KepalaAkses tab="cadangan" direktur />
+      <div className="space-y-5">
+        <Bagian judul="Cadangan otomatis" keterangan="Database dicadangkan tiap hari pukul 10.15 WIB dan disimpan 14 hari.">
+          <dl className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-label text-samar">Terakhir</dt>
+              <dd className={`text-isi ${umurJam > 36 ? "text-bahaya" : "text-teks"}`}>{akhir ? waktuWib(akhir.dibuatPada) : "Belum pernah berjalan"}</dd>
+              {akhir && <dd className="text-label text-teks-2">{akhir.jumlahBaris.toLocaleString("id-ID")} baris dalam {akhir.jumlahTabel} tabel</dd>}
+            </div>
+            <div>
+              <dt className="text-label text-samar">Salinan di penyimpanan luar</dt>
+              {!luarAktif ? (
+                <dd className="text-isi text-teks">Belum diatur. Unduh cadangan lengkap seminggu sekali sebagai gantinya.</dd>
+              ) : !luar ? (
+                <dd className="text-isi text-teks">Aktif, menunggu giliran pertama (tiap jam).</dd>
+              ) : luar.ok ? (
+                <>
+                  <dd className="text-isi text-teks">{waktuWib(luar.waktu)}</dd>
+                  <dd className="text-label text-teks-2">
+                    {luar.tersalin.toLocaleString("id-ID")} foto tersalin{luar.tersisa ? `, ${luar.tersisa.toLocaleString("id-ID")} menunggu giliran` : ""}
+                  </dd>
+                </>
+              ) : (
+                <dd className="text-isi text-bahaya">Gagal pada {waktuWib(luar.waktu)}. {luar.pesan}</dd>
+              )}
+            </div>
+          </dl>
+        </Bagian>
+        <Bagian judul="Unduh sendiri" keterangan="Satu ZIP berisi database, foto, dan dokumen. Simpan di Google Drive atau flashdisk, bukan hanya di komputer kantor.">
+          <UnduhLengkap />
+        </Bagian>
+        <Bagian judul="Pulihkan dari cadangan" keterangan="Pakai hanya bila data hilang atau rusak. Isi panel kembali seperti saat cadangan dibuat.">
+          <Pulihkan />
+        </Bagian>
+      </div>
     </>
   );
 }

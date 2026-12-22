@@ -19,6 +19,13 @@ declare global {
     WHATSAPP_API_URL?: string;
     WHATSAPP_API_TOKEN?: string;
     FONNTE_TOKEN?: string;
+    WA_GATEWAY_URL?: string;
+    WA_GATEWAY_TOKEN?: string;
+    CADANGAN_S3_ENDPOINT?: string;
+    CADANGAN_S3_BUCKET?: string;
+    CADANGAN_S3_REGION?: string;
+    CADANGAN_S3_KUNCI?: string;
+    CADANGAN_S3_RAHASIA?: string;
     NOTIF_WA_TUJUAN?: string;
     TELEGRAM_BOT_TOKEN?: string;
     TELEGRAM_CHAT_ID?: string;

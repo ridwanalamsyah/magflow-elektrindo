@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { BahasaProvider } from "@/components/situs/BahasaContext";
 import "./situs.css";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow-elektrindo.ridwanalamsyah122.workers.dev").replace(/\/+$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow.ridwanalamsyah122.workers.dev").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
  metadataBase: new URL(SITE_URL),
- title: "PT. Magflow Elektrindo Persada — Rekayasa Kelistrikan, T&C & PLTS",
+ title: {
+ absolute: "PT. Magflow Elektrindo Persada: Gardu Induk, Pengujian & PLTS",
+ template: "%s · PT. Magflow Elektrindo Persada",
+ },
  description:
  "Kontraktor spesialis Testing & Commissioning GI 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
  keywords: [

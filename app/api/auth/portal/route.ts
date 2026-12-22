@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
 import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
 import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
-import { cocokkanKode } from "@/lib/server/totp";
+import { cocokkanKode, hashKodeCadangan } from "@/lib/server/totp";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
 export async function GET() {
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
 
     // Verifikasi dua langkah: bila aktif, sesi baru diberikan hanya setelah kode autentikator benar.
     if (emp.jenis === "internal") {
-      const { data: totp } = await admin.from("employee_totp").select("rahasia, aktif, dipakai_terakhir").eq("employee_id", emp.id).maybeSingle();
+      const { data: totp } = await admin.from("employee_totp").select("rahasia, aktif, dipakai_terakhir, kode_cadangan").eq("employee_id", emp.id).maybeSingle();
       if (totp?.aktif) {
         const kode = (body.kode ?? "").replace(/\s/g, "");
         // signInWithPassword sudah menulis cookie sesi: cabut sesinya dan hapus cookie sebelum meminta kode.
@@ -139,11 +139,21 @@ export async function POST(request: Request) {
           return r;
         };
         if (!kode) return mintaKode();
-        const langkah = await cocokkanKode(totp.rahasia as string, kode);
-        if (langkah === null || (totp.dipakai_terakhir != null && langkah <= Number(totp.dipakai_terakhir))) {
-          return mintaKode("Kode verifikasi salah atau sudah kedaluwarsa.");
+        if (/^\d{8}$/.test(kode)) {
+          // Kode cadangan: sekali pakai, langsung dihapus dari daftar.
+          const h = await hashKodeCadangan(kode);
+          const sisa = (totp.kode_cadangan as string[] | null) ?? [];
+          if (!sisa.includes(h)) return mintaKode("Kode cadangan salah atau sudah pernah dipakai.");
+          await admin.from("employee_totp").update({ kode_cadangan: sisa.filter((x) => x !== h) }).eq("employee_id", emp.id);
+          await admin.from("audit_log").insert({ aktor_id: emp.id, aksi: "TOTP_CADANGAN", tabel: "employee_totp", data_baru: { sisa: sisa.length - 1 } });
+        } else {
+          const langkah = await cocokkanKode(totp.rahasia as string, kode);
+          if (langkah === null || (totp.dipakai_terakhir != null && langkah <= Number(totp.dipakai_terakhir))) {
+            return mintaKode("Kode verifikasi salah atau sudah kedaluwarsa.");
+          }
+          await admin.from("employee_totp").update({ dipakai_terakhir: langkah }).eq("employee_id", emp.id);
         }
-        await admin.from("employee_totp").update({ dipakai_terakhir: langkah }).eq("employee_id", emp.id);
+        await serverClient.auth.tandaiDuaLangkah(authData.session.access_token);
       }
     }
 

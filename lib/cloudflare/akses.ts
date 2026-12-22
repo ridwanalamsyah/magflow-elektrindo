@@ -354,6 +354,7 @@ export function cekIzinTulis(
     case "daily_summaries":
     case "site_content":
     case "site_projects":
+    case "site_isi":
       return { boleh: false };
 
     case "employees":

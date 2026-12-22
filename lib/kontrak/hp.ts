@@ -154,7 +154,7 @@ export const SKEMA_AKSI = {
     siteId: uuid,
     alatKode: teks(40),
     saksi: teks(120),
-    nilai: z.record(z.union([z.number(), z.string()])),
+    nilai: z.record(z.union([z.number(), z.string(), z.record(z.union([z.number(), z.string()]))])),
   }),
   alat_pinjam: z.object({ kode: teks(40) }),
   alat_kembali: z.object({ kode: teks(40), kondisi: z.enum(["baik", "rusak", "perlu_kalibrasi"]), fotoPath: pathFoto }),

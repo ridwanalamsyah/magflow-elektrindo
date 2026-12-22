@@ -1,3 +1,5 @@
+import { VERSI_APLIKASI } from "@/lib/versi-aplikasi";
+
 export type Lang = "id" | "en";
 
 export interface LayananItem {
@@ -19,6 +21,11 @@ export interface ProyekItem {
   tags: string[];
   idText: { title: string; desc: string };
   enText: { title: string; desc: string };
+  /** Provinsi untuk peta (lihat wilayah.ts). Kosong bila lokasinya belum dicatat. */
+  wilayah?: string;
+  kebutuhan?: string;
+  hasil?: string;
+  fotoSebelum?: string;
 }
 
 export interface MitraItem {
@@ -27,8 +34,8 @@ export interface MitraItem {
 }
 
 export const WA_NUMBER = "6281210616143";
-/** APK aplikasi lapangan, disajikan dari situs ini (versi 3.0.0). */
-export const APK_DOWNLOAD_URL = "/unduh/magflow-fieldops.apk";
+/** APK aplikasi lapangan, disajikan dari situs ini. */
+export const APK_DOWNLOAD_URL: string = VERSI_APLIKASI.unduh;
 
 export const ISO_CHIPS = [
   { color: "#60a5fa", id: "ISO 9001:2015 Sistem Mutu", en: "ISO 9001:2015 Quality Management" },
@@ -173,6 +180,7 @@ export const TC_STEPS = [
 export const PROYEK_LIST: ProyekItem[] = [
   {
     id: "cirata",
+    wilayah: "jabar",
     cat: "solar",
     badge: "Solar PV",
     year: "2025",
@@ -191,6 +199,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "sukarame",
+    wilayah: "lampung",
     cat: "hv",
     badge: "T&C",
     year: "2016",
@@ -209,6 +218,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "tanjung-sauh",
+    wilayah: "kepri",
     cat: "ongoing",
     badge: "Berjalan",
     year: "2026",
@@ -227,6 +237,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "payakumbuh",
+    wilayah: "sumbar",
     cat: "hv",
     badge: "T&C",
     year: "2018",
@@ -245,6 +256,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "bekaert",
+    wilayah: "jabar",
     cat: "maint",
     badge: "Pemeliharaan",
     year: "2022",
@@ -263,6 +275,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "deltamas",
+    wilayah: "jabar",
     cat: "hv",
     badge: "500 kV",
     year: "2018",
@@ -281,6 +294,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "indofood",
+    wilayah: "jabar",
     cat: "solar",
     badge: "Solar PV",
     year: "2023",
@@ -299,6 +313,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "gandaria",
+    wilayah: "dki",
     cat: "hv",
     badge: "T&C",
     year: "2017",
@@ -317,6 +332,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "krakatau-steel",
+    wilayah: "banten",
     cat: "install",
     badge: "Instalasi",
     year: "2021",
@@ -335,6 +351,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "siantan",
+    wilayah: "kalbar",
     cat: "hv",
     badge: "T&C",
     year: "2018",
@@ -353,6 +370,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "pln-upt-jabar",
+    wilayah: "jabar",
     cat: "maint",
     badge: "Pemeliharaan",
     year: "2023",
@@ -371,6 +389,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "krakatau-relay",
+    wilayah: "banten",
     cat: "hv",
     badge: "T&C",
     year: "2025",
@@ -407,6 +426,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "schneider-20kv",
+    wilayah: "banten",
     cat: "install",
     badge: "Instalasi",
     year: "2020",
@@ -425,6 +445,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "scada-jabar",
+    wilayah: "jabar",
     cat: "ongoing",
     badge: "Berjalan",
     year: "2026",
@@ -461,6 +482,7 @@ export const PROYEK_LIST: ProyekItem[] = [
   },
   {
     id: "unilever-trafo",
+    wilayah: "jabar",
     cat: "maint",
     badge: "Pemeliharaan",
     year: "2024",

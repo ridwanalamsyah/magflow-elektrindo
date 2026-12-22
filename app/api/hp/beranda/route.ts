@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ambilCuaca } from "@/lib/cuaca";
 import { normalisasiKolom } from "@/lib/kontrak/uji";
 import { hitungWaktuSalat, tanggalLokal } from "@/lib/salat";
+import { VERSI_APLIKASI } from "@/lib/versi-aplikasi";
 import { bacaKonteks, punyaPeran, tangani, wajibInternal } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
@@ -205,6 +206,7 @@ export const GET = tangani(async (req: Request) => {
 
   return NextResponse.json({
     ok: true,
+    aplikasi: VERSI_APLIKASI,
     waktuServer: new Date().toISOString(),
     profil: {
       id: saya,

@@ -23,7 +23,7 @@ async function atasanPemilik(ctx: Konteks, pemilik: string): Promise<boolean> {
 }
 
 export const GET = tangani(async (req: Request) => {
-  const ctx = await bacaKonteks(req);
+  const ctx = await bacaKonteks(req, { wajibPerangkat: true });
   const path = new URL(req.url).searchParams.get("path") ?? "";
   const bagian = path.split("/");
   if (bagian.length !== 3 || path.includes("..")) throw new GalatApi(400, "Berkas tidak valid.", "berkas_tidak_valid");

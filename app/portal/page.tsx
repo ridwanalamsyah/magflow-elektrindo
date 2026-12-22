@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BuktiBayar } from "@/components/portal/bukti-bayar";
 import { FormTiket } from "@/components/portal/form-tiket";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { PemberitahuanPortal } from "@/components/portal/pemberitahuan";
@@ -100,6 +101,7 @@ export default async function PortalKlien({
   try {
     d = await muatPortal(proyek);
   } catch (e) {
+    if (e instanceof GalatApi && e.kode === "perlu_dua_langkah") redirect("/pengaman");
     if (e instanceof GalatApi && (e.status === 401 || e.status === 403))
       redirect("/portal-masuk?tab=klien");
     throw e;
@@ -360,9 +362,13 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                           </p>
                           <Lencana nada={st.nada}>{st.teks}</Lencana>
                         </div>
-                        {i.pdf && (
-                          <div className="mt-2">
-                            <TombolUnduh href={`/api/dokumen/invoice/${i.id}`} jenis="pdf" label="Invoice PDF" besar />
+                        {i.bukti && i.status !== "lunas" && (
+                          <p className="mt-1.5 text-label text-baik">Bukti transfer diterima {formatTanggalPendek(i.bukti, false)}, sedang kami cocokkan.</p>
+                        )}
+                        {(i.pdf || i.status !== "lunas") && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            {i.pdf && <TombolUnduh href={`/api/dokumen/invoice/${i.id}`} jenis="pdf" label="Invoice PDF" besar />}
+                            {i.status !== "lunas" && <BuktiBayar invoiceId={i.id} nomor={i.nomor} sudahAda={Boolean(i.bukti)} />}
                           </div>
                         )}
                       </li>
@@ -527,6 +533,16 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                               {formatTanggalPendek(t.dibuat, false)}
                               {t.teknisi ? ` · ${t.teknisi}` : ""}
                             </p>
+                            {t.foto.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {t.foto.map((u, n) => (
+                                  <a key={u} href={u} target="_blank" rel="noreferrer">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={u} alt={`Foto ${n + 1} untuk ${t.judul}`} loading="lazy" className="size-14 rounded-lg bg-latar object-cover" />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
                           </div>
                           <Lencana nada={st.nada}>{st.teks}</Lencana>
                         </li>

@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { bacaKonteks, galatDb, GalatApi, tangani, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
+import { PROYEK_LIST } from "@/components/situs/data";
+import { WILAYAH } from "@/components/situs/wilayah";
 import { KONTEN_BAWAAN, type KontenSitus } from "@/lib/server/situs-konten";
 
 export const dynamic = "force-dynamic";
@@ -44,12 +46,28 @@ const PROYEK = z.object({
   urutan: z.coerce.number().int().min(0).max(999).optional(),
   sorotan: z.boolean().optional(),
   tampil: z.boolean().optional(),
+  wilayah: z.enum(["", ...WILAYAH.map((w) => w.id)] as [string, ...string[]]).optional(),
+  kebutuhan: teks(1500).optional().nullable(),
+  hasil: teks(1500).optional().nullable(),
+  bawaanId: z.enum(["", ...PROYEK_LIST.map((x) => x.id)] as [string, ...string[]]).optional(),
+});
+const ISI = z.object({
+  id: z.string().uuid().optional().or(z.literal("")),
+  jenis: z.enum(["kabar", "tim", "kutipan"]),
+  judul: z.string().trim().min(2, "Isi minimal 2 huruf.").max(160),
+  isi: teks(600).optional(),
+  keterangan: teks(160).optional(),
+  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal belum benar.").optional().or(z.literal("")),
+  urutan: z.coerce.number().int().min(0).max(999).optional(),
 });
 const AKSI = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("konten"), data: KONTEN }),
   z.object({ aksi: z.literal("proyek_simpan"), data: PROYEK }),
   z.object({ aksi: z.literal("proyek_hapus"), data: z.object({ id: z.string().uuid() }) }),
   z.object({ aksi: z.literal("proyek_tampil"), data: z.object({ id: z.string().uuid(), tampil: z.boolean() }) }),
+  z.object({ aksi: z.literal("isi_simpan"), data: ISI }),
+  z.object({ aksi: z.literal("isi_hapus"), data: z.object({ id: z.string().uuid() }) }),
+  z.object({ aksi: z.literal("isi_tampil"), data: z.object({ id: z.string().uuid(), tampil: z.boolean() }) }),
   z.object({ aksi: z.literal("konten_reset"), data: z.object({ kunci: z.enum(["hero", "pernyataan", "kontak", "dokumen"]) }) }),
 ]);
 
@@ -67,7 +85,7 @@ async function simpanKonten(ctx: Konteks, kunci: keyof KontenSitus, tambahan: Re
 /**
  * POST /api/kantor/situs
  * - JSON {aksi, data}: simpan konten (hero/pernyataan/kontak) dan kelola proyek portofolio.
- * - multipart (berkas + tujuan=hero_video|hero_poster|proyek|compro + id): unggah foto/video situs.
+ * - multipart (berkas + tujuan=hero_video|hero_poster|proyek|proyek_sebelum|isi|compro + id): unggah foto/video situs.
  */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
@@ -96,11 +114,17 @@ export const POST = tangani(async (req: Request) => {
     if (tujuan === "hero_video") await simpanKonten(ctx, "hero", { video: path });
     else if (tujuan === "hero_poster") await simpanKonten(ctx, "hero", { poster: path });
     else if (tujuan === "compro") await simpanKonten(ctx, "dokumen", { compro: path });
-    else if (tujuan === "proyek") {
+    else if (tujuan === "proyek" || tujuan === "proyek_sebelum" || tujuan === "isi") {
       const id = String(f.get("id") ?? "");
-      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new GalatApi(400, "Proyek tidak valid.", "data_tidak_valid");
-      const { error } = await ctx.admin.from("site_projects").update({ foto_url: path }).eq("id", id);
-      if (error) galatDb(error, "Foto proyek gagal disimpan.");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new GalatApi(400, "Data tidak valid.", "data_tidak_valid");
+      const { data: kena, error } = await ctx.admin
+        .from(tujuan === "isi" ? "site_isi" : "site_projects")
+        .update(tujuan === "proyek_sebelum" ? { foto_sebelum: path } : { foto_url: path })
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
+      if (error) galatDb(error, "Foto gagal disimpan.");
+      if (!kena) throw new GalatApi(404, "Data sudah tidak ada.", "tidak_ditemukan");
     } else throw new GalatApi(400, "Tujuan unggah tidak dikenal.", "data_tidak_valid");
     await audit(ctx, "SITUS_UNGGAH", { tujuan, path });
     return NextResponse.json({ ok: true, path });
@@ -134,6 +158,10 @@ export const POST = tangani(async (req: Request) => {
       tags: (data.tagsTeks ?? "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8),
       urutan: data.urutan ?? 0,
       sorotan: data.sorotan ?? false,
+      wilayah: data.wilayah ?? "",
+      kebutuhan: data.kebutuhan ?? "",
+      hasil: data.hasil ?? "",
+      bawaan_id: data.bawaanId || null,
       ...(data.tampil === undefined ? {} : { tampil: data.tampil }),
     };
     const q = data.id ? ctx.admin.from("site_projects").update(baris).eq("id", data.id).select("id").single() : ctx.admin.from("site_projects").insert(baris).select("id").single();
@@ -141,6 +169,26 @@ export const POST = tangani(async (req: Request) => {
     if (error || !r) galatDb(error, "Proyek gagal disimpan.");
     await audit(ctx, data.id ? "SITUS_PROYEK_UBAH" : "SITUS_PROYEK_TAMBAH", { id: r!.id, judul: data.judulId });
     return NextResponse.json({ ok: true, id: r!.id });
+  }
+  if (aksi === "isi_simpan") {
+    if (data.jenis !== "tim" && !data.isi) throw new GalatApi(422, "Isi teksnya dulu.", "isian_tidak_lengkap");
+    const baris = { jenis: data.jenis, judul: data.judul, isi: data.isi ?? "", keterangan: data.keterangan ?? "", urutan: data.urutan ?? 0, ...(data.tanggal ? { tanggal: data.tanggal } : {}) };
+    const q = data.id ? ctx.admin.from("site_isi").update(baris).eq("id", data.id).select("id").single() : ctx.admin.from("site_isi").insert(baris).select("id").single();
+    const { data: r, error } = await q;
+    if (error || !r) galatDb(error, "Gagal disimpan.");
+    await audit(ctx, data.id ? "SITUS_ISI_UBAH" : "SITUS_ISI_TAMBAH", { id: r!.id, jenis: data.jenis, judul: data.judul });
+    return NextResponse.json({ ok: true, id: r!.id });
+  }
+  if (aksi === "isi_tampil") {
+    const { error } = await ctx.admin.from("site_isi").update({ tampil: data.tampil }).eq("id", data.id);
+    if (error) galatDb(error, "Gagal mengubah.");
+    return NextResponse.json({ ok: true });
+  }
+  if (aksi === "isi_hapus") {
+    const { error } = await ctx.admin.from("site_isi").delete().eq("id", data.id);
+    if (error) galatDb(error, "Gagal dihapus.");
+    await audit(ctx, "SITUS_ISI_HAPUS", data);
+    return NextResponse.json({ ok: true });
   }
   if (aksi === "proyek_tampil") {
     const { error } = await ctx.admin.from("site_projects").update({ tampil: data.tampil }).eq("id", data.id);

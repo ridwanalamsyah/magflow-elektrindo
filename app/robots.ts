@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/tentang", "/tc", "/layanan", "/kalkulator", "/proyek", "/kontak", "/karier", "/verifikasi/"],
+        allow: ["/", "/tentang", "/tc", "/layanan", "/kalkulator", "/proyek", "/kontak", "/karier", "/privasi", "/verifikasi/"],
         disallow: ["/kantor", "/portal", "/beranda", "/masuk", "/api/"],
       },
     ],

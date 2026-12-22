@@ -9,18 +9,19 @@ const TAB_DEPAN: Record<string, string> = { keuangan: "tagihan", gudang: "alat",
 
 function fotoUntuk(alamat: string, tab: string | null) {
   const [, , bagian, anak] = alamat.split("/");
-  if (!bagian) return "gardu";
+  if (!bagian) return null;
   if (anak || (bagian in TAB_DEPAN && tab && tab !== TAB_DEPAN[bagian])) return null;
   return FOTO[bagian] ?? null;
 }
 
 export function LatarPanel({ children }: { children: React.ReactNode }) {
-  const foto = fotoUntuk(usePathname(), useSearchParams().get("tab"));
+  const alamat = usePathname();
+  const foto = fotoUntuk(alamat, useSearchParams().get("tab"));
   return (
     <div
       className="panel min-h-dvh"
       data-polos={foto ? undefined : ""}
-      style={foto && foto !== "gardu" ? ({ "--foto": `url("/assets/judul/panel/${foto}.webp")` } as React.CSSProperties) : undefined}
+      style={foto ? ({ "--foto": `url("/assets/judul/panel/${foto}.webp")` } as React.CSSProperties) : undefined}
     >
       {children}
     </div>

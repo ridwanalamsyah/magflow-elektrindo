@@ -26,7 +26,7 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("MAGFLOW_VERSION_CODE") ?: "330").toInt()
         versionName = System.getenv("MAGFLOW_VERSION_NAME") ?: "3.3.0"
-        val apiBaseUrl = System.getenv("MAGFLOW_API_URL") ?: "https://magflow-elektrindo.ridwanalamsyah122.workers.dev"
+        val apiBaseUrl = System.getenv("MAGFLOW_API_URL") ?: "https://magflow.ridwanalamsyah122.workers.dev"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         vectorDrawables { useSupportLibrary = true }
     }

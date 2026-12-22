@@ -754,6 +754,41 @@ body {
 .panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) .bilah-cari kbd { color: #fff; border-color: rgba(255, 255, 255, 0.3); background: transparent; }
 .panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) :is(.bilah-baru, .bilah-akun) { color: #0e1a33; background: #fff; }
 
+/* Hari ini: langit yang mengikuti jam. */
+.langit {
+  --langit-benda: #ffa64d;
+  --langit-garis: #7c93b8;
+  position: relative;
+  overflow: hidden;
+  margin: calc(-1 * (var(--hk) + 28px)) calc(50% - var(--lp) / 2) 14px;
+  padding: calc(var(--hk) + 26px) calc(var(--lp) / 2 - 50%) 158px;
+  color: #0e1a33;
+  background: linear-gradient(100deg, #eef5fd 0%, #dcebfb 45%, #ffe6cc 100%);
+}
+.langit[data-waktu="siang"] { --langit-benda: #f9b91f; --langit-garis: #6f8fbd; background: linear-gradient(100deg, #e6f2fe 0%, #cfe5fc 55%, #b9d9fb 100%); }
+.langit[data-waktu="sore"] { --langit-benda: #ee6a36; --langit-garis: #94605a; color: #2a1a22; background: linear-gradient(100deg, #fff1e6 0%, #ffdcc2 50%, #f9b48f 100%); }
+.langit[data-waktu="malam"] { --langit-benda: #e8ecff; --langit-garis: #8c97cc; color: #fff; background: linear-gradient(100deg, #1a2340 0%, #26315a 55%, #3d4478 100%); }
+.langit::after { content: ""; position: absolute; inset: auto 0 -1px; height: 23px; border-radius: 22px 22px 0 0; background: var(--color-kartu); }
+.langit-gambar { position: absolute; right: 0; bottom: 16px; width: 100%; height: 150px; }
+.langit-redup { opacity: 0.8; }
+.langit-darurat { font-weight: 600; color: #b3261e; }
+.langit[data-waktu="malam"] .langit-darurat { color: #ffb4ab; }
+.langit-tempat { min-height: 27px; margin-top: 14px; }
+.langit-cuaca { font-size: 14.5px; }
+.langit-cuaca b { margin-right: 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+@media (min-width: 640px) {
+  .langit { margin-bottom: 18px; padding: calc(var(--hk) + 40px) calc(var(--lp) / 2 - 50%) 56px; }
+  .langit-gambar { bottom: 0; width: 58%; height: 100%; }
+  .langit-tempat { margin-top: 18px; }
+}
+.panel:has(.langit) [data-bilah]:not([data-gulir]) { border-color: transparent; background: transparent; backdrop-filter: none; }
+.panel:has(.langit) [data-bilah]:not([data-gulir]) .bilah-cari { border-color: rgba(14, 26, 51, 0.12); background: rgba(255, 255, 255, 0.6); color: #3d4a5f; }
+.panel:has(.langit) [data-bilah]:not([data-gulir]) .bilah-antrean { color: #0e1a33; }
+.panel:has(.langit[data-waktu="malam"]) [data-bilah]:not([data-gulir]) :is(nav span, .bilah-antrean) { color: #fff; }
+.panel:has(.langit[data-waktu="malam"]) [data-bilah]:not([data-gulir]) .bilah-cari { color: #fff; border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.1); }
+.panel:has(.langit[data-waktu="malam"]) [data-bilah]:not([data-gulir]) .bilah-cari kbd { color: #fff; border-color: rgba(255, 255, 255, 0.28); background: transparent; }
+.panel:has(.langit[data-waktu="malam"]) [data-bilah]:not([data-gulir]) .bilah-logo { display: none; }
+
 /* Halaman tanpa foto: kepala polos di atas lembar putih. */
 .panel[data-polos] .kepala-foto { padding-bottom: 22px; margin-bottom: 0; }
 .panel[data-polos] :is(.kepala-ket, .kepala-atas) { color: var(--color-teks-2); }

@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
@@ -115,7 +117,8 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                             <Lencana nada="baik">Dipilih</Lencana>
                           ) : r.status === "disetujui" && finance ? (
                             <TombolAksi aksi="vendor_pilih" payload={{ id: v.id as string }} label="Pilih & buat PO" tahan />
-                          ) : null}
+                          ) : null}{" "}
+                          {!v.dipilih && bolehKelola(ctx, "vendor_penawaran") && <Kelola jenis="vendor_penawaran" id={v.id as string} />}
                         </Sel>
                       </tr>
                     ))}
@@ -146,6 +149,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                   />
                 )}
                 {r.status === "dipesan" && <TombolAksi aksi="permintaan_terima" payload={{ id: r.id as string }} label="Tandai barang diterima" />}
+                {["menunggu", "ditolak", "dibatalkan"].includes(r.status as string) && bolehKelola(ctx, "permintaan", r.project_id as string) && <Kelola jenis="permintaan" id={r.id as string} />}
               </div>
             </Bagian>
           );
@@ -258,6 +262,7 @@ export async function Kendaraan({ ctx }: { ctx: Ctx }) {
                           {kelola && k.status !== "dipakai" && (
                             <TombolAksi aksi="kendaraan_servis" payload={{ id: k.id as string, servis: k.status !== "servis" }} label={k.status === "servis" ? "Selesai servis" : "Masuk servis"} varian="kedua" />
                           )}
+                          {kelola && k.status !== "dipakai" && <Kelola jenis="kendaraan" id={k.id as string} />}
                         </div>
                       </Sel>
                     </tr>

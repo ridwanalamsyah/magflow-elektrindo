@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
@@ -60,11 +62,13 @@ export async function Pelatihan({ ctx }: { ctx: Ctx }) {
               <Lencana nada={n}>{l}</Lencana>
             </Sel>
             <Sel kanan>
+              {kelola && r.status !== "direncanakan" && r.status !== "terjadwal" && <Kelola jenis="pelatihan" id={r.id as string} />}
               {kelola && (r.status === "direncanakan" || r.status === "terjadwal") && (
                 <span className="inline-flex flex-wrap justify-end gap-2">
                   <TombolAksi aksi="pelatihan_status" payload={{ id: r.id, status: "terjadwal" }} label={r.jadwal ? "Ubah jadwal" : "Jadwalkan"} alasan={{ label: "Tanggal pelatihan", wajib: true, tipe: "tanggal" }} kunciAlasan="jadwal" />
                   <TombolAksi aksi="pelatihan_status" payload={{ id: r.id, status: "selesai" }} label="Selesai" />
                   <TombolAksi aksi="pelatihan_status" payload={{ id: r.id, status: "batal" }} label="Batal" varian="bahaya" tahan />
+                  <Kelola jenis="pelatihan" id={r.id as string} />
                 </span>
               )}
             </Sel>
@@ -149,7 +153,7 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
             <Kosong>Belum ada penilaian di periode ini.</Kosong>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Karyawan", ...ASPEK.map(([, l]) => l), "Rata-rata", "Penilai"]} kanan={[1, 2, 3, 4, 5]}>
+              <Tabel kepala={["Karyawan", ...ASPEK.map(([, l]) => l), "Rata-rata", "Penilai", ""]} kanan={[1, 2, 3, 4, 5]}>
                 {rows.map((r) => {
                   const e = rel(r.employees);
                   return (
@@ -169,6 +173,7 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
                         <Lencana nada={r.rata >= 4 ? "baik" : r.rata >= 3 ? "aksen" : "peringatan"}>{r.rata.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Lencana>
                       </Sel>
                       <Sel>{namaPenilai.get(r.penilai_id as string) ?? "–"}</Sel>
+                      <Sel kanan>{r.employee_id !== ctx.pegawai.id && bolehKelola(ctx, "kinerja") && <Kelola jenis="kinerja" id={r.id as string} />}</Sel>
                     </tr>
                   );
                 })}
@@ -242,7 +247,7 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
               {r.sampai ? ` · tampil s.d. ${formatTanggalPendek(r.sampai as string)}` : ""}
             </p>
           </div>
-          {boleh && <TombolAksi aksi="pengumuman_hapus" payload={{ id: r.id }} label="Hapus" varian="bahaya" tahan />}
+          {boleh && <Kelola jenis="pengumuman" id={r.id as string} />}
         </div>
         <p className="mt-2 text-isi whitespace-pre-line text-teks-2">{r.isi as string}</p>
       </li>

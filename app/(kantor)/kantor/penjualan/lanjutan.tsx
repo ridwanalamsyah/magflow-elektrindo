@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -56,12 +58,12 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
               <Lencana nada={n}>{l}</Lencana>
             </Sel>
             <Sel kanan>
-              {bisaUbah && (
+              {(bisaUbah || bolehKelola(ctx, "tender")) && (
                 <span className="inline-flex flex-wrap justify-end gap-2">
                   {(LANJUT[r.status as string] ?? []).map((x) => (
                     <TombolAksi key={x.ke} aksi="tender_status" payload={{ id: r.id, status: x.ke }} label={x.label} varian={x.ke === "kalah" ? "kedua" : undefined} />
                   ))}
-                  <TombolAksi aksi="tender_status" payload={{ id: r.id, status: "batal" }} label="Batal" varian="bahaya" tahan />
+                  {bolehKelola(ctx, "tender") && <Kelola jenis="tender" id={r.id as string} />}
                 </span>
               )}
             </Sel>

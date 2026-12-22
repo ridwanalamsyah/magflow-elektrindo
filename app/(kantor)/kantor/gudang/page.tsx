@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
@@ -77,20 +79,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <Sel kanan>
                           <span className="inline-flex flex-wrap items-start justify-end gap-2">
                             <TombolAksi aksi="alat_kalibrasi" payload={{ id: a.id }} label="Perbarui kalibrasi" alasan={{ label: "Kalibrasi berlaku sampai", wajib: true, tipe: "tanggal" }} kunciAlasan="sampai" />
-                            <span className="block text-left">
-                              <FormAksi
-                                aksi="alat_ubah"
-                                tetap={{ id: a.id }}
-                                bisaTutup="Ubah"
-                                tombol="Simpan"
-                                berhasil="Data alat tersimpan"
-                                isian={[
-                                  { nama: "nama", label: "Nama alat", wajib: true, bawaan: a.nama as string, lebar: "penuh" },
-                                  { nama: "kodeAset", label: "Kode aset", wajib: true, bawaan: a.kode_aset as string, lebar: "penuh" },
-                                  { nama: "lokasi", label: "Lokasi simpan", wajib: true, bawaan: (a.lokasi as string) ?? "Gudang", lebar: "penuh" },
-                                ]}
-                              />
-                            </span>
+                            {bolehKelola(ctx, "alat") && <Kelola jenis="alat" id={a.id as string} />}
                           </span>
                         </Sel>
                       </tr>
@@ -158,7 +147,14 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <Sel>
                           <Lencana nada={lewat ? "bahaya" : s.status === "aktif" ? "aksen" : "baik"}>{lewat ? "Lewat jadwal kembali" : s.status === "aktif" ? "Disewa" : "Kembali"}</Lencana>
                         </Sel>
-                        <Sel kanan>{s.status === "aktif" && kelolaSewa && <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />}</Sel>
+                        <Sel kanan>
+                          {s.status === "aktif" && kelolaSewa && (
+                            <span className="inline-flex flex-wrap justify-end gap-2">
+                              <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />
+                              <Kelola jenis="sewa" id={s.id as string} />
+                            </span>
+                          )}
+                        </Sel>
                       </tr>
                     );
                   })}
@@ -222,6 +218,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <div className="flex flex-wrap items-center gap-2">
                         <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" />
                         {s.status === "draf" && <TombolAksi aksi="surat_jalan_kirim" payload={{ id: s.id }} label="Kirim" varian="utama" />}
+                        {s.status === "draf" && bolehKelola(ctx, "surat_jalan") && <Kelola jenis="surat_jalan" id={s.id as string} />}
                         {s.status === "dikirim" && <TombolAksi aksi="surat_jalan_terima" payload={{ id: s.id }} label="Sudah diterima" />}
                         </div>
                       </Sel>

@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
-import { GeserKeAktif } from "@/components/kantor/gerak";
+import { PilihBagian } from "@/components/kantor/pilih-bagian";
 import { Palet, bukaPalet } from "@/components/kantor/palet";
 
 export interface MenuNav {
@@ -347,28 +347,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
           </div>
         </div>
         {aktif?.sub && aktif.sub.length > 1 && (
-          <div className="border-t border-garis bg-latar/60 md:hidden">
-            <ul className="geser-pudar flex gap-1 overflow-x-auto px-3 py-1.5">
-              <li hidden><GeserKeAktif aktif={subTerpilih?.href} /></li>
-              {aktif.sub.map((s) => {
-                const ini = subAktif(s);
-                return (
-                  <li key={s.href} className="shrink-0">
-                    <Link
-                      prefetch={true}
-                      href={s.href}
-                      onClick={tandaiKlik(s.href)}
-                      scroll={false}
-                      aria-current={ini ? "page" : undefined}
-                      className={`block rounded-md px-3 py-2 text-label whitespace-nowrap ${ini ? "bg-kartu font-medium text-teks ring-1 ring-kartu-garis" : "text-teks-2 hover:text-teks"}`}
-                    >
-                      {s.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <PilihBagian
+            judul={aktif.label}
+            aktif={subTerpilih?.href}
+            item={aktif.sub.map((x) => ({ id: x.href, label: x.label, href: x.href }))}
+            className="px-4 pb-2.5 md:hidden"
+          />
         )}
       </header>
 
@@ -452,24 +436,6 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 );
               })}
             </ul>}
-            {sisaHp.some((m) => m.sub && m.sub.length > 1) && (
-              <div className="border-t border-garis px-5 pt-3">
-                {sisaHp
-                  .filter((m) => m.sub && m.sub.length > 1)
-                  .map((m) => (
-                    <div key={m.id} className="py-2">
-                      <p className="text-[12px] font-medium text-samar">{m.label}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {m.sub!.map((s) => (
-                          <Link key={s.href} href={s.href} prefetch={true} onClick={tandaiKlik(s.href)} className="rounded-[8px] bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
-                            {s.label}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
             <div className="space-y-2 px-5 pt-3">
               <Link href="/kantor/akun" className="block w-full rounded-xl bg-latar py-3 text-center text-isi text-teks">
                 Akun saya & keamanan

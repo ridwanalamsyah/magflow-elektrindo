@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -104,6 +106,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                           <TombolAksi aksi="prospek_status" payload={{ id: x.id, status: "batal" }} label="Batal" varian="bahaya" />
                         </>
                       )}
+                      {bolehKelola(ctx, "prospek") && <Kelola jenis="prospek" id={x.id as string} />}
                     </div>
                   </li>
                 );
@@ -166,6 +169,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                                 <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" />
                               </>
                             )}
+                            {(x.status === "draf" || x.status === "menunggu_direktur") && bolehKelola(ctx, "penawaran") && <Kelola jenis="penawaran" id={x.id as string} />}
                           </span>
                         </Sel>
                       </tr>

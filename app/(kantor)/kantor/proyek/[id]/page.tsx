@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
@@ -467,7 +469,7 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                             kunciAlasan="jadwal"
                           />
                         )}
-                        {t.status === "belum" && <TombolAksi aksi="itp_hapus" payload={{ id: t.id }} label="Hapus" varian="bahaya" tahan />}
+                        {(t.status === "belum" || t.status === "menunggu_saksi") && <Kelola jenis="itp" id={t.id as string} />}
                         {t.status !== "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "lulus" }} label="Lulus" tahan />}
                         {t.status === "menunggu_saksi" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "gagal" }} label="Gagal" varian="bahaya" />}
                       </span>
@@ -506,7 +508,7 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
           />
         </Bagian>
       )}
-      <Bagian judul="Temuan mutu">
+      <Bagian judul="Temuan mutu" keterangan="NCR, punch list, RFI, dan hambatan di proyek ini." aksi={bolehKelola(ctx, "temuan", id) ? <Kelola jenis="temuan" tetap={{ project_id: id }} label="Catat temuan" utama /> : undefined}>
         {(temuan ?? []).length === 0 ? (
           <Kosong>Belum ada temuan untuk proyek ini.</Kosong>
         ) : (
@@ -523,7 +525,7 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                 <Sel>{(t.penanggung_jawab as string) ?? "–"}</Sel>
                 <Sel>{t.batas_waktu ? formatTanggalPendek(t.batas_waktu as string) : "–"}</Sel>
                 <Sel kanan>
-                  {t.status === "selesai" ? <Lencana nada="baik">Selesai</Lencana> : kelola ? <TombolAksi aksi="ncr_tutup" payload={{ id: t.id }} label="Tutup temuan" tahan /> : <Lencana nada="peringatan">Terbuka</Lencana>}
+                  {t.status === "selesai" ? <Lencana nada="baik">Selesai</Lencana> : kelola ? <span className="inline-flex flex-wrap justify-end gap-2"><TombolAksi aksi="ncr_tutup" payload={{ id: t.id }} label="Tutup temuan" tahan /><Kelola jenis="temuan" id={t.id as string} /></span> : <Lencana nada="peringatan">Terbuka</Lencana>}
                 </Sel>
               </tr>
             ))}
@@ -631,6 +633,7 @@ async function Keuangan({
                 </Sel>
                 <Sel kanan>
                   <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="PDF" />
+                  {b.status !== "ditandatangani" && bolehKelola(ctx, "bast", id) && <>{" "}<Kelola jenis="bast" id={b.id as string} label="Tarik" /></>}
                 </Sel>
               </tr>
             ))}
@@ -702,7 +705,7 @@ async function Keuangan({
           </Bagian>
           <Bagian judul="Purchase order proyek">
             {(po ?? []).length > 0 && (
-              <Tabel kepala={["PO", "Nominal", "Status"]} kanan={[1]}>
+              <Tabel kepala={["PO", "Nominal", "Status", ""]} kanan={[1]}>
                 {(po ?? []).map((o) => {
                   const [t, n] = L(LABEL_PO, o.status);
                   return (
@@ -715,6 +718,7 @@ async function Keuangan({
                       <Sel>
                         <Lencana nada={n}>{t}</Lencana>
                       </Sel>
+                      <Sel kanan>{(o.status === "menunggu" || o.status === "menunggu_direktur") && bolehKelola(ctx, "po", id) && <Kelola jenis="po" id={o.id as string} />}</Sel>
                     </tr>
                   );
                 })}

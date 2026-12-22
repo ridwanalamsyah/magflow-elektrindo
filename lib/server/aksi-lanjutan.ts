@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, punyaPeranGlobal, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
+import { bacaKelola, buatKelola, cabutIzinKerja, hapusKelola, ubahKelola } from "@/lib/server/kelola-data";
 import { bulanRomawi } from "@/lib/tagihan";
 
 /**
@@ -18,7 +19,16 @@ const uuidOpsi = z.union([uuid, z.literal("")]).optional().nullable();
 const rupiah = z.number().int().min(0).max(1_000_000_000_000);
 const skor = z.coerce.number().int().min(1).max(5);
 
+const jenisKelola = z.string().max(40);
+const nilaiKelola = z.record(z.string(), z.unknown());
+
 export const SKEMA_LANJUTAN = {
+  // Catat, ubah, hapus data panel (aturan per jenis di kelola-data.ts)
+  kelola_baca: z.object({ jenis: jenisKelola, id: uuidOpsi }),
+  kelola_buat: z.object({ jenis: jenisKelola, nilai: nilaiKelola }),
+  kelola_ubah: z.object({ jenis: jenisKelola, id: uuid, nilai: nilaiKelola }),
+  kelola_hapus: z.object({ jenis: jenisKelola, id: uuid }),
+  izin_kerja_cabut: z.object({ id: uuid, alasan: teks(300) }),
   // Proyek: jadwal
   jadwal_simpan: z
     .object({ id: uuidOpsi, projectId: uuid, nama: teks(200), mulai: tanggal, selesai: tanggal, bobot: z.coerce.number().min(0.1).max(100), urutan: z.coerce.number().int().min(0).max(999).optional() })
@@ -144,6 +154,27 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
   wajibInternal(ctx);
   switch (aksi) {
     // ------------------------------------------------------------- jadwal
+    case "kelola_baca": {
+      const d = data as D<"kelola_baca">;
+      return { ...(await bacaKelola(ctx, d.jenis, d.id)) };
+    }
+    case "kelola_buat": {
+      const d = data as D<"kelola_buat">;
+      return buatKelola(ctx, d.jenis, d.nilai);
+    }
+    case "kelola_ubah": {
+      const d = data as D<"kelola_ubah">;
+      return ubahKelola(ctx, d.jenis, d.id, d.nilai);
+    }
+    case "kelola_hapus": {
+      const d = data as D<"kelola_hapus">;
+      return hapusKelola(ctx, d.jenis, d.id);
+    }
+    case "izin_kerja_cabut": {
+      const d = data as D<"izin_kerja_cabut">;
+      return cabutIzinKerja(ctx, d.id, d.alasan);
+    }
+
     case "jadwal_simpan": {
       const d = data as D<"jadwal_simpan">;
       wajibPeran(ctx, [...KELOLA_PROYEK], d.projectId);

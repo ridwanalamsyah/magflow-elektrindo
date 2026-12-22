@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { UnggahBerkas } from "@/components/kantor/unggah-berkas";
@@ -390,6 +392,7 @@ export async function Rapat({ ctx, id, kelola, bolehDok }: { ctx: Ctx; id: strin
                       {r.status === "terbuka" && <TombolAksi aksi="risiko_status" payload={{ id: r.id as string, status: "dimitigasi" }} label="Dimitigasi" />}
                       {r.status !== "ditutup" && <TombolAksi aksi="risiko_status" payload={{ id: r.id as string, status: "ditutup" }} label="Tutup" />}
                       {r.status === "ditutup" && <TombolAksi aksi="risiko_status" payload={{ id: r.id as string, status: "terbuka" }} label="Buka lagi" varian="kedua" />}
+                      <Kelola jenis="risiko" id={r.id as string} />
                     </div>
                   )}
                 </Sel>
@@ -432,7 +435,7 @@ export async function Rapat({ ctx, id, kelola, bolehDok }: { ctx: Ctx; id: strin
                       {m.peserta ? ` · ${m.peserta as string}` : ""}
                     </p>
                   </div>
-                  {kelola && <TombolAksi aksi="notulen_hapus" payload={{ id: m.id as string }} label="Hapus" varian="bahaya" tahan />}
+                  {bolehKelola(ctx, "notulen", id) && <Kelola jenis="notulen" id={m.id as string} />}
                 </div>
                 <p className="mt-2 text-label whitespace-pre-line text-teks-2">{m.isi as string}</p>
                 {m.keputusan ? (

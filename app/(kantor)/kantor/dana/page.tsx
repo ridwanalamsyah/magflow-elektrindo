@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
@@ -104,6 +106,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
                             </>
                           )}
                           {d.status === "disetujui" && keuangan && <TombolAksi aksi="dana_cairkan" payload={{ id: d.id as string }} label="Tandai sudah cair" varian="utama" tahan />}
+                          {d.status === "menunggu" && d.diajukan_oleh === ctx.pegawai.id && bolehKelola(ctx, "dana", s?.project_id as string | undefined) && <Kelola jenis="dana" id={d.id as string} />}
                         </div>
                         {d.status === "dicairkan" && keuangan && (
                           <div className="mt-2 max-w-xs">

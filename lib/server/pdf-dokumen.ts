@@ -1,11 +1,13 @@
 import type { PDFDocument, PDFImage } from "pdf-lib";
 import { degrees, rgb } from "pdf-lib";
-import { A4, ABU, ABU_MUDA, gambarTtd, Hal, kaki, kopSurat, siapkan, type Font, type Profil } from "@/lib/server/pdf-tagihan";
+import { A4, ABU, ABU_MUDA, gambarTtd, Hal, HIJAU, kaki, kopInvoice, siapkan, type Font, type Profil } from "@/lib/server/pdf-tagihan";
 import { tanggalSurat } from "@/lib/tagihan";
 
 /**
  * Dokumen resmi berkop surat yang dipakai bersama: penawaran, PO, BAST,
  * surat jalan, laporan proyek, laporan insiden, laporan produksi PLTS.
+ * Bentuknya mengikuti invoice asli perusahaan: kop sama, kotak bergaris hitam,
+ * kepala tabel putih huruf kapital tebal, total abu-abu dan hijau.
  * Tata letak mengalir otomatis ke halaman berikutnya.
  */
 
@@ -53,16 +55,22 @@ export interface Dokumen {
   capAir?: string;
 }
 
-const L = 48;
-const BIRU = rgb(0.055, 0.1, 0.2);
+const L = 24;
 const BATAS_BAWAH = 62;
+const TEBAL = 1.1;
+const TIPIS = 0.5;
+const SEL = 8.6;
+/** Teks surat sedikit masuk dari garis kotak. */
+const INSET = 6;
 
 class Penulis {
   hal!: Hal;
   y = 0;
   halaman: Hal[] = [];
   readonly W = A4[0];
-  readonly R = A4[0] - L;
+  readonly R = A4[0] - 22;
+  /** Kotak terakhir masih menempel: kotak berikutnya menyambung tanpa jarak, seperti di invoice. */
+  sambung = false;
 
   constructor(
     readonly pdf: PDFDocument,
@@ -86,7 +94,7 @@ class Penulis {
       });
     }
     if (pertama) {
-      this.y = kopSurat(this.hal, this.d) + 4;
+      this.y = kopInvoice(this.hal, this.d);
     } else {
       // Kepala ringkas di halaman lanjutan.
       this.hal.t(this.d.profil.nama, L, 40, { size: 8.5, font: this.f.tebal, warna: ABU });
@@ -95,6 +103,7 @@ class Penulis {
       this.y = 66;
     }
     kaki(this.hal, this.d);
+    this.sambung = false;
   }
 
   /** Pastikan masih ada ruang setinggi `t`; bila tidak, pindah halaman. */
@@ -123,46 +132,66 @@ class Penulis {
     return n * size * 1.35;
   }
 
+  /** Kotak judul seperti "INVOICE", disusul baris nomor dan tanggal. */
   judulDokumen() {
     const h = this.hal;
     const cx = this.W / 2;
-    h.t(this.d.judul.toUpperCase(), cx, this.y + 8, { size: 13, font: this.f.tebal, tengah: true, garisBawah: true });
-    this.y += 22;
-    if (this.d.nomor) {
-      h.t(`Nomor: ${this.d.nomor}`, cx, this.y + 2, { size: 9.5, tengah: true });
-      this.y += 14;
+    const tinggi = this.d.subjudul ? 66 : 52;
+    h.kotak(L, this.y, this.R - L, tinggi, { tebal: TEBAL });
+    h.t(this.d.judul.toUpperCase(), cx, this.y + 30, { size: 11, font: this.f.tebal, tengah: true, garisBawah: true });
+    if (this.d.subjudul) h.t(this.d.subjudul, cx, this.y + 49, { size: 8, font: this.f.tebal, tengah: true });
+    this.y += tinggi;
+    const meta = [this.d.nomor ? ["Nomor", this.d.nomor] : null, this.d.tanggal ? ["Tanggal", tanggalSurat(this.d.tanggal)] : null].filter((x): x is string[] => !!x);
+    if (meta.length) {
+      const w = (this.R - L) / meta.length;
+      h.kotak(L, this.y, this.R - L, 16, { tebal: TEBAL });
+      meta.forEach(([k, v], i) => {
+        const x = L + w * i;
+        if (i) h.garis(x, this.y, x, this.y + 16, TIPIS);
+        h.t(k, x + INSET, this.y + 11.3, { size: SEL, font: this.f.tebal });
+        h.t(`:  ${v}`, x + 62, this.y + 11.3, { size: SEL });
+      });
+      this.y += 16;
     }
-    if (this.d.subjudul) {
-      h.t(this.d.subjudul, cx, this.y + 2, { size: 8.5, tengah: true, warna: ABU });
-      this.y += 13;
-    }
-    this.y += 12;
+    this.sambung = true;
+  }
+
+  /** Jarak sebelum teks setelah kotak. */
+  lepas(jarak = 12) {
+    if (this.sambung) this.y += jarak;
+    this.sambung = false;
   }
 
   blok(b: Blok, gambar: Map<Uint8Array, PDFImage | null>) {
     const h = () => this.hal;
     const lebar = this.R - L;
+    const tebal = this.f.tebal;
+    const xt = L + INSET;
+    const wt = lebar - INSET * 2;
     switch (b.tipe) {
       case "jarak":
+        this.lepas(8);
         this.y += b.tinggi;
         return;
       case "judul": {
+        this.lepas(8);
         // Judul tidak boleh tertinggal sendirian di bawah halaman: sisakan ruang untuk kepala tabel + satu baris.
         this.ruang(84);
         this.y += 6;
-        h().kotak(L, this.y - 9, 3, 13, { isi: BIRU, garis: null });
-        h().t(b.teks, L + 9, this.y + 1, { size: 10.5, font: this.f.tebal });
-        this.y += 16;
+        h().t(b.teks.toUpperCase(), xt, this.y + 5, { size: 9, font: tebal });
+        this.y += 13;
         return;
       }
       case "paragraf": {
-        const size = b.kecil ? 8 : 9.5;
-        const t = this.tingginyaTeks(b.teks, lebar, size);
+        this.lepas();
+        const size = b.kecil ? 8.4 : 9.6;
+        const font = b.kecil ? this.f.miring : this.f.reg;
+        const t = this.tingginyaTeks(b.teks, wt, size, font);
         if (t < 200) this.ruang(t + 4);
         for (const par of b.teks.split(/\r?\n/)) {
-          for (const baris of pecah(this, par, lebar, size)) {
+          for (const baris of pecah(this, par, wt, size, font)) {
             this.ruang(size * 1.4);
-            h().t(baris, L, this.y + size, { size, warna: b.abu ? ABU : undefined });
+            h().t(baris, xt, this.y + size, { size, font, warna: b.abu ? ABU : undefined });
             this.y += size * 1.4;
           }
         }
@@ -170,47 +199,61 @@ class Penulis {
         return;
       }
       case "kv": {
-        const wl = b.lebarLabel ?? 130;
-        for (const [k, v] of b.baris) {
-          const t = Math.max(13, this.tingginyaTeks(v || "-", lebar - wl - 12, 9.5));
-          this.ruang(t);
-          h().t(k, L, this.y + 9.5, { size: 9.5, warna: ABU });
-          h().t(":", L + wl, this.y + 9.5, { size: 9.5, warna: ABU });
-          h().bungkus(v || "-", L + wl + 10, this.y + 9.5, lebar - wl - 12, { size: 9.5 });
-          this.y += t + 2;
-        }
-        this.y += 8;
+        const wl = Math.max(b.lebarLabel ?? 110, ...b.baris.map(([k]) => h().lebar(k, SEL, tebal) + INSET + 12));
+        b.baris.forEach(([k, v], i) => {
+          const isi = pecah(this, v || "-", lebar - wl - 14, SEL);
+          const t = isi.length * 11.4 + 5;
+          if (this.ruang(t)) h().garis(L, this.y, this.R, this.y, TEBAL);
+          const y = this.y;
+          h().t(k, xt, y + 11, { size: SEL, font: tebal });
+          h().t(":", L + wl - 8, y + 11, { size: SEL, font: tebal });
+          isi.forEach((s, n) => h().t(s, L + wl + 6, y + 11 + n * 11.4, { size: SEL }));
+          h().garis(L, y, L, y + t, TEBAL);
+          h().garis(this.R, y, this.R, y + t, TEBAL);
+          h().garis(L + wl, y, L + wl, y + t, TIPIS);
+          if (i === 0) h().garis(L, y, this.R, y, TEBAL);
+          this.y += t;
+          h().garis(L, this.y, this.R, this.y, i === b.baris.length - 1 ? TEBAL : TIPIS);
+        });
+        this.sambung = true;
         return;
       }
       case "ringkasan": {
         const n = b.item.length;
         if (!n) return;
-        const gap = 8;
-        const w = (lebar - gap * (n - 1)) / n;
-        this.ruang(52);
+        const w = lebar / n;
+        this.ruang(38);
+        h().kotak(L, this.y, lebar, 38, { tebal: TEBAL });
         b.item.forEach((it, i) => {
-          const x = L + i * (w + gap);
-          h().kotak(x, this.y, w, 44, { isi: rgb(0.96, 0.97, 0.99), garis: ABU_MUDA });
-          h().t(it.label, x + 9, this.y + 15, { size: 7.5, warna: ABU });
-          const [teks, size] = pas(this, it.nilai, w - 18, 12.5, 9, this.f.tebal);
-          h().t(teks, x + 9, this.y + 33, { size, font: this.f.tebal });
+          const x = L + i * w;
+          if (i) h().garis(x, this.y, x, this.y + 38, TIPIS);
+          h().t(potong(this, it.label.toUpperCase(), w - 8, 7.4, tebal), x + w / 2, this.y + 13, { size: 7.4, font: tebal, tengah: true });
+          const [teks, size] = pas(this, it.nilai, w - 10, 12, 8, tebal);
+          h().t(teks, x + w / 2, this.y + 29, { size, font: tebal, tengah: true });
         });
-        this.y += 54;
+        this.y += 38;
+        this.sambung = true;
         return;
       }
       case "tabel": {
         const total = b.kolom.reduce((s, k) => s + k.lebar, 0);
         const ws = b.kolom.map((k) => (k.lebar / total) * lebar);
         const xs = ws.map((_, i) => L + ws.slice(0, i).reduce((s, v) => s + v, 0));
+        const tegak = (y: number, t: number) => {
+          h().garis(L, y, L, y + t, TEBAL);
+          h().garis(this.R, y, this.R, y + t, TEBAL);
+          for (const x of xs.slice(1)) h().garis(x, y, x, y + t, TIPIS);
+        };
         const kepala = () => {
-          const tk = Math.max(...b.kolom.map((k, i) => this.tingginyaTeks(k.judul, ws[i] - 10, 8, this.f.tebal))) + 8;
-          h().kotak(L, this.y, lebar, tk, { isi: BIRU, garis: null });
-          b.kolom.forEach((k, i) => {
-            const x = k.kanan ? xs[i] + ws[i] - 5 : k.tengah ? xs[i] + ws[i] / 2 : xs[i] + 5;
-            let yy = this.y + 12;
-            for (const baris of pecah(this, k.judul, ws[i] - 10, 8, this.f.tebal)) {
-              h().t(baris, x, yy, { size: 8, font: this.f.tebal, warna: rgb(1, 1, 1), kanan: k.kanan, tengah: k.tengah });
-              yy += 10.8;
+          const judul = b.kolom.map((k, i) => pecah(this, k.judul.toUpperCase(), ws[i] - 6, 8, tebal));
+          const tk = Math.max(...judul.map((g) => g.length)) * 10.4 + 9;
+          h().kotak(L, this.y, lebar, tk, { tebal: TEBAL });
+          judul.forEach((g, i) => {
+            if (i) h().garis(xs[i], this.y, xs[i], this.y + tk, TIPIS);
+            let yy = this.y + tk / 2 - (g.length * 10.4) / 2 + 8;
+            for (const s of g) {
+              h().t(s, xs[i] + ws[i] / 2, yy, { size: 8, font: tebal, tengah: true });
+              yy += 10.4;
             }
           });
           this.y += tk;
@@ -218,71 +261,88 @@ class Penulis {
         this.ruang(48);
         kepala();
         if (!b.baris.length) {
-          h().kotak(L, this.y, lebar, 22, { garis: ABU_MUDA });
-          h().t(b.kosong ?? "Tidak ada data.", L + lebar / 2, this.y + 14, { size: 8.5, warna: ABU, tengah: true });
-          this.y += 22;
+          h().kotak(L, this.y, lebar, 24, { tebal: TEBAL });
+          h().t(b.kosong ?? "Tidak ada data.", L + lebar / 2, this.y + 15, { size: SEL, warna: ABU, tengah: true });
+          this.y += 24;
         }
         b.baris.forEach((r, ri) => {
-          const garisSel = r.map((s, i) => pecah(this, s ?? "", ws[i] - 10, 8.5));
-          const t = Math.max(...garisSel.map((g) => g.length)) * 11.2 + 7;
-          if (this.ruang(t)) kepala();
-          if (ri % 2 === 1) h().kotak(L, this.y, lebar, t, { isi: rgb(0.975, 0.978, 0.985), garis: null });
+          const garisSel = r.map((s, i) => pecah(this, s ?? "", ws[i] - 9, SEL));
+          let t = Math.max(...garisSel.map((g) => g.length)) * 11.4 + 6;
+          // Tabel satu baris (penawaran, PO) diberi ruang kosong seperti invoice.
+          if (b.baris.length === 1 && b.total?.length) t = Math.max(t, 78);
+          if (this.y + t > h().h - BATAS_BAWAH) {
+            h().garis(L, this.y, this.R, this.y, TEBAL);
+            this.ruang(t);
+            kepala();
+          }
           garisSel.forEach((gs, i) => {
             const k = b.kolom[i];
-            const x = k.kanan ? xs[i] + ws[i] - 5 : k.tengah ? xs[i] + ws[i] / 2 : xs[i] + 5;
-            let yy = this.y + 12;
-            for (const g of gs) {
-              h().t(g, x, yy, { size: 8.5, kanan: k.kanan, tengah: k.tengah });
-              yy += 11.2;
-            }
+            const x = k.kanan ? xs[i] + ws[i] - 4 : k.tengah ? xs[i] + ws[i] / 2 : xs[i] + 4;
+            gs.forEach((g, n) => {
+              // Kode panjang tanpa spasi dikecilkan agar tidak melewati garis kolom.
+              const [teks, size] = pas(this, g, ws[i] - 7, SEL, 6);
+              h().t(teks, x, this.y + 11.6 + n * 11.4, { size, kanan: k.kanan, tengah: k.tengah });
+            });
           });
+          tegak(this.y, t);
           this.y += t;
-          h().garis(L, this.y, this.R, this.y, 0.4, ABU_MUDA);
+          const akhir = ri === b.baris.length - 1;
+          h().garis(L, this.y, this.R, this.y, akhir ? TEBAL : 0.35, akhir ? undefined : ABU);
         });
         if (b.total?.length) {
-          this.ruang(b.total.length * 16 + 6);
-          this.y += 4;
-          for (const t of b.total) {
-            const f = t.tebal ? this.f.tebal : this.f.reg;
-            if (t.tebal) h().kotak(this.R - 230, this.y - 1, 230, 17, { isi: rgb(0.93, 0.95, 0.99), garis: null });
-            h().t(t.label, this.R - 120, this.y + 11, { size: 9, font: f, kanan: true, warna: t.tebal ? undefined : ABU });
-            h().t(t.nilai, this.R - 5, this.y + 11, { size: 9.5, font: f, kanan: true });
-            this.y += 17;
-          }
+          const rr = 15;
+          if (this.ruang(b.total.length * rr + 2)) h().garis(L, this.y, this.R, this.y, TEBAL);
+          const wNilai = ws[ws.length - 1];
+          const xa = Math.min(this.R - 250, this.R - wNilai - 100);
+          const xn = this.R - Math.max(110, Math.min(wNilai, 150));
+          const y0 = this.y;
+          b.total.forEach((t, i) => {
+            const isi = t.tebal ? HIJAU : i === 0 ? ABU_MUDA : undefined;
+            if (isi) h().kotak(xa, this.y, this.R - xa, rr, { isi, garis: null });
+            if (i) h().garis(xa, this.y, this.R, this.y, TIPIS);
+            h().t(t.label.toUpperCase(), xa + 5, this.y + 10.8, { size: SEL, font: tebal });
+            h().t(t.nilai, this.R - 4, this.y + 10.8, { size: SEL, font: tebal, kanan: true });
+            this.y += rr;
+          });
+          h().garis(xn, y0, xn, this.y, TIPIS);
+          h().kotak(xa, y0, this.R - xa, this.y - y0, { tebal: TEBAL });
+          h().kotak(L, y0, lebar, this.y - y0, { tebal: TEBAL });
         }
-        this.y += 12;
+        this.sambung = true;
         return;
       }
       case "qr": {
         const img = gambar.get(b.gambar);
+        this.lepas();
         this.ruang(84);
-        if (img) h().p.drawImage(img, { x: L, y: h().h - this.y - 74, width: 74, height: 74 });
-        h().t(b.judul, L + 88, this.y + 28, { size: 9.5, font: this.f.tebal });
-        h().bungkus(b.teks, L + 88, this.y + 43, lebar - 88, { size: 8.5, warna: ABU });
+        if (img) h().p.drawImage(img, { x: xt, y: h().h - this.y - 74, width: 74, height: 74 });
+        h().t(b.judul, xt + 88, this.y + 28, { size: 9.5, font: this.f.tebal });
+        h().bungkus(b.teks, xt + 88, this.y + 43, wt - 88, { size: 8.5, warna: ABU });
         this.y += 84;
         return;
       }
       case "foto": {
         const img = b.gambar.map((g) => gambar.get(g)).filter((g): g is PDFImage => !!g);
         if (!img.length) return;
+        this.lepas();
         const kol = 3;
         const gap = 8;
-        const w = (lebar - gap * (kol - 1)) / kol;
+        const w = (wt - gap * (kol - 1)) / kol;
         const tinggi = w * 0.75;
         for (let i = 0; i < img.length; i += kol) {
           this.ruang(tinggi + 8);
           img.slice(i, i + kol).forEach((g, j) => {
-            const x = L + j * (w + gap);
+            const x = xt + j * (w + gap);
             const s = Math.min(w / g.width, tinggi / g.height);
             const gw = g.width * s;
             const gh = g.height * s;
-            h().kotak(x, this.y, w, tinggi, { isi: rgb(0.96, 0.96, 0.97), garis: ABU_MUDA });
+            h().kotak(x, this.y, w, tinggi, { tebal: 0.8 });
             h().p.drawImage(g, { x: x + (w - gw) / 2, y: h().h - this.y - (tinggi + gh) / 2, width: gw, height: gh });
           });
           this.y += tinggi + gap;
         }
         if (b.keterangan) {
-          h().t(b.keterangan, L, this.y + 7, { size: 7.5, warna: ABU });
+          h().t(b.keterangan, xt, this.y + 7, { size: 7.5, warna: ABU });
           this.y += 12;
         }
         this.y += 6;
@@ -297,18 +357,19 @@ class Penulis {
     const lebar = this.R - L;
     const w = n === 1 ? 220 : lebar / n;
     const imgs = await Promise.all(list.map((p) => (p.perusahaan ? Promise.resolve(ttdPerusahaan) : gambarTtd(this.pdf, p.gambar ?? null))));
+    this.lepas(8);
     this.y += 10;
     this.ruang(150);
     const h = this.hal;
     if (this.d.tanggal) {
-      h.t(`${this.d.profil.kota_surat}, ${tanggalSurat(this.d.tanggal)}`, this.R, this.y + 6, { size: 9.5, kanan: true });
+      h.t(`${this.d.profil.kota_surat}, ${tanggalSurat(this.d.tanggal)}`, n === 1 ? this.R - 110 : this.R - INSET, this.y + 6, { size: 9, font: this.f.tebal, kanan: n > 1, tengah: n === 1 });
       this.y += 20;
     }
     const y0 = this.y;
     list.forEach((p, i) => {
       // Satu penanda: rata kanan seperti surat resmi; lebih dari satu: dibagi rata.
       const cx = n === 1 ? this.R - 110 : L + w * i + w / 2;
-      h.t(p.peran, cx, y0 + 6, { size: 9.5, tengah: true });
+      h.t(p.peran, cx, y0 + 6, { size: 9, font: this.f.tebal, tengah: true });
       if (p.instansi) {
         const [teks, size] = pas(this, p.instansi, w - 8, 9.5, 7, this.f.tebal);
         h.t(teks, cx, y0 + 19, { size, font: this.f.tebal, tengah: true });
@@ -319,10 +380,12 @@ class Penulis {
         const s = Math.min(maxW / img.width, 62 / img.height);
         h.p.drawImage(img, { x: cx - (img.width * s) / 2, y: h.h - (y0 + 92), width: img.width * s, height: img.height * s });
       }
-      const nama = p.nama || "(.................................)";
+      const nama = p.nama;
       const [teksNama, sizeNama] = pas(this, nama, w - 8, 9.5, 7.5, this.f.tebal);
-      h.t(teksNama, cx, y0 + 106, { size: sizeNama, font: this.f.tebal, tengah: true, garisBawah: !!p.nama });
-      if (p.jabatan) h.t(potong(this, p.jabatan, w - 12, 8.5), cx, y0 + 119, { size: 8.5, tengah: true, warna: ABU });
+      if (nama) h.t(teksNama, cx, y0 + 104, { size: sizeNama, font: this.f.tebal, tengah: true });
+      const wg = Math.min(178, w - 24) / 2;
+      h.garis(cx - wg, y0 + 108, cx + wg, y0 + 108, 0.8);
+      if (p.jabatan) h.t(potong(this, p.jabatan.toUpperCase(), w - 12, 8, this.f.tebal), cx, y0 + 119, { size: 8, font: this.f.tebal, tengah: true });
       if (p.tanggal) h.t(p.tanggal, cx, y0 + 131, { size: 7.5, tengah: true, warna: ABU });
     });
     this.y = y0 + 142;
@@ -392,9 +455,10 @@ export async function buatDokumenResmi(d: Dokumen): Promise<Uint8Array> {
   for (const b of d.blok) w.blok(b, gambar);
   if (d.penanda?.length) await w.penanda(d.penanda, ttd);
   if (d.catatanAkhir) {
+    w.lepas(4);
     w.ruang(30);
     w.y += 8;
-    w.hal.bungkus(d.catatanAkhir, L, w.y + 8, w.R - L, { size: 7.5, warna: ABU });
+    w.hal.bungkus(d.catatanAkhir, L + INSET, w.y + 8, w.R - L - INSET * 2, { size: 7.5, warna: ABU });
   }
   w.nomorHalaman();
   return pdf.save();

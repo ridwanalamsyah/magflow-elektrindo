@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { UnggahBerkas } from "@/components/kantor/unggah-berkas";
@@ -190,6 +192,7 @@ export async function Jaminan({ ctx }: { ctx: Ctx }) {
                               <TombolAksi aksi="jaminan_status" payload={{ id: r.id as string, status: "diklaim" }} label="Diklaim" varian="bahaya" tahan />
                             </>
                           )}
+                          {bolehKelola(ctx, "jaminan") && <Kelola jenis="jaminan" id={r.id as string} />}
                         </div>
                       </Sel>
                     </tr>
@@ -261,7 +264,7 @@ export async function NomorSurat({ ctx }: { ctx: Ctx }) {
         {(data ?? []).length === 0 ? (
           <Kosong>Belum ada nomor surat.</Kosong>
         ) : (
-          <Tabel kepala={["Nomor", "Tanggal", "Perihal", "Tujuan", "Dibuat"]}>
+          <Tabel kepala={["Nomor", "Tanggal", "Perihal", "Tujuan", "Dibuat", ""]}>
             {((data ?? []) as R[]).map((s) => (
               <tr key={s.id as string}>
                 <Sel>
@@ -274,6 +277,7 @@ export async function NomorSurat({ ctx }: { ctx: Ctx }) {
                 </Sel>
                 <Sel>{s.tujuan as string}</Sel>
                 <Sel>{nama.get(s.dibuat_oleh as string) ?? "–"}</Sel>
+                <Sel kanan>{bolehKelola(ctx, "nomor_surat") && <Kelola jenis="nomor_surat" id={s.id as string} />}</Sel>
               </tr>
             ))}
           </Tabel>

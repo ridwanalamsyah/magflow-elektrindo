@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { GeserKeAktif, Hitung, TabGeser } from "@/components/kantor/gerak";
+import { Hitung, TabGeser } from "@/components/kantor/gerak";
+import { PilihBagian } from "@/components/kantor/pilih-bagian";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
@@ -230,9 +231,11 @@ export function Tab({ item, aktif }: { item: { id: string; label: string; href: 
 
 /** Saringan data di halaman yang sama (jenis, tahun, status). Satu bentuk untuk semua halaman; pindah halaman memakai `Tab`. */
 export function Saring({ item, aktif, label = "Saring" }: { item: { id: string; label: React.ReactNode; href: string }[]; aktif: string; label?: string }) {
+  const banyak = item.length > 4;
   return (
-    <nav aria-label={label} className="geser-pudar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-      <GeserKeAktif aktif={aktif} />
+    <>
+    {banyak && <PilihBagian item={item} aktif={aktif} judul={label} className="mb-4 md:hidden" />}
+    <nav aria-label={label} className={`mb-4 flex-wrap gap-2 ${banyak ? "hidden md:flex" : "flex"}`}>
       {item.map((s) => (
         <Link
           key={s.id}
@@ -248,6 +251,7 @@ export function Saring({ item, aktif, label = "Saring" }: { item: { id: string; 
         </Link>
       ))}
     </nav>
+    </>
   );
 }
 

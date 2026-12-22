@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
@@ -30,6 +32,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
   const sid = (sites ?? []).map((s) => s.id as string);
   const sidQ = sid.length ? sid : ["00000000-0000-0000-0000-000000000000"];
   const namaSite = new Map((sites ?? []).map((s) => [s.id as string, s.nama as string]));
+  const proyekSite = new Map((sites ?? []).map((s) => [s.id as string, s.project_id as string]));
   const { data: emp } = await ctx.admin.from("employees").select("id, nama");
   const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
   const kelola = punya(ctx, ["hse", "direktur"]);
@@ -95,7 +98,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
               </ul>
             </Bagian>
           )}
-          <Bagian judul="Insiden" rapat>
+          <Bagian judul="Insiden" rapat aksi={bolehKelola(ctx, "insiden") ? <Kelola jenis="insiden" label="Catat insiden" utama /> : undefined}>
             {(insiden ?? []).length === 0 ? (
               <div className="px-5 pb-5">
                 <Kosong>Belum ada insiden dilaporkan.</Kosong>
@@ -133,6 +136,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
                         {kelola && i.status !== "ditutup" && (
                           <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "ditutup" }} label="Tutup" alasan={{ label: "Tindakan perbaikan yang sudah dilakukan", wajib: true }} kunciAlasan="tindakan" />
                         )}
+                        {i.status !== "ditutup" && bolehKelola(ctx, "insiden", proyekSite.get(i.site_id as string)) && <Kelola jenis="insiden" id={i.id as string} />}
                       </div>
                     </li>
                   );
@@ -148,6 +152,8 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
     </>
   );
 }
+
+const butirGagal = (b: unknown) => (Array.isArray(b) ? b.filter((x) => x && typeof x === "object" && (x as { ok?: boolean }).ok === false).length : 0);
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
 
@@ -190,7 +196,7 @@ async function Izin({
                   </Lencana>
                 </Sel>
                 <Sel kanan>
-                  {!p.siap_energize && !ck(p.cek_orang_1) && <TombolAksi aksi="padam_hapus" payload={{ id: p.id }} label="Hapus" varian="bahaya" tahan />}
+                  {!p.siap_energize && !ck(p.cek_orang_1) && bolehKelola(ctx, "padam") && <Kelola jenis="padam" id={p.id as string} />}
                 </Sel>
               </tr>
             ))}
@@ -212,11 +218,11 @@ async function Izin({
           />
         </Bagian>
       )}
-      <Bagian judul="Izin kerja">
+      <Bagian judul="Izin kerja" keterangan="Pemasang gembok menandai dicabut dari aplikasi. HSE bisa mencabut dari sini bila pemasang berhalangan." aksi={bolehKelola(ctx, "izin_kerja") ? <Kelola jenis="izin_kerja" label="Buat izin kerja" utama /> : undefined}>
         {(izin ?? []).length === 0 ? (
           <Kosong>Belum ada izin kerja.</Kosong>
         ) : (
-          <Tabel kepala={["Izin", "Pemasang LOTO", "Berlaku", "Status"]}>
+          <Tabel kepala={["Izin", "Pemasang LOTO", "Berlaku", "Status", ""]}>
             {(izin ?? []).map((w) => (
               <tr key={w.id as string}>
                 <Sel>
@@ -229,6 +235,14 @@ async function Izin({
                 <Sel>{w.mulai ? `${waktu(w.mulai as string)}${w.selesai ? ` sampai ${waktu(w.selesai as string)}` : ""}` : "–"}</Sel>
                 <Sel>
                   <Lencana nada={w.status === "aktif" ? "aksen" : "netral"}>{w.status === "aktif" ? "Aktif" : "Dicabut"}</Lencana>
+                </Sel>
+                <Sel kanan>
+                  {w.status === "aktif" && (
+                    <span className="inline-flex flex-wrap justify-end gap-2">
+                      {punya(ctx, ["hse", "direktur"]) && <TombolAksi aksi="izin_kerja_cabut" payload={{ id: w.id }} label="Cabut" varian="bahaya" alasan={{ label: "Alasan dan siapa yang memastikan gembok sudah dilepas", wajib: true }} />}
+                      {bolehKelola(ctx, "izin_kerja") && <Kelola jenis="izin_kerja" id={w.id as string} />}
+                    </span>
+                  )}
                 </Sel>
               </tr>
             ))}
@@ -244,7 +258,7 @@ async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[];
   const [{ data: tbm }, { data: ftw }, { data: insp }] = await Promise.all([
     ctx.sb.from("toolbox_meetings").select("id, site_id, tanggal, topik, pemimpin_id, peserta, nomor_izin, loto_terpasang, pembumian_terpasang").in("site_id", sidQ).gte("tanggal", tujuh).order("tanggal", { ascending: false }),
     ctx.sb.from("fit_to_work_checks").select("id, employee_id, site_id, tanggal, tidur_cukup, tidak_sakit, tidak_obat_kantuk, siap_ketinggian, perlu_perhatian_hse").in("site_id", sidQ).gte("tanggal", tujuh).eq("perlu_perhatian_hse", true).order("tanggal", { ascending: false }),
-    ctx.sb.from("inspections").select("id, site_id, jenis, catatan, petugas_id, created_at").in("site_id", sidQ).order("created_at", { ascending: false }).limit(20),
+    ctx.sb.from("inspections").select("id, site_id, jenis, butir, catatan, petugas_id, created_at").in("site_id", sidQ).order("created_at", { ascending: false }).limit(20),
   ]);
   const JENIS: Record<string, string> = { k3: "Inspeksi K3", tamu: "Tamu proyek", limbah_b3: "Limbah B3" };
   return (
@@ -268,11 +282,11 @@ async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[];
           </ul>
         )}
       </Bagian>
-      <Bagian judul="Toolbox meeting 7 hari terakhir">
+      <Bagian judul="Toolbox meeting 7 hari terakhir" aksi={bolehKelola(ctx, "toolbox") ? <Kelola jenis="toolbox" label="Catat toolbox" utama /> : undefined}>
         {(tbm ?? []).length === 0 ? (
           <Kosong>Belum ada toolbox meeting minggu ini.</Kosong>
         ) : (
-          <Tabel kepala={["Topik", "Pemimpin", "Peserta", "Isolasi"]}>
+          <Tabel kepala={["Topik", "Pemimpin", "Peserta", "Isolasi", ""]}>
             {(tbm ?? []).map((m) => (
               <tr key={m.id as string}>
                 <Sel>
@@ -285,25 +299,30 @@ async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[];
                 <Sel>{nama.get(m.pemimpin_id as string)}</Sel>
                 <Sel>{((m.peserta as string[]) ?? []).length} orang</Sel>
                 <Sel>{m.nomor_izin ? [m.loto_terpasang ? "LOTO" : null, m.pembumian_terpasang ? "pembumian" : null].filter(Boolean).join(" dan ") || <span className="text-bahaya">Belum lengkap</span> : "–"}</Sel>
+                <Sel kanan>{bolehKelola(ctx, "toolbox") && <Kelola jenis="toolbox" id={m.id as string} />}</Sel>
               </tr>
             ))}
           </Tabel>
         )}
       </Bagian>
-      <Bagian judul="Inspeksi terbaru">
+      <Bagian judul="Inspeksi terbaru" aksi={bolehKelola(ctx, "inspeksi") ? <Kelola jenis="inspeksi" label="Catat inspeksi" utama /> : undefined}>
         {(insp ?? []).length === 0 ? (
           <Kosong>Belum ada inspeksi.</Kosong>
         ) : (
           <ul className="divide-y divide-garis">
             {(insp ?? []).map((i) => (
-              <li key={i.id as string} className="py-2.5 first:pt-0 last:pb-0">
+              <li key={i.id as string} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
                 <p className="text-label font-medium text-teks">
                   {JENIS[i.jenis as string] ?? i.jenis} · {namaSite.get(i.site_id as string)}
                 </p>
                 <p className="text-[12px] text-samar">
                   {nama.get(i.petugas_id as string)} · {formatTanggalPendek(i.created_at as string, false)}
+                  {butirGagal(i.butir) ? <span className="text-bahaya"> · {butirGagal(i.butir)} temuan</span> : null}
                   {i.catatan ? ` · ${i.catatan}` : ""}
                 </p>
+                </div>
+                {bolehKelola(ctx, "inspeksi") && <Kelola jenis="inspeksi" id={i.id as string} />}
               </li>
             ))}
           </ul>

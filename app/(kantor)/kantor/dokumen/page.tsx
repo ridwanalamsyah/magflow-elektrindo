@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { UnggahDokumen } from "@/components/kantor/unggah-dokumen";
@@ -164,6 +166,12 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
   const { data } = await ctx.sb.from("test_templates").select("id, nama, deskripsi, batas_galat, kolom, status, dipakai").order("status").order("nama");
   return (
     <div className="space-y-4">
+      {bolehKelola(ctx, "template_uji") && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-xl text-label text-teks-2">Template baru tersimpan sebagai draf. Aktifkan agar muncul di aplikasi teknisi.</p>
+          <Kelola jenis="template_uji" label="Buat template uji" utama />
+        </div>
+      )}
       {(data ?? []).length === 0 ? (
         <Kosong>Belum ada template.</Kosong>
       ) : (
@@ -178,6 +186,7 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
                 <span className="flex items-center gap-2">
                   <Lencana nada={t.status === "aktif" ? "baik" : "netral"}>{t.status === "aktif" ? "Aktif di aplikasi" : "Draf"}</Lencana>
                   {kelola && <TombolAksi aksi="template_status" payload={{ id: t.id, status: t.status === "aktif" ? "draf" : "aktif" }} label={t.status === "aktif" ? "Jadikan draf" : "Aktifkan"} />}
+                  {kelola && !Number(t.dipakai) && bolehKelola(ctx, "template_uji") && <Kelola jenis="template_uji" id={t.id as string} />}
                 </span>
               }
             >

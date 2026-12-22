@@ -90,8 +90,8 @@ const A4L: [number, number] = [841.89, 595.28];
 export const HITAM = rgb(0.08, 0.08, 0.1);
 export const ABU = rgb(0.4, 0.4, 0.45);
 export const GARIS = rgb(0.15, 0.15, 0.18);
-const KUNING = rgb(1, 0.96, 0.45);
-const HIJAU = rgb(0.6, 0.82, 0.45);
+export const KUNING = rgb(1, 0.96, 0.45);
+export const HIJAU = rgb(0.6, 0.82, 0.45);
 export const ABU_MUDA = rgb(0.9, 0.9, 0.92);
 
 export interface Font {
@@ -268,6 +268,17 @@ export function blokTtd(h: Hal, d: { profil: Profil }, ttd: PDFImage | null, cx:
 // Dokumen
 // ---------------------------------------------------------------------
 
+/** Kop invoice asli: logo kiri, identitas perusahaan rata kiri di sebelahnya. Mengembalikan y kotak judul. */
+export function kopInvoice(h: Hal, d: { profil: Profil }) {
+  const f = h.f;
+  logo(h, 98, 60, 0.53);
+  h.t(d.profil.nama, 295, 79, { size: 13.5, font: f.tebal });
+  h.t("ELECTRICAL SERVICE AND MAINTENANCE", 295, 95, { size: 9, font: f.tebal });
+  if (d.profil.alamat) h.t(d.profil.alamat, 295, 110, { size: 7.6, font: f.tebal });
+  if (d.profil.email) h.t(`Email : ${d.profil.email}`, 295, 122, { size: 7.6, font: f.tebal });
+  return 144;
+}
+
 function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | null) {
   const h = new Hal(pdf.addPage(A4), f);
   const W = A4[0];
@@ -278,12 +289,7 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   const ukuran = 8.6;
   const tb = { size: ukuran, font: f.tebal };
 
-  // Kop: logo kiri, identitas perusahaan rata kiri di sebelah kanan (sesuai invoice asli).
-  logo(h, 98, 60, 0.53);
-  h.t(d.profil.nama, 295, 79, { size: 13.5, font: f.tebal });
-  h.t("ELECTRICAL SERVICE AND MAINTENANCE", 295, 95, { size: 9, font: f.tebal });
-  if (d.profil.alamat) h.t(d.profil.alamat, 295, 110, { size: 7.6, font: f.tebal });
-  if (d.profil.email) h.t(`Email : ${d.profil.email}`, 295, 122, { size: 7.6, font: f.tebal });
+  kopInvoice(h, d);
 
   // Judul
   const yJ = 144;

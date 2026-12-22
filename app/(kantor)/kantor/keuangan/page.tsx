@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
@@ -140,6 +142,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <span className="inline-flex gap-2">
                           {r.status === "terbuka" && <TombolAksi aksi="hutang_status" payload={{ id: r.id, status: "dijadwalkan" }} label="Jadwalkan bayar" />}
                           {r.status !== "lunas" && <TombolAksi aksi="hutang_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                          {r.status !== "lunas" && bolehCatat && <Kelola jenis="hutang" id={r.id as string} />}
                         </span>
                       </Sel>
                     </tr>
@@ -149,6 +152,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           )}
         </Bagian>
+        <Opname ctx={ctx} />
         {bolehCatat && (
           <div className="mt-5">
             <Bagian judul="Catat tagihan vendor" keterangan="Untuk invoice supplier atau jasa yang bukan opname subkon.">
@@ -226,6 +230,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" />
                             </span>
                           )}
+                          {(r.status === "menunggu" || r.status === "menunggu_direktur") && bolehKelola(ctx, "po", r.project_id as string | null) && <Kelola jenis="po" id={r.id as string} />}
                           </span>
                         </Sel>
                       </tr>
@@ -312,5 +317,46 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
         </Bagian>
       </div>
     </>
+  );
+}
+
+/** Opname subkon: dicatat PM, disetujui PM/direktur, lalu otomatis menjadi hutang vendor. */
+async function Opname({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> }) {
+  const { data } = await ctx.sb.from("subcon_opnames").select("id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status").order("created_at", { ascending: false }).limit(60);
+  const boleh = bolehKelola(ctx, "opname");
+  if (!boleh && !(data ?? []).length) return null;
+  return (
+    <div className="mt-5">
+      <Bagian judul="Opname subkon" keterangan="Hasil pekerjaan subkon yang ditagihkan. Setelah disetujui, tagihannya otomatis masuk ke daftar hutang." aksi={boleh ? <Kelola jenis="opname" label="Catat opname" utama /> : undefined}>
+        {(data ?? []).length === 0 ? (
+          <Kosong>Belum ada opname subkon.</Kosong>
+        ) : (
+          <Tabel kepala={["Subkon", "Proyek", "Progres", "Nilai", "Status", ""]} kanan={[2, 3]}>
+            {(data ?? []).map((o) => (
+              <tr key={o.id as string}>
+                <Sel>
+                  {o.subkon as string}
+                  <Sub>{o.pekerjaan as string}</Sub>
+                </Sel>
+                <Sel>{o.proyek_nama as string}</Sel>
+                <Sel kanan>{o.persen_opname as number}%</Sel>
+                <Sel kanan>{formatRupiah(Number(o.nominal_termin))}</Sel>
+                <Sel>
+                  <Lencana nada={o.status === "menunggu" ? "peringatan" : "baik"}>{o.status === "menunggu" ? "Menunggu persetujuan" : o.status === "lunas" ? "Lunas" : "Disetujui"}</Lencana>
+                </Sel>
+                <Sel kanan>
+                  {o.status === "menunggu" && (
+                    <span className="inline-flex flex-wrap justify-end gap-2">
+                      {punyaGlobal(ctx, ["pm", "direktur"]) && <TombolAksi aksi="subkon_setujui" payload={{ id: o.id }} label="Setujui opname" tahan />}
+                      {boleh && <Kelola jenis="opname" id={o.id as string} />}
+                    </span>
+                  )}
+                </Sel>
+              </tr>
+            ))}
+          </Tabel>
+        )}
+      </Bagian>
+    </div>
   );
 }

@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { GeserKeAktif } from "@/components/kantor/gerak";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
 
 export interface BagianPortal {
+  id: string;
+  label: string;
+  ikon: string;
+  jumlah?: number;
+  /** Tab ponsel tempat bagian ini berada. */
+  tab: string;
+}
+export interface TabPortal {
   id: string;
   label: string;
   ikon: string;
@@ -26,12 +33,43 @@ export function IkonPortal({ nama, className = "size-[18px]" }: { nama: string; 
   );
 }
 
-/** Menu bagian Portal Klien: sidebar di desktop, deretan chip lengket di ponsel. Bagian aktif mengikuti gulir. */
-export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
+const Jumlah = ({ n, className = "" }: { n?: number; className?: string }) =>
+  n ? <span className={`rounded-[6px] bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums ${className}`}>{n}</span> : null;
+
+/**
+ * Kerangka isi Portal Klien. Desktop: menu di kiri mengikuti gulir satu halaman panjang.
+ * Ponsel: menu bawah, tiap tab hanya menampilkan isinya sendiri (aturan `[data-portal]` di globals.css).
+ */
+export function IsiPortal({ bagian, tab, children }: { bagian: BagianPortal[]; tab: TabPortal[]; children: React.ReactNode }) {
   const [aktif, setAktif] = useState(bagian[0]?.id);
-  const chip = useRef<HTMLDivElement>(null);
+  const [tabAktif, setTabAktif] = useState(tab[0]?.id);
   const daftar = useRef<HTMLUListElement>(null);
   const [sorot, setSorot] = useState<{ y: number; h: number; siap: boolean } | null>(null);
+
+  const buka = useCallback(
+    (id: string, halus = true) => {
+      const b = bagian.find((x) => x.id === id);
+      if (!b) return;
+      setAktif(id);
+      setTabAktif(b.tab);
+      // Tunggu tab tampil dulu, baru gulir ke bagiannya.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const kurangi = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          document.getElementById(id)?.scrollIntoView({ behavior: halus && !kurangi ? "smooth" : "auto", block: "start" });
+        }),
+      );
+    },
+    [bagian],
+  );
+
+  // Tautan dari pemberitahuan (mis. #tagihan) langsung membuka tab yang tepat.
+  useEffect(() => {
+    const dariHash = () => location.hash && buka(location.hash.slice(1), false);
+    dariHash();
+    window.addEventListener("hashchange", dariHash);
+    return () => window.removeEventListener("hashchange", dariHash);
+  }, [buka]);
 
   useEffect(() => {
     const el = bagian.map((b) => document.getElementById(b.id)).filter(Boolean) as HTMLElement[];
@@ -49,28 +87,18 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
   useLayoutEffect(() => {
     const el = daftar.current?.querySelector<HTMLElement>(`[data-bagian="${aktif}"]`);
     if (el) setSorot((s) => ({ y: el.offsetTop, h: el.offsetHeight, siap: s !== null }));
-    chip.current?.querySelector<HTMLElement>(`[data-chip="${aktif}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [aktif]);
 
-  const pergi = (id: string) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    setAktif(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    history.replaceState(null, "", `#${id}`);
-  };
-
   return (
-    <>
+    <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
       <nav aria-label="Bagian portal" className="sticky top-24 hidden self-start lg:block">
         <ul ref={daftar} className="relative space-y-0.5">
           {sorot && (
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-aksen/[0.08] ${sorot.siap ? "sorot-menu" : ""}`}
+              className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-kartu ring-1 ring-kartu-garis ${sorot.siap ? "sorot-menu" : ""}`}
               style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
-            >
-              <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-aksen" />
-            </span>
+            />
           )}
           {bagian.map((b) => {
             const ini = b.id === aktif;
@@ -79,15 +107,17 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                 <a
                   href={`#${b.id}`}
                   data-bagian={b.id}
-                  onClick={pergi(b.id)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    buka(b.id);
+                    history.replaceState(null, "", `#${b.id}`);
+                  }}
                   aria-current={ini ? "location" : undefined}
-                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2 hover:bg-kartu hover:text-teks"}`}
+                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-label transition-colors ${ini ? "font-semibold text-teks" : "text-teks-2 hover:text-teks"}`}
                 >
                   <IkonPortal nama={b.ikon} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar"}`} />
                   <span className="flex-1">{b.label}</span>
-                  {b.jumlah ? (
-                    <span className="rounded-[6px] bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular-nums">{b.jumlah}</span>
-                  ) : null}
+                  <Jumlah n={b.jumlah} />
                 </a>
               </li>
             );
@@ -95,28 +125,35 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
         </ul>
       </nav>
 
-      <div className="sticky top-[57px] z-20 -mx-4 mb-5 border-b border-garis bg-latar/95 backdrop-blur-md sm:-mx-6 lg:hidden">
-        <div ref={chip} className="geser-pudar flex gap-5 overflow-x-auto px-4 sm:px-6">
-          <GeserKeAktif aktif={aktif} />
-          {bagian.map((b) => {
-            const ini = b.id === aktif;
+      <div data-portal={tabAktif} className="halaman-masuk min-w-0 space-y-5">
+        {children}
+      </div>
+
+      <nav aria-label="Menu portal" className="fixed inset-x-0 bottom-0 z-40 border-t border-garis bg-kartu/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden">
+        <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${tab.length}, minmax(0, 1fr))` }}>
+          {tab.map((t) => {
+            const ini = t.id === tabAktif;
             return (
-              <a
-                key={b.id}
-                href={`#${b.id}`}
-                data-chip={b.id}
-                onClick={pergi(b.id)}
-                className={`-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 text-label whitespace-nowrap transition-colors duration-200 ${
-                  ini ? "border-aksen font-medium text-aksen" : "border-transparent text-teks-2"
-                }`}
-              >
-                {b.label}
-                {b.jumlah ? <span className="rounded-[6px] bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white">{b.jumlah}</span> : null}
-              </a>
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-current={ini ? "page" : undefined}
+                  onClick={() => {
+                    setTabAktif(t.id);
+                    window.scrollTo({ top: 0 });
+                    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+                  }}
+                  className={`relative flex h-15 w-full flex-col items-center justify-center gap-1 text-[11px] transition-colors ${ini ? "font-semibold text-aksen" : "text-teks-2"}`}
+                >
+                  <IkonPortal nama={t.ikon} className="size-[21px]" />
+                  <span className="max-w-full truncate px-1">{t.label}</span>
+                  <Jumlah n={t.jumlah} className="absolute top-1 left-1/2 ml-2.5" />
+                </button>
+              </li>
             );
           })}
-        </div>
-      </div>
-    </>
+        </ul>
+      </nav>
+    </div>
   );
 }

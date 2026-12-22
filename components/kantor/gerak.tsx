@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { PilihBagian } from "@/components/kantor/pilih-bagian";
 
 const kurangiGerak = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -156,8 +157,12 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
     setPos((p) => ({ x: el.offsetLeft, w: el.offsetWidth, siap: p !== null }));
   }, [aktifTampil]);
 
+  // Lebih dari tiga tab tidak muat di ponsel: tampilkan sebagai satu tombol pilihan.
+  const banyak = item.length > 3;
   return (
-    <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
+    <>
+    {banyak && <PilihBagian item={item} aktif={aktif} judul="Pilih bagian" className="mb-5 md:hidden" />}
+    <nav aria-label="Bagian halaman" className={`geser-pudar -mx-1 mb-5 overflow-x-auto px-1 ${banyak ? "hidden md:block" : ""}`}>
       <GeserKeAktif aktif={aktifTampil} />
       <div ref={wadah} className="relative flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
         {pos && (
@@ -192,5 +197,6 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
         })}
       </div>
     </nav>
+    </>
   );
 }

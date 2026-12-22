@@ -1,0 +1,46 @@
+/** Bentuk bersama form "kelola data" panel (server menyusun isian, klien menampilkannya). */
+
+export type JenisKelola =
+  | "insiden" | "izin_kerja" | "padam" | "toolbox" | "inspeksi"
+  | "temuan" | "itp" | "bast" | "notulen" | "risiko"
+  | "prospek" | "penawaran" | "tender"
+  | "hutang" | "opname" | "po" | "jaminan" | "nomor_surat" | "dana"
+  | "alat" | "sewa" | "surat_jalan" | "permintaan" | "vendor_penawaran" | "kendaraan"
+  | "pelatihan" | "kinerja" | "pengumuman" | "lowongan" | "pelamar"
+  | "tiket" | "perawatan" | "aset" | "plts" | "template_uji";
+
+export interface IsianKelola {
+  /** Nama kolom di database. */
+  nama: string;
+  label: string;
+  tipe?: "teks" | "panjang" | "angka" | "desimal" | "rupiah" | "tanggal" | "waktu" | "pilih" | "email" | "hp" | "centang" | "banyak" | "baris";
+  opsi?: { nilai: string; label: string }[];
+  /** Pilihan diambil dari data panel sesuai peran. */
+  sumber?: "site" | "proyek" | "karyawan";
+  /** Sub-isian untuk tipe "baris". */
+  kolom?: IsianKelola[];
+  tambah?: string;
+  wajib?: boolean;
+  /** "kini", "hari-ini", dan "saya" diisi server. */
+  bawaan?: string;
+  petunjuk?: string;
+  lebar?: "penuh";
+  maks?: number;
+  min?: number;
+  maksAngka?: number;
+  /** Pilihan disimpan sebagai angka. */
+  bilangan?: boolean;
+  /** Kosong disimpan sebagai 0, bukan kosong. */
+  kosongNol?: boolean;
+  hanyaBuat?: boolean;
+}
+
+export interface DataKelola {
+  sebutan: string;
+  judul: string | null;
+  isian: IsianKelola[];
+  nilai: Record<string, unknown>;
+  kunciUbah: string | null;
+  kunciHapus: string | null;
+  bisaHapus: boolean;
+}

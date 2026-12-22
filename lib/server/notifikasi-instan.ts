@@ -60,6 +60,7 @@ async function pancarkanKeSaluran(
     judul: string;
     pesanTeks: string;
     tautanPanel: string;
+    balasKe?: string | null;
     detail: Record<string, unknown>;
   },
 ): Promise<void> {
@@ -133,9 +134,12 @@ async function pancarkanKeSaluran(
           to: [konfig.emailTujuan],
           subject: muatan.judul,
           text: teksLengkap,
+          ...(muatan.balasKe ? { reply_to: muatan.balasKe } : {}),
         }),
-        signal: AbortSignal.timeout(4000),
-      }).catch(() => null),
+        signal: AbortSignal.timeout(8000),
+      })
+        .then((r) => { if (!r.ok) console.error("Email pemberitahuan ditolak", r.status); })
+        .catch(() => console.error("Email pemberitahuan gagal terkirim")),
     );
   }
 
@@ -192,6 +196,7 @@ export async function kirimNotifikasiProspek(info: {
     judul: `[Magflow] Prospek Baru — ${info.nama}${info.perusahaan ? ` · ${info.perusahaan}` : ""}`,
     pesanTeks: baris,
     tautanPanel: "/kantor/penjualan",
+    balasKe: info.email,
     detail: info,
   });
 

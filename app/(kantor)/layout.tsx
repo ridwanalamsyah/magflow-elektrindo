@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NavKantor } from "@/components/nav-kantor";
 import { HalamanMasuk, ProgresNavigasi } from "@/components/kantor/gerak";
+import { LatarPanel } from "@/components/kantor/latar-panel";
 import { WadahKabar } from "@/components/kantor/kabar";
 import { AsistenMengambang } from "@/components/kantor/asisten";
 import { jumlahAntrean } from "@/lib/server/antrean";
@@ -21,7 +22,7 @@ export default async function LayoutKantor({ children }: { children: React.React
     "Ringkas kondisi proyek yang sedang berjalan.",
   ].slice(0, 3);
   return (
-    <div className="panel min-h-dvh">
+    <LatarPanel>
       <Suspense fallback={null}>
         <ProgresNavigasi />
       </Suspense>
@@ -35,6 +36,6 @@ export default async function LayoutKantor({ children }: { children: React.React
       </div>
       <WadahKabar />
       <AsistenMengambang nama={ctx.pegawai.nama.split(" ")[0]} saran={saran} />
-    </div>
+    </LatarPanel>
   );
 }

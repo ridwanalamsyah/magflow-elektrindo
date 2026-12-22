@@ -32,8 +32,8 @@ const NAV_GRUP: GrupNav[] = [
       { href: "/unduhan", idn: "Unduhan", en: "Downloads", ket: "Company profile & aplikasi", ketEn: "Company profile & apps" },
     ],
   },
-  { id: "tentang", href: "/tentang", idn: "Tentang", en: "About" },
   { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
+  { id: "tentang", href: "/tentang", idn: "Tentang", en: "About" },
 ];
 
 const KONTAK_AWAL = { wa: WA_NUMBER, telepon: "+62 812-1061-6143", email: "magflow.e.persada@gmail.com", alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat" };

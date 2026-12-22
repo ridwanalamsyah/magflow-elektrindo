@@ -74,8 +74,8 @@ export default function HalamanTentang() {
               height={900}
               className="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
             />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-            <dl className="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-px p-4 sm:grid-cols-4 sm:p-6 lg:p-8">
+            <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-black/75 via-black/10 to-transparent sm:block" />
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-5 sm:absolute sm:inset-x-0 sm:bottom-0 sm:grid-cols-4 sm:p-6 lg:p-8">
               {ANGKA.map((a) => (
                 <div key={a.n} className="py-2 text-white sm:py-0">
                   <dt className="text-[28px] leading-none font-light tracking-[-0.02em] sm:text-[40px] lg:text-[52px]">{a.n}</dt>
@@ -100,7 +100,7 @@ export default function HalamanTentang() {
       </section>
 
       {/* Nilai kerja: ikon + judul singkat */}
-      <section className="bg-[#F6F5F0] py-16 sm:py-20">
+      <section className="bg-[#F4F7FC] py-16 sm:py-20">
         <div className="ant-section">
           <h2 className="u-h3 text-[#0B192F]">{isEn ? "How we work" : "Cara kami bekerja"}</h2>
           <div className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,7 +127,7 @@ export default function HalamanTentang() {
             {SEKTOR.map((s) => (
               <figure key={s.id} data-muncul className="relative overflow-hidden rounded-[14px] bg-[#0B1A33]">
                 <img src={s.img} alt="" loading="lazy" width={600} height={750} className="aspect-[4/5] w-full object-cover" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-black/70 to-transparent" />
                 <figcaption className="absolute inset-x-0 bottom-0 p-4 text-[16px] font-medium text-white sm:p-5 sm:text-[18px]">
                   {isEn ? s.en : s.id}
                 </figcaption>

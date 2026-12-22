@@ -1,4 +1,5 @@
 import { bacaKonteks, GalatApi, type Konteks } from "@/lib/server/konteks";
+import { statusTagihan } from "@/lib/format";
 
 /**
  * Data Portal Klien, dibaca di server dari sesi cookie.
@@ -46,7 +47,9 @@ export interface DataPortal {
     penandatangan: string | null;
     ditandatanganiAt: string | null;
     diajukanAt: string;
+    revisi: string | null;
   }[];
+  notif: { id: string; judul: string; isi: string; tautan: string | null; dibaca: boolean; waktu: string }[];
   invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean }[];
   tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string }[];
   produksi: { bulan: string; produksi: number; target: number; hemat: number; co2: number }[];
@@ -78,7 +81,12 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     if (e instanceof GalatApi) throw e;
     throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
   }
-  const daftar = await proyekDiizinkan(ctx);
+  const [daftar, { data: notif }] = await Promise.all([
+    proyekDiizinkan(ctx),
+    ctx.pegawai.jenis === "klien"
+      ? ctx.admin.from("notifications").select("id, judul, isi, tautan, dibaca, created_at").eq("employee_id", ctx.pegawai.id).order("created_at", { ascending: false }).limit(12)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+  ]);
   const dasar: DataPortal = {
     nama: ctx.pegawai.nama,
     internal: ctx.pegawai.jenis === "internal",
@@ -96,6 +104,14 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     dokProyek: [],
     aset: [],
     mingguan: [],
+    notif: ((notif ?? []) as Record<string, unknown>[]).map((n) => ({
+      id: n.id as string,
+      judul: n.judul as string,
+      isi: n.isi as string,
+      tautan: (n.tautan as string) ?? null,
+      dibaca: Boolean(n.dibaca),
+      waktu: n.created_at as string,
+    })),
     bolehTandaTangan: false,
   };
   const pilih = daftar.find((p) => p.id === proyekDiminta) ?? daftar[0];
@@ -110,11 +126,12 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .from("test_records")
       .select("kode_verif, judul, tanggal, lulus")
       .eq("project_id", pid)
+      .not("ditinjau_at", "is", null) // hanya yang sudah diperiksa PM
       .order("tanggal", { ascending: false })
       .limit(30),
     db
       .from("bast_handovers")
-      .select("id, nomor, judul, termin_persen, nilai_termin, status, penandatangan, ditandatangani_at, diajukan_at")
+      .select("id, nomor, judul, termin_persen, nilai_termin, status, penandatangan, ditandatangani_at, diajukan_at, revisi_catatan, revisi_at")
       .eq("project_id", pid)
       .order("diajukan_at", { ascending: false }),
     db
@@ -170,7 +187,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     db.from("weekly_reports").select("minggu").eq("project_id", pid).order("minggu", { ascending: false }).limit(12),
   ]);
   const asetIds = (asetP.data ?? []).map((a) => a.id as string);
-  const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus)").in("asset_id", asetIds) : { data: [] };
+  const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus, ditinjau_at)").in("asset_id", asetIds) : { data: [] };
 
   // Progres per site = laporan diterima terbaru; progres proyek = rata-rata site yang sudah melapor.
   const terbaru = new Map<string, (typeof laporan)[number]>();
@@ -239,7 +256,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       uji: ((tautUji ?? []) as Record<string, unknown>[])
         .filter((t) => t.asset_id === a.id)
         .map((t) => (Array.isArray(t.test_records) ? t.test_records[0] : t.test_records) as Record<string, unknown> | null)
-        .filter((u): u is Record<string, unknown> => Boolean(u))
+        .filter((u): u is Record<string, unknown> => Boolean(u?.ditinjau_at))
         .map((u) => ({ kode: u.kode_verif as string, judul: u.judul as string, tanggal: u.tanggal as string, lulus: Boolean(u.lulus) })),
     })),
     mingguan: (mingP.data ?? []).map((m) => m.minggu as string),
@@ -254,6 +271,8 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
         penandatangan: string | null;
         ditandatangani_at: string | null;
         diajukan_at: string;
+        revisi_catatan: string | null;
+        revisi_at: string | null;
       }[]
     ).map((b) => ({
       id: b.id,
@@ -265,9 +284,10 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       penandatangan: b.penandatangan,
       ditandatanganiAt: b.ditandatangani_at,
       diajukanAt: b.diajukan_at,
+      revisi: b.revisi_at ? (b.revisi_catatan ?? "") : null,
     })),
     invoice: ((inv.data ?? []) as { id: string; nomor: string; keterangan: string; nominal: number; jatuh_tempo: string; status: string; kontrak_id: string | null }[]).map(
-      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: i.status, pdf: !!i.kontrak_id }),
+      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: statusTagihan(i.status, i.jatuh_tempo), pdf: !!i.kontrak_id }),
     ),
     tiket: (
       (tik.data ?? []) as { id: string; judul: string; status: string; batas_respons: string; teknisi_nama: string | null; created_at: string }[]

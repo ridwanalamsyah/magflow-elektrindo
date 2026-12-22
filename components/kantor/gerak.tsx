@@ -40,7 +40,8 @@ export function Hitung({ teks, durasi = 140 }: { teks: string; durasi?: number }
     const mulai = performance.now();
     let id = 0;
     const langkah = (t: number) => {
-      const p = Math.min(1, (t - mulai) / durasi);
+      // Cap waktu frame pertama bisa lebih awal dari `mulai`; tanpa batas bawah angka sempat minus.
+      const p = Math.min(1, Math.max(0, (t - mulai) / durasi));
       const e = 1 - Math.pow(1 - p, 3);
       setTampil(p < 1 ? depan + fmt.format(target * e) + belakang : teks);
       if (p < 1) id = requestAnimationFrame(langkah);
@@ -112,6 +113,33 @@ export function ProgresNavigasi() {
   );
 }
 
+/** Letakkan di dalam deret `geser-pudar`: menggeser deret agar pilihan aktif terlihat di layar sempit. */
+export function GeserKeAktif({ aktif }: { aktif?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const deret = ref.current?.closest<HTMLElement>(".geser-pudar");
+    const el = deret?.querySelector<HTMLElement>("[aria-current]");
+    if (!deret || !el || deret.scrollWidth <= deret.clientWidth) return;
+    const d = deret.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    deret.scrollLeft += e.left - d.left - (d.width - e.width) / 2;
+  }, [aktif]);
+  // Pudar di tepi kanan dilepas saat deret sudah di ujung, supaya pilihan terakhir terbaca jelas.
+  useEffect(() => {
+    const deret = ref.current?.closest<HTMLElement>(".geser-pudar");
+    if (!deret) return;
+    const cek = () => deret.toggleAttribute("data-ujung", deret.scrollLeft + deret.clientWidth >= deret.scrollWidth - 4);
+    cek();
+    deret.addEventListener("scroll", cek, { passive: true });
+    window.addEventListener("resize", cek);
+    return () => {
+      deret.removeEventListener("scroll", cek);
+      window.removeEventListener("resize", cek);
+    };
+  }, [aktif]);
+  return <span ref={ref} hidden />;
+}
+
 /** Tab halaman dengan sorotan yang langsung meluncur seketika saat diklik dan di-prefetch penuh. */
 export function TabGeser({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
   const wadah = useRef<HTMLDivElement>(null);
@@ -130,6 +158,7 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
 
   return (
     <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
+      <GeserKeAktif aktif={aktifTampil} />
       <div ref={wadah} className="relative flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
         {pos && (
           <span

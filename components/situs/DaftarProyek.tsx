@@ -130,7 +130,7 @@ export function DaftarProyek({
             </div>
           </div>
           {daftar.length === 0 ? (
-            <div className="ant-tab-panel border border-[#15499A]/16 bg-[#F6F5F0] p-12 text-center">
+            <div className="ant-tab-panel rounded-[14px] border border-[#15499A]/16 bg-[#F4F7FC] p-12 text-center">
               <p className="u-pilat-20 text-[#0B192F]">
                 {isEn
                   ? `No projects match “${cari || filter}”`
@@ -147,7 +147,7 @@ export function DaftarProyek({
                   setFilter("all");
                   setCari("");
                 }}
-                className="mt-5 inline-flex min-h-[44px] items-center bg-[#15499A] px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0B1A33] active:scale-[0.97]"
+                className="mt-5 inline-flex min-h-[44px] items-center rounded-[10px] bg-[#15499A] px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0B1A33] active:scale-[0.97]"
               >
                 {isEn ? "Clear Filters" : "Tampilkan Semua Proyek"}
               </button>
@@ -164,9 +164,9 @@ export function DaftarProyek({
                     key={p.id}
                     type="button"
                     onClick={() => bukaModal(p)}
-                    className="group flex cursor-pointer flex-col justify-start border border-[#15499A]/16 bg-white text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#15499A] hover:shadow-[0_14px_28px_-18px_rgba(21,73,154,0.25)] active:translate-y-0 active:scale-[0.99]"
+                    className="group flex cursor-pointer flex-col justify-start overflow-hidden rounded-[14px] border border-[#15499A]/16 bg-white text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#15499A] hover:shadow-[0_14px_28px_-18px_rgba(21,73,154,0.25)] active:translate-y-0 active:scale-[0.99]"
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#15499A]/14 bg-[#F6F5F0]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#15499A]/14 bg-[#F4F7FC]">
                       <img
                         src={p.img}
                         alt={txt.title}
@@ -175,10 +175,10 @@ export function DaftarProyek({
                         loading="lazy"
                         className="ant-photo-zoom h-full w-full object-cover"
                       />
-                      <span className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 text-[12px] font-medium text-[#0B192F]">
+                      <span className="absolute top-3 left-3 rounded-[6px] bg-white/95 px-2.5 py-1 text-[12px] font-medium text-[#0B192F]">
                         {p.badge}
                       </span>
-                      <span className="absolute top-3 right-3 bg-[#15499A] px-2.5 py-1 text-[12px] font-medium text-white tabular-nums">
+                      <span className="absolute top-3 right-3 rounded-[6px] bg-[#15499A] px-2.5 py-1 text-[12px] font-medium text-white tabular-nums">
                         {p.year}
                       </span>
                     </div>
@@ -198,7 +198,7 @@ export function DaftarProyek({
                         {p.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="bg-[#EBF3FC] px-2.5 py-0.5 text-[12px] font-medium text-[#15499A]"
+                            className="rounded-[6px] bg-[#EBF3FC] px-2.5 py-0.5 text-[12px] font-medium text-[#15499A]"
                           >
                             {tag}
                           </span>
@@ -211,7 +211,7 @@ export function DaftarProyek({
             </div>
           )}
 
-          <div className="ant-carbon-surface mt-16 flex flex-wrap items-center justify-between gap-6 border border-white/12 p-8 sm:p-10">
+          <div className="ant-carbon-surface mt-16 flex flex-wrap items-center justify-between gap-6 rounded-[14px] border border-white/12 p-8 sm:p-10">
             <div>
               <h2 className="u-h4 text-white">
                 {isEn

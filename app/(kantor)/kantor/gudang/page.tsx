@@ -40,7 +40,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                 <Kosong>Belum ada alat terdaftar.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Alat", "Posisi", "Kalibrasi", "Serah terima terakhir", ""]}>
                   {(alat ?? []).map((a) => {
                     const [l, n] = lb(ALAT, a.status);
@@ -71,7 +71,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                               </Sub>
                             </>
                           ) : (
-                            <span className="text-samar">—</span>
+                            <span className="text-samar">–</span>
                           )}
                         </Sel>
                         <Sel kanan>
@@ -134,7 +134,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                 <Kosong>Belum ada sewa alat.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Alat", "Penyewa", "Periode", "Nilai sewa", "Status", ""]} kanan={[3]}>
                   {(sewa ?? []).map((s) => {
                     const a = s.equipment_assets as unknown as { kode_aset: string; nama: string } | null;
@@ -202,7 +202,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
               <Kosong>Belum ada surat jalan.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Surat jalan", "Isi", "Status", ""]}>
                 {(sj ?? []).map((s) => {
                   const [l, n] = lb(SJ, s.status);
@@ -219,9 +219,11 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" kecil />{" "}
+                        <div className="flex flex-wrap items-center gap-2">
+                        <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" />
                         {s.status === "draf" && <TombolAksi aksi="surat_jalan_kirim" payload={{ id: s.id }} label="Kirim" varian="utama" />}
                         {s.status === "dikirim" && <TombolAksi aksi="surat_jalan_terima" payload={{ id: s.id }} label="Sudah diterima" />}
+                        </div>
                       </Sel>
                     </tr>
                   );

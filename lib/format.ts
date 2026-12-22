@@ -10,7 +10,8 @@ const SINGKATAN: Record<ZonaWaktu, string> = {
 
 /** Rupiah tanpa desimal, pemisah ribuan titik: Rp200.000.000 */
 export function formatRupiah(nilai: number): string {
-  return "Rp" + Math.round(nilai).toLocaleString("id-ID", { maximumFractionDigits: 0 });
+  const bulat = Math.round(nilai);
+  return `${bulat < 0 ? "-" : ""}Rp${Math.abs(bulat).toLocaleString("id-ID", { maximumFractionDigits: 0 })}`;
 }
 
 /** Jam di zona waktu site, mis. "07.42" */
@@ -43,13 +44,33 @@ export function formatTanggalPendek(waktu: string, denganTahun = true): string {
     month: "short",
     ...(denganTahun ? { year: "numeric" } : {}),
     timeZone: "Asia/Jakarta",
-  }).format(d);
+  })
+    .format(d)
+    .replaceAll(" ", "\u00a0"); // tanggal tidak boleh terpotong ke baris berikutnya
 }
 
 /** Rupiah ringkas untuk angka besar, mis. "Rp1,92 M" atau "Rp496,6 jt". */
 export function formatRupiahRingkas(nilai: number): string {
   const a = Math.abs(nilai);
-  if (a >= 1e9) return `Rp${(nilai / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M`;
-  if (a >= 1e6) return `Rp${(nilai / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+  const minus = nilai < 0 ? "-" : "";
+  if (a >= 1e9) return `${minus}Rp${(a / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M`;
+  if (a >= 1e6) return `${minus}Rp${(a / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
   return formatRupiah(nilai);
+}
+
+/** Persen dengan koma desimal, mis. "4,5%" atau "+0,5%" bila `tanda`. */
+export function formatPersen(nilai: number, desimal = 1, tanda = false): string {
+  const teks = nilai.toLocaleString("id-ID", { maximumFractionDigits: desimal });
+  return `${tanda && nilai > 0 && teks !== "0" ? "+" : ""}${teks}%`;
+}
+
+/** Status tagihan yang ditampilkan: yang sudah terkirim dan melewati jatuh tempo selalu "lewat_tempo", tanpa menunggu tugas harian. */
+export function statusTagihan(status: string, jatuhTempo: string | null | undefined): string {
+  const hariIni = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  return status === "terkirim" && jatuhTempo && jatuhTempo.slice(0, 10) < hariIni ? "lewat_tempo" : status;
+}
+
+/** Teks lama yang masih memuat tanggal mentah (2027-08-14) dirapikan saat ditampilkan (14 Agu 2027). */
+export function rapikanTanggal(teks: string): string {
+  return teks.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (t) => formatTanggalPendek(t));
 }

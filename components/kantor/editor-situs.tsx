@@ -50,11 +50,11 @@ export function FormKonten({ kunci, isian, nilai, judulTombol = "Simpan perubaha
       </div>
       {galat && <p className="text-label text-bahaya">{galat}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={sibuk || !berubah} className="tombol tombol-utama !min-h-10 text-label disabled:opacity-50">
+        <button type="submit" disabled={sibuk || !berubah} className="tombol tombol-utama !min-h-9 !px-3.5 text-label disabled:opacity-50">
           {sibuk ? "Menyimpan…" : judulTombol}
         </button>
         {berubah && (
-          <button type="button" onClick={() => setData(nilai)} className="tombol tombol-kedua !min-h-10 text-label">
+          <button type="button" onClick={() => setData(nilai)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
             Batalkan
           </button>
         )}
@@ -257,11 +257,11 @@ export function FormProyek({ awal, onSelesai }: { awal?: ProyekForm; onSelesai?:
       </div>
       {galat && <p className="text-label text-bahaya">{galat}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Menyimpan…" : awal?.id ? "Simpan perubahan" : "Tambah proyek"}
         </button>
         {onSelesai && (
-          <button type="button" onClick={onSelesai} className="tombol tombol-kedua !min-h-10 text-label">
+          <button type="button" onClick={onSelesai} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
             Tutup
           </button>
         )}

@@ -443,7 +443,12 @@ export const DOKUMEN: Record<string, DefDokumen> = {
         progresProyek(ctx.admin, ss),
         qLap,
         ctx.admin.from("itp_items").select("butir, titik, status, saksi_jadwal").eq("project_id", id).order("saksi_jadwal"),
-        ctx.admin.from("test_records").select("kode_verif, judul, tanggal, lulus").eq("project_id", id).order("tanggal", { ascending: false }).limit(30),
+        (a.klien
+          ? ctx.admin.from("test_records").select("kode_verif, judul, tanggal, lulus").eq("project_id", id).not("ditinjau_at", "is", null)
+          : ctx.admin.from("test_records").select("kode_verif, judul, tanggal, lulus").eq("project_id", id)
+        )
+          .order("tanggal", { ascending: false })
+          .limit(30),
         ctx.admin.from("bast_handovers").select("nomor, judul, termin_persen, nilai_termin, status, ditandatangani_at").eq("project_id", id).order("diajukan_at"),
         ctx.admin.from("quality_findings").select("status").eq("project_id", id),
         a.klien ? Promise.resolve({ data: [] as R[] }) : ctx.admin.from("incidents").select("jenis, cedera, status, created_at").in("site_id", siteIds),

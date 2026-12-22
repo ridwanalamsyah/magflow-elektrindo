@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
-import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
+import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { proyekSaya, punya, type konteksKantor } from "@/lib/server/kantor";
@@ -45,13 +45,11 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
         keterangan="Alur: site meminta dari aplikasi atau panel → PM menyetujui → finance membandingkan penawaran vendor → vendor terpilih otomatis menjadi PO → site menandai barang diterima."
         aksi={<TombolUnduh href="/api/kantor/ekspor/permintaan" />}
       />
-      <div className="mb-4 flex gap-2 text-label">
-        {(["aktif", "selesai", "semua"] as const).map((s) => (
-          <Link key={s} prefetch={false} href={`/kantor/gudang?tab=permintaan&status=${s}`} className={`rounded-[6px] border px-3 py-1 ${filter === s ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
-            {s === "aktif" ? "Berjalan" : s === "selesai" ? "Selesai" : "Semua"}
-          </Link>
-        ))}
-      </div>
+      <Saring
+        label="Saring status"
+        aktif={filter}
+        item={(["aktif", "selesai", "semua"] as const).map((s) => ({ id: s, label: s === "aktif" ? "Berjalan" : s === "selesai" ? "Selesai" : "Semua", href: `/kantor/gudang?tab=permintaan&status=${s}` }))}
+      />
       <div className="space-y-4">
         {error ? <Kosong>Data permintaan gagal dimuat.</Kosong> : null}
         {!error && rows.length === 0 && (
@@ -71,7 +69,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
             <Bagian
               key={r.id as string}
               judul={`${r.nomor as string} · ${p ? `${p.kode as string}` : ""}`}
-              keterangan={`${rel(r.employees)?.nama ?? "-"}${rel(r.sites)?.nama ? ` · ${rel(r.sites)!.nama as string}` : ""} · diajukan ${formatTanggalPendek(String(r.created_at).slice(0, 10))}${r.dibutuhkan ? ` · dibutuhkan ${formatTanggalPendek(r.dibutuhkan as string)}` : ""}`}
+              keterangan={`${rel(r.employees)?.nama ?? "–"}${rel(r.sites)?.nama ? ` · ${rel(r.sites)!.nama as string}` : ""} · diajukan ${formatTanggalPendek(String(r.created_at).slice(0, 10))}${r.dibutuhkan ? ` · dibutuhkan ${formatTanggalPendek(r.dibutuhkan as string)}` : ""}`}
               aksi={<Lencana nada={n}>{l}</Lencana>}
             >
               <ul className="grid gap-1 text-isi sm:grid-cols-2">
@@ -202,7 +200,7 @@ export async function Kendaraan({ ctx }: { ctx: Ctx }) {
       <Kepala judul="Kendaraan operasional" keterangan="Pajak dan KIR yang habis dalam 14 hari diingatkan otomatis ke finance. Kendaraan berpajak habis tidak bisa dipakai." aksi={<TombolUnduh href="/api/kantor/ekspor/kendaraan" />} />
       <div className="space-y-5">
         <Bagian rapat>
-          <div className="px-5 pt-2">
+          <div className="px-5">
             {(ken ?? []).length === 0 ? (
               <div className="py-5">
                 <Kosong>Belum ada kendaraan terdaftar.</Kosong>

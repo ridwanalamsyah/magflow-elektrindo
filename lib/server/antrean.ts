@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Konteks } from "@/lib/server/konteks";
-import { punya, punyaGlobal } from "@/lib/server/kantor";
+import { proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 
 /** Antrean keputusan Panel Kantor per peran. Dibaca dengan JWT pengguna (RLS berlaku). */
 
@@ -24,7 +24,9 @@ export interface GrupAntrean {
     | "penawaran"
     | "sos"
     | "insiden"
-    | "tiket";
+    | "tiket"
+    | "bast"
+    | "uji";
   judul: string;
   butir: ButirAntrean[];
 }
@@ -47,7 +49,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
   const hse = punya(ctx, ["hse"]);
 
   const kosong = Promise.resolve({ data: [] as Record<string, unknown>[] });
-  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk, emp, st] = await Promise.all([
+  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk, bs, uj, emp, st] = await Promise.all([
     hrDir || pm ? sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, created_at").eq("status", "menunggu").order("created_at") : kosong,
     hrDir || pm
       ? sb.from("attendance").select("id, employee_id, site_id, jenis, waktu_server, jarak_m, alasan_luar_area, skor_wajah, wajah_cocok").eq("status", "menunggu").order("waktu_server")
@@ -67,6 +69,8 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
     hse || pm || dir ? sb.from("sos_events").select("id, employee_id, site_id, jenis, waktu, status").in("status", ["terkirim", "ditangani"]).order("waktu", { ascending: false }) : kosong,
     hse || dir ? sb.from("incidents").select("id, site_id, jenis, cedera, kronologi, status, created_at").in("status", ["dilaporkan", "diselidiki"]).order("created_at") : kosong,
     pm || dir ? sb.from("service_tickets").select("id, klien, judul, batas_respons, status, created_at").eq("status", "terbuka").order("batas_respons") : kosong,
+    pm || dir ? sb.from("bast_handovers").select("id, nomor, judul, project_id, revisi_catatan, revisi_at").eq("status", "menunggu_ttd").not("revisi_at", "is", null).order("revisi_at") : kosong,
+    pm || dir ? sb.from("test_records").select("id, kode_verif, judul, lulus, project_id, tanggal").is("ditinjau_at", null).not("project_id", "is", null).order("tanggal") : kosong,
     ctx.admin.from("employees").select("id, nama"),
     ctx.admin.from("sites").select("id, nama"),
   ]);
@@ -80,6 +84,8 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
   type R = Record<string, unknown>;
   // Pemohon tidak memutuskan pengajuannya sendiri.
   const bukanSaya = (r: R) => r.employee_id !== ctx.pegawai.id;
+  const proyekPegangan = proyekSaya(ctx);
+  const pegang = (id: unknown) => !proyekPegangan || proyekPegangan.includes(id as string);
 
   const grup: GrupAntrean[] = [
     {
@@ -211,6 +217,28 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
         };
       }),
     },
+    {
+      id: "bast",
+      judul: "BAST diminta diperbaiki klien",
+      butir: D<R>(bs).filter((r) => pegang(r.project_id)).map((r) => ({
+        id: r.id as string,
+        judul: `${r.nomor} · ${r.judul}`,
+        rincian: (r.revisi_catatan as string) ?? "",
+        waktu: tgl(r.revisi_at as string),
+        tautan: { href: `/kantor/proyek/${r.project_id}?tab=keuangan`, label: "Perbaiki" },
+      })),
+    },
+    {
+      id: "uji",
+      judul: "Laporan uji belum dibagikan ke klien",
+      butir: D<R>(uj).filter((r) => pegang(r.project_id)).map((r) => ({
+        id: r.id as string,
+        judul: r.judul as string,
+        rincian: `${r.kode_verif} · ${r.lulus ? "lulus" : "tidak lulus"}`,
+        waktu: tgl(r.tanggal as string),
+        tautan: { href: `/kantor/proyek/${r.project_id}?tab=mutu`, label: "Periksa" },
+      })),
+    },
   ];
   return grup.filter((g) => g.butir.length > 0);
 });
@@ -236,7 +264,7 @@ export const jumlahAntrean = cache(async (ctx: Konteks): Promise<number> => {
   const hse = punya(ctx, ["hse"]);
 
   const nol = Promise.resolve({ data: [] as Record<string, unknown>[], count: 0 });
-  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk] = await Promise.all([
+  const [rq, at, rb, dr, dv, po, op, qt, sos, ins, tk, bs, uj] = await Promise.all([
     hrDir || pm ? sb.from("requests").select("employee_id").eq("status", "menunggu") : nol,
     hrDir || pm ? sb.from("attendance").select("employee_id").eq("status", "menunggu") : nol,
     finDir || pm ? sb.from("reimbursements").select("employee_id").eq("status", "menunggu") : nol,
@@ -257,6 +285,8 @@ export const jumlahAntrean = cache(async (ctx: Konteks): Promise<number> => {
       ? sb.from("incidents").select("id", { count: "exact", head: true }).in("status", ["dilaporkan", "diselidiki"])
       : nol,
     pm || dir ? sb.from("service_tickets").select("id", { count: "exact", head: true }).eq("status", "terbuka") : nol,
+    pm || dir ? sb.from("bast_handovers").select("project_id").eq("status", "menunggu_ttd").not("revisi_at", "is", null) : nol,
+    pm || dir ? sb.from("test_records").select("project_id").is("ditinjau_at", null).not("project_id", "is", null) : nol,
   ]);
 
   const hitungBukanSaya = (r: { data: Record<string, unknown>[] | null }) =>

@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
+import { GeserKeAktif } from "@/components/kantor/gerak";
 import { Palet, bukaPalet } from "@/components/kantor/palet";
 
 export interface MenuNav {
@@ -130,7 +131,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const subTerpilih =
     aktif?.sub?.find(subPersis) ??
     aktif?.sub
-      ?.filter((s) => !s.href.includes("?") && pathname.startsWith(`${s.href}/`))
+      ?.filter((s) => !s.href.includes("?") && (pathname === s.href || pathname.startsWith(`${s.href}/`)))
       .sort((a, b) => b.href.length - a.href.length)[0];
   const subAktif = (s: { href: string }) => s === subTerpilih;
   const judulSub = subTerpilih?.label;
@@ -254,12 +255,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               {aktif && (
                 <>
                   <span aria-hidden className="hidden text-garis md:inline">/</span>
-                  <span className={`truncate ${judulSub ? "text-samar" : "font-semibold text-teks"}`}>{aktif.label}</span>
+                  <span className={`truncate ${judulSub ? (judulSub !== aktif.label ? "hidden text-samar md:inline" : "text-samar") : "font-semibold text-teks"}`}>{aktif.label}</span>
                 </>
               )}
               {judulSub && judulSub !== aktif?.label && (
                 <>
-                  <span aria-hidden className="text-garis">/</span>
+                  <span aria-hidden className="hidden text-garis md:inline">/</span>
                   <span className="truncate font-semibold text-teks">{judulSub}</span>
                 </>
               )}
@@ -348,6 +349,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
         {aktif?.sub && aktif.sub.length > 1 && (
           <div className="border-t border-garis bg-latar/60 md:hidden">
             <ul className="geser-pudar flex gap-1 overflow-x-auto px-3 py-1.5">
+              <li hidden><GeserKeAktif aktif={subTerpilih?.href} /></li>
               {aktif.sub.map((s) => {
                 const ini = subAktif(s);
                 return (
@@ -391,7 +393,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 >
                   <Ikon id={m.id} />
                   <span className="max-w-full truncate px-1">{m.label}</span>
-                  {lencanaAntrean(m.id, "absolute top-1.5 left-1/2 ml-1.5")}
+                  {lencanaAntrean(m.id, "absolute top-1 left-1/2 ml-3")}
                 </Link>
               </li>
             );

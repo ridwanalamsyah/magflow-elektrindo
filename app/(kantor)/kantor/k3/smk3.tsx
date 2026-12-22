@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bagian, Kepala, Lencana, Tab } from "@/components/kantor/ui";
+import { Bagian, Kepala, Lencana, Saring, Tab } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import type { konteksKantor } from "@/lib/server/kantor";
 import { muatBuktiSmk3 } from "@/lib/server/smk3";
@@ -30,13 +30,7 @@ export async function BuktiSmk3({ ctx, tahun }: { ctx: Ctx; tahun: number }) {
           { id: "smk3", label: "Bukti SMK3", href: "/kantor/k3?tab=smk3" },
         ]}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-label">
-        {[kini, kini - 1, kini - 2].map((t) => (
-          <Link key={t} prefetch={false} href={`/kantor/k3?tab=smk3&tahun=${t}`} className={`rounded-[6px] border px-3 py-1 ${t === tahun ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
-            {t}
-          </Link>
-        ))}
-      </div>
+      <Saring label="Pilih tahun" aktif={String(tahun)} item={[kini, kini - 1, kini - 2].map((t) => ({ id: String(t), label: String(t), href: `/kantor/k3?tab=smk3&tahun=${t}` }))} />
       <Bagian judul={`Kesiapan bukti ${tahun}: ${persen}%`} keterangan={`${terpenuhi} dari ${wajib.length} bukti pokok sudah punya rekaman. Butir bertanda merah belum ada bukti sama sekali di tahun ini.`}>
         <div className="h-2 overflow-hidden rounded-[2px] bg-latar">
           <div className={`h-full rounded-[2px] ${persen >= 80 ? "bg-baik" : persen >= 50 ? "bg-peringatan" : "bg-bahaya"}`} style={{ width: `${persen}%` }} />

@@ -2,7 +2,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { UnggahBerkas } from "@/components/kantor/unggah-berkas";
 import { TombolUnduh } from "@/components/kantor/unduh";
-import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { formatPersen, formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, kurvaS, muatBiayaProyek, realisasiJadwal, rencanaPada, type Tugas } from "@/lib/server/biaya-proyek";
 import type { konteksKantor } from "@/lib/server/kantor";
 
@@ -10,7 +10,7 @@ type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
 type R = Record<string, unknown>;
 
 const hariIniWib = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-const pct = (v: number) => `${v.toFixed(v < 10 && v % 1 ? 1 : 0)}%`;
+const pct = (v: number) => formatPersen(v, v < 10 ? 1 : 0);
 
 // ===================================================================== JADWAL
 
@@ -29,10 +29,10 @@ export async function Jadwal({ ctx, id, siteIds, kelola, isiLapangan }: { ctx: C
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Rencana s.d. hari ini" nilai={pct(rencana)} ikon="proyek" />
         <Angka label="Realisasi (bobot pekerjaan)" nilai={pct(real)} nada={deviasi < -5 ? "bahaya" : deviasi < 0 ? "peringatan" : "baik"} ikon="proyek" />
-        <Angka label="Deviasi" nilai={`${deviasi >= 0 ? "+" : ""}${deviasi.toFixed(1)}%`} ket={deviasi < 0 ? "Di belakang rencana" : "Sesuai atau di depan rencana"} nada={deviasi < -5 ? "bahaya" : deviasi < 0 ? "peringatan" : "baik"} />
+        <Angka label="Deviasi" nilai={formatPersen(deviasi, 1, true)} ket={deviasi < 0 ? "Di belakang rencana" : "Sesuai atau di depan rencana"} nada={deviasi < -5 ? "bahaya" : deviasi < 0 ? "peringatan" : "baik"} />
         <Angka label="Pekerjaan lewat jadwal" nilai={terlambat.length} nada={terlambat.length ? "bahaya" : "baik"} />
       </div>
 
@@ -43,7 +43,7 @@ export async function Jadwal({ ctx, id, siteIds, kelola, isiLapangan }: { ctx: C
       <Bagian
         judul="Jadwal pekerjaan (Gantt)"
         keterangan="Bobot dipakai untuk kurva S dan realisasi tertimbang. Progres per pekerjaan diperbarui PM atau site lead."
-        aksi={tugas.length ? <TombolUnduh href={`/api/kantor/ekspor/jadwal?proyek=${id}`} label="Excel" kecil /> : null}
+        aksi={tugas.length ? <TombolUnduh href={`/api/kantor/ekspor/jadwal?proyek=${id}`} label="Excel" /> : null}
       >
         {tugas.length ? <Gantt tugas={tugas} hariIni={hari} /> : <Kosong>Belum ada pekerjaan terjadwal.</Kosong>}
         {tugas.length > 0 && (
@@ -237,17 +237,17 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
   const marginRencana = b.nilaiKontrak ? (b.labaRencana / b.nilaiKontrak) * 100 : 0;
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Angka label="RAB" nilai={formatRupiahRingkas(b.totalRab)} ket={b.nilaiKontrak ? `Rencana margin ${marginRencana.toFixed(1)}%` : undefined} ikon="uang" />
-        <Angka label="Realisasi biaya" nilai={formatRupiahRingkas(b.totalReal)} ket={b.totalRab ? `${serap.toFixed(1)}% dari RAB` : "RAB belum diisi"} nada={serap > 100 ? "bahaya" : serap > 90 ? "peringatan" : "netral"} ikon="uang" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Angka label="RAB" nilai={formatRupiahRingkas(b.totalRab)} ket={b.nilaiKontrak ? `Rencana margin ${formatPersen(marginRencana)}` : undefined} ikon="uang" />
+        <Angka label="Realisasi biaya" nilai={formatRupiahRingkas(b.totalReal)} ket={b.totalRab ? `${formatPersen(serap)} dari RAB` : "RAB belum diisi"} nada={serap > 100 ? "bahaya" : serap > 90 ? "peringatan" : "netral"} ikon="uang" />
         <Angka label="Sudah ditagih" nilai={formatRupiahRingkas(b.tertagih)} ket={`Diterima ${formatRupiahRingkas(b.diterima)}`} ikon="uang" />
-        <Angka label="Laba kotor berjalan" nilai={formatRupiahRingkas(b.labaBerjalan)} ket={b.tertagih ? `Margin ${marginBerjalan.toFixed(1)}% dari tagihan` : "Belum ada tagihan"} nada={b.labaBerjalan < 0 ? "bahaya" : "baik"} />
+        <Angka label="Laba kotor berjalan" nilai={formatRupiahRingkas(b.labaBerjalan)} ket={b.tertagih ? `Margin ${formatPersen(marginBerjalan)} dari tagihan` : "Belum ada tagihan"} nada={b.labaBerjalan < 0 ? "bahaya" : "baik"} />
       </div>
 
       <Bagian
         judul="RAB vs realisasi"
         keterangan="Realisasi terkumpul otomatis dari PO disetujui, opname subkon, biaya site di payroll, dana operasional, reimburse, dan BBM kendaraan proyek."
-        aksi={<TombolUnduh href={`/api/kantor/ekspor/biaya_proyek?proyek=${id}`} label="Excel" kecil />}
+        aksi={<TombolUnduh href={`/api/kantor/ekspor/biaya_proyek?proyek=${id}`} label="Excel" />}
       >
         <Tabel kepala={["Kategori", "RAB", "Realisasi", "Sisa", "Serapan"]} kanan={[1, 2, 3, 4]}>
           {KATEGORI_BIAYA.filter((k) => b.rabPer[k] || b.realPer[k]).map((k) => {

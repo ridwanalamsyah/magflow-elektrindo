@@ -1,3 +1,4 @@
+import { rapikanTanggal } from "@/lib/format";
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
 import { KodeQr } from "@/components/kode-qr";
@@ -46,8 +47,8 @@ async function cariRekamUjiNyata(kode: string): Promise<DataVerifikasi | null> {
     judul: data.judul as string,
     site: siteNama ?? "PT. Magflow Elektrindo Persada",
     tanggal: tanggalTeks,
-    alat: (data.alat_ukur as string | null) ?? "-",
-    saksi: (data.saksi_klien as string | null) ?? "-",
+    alat: rapikanTanggal((data.alat_ukur as string | null) ?? "–"),
+    saksi: (data.saksi_klien as string | null) ?? "–",
     lulus: Boolean(data.lulus),
   };
 }
@@ -99,27 +100,27 @@ export default async function HalamanVerifikasiPublik({
 
           <dl className="daftar text-label">
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Nomor laporan</dt>
+              <dt className="shrink-0 text-samar">Nomor laporan</dt>
               <dd className="font-semibold text-teks">{dok.kode}</dd>
             </div>
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Tanggal uji</dt>
+              <dt className="shrink-0 text-samar">Tanggal uji</dt>
               <dd className="font-medium text-teks">{dok.tanggal}</dd>
             </div>
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Lokasi</dt>
+              <dt className="shrink-0 text-samar">Lokasi</dt>
               <dd className="text-right text-teks">{dok.site}</dd>
             </div>
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Alat uji</dt>
+              <dt className="shrink-0 text-samar">Alat uji</dt>
               <dd className="text-right text-teks">{dok.alat}</dd>
             </div>
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Saksi</dt>
+              <dt className="shrink-0 text-samar">Saksi</dt>
               <dd className="text-right text-teks">{dok.saksi}</dd>
             </div>
             <div className="flex justify-between gap-3 px-3.5 py-2.5">
-              <dt className="text-samar">Hasil</dt>
+              <dt className="shrink-0 text-samar">Hasil</dt>
               <dd className={`font-semibold ${dok.lulus ? "text-baik" : "text-bahaya"}`}>
                 {dok.lulus ? "Lulus standar" : "Perlu tindak lanjut"}
               </dd>

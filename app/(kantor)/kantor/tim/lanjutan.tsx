@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
-import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
+import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { proyekSaya, punya, punyaGlobal, type konteksKantor } from "@/lib/server/kantor";
@@ -16,24 +16,8 @@ async function opsiKaryawan(ctx: Ctx) {
   return (data ?? []).map((e) => ({ nilai: e.id as string, label: `${e.nama as string}${e.jabatan ? ` · ${e.jabatan as string}` : ""}` }));
 }
 
-/** Tab navigasi kecil di atas halaman SDM. */
-export function TabSdm({ aktif }: { aktif: string }) {
-  const item = [
-    { id: "karyawan", label: "Karyawan", href: "/kantor/tim" },
-    { id: "pelatihan", label: "Pelatihan", href: "/kantor/tim?tab=pelatihan" },
-    { id: "kinerja", label: "Penilaian kinerja", href: "/kantor/tim?tab=kinerja" },
-    { id: "pengumuman", label: "Pengumuman", href: "/kantor/tim?tab=pengumuman" },
-  ];
-  return (
-    <div className="mb-5 flex flex-wrap gap-2 text-label">
-      {item.map((t) => (
-        <Link key={t.id} prefetch={false} href={t.href} className={`rounded-[8px] border px-3.5 py-1.5 transition-colors ${aktif === t.id ? "border-aksen bg-aksen/10 font-medium text-aksen" : "border-garis bg-kartu text-teks-2 hover:border-aksen/40"}`}>
-          {t.label}
-        </Link>
-      ))}
-    </div>
-  );
-}
+/** "2026-H1" → "Semester 1 2026". */
+const namaPeriode = (x: string) => `Semester ${x.slice(-1)} ${x.slice(0, 4)}`;
 
 const STATUS_LATIH: Record<string, readonly [string, N]> = {
   direncanakan: ["Direncanakan", "peringatan"],
@@ -62,7 +46,7 @@ export async function Pelatihan({ ctx }: { ctx: Ctx }) {
           <tr key={r.id as string}>
             <Sel>
               <Link href={`/kantor/tim/${r.employee_id as string}`} className="font-medium hover:text-aksen hover:underline">
-                {(e?.nama as string) ?? "-"}
+                {(e?.nama as string) ?? "–"}
               </Link>
               <Sub>{(e?.jabatan as string) ?? ""}</Sub>
             </Sel>
@@ -97,10 +81,9 @@ export async function Pelatihan({ ctx }: { ctx: Ctx }) {
         keterangan={`Rencana dan riwayat pelatihan karyawan. Sertifikat yang habis dalam 30 hari otomatis dibuatkan rencana pelatihan setiap pagi. Total biaya tercatat ${formatRupiah(total)}.`}
         aksi={<TombolUnduh href="/api/kantor/ekspor/pelatihan" />}
       />
-      <TabSdm aktif="pelatihan" />
       <div className="space-y-5">
         <Bagian judul={`Perlu ditindaklanjuti (${aktif.length})`} keterangan="Jadwalkan, lalu tandai selesai. Setelah selesai, perbarui sertifikatnya di halaman karyawan." rapat={aktif.length > 0}>
-          {aktif.length === 0 ? <Kosong>Tidak ada pelatihan yang menunggu.</Kosong> : <div className="px-5 pt-2">{tabel(aktif)}</div>}
+          {aktif.length === 0 ? <Kosong>Tidak ada pelatihan yang menunggu.</Kosong> : <div className="px-5">{tabel(aktif)}</div>}
         </Bagian>
         {kelola && (
           <Bagian judul="Rencanakan pelatihan">
@@ -120,7 +103,7 @@ export async function Pelatihan({ ctx }: { ctx: Ctx }) {
           </Bagian>
         )}
         <Bagian judul={`Riwayat (${lalu.length})`} rapat={lalu.length > 0}>
-          {lalu.length === 0 ? <Kosong>Belum ada pelatihan yang selesai.</Kosong> : <div className="px-5 pt-2">{tabel(lalu)}</div>}
+          {lalu.length === 0 ? <Kosong>Belum ada pelatihan yang selesai.</Kosong> : <div className="px-5">{tabel(lalu)}</div>}
         </Bagian>
       </div>
     </>
@@ -152,27 +135,20 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
     .map((r): R & { rata: number } => ({ ...r, rata: ASPEK.reduce((a, [k]) => a + Number(r[k]), 0) / ASPEK.length }))
     .sort((a, b) => b.rata - a.rata);
   const [th] = p.split("-");
-  const pilihan = [`${th}-H1`, `${th}-H2`, `${Number(th) - 1}-H2`, `${Number(th) - 1}-H1`];
+  const pilihan = [`${th}-H2`, `${th}-H1`, `${Number(th) - 1}-H2`, `${Number(th) - 1}-H1`];
   const sudah = new Set(rows.map((r) => r.employee_id as string));
   const belum = karyawan.filter((k) => !sudah.has(k.nilai) && k.nilai !== ctx.pegawai.id);
 
   return (
     <>
       <Kepala judul="Penilaian kinerja" keterangan="Skor 1–5 per aspek, satu penilaian per karyawan per semester. Menyimpan ulang di periode yang sama memperbarui nilainya." aksi={<TombolUnduh href={`/api/kantor/ekspor/kinerja?periode=${p}`} />} />
-      <TabSdm aktif="kinerja" />
-      <div className="mb-4 flex flex-wrap gap-2 text-label">
-        {pilihan.map((x) => (
-          <Link key={x} prefetch={false} href={`/kantor/tim?tab=kinerja&periode=${x}`} className={`rounded-[6px] border px-3 py-1 ${x === p ? "border-aksen bg-aksen/10 text-aksen" : "border-garis text-teks-2"}`}>
-            {x.replace("-H1", " semester 1").replace("-H2", " semester 2")}
-          </Link>
-        ))}
-      </div>
+      <Saring label="Pilih periode" aktif={p} item={pilihan.map((x) => ({ id: x, label: namaPeriode(x), href: `/kantor/tim?tab=kinerja&periode=${x}` }))} />
       <div className="space-y-5">
-        <Bagian judul={`Hasil ${p}`} keterangan={nilai ? `${rows.length} dinilai · ${belum.length} karyawan belum dinilai` : "Penilaian Anda di periode ini."} rapat={rows.length > 0}>
+        <Bagian judul={`Hasil ${namaPeriode(p).toLowerCase()}`} keterangan={nilai ? `${rows.length} dinilai · ${belum.length} karyawan belum dinilai` : "Penilaian Anda di periode ini."} rapat={rows.length > 0}>
           {rows.length === 0 ? (
             <Kosong>Belum ada penilaian di periode ini.</Kosong>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Karyawan", ...ASPEK.map(([, l]) => l), "Rata-rata", "Penilai"]} kanan={[1, 2, 3, 4, 5]}>
                 {rows.map((r) => {
                   const e = rel(r.employees);
@@ -180,7 +156,7 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
                     <tr key={r.id as string}>
                       <Sel>
                         <Link href={`/kantor/tim/${r.employee_id as string}`} className="font-medium hover:text-aksen hover:underline">
-                          {(e?.nama as string) ?? "-"}
+                          {(e?.nama as string) ?? "–"}
                         </Link>
                         {r.catatan ? <Sub>{r.catatan as string}</Sub> : <Sub>{(e?.jabatan as string) ?? ""}</Sub>}
                       </Sel>
@@ -190,9 +166,9 @@ export async function Kinerja({ ctx, periode }: { ctx: Ctx; periode?: string }) 
                         </Sel>
                       ))}
                       <Sel kanan>
-                        <Lencana nada={r.rata >= 4 ? "baik" : r.rata >= 3 ? "aksen" : "peringatan"}>{r.rata.toFixed(1)}</Lencana>
+                        <Lencana nada={r.rata >= 4 ? "baik" : r.rata >= 3 ? "aksen" : "peringatan"}>{r.rata.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Lencana>
                       </Sel>
-                      <Sel>{namaPenilai.get(r.penilai_id as string) ?? "-"}</Sel>
+                      <Sel>{namaPenilai.get(r.penilai_id as string) ?? "–"}</Sel>
                     </tr>
                   );
                 })}
@@ -262,7 +238,7 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
               {r.judul as string}
             </p>
             <p className="mt-0.5 text-[12px] text-samar">
-              {nama.get(r.dibuat_oleh as string) ?? "-"} · {formatTanggalPendek(String(r.created_at).slice(0, 10))} · {p ? `Tim ${p.kode as string}` : "Semua karyawan"}
+              {nama.get(r.dibuat_oleh as string) ?? "–"} · {formatTanggalPendek(String(r.created_at).slice(0, 10))} · {p ? `Tim ${p.kode as string}` : "Semua karyawan"}
               {r.sampai ? ` · tampil s.d. ${formatTanggalPendek(r.sampai as string)}` : ""}
             </p>
           </div>
@@ -276,7 +252,6 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Kepala judul="Pengumuman" keterangan="Tampil di beranda aplikasi Android karyawan dan di panel. Pengumuman penting juga dikirim sebagai notifikasi." />
-      <TabSdm aktif="pengumuman" />
       <div className="space-y-5">
         {boleh && (
           <Bagian judul="Buat pengumuman">

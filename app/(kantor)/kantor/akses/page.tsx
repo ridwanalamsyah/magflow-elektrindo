@@ -8,6 +8,23 @@ import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
 
+const OBJEK_UBAH: Record<string, string> = { user_roles: "Peran", employees: "Data akun", devices: "HP terdaftar", employee_totp: "Kode masuk dua langkah", semua_tabel: "Data" };
+const PERUBAHAN: Record<string, string> = {
+  TOTP_AKTIF: "Kode masuk dua langkah diaktifkan",
+  TOTP_RESET: "Kode masuk dua langkah direset",
+  TOTP_MATI: "Kode masuk dua langkah dimatikan",
+  UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
+  TERBIT_SANDI_APLIKASI: "Kata sandi baru diterbitkan",
+};
+/** Kalimat riwayat perubahan dari catatan sistem. */
+function namaPerubahan(aksi: string, tabel: string) {
+  const o = OBJEK_UBAH[tabel] ?? "Data";
+  if (aksi === "INSERT") return `${o} ditambahkan`;
+  if (aksi === "UPDATE") return `${o} diubah`;
+  if (aksi === "DELETE") return `${o} dihapus`;
+  return PERUBAHAN[aksi] ?? aksi.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+}
+
 export default async function AksesKantor({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const ctx = await konteksKantor();
   if (!punyaGlobal(ctx, ["hr", "direktur"])) return <TanpaAkses />;
@@ -21,7 +38,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
     ctx.sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, status, aktif, didaftarkan").order("didaftarkan", { ascending: false }),
     ctx.sb.from("projects").select("id, kode, nama").order("kode"),
     tab === "riwayat"
-      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel", "employee_totp"]).order("waktu", { ascending: false }).limit(60)
+      ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, data_lama, data_baru, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel", "employee_totp"]).order("waktu", { ascending: false }).limit(60)
       : Promise.resolve({ data: [] }),
     // Hanya status aktif (bukan rahasia) yang dibaca, lewat klien admin karena tabel ini tertutup untuk klien biasa.
     ctx.admin.from("employee_totp").select("employee_id").eq("aktif", true),
@@ -29,6 +46,11 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
   const totpAktif = new Set((totp ?? []).map((t) => t.employee_id as string));
   const namaProyek = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
   const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
+  /** Nama akun yang diubah, dari isi catatan perubahan. */
+  const pemilik = (a: Record<string, unknown>) => {
+    const isi = { ...((a.data_lama as object) ?? {}), ...((a.data_baru as object) ?? {}) } as Record<string, unknown>;
+    return (isi.nama as string) ?? namaEmp.get((isi.employee_id ?? isi.employeeId ?? isi.id) as string) ?? null;
+  };
   const tunggu = (dev ?? []).filter((d) => d.status === "menunggu");
   const daftar = (emp ?? []).filter((e) => (tab === "klien" ? e.jenis === "klien" : e.jenis === "internal"));
   const opsiPeran = PERAN.filter((r) => (tab === "klien" ? r === "klien" : r !== "klien" && (direktur || r !== "direktur")));
@@ -40,7 +62,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
         keterangan="Kata sandi, HP terdaftar, dan peran setiap akun. Semua perubahan tercatat."
         aksi={
           direktur ? (
-            <a href="/api/kantor/backup" download className="tombol tombol-kedua !min-h-10 text-label">
+            <a href="/api/kantor/backup" download className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
               Unduh backup database
             </a>
           ) : undefined
@@ -90,8 +112,9 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
               {(audit ?? []).map((a) => (
                 <li key={a.id as number} className="flex justify-between gap-3 px-5 py-3 text-label">
                   <span className="text-teks">
-                    {String(a.aksi).replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
-                    <span className="text-samar"> · {namaEmp.get(a.aktor_id as string) ?? "Sistem"}</span>
+                    {namaPerubahan(a.aksi as string, a.tabel as string)}
+                    {pemilik(a) ? `: ${pemilik(a)}` : ""}
+                    <span className="block text-[12px] text-samar">oleh {namaEmp.get(a.aktor_id as string) ?? "sistem"}</span>
                   </span>
                   <span className="shrink-0 text-samar tabular-nums">
                     {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(a.waktu as string))}
@@ -104,7 +127,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
       ) : (
         <div className="space-y-5">
           <Bagian rapat>
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={[tab === "klien" ? "Klien" : "Karyawan", tab === "klien" ? "Proyek" : "Peran", tab === "klien" ? "Masuk portal" : "HP terdaftar", ""]}>
                 {daftar.map((e) => {
                   const pr = (peran ?? []).filter((r) => r.employee_id === e.id);

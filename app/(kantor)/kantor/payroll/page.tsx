@@ -114,7 +114,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
+              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(-1)}`} className="tombol tombol-kedua !min-h-9 !px-3 text-label" aria-label="Bulan sebelumnya">
                 ‹
               </Link>
               <div className="min-w-44 text-center">
@@ -125,7 +125,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                   </p>
                 )}
               </div>
-              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
+              <Link prefetch={false} href={`/kantor/payroll?bulan=${geser(1)}`} className="tombol tombol-kedua !min-h-9 !px-3 text-label" aria-label="Bulan berikutnya">
                 ›
               </Link>
               <Lencana nada={stNada}>{stLabel}</Lencana>
@@ -137,8 +137,8 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               {periode?.status === "direkap" && <TombolAksi aksi="payroll_kunci" payload={{ bulan: `${bulan}-01` }} label="Kunci periode" tahan />}
               {periode && (baris ?? []).length > 0 && (
                 <>
-                  <TombolUnduh href={`/api/kantor/payroll/slip?bulan=${bulan}`} jenis="pdf" label="Slip gaji semua" kecil buka />
-                  <TombolUnduh href={`/api/kantor/ekspor/payroll?bulan=${bulan}`} label="Rekap Excel" kecil />
+                  <TombolUnduh href={`/api/kantor/payroll/slip?bulan=${bulan}`} jenis="pdf" label="Slip gaji semua" buka />
+                  <TombolUnduh href={`/api/kantor/ekspor/payroll?bulan=${bulan}`} label="Rekap Excel" />
                 </>
               )}
             </div>
@@ -185,7 +185,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                 <Kosong>{periode ? "Periode ini belum punya baris gaji. Jalankan rekap." : "Periode ini belum direkap."}</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Karyawan", "Kehadiran", "Gaji / upah", "Tunjangan & makan", "Lembur, dinas, bonus", "Potongan", "Bersih", ""]} kanan={[2, 3, 4, 5, 6]}>
                   {(baris ?? [])
                     .sort((a, b2) => String(namaEmp.get(a.employee_id as string)?.nama).localeCompare(String(namaEmp.get(b2.employee_id as string)?.nama)))
@@ -297,7 +297,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
       {tab === "komponen" && (
         <div className="space-y-5">
           <Bagian rapat>
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "BPJS"]} kanan={[2, 3, 4, 5, 6]}>
                 {(emp ?? []).map((e) => {
                   const k = kompMap.get(e.id as string);
@@ -447,7 +447,7 @@ async function Kasbon({ kasbon, namaEmp, opsiEmp, saya }: { kasbon: R[]; namaEmp
           {formatRupiah(n(k.cicilan))}
           <Sub>{n(k.tenor_bulan)} bulan</Sub>
         </Sel>
-        <Sel kanan>{k.status === "disetujui" ? formatRupiah(sisa.get(k.id as string) ?? 0) : "-"}</Sel>
+        <Sel kanan>{k.status === "disetujui" ? formatRupiah(sisa.get(k.id as string) ?? 0) : "–"}</Sel>
         <Sel>
           {aksi && k.employee_id !== saya ? (
             <div className="flex flex-wrap gap-2">
@@ -464,7 +464,7 @@ async function Kasbon({ kasbon, namaEmp, opsiEmp, saya }: { kasbon: R[]; namaEmp
   const kepala = ["Karyawan", "Keperluan", "Nominal", "Cicilan / bulan", "Sisa", ""];
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>:last-child]:max-lg:col-span-2">
         <Angka label="Menunggu keputusan" nilai={menunggu.length} nada={menunggu.length ? "peringatan" : undefined} />
         <Angka label="Kasbon berjalan" nilai={berjalan.length} />
         <Angka label="Sisa piutang karyawan" nilai={formatRupiahRingkas(totalSisa)} />

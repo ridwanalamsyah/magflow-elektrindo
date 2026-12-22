@@ -32,12 +32,12 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href="/api/kantor/ekspor/penjualan" />} />
+      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href={tab === "tender" ? "/api/kantor/ekspor/tender" : "/api/kantor/ekspor/penjualan"} />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
         <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
         <Angka label="Nilai menang" nilai={formatRupiahRingkas(menang.reduce((n, x) => n + Number(x.total), 0))} />
-        <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "—"} ket={`${tertutup.length} penawaran selesai`} />
+        <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "–"} ket={`${tertutup.length} penawaran selesai`} />
       </div>
       <Tab
         aktif={tab}
@@ -93,7 +93,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         ) : null}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-start gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Lencana nada={n}>{l}</Lencana>
                       {(x.status === "baru" || x.status === "dihubungi") && (
                         <>
@@ -136,7 +136,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                 <Kosong>Belum ada penawaran.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Penawaran", "Total (termasuk PPN)", "Margin", "Status", ""]} kanan={[1, 2]}>
                   {q.map((x) => {
                     const [l, n] = lb(QT, x.status);
@@ -157,7 +157,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
-                            <TombolUnduh href={`/api/dokumen/penawaran/${x.id}`} jenis="pdf" label="Surat PDF" kecil />
+                            <TombolUnduh href={`/api/dokumen/penawaran/${x.id}`} jenis="pdf" label="PDF" />
                             {x.status === "draf" && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: x.perlu_direktur ? "menunggu_direktur" : "dikirim" }} label={x.perlu_direktur ? "Ajukan ke direktur" : "Tandai terkirim"} />}
                             {x.status === "menunggu_direktur" && dir && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "dikirim" }} label="Setujui dan kirim" tahan />}
                             {x.status === "dikirim" && (

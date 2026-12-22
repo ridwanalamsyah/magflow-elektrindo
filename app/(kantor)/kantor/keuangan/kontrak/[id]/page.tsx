@@ -219,7 +219,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
           </Bagian>
 
           <Bagian rapat judul="Item PO">
-            <div className="px-5 pt-0">
+            <div className="px-5">
               <Tabel kepala={["Item", "Jumlah", "Harga satuan", "Total"]} kanan={[1, 2, 3]}>
                 {(item ?? []).map((i) => (
                   <tr key={i.id as string}>

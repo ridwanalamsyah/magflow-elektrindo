@@ -50,7 +50,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
           </>
         }
         aksi={
-          <Link href="/kantor/tim" className="tombol tombol-kedua !min-h-10 text-label">
+          <Link href="/kantor/tim" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
             Kembali ke daftar
           </Link>
         }
@@ -77,7 +77,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
                           <span className="font-medium">{c.jenis as string}</span>
                           <Sub>{(c.nomor as string) || "Tanpa nomor"}</Sub>
                         </Sel>
-                        <Sel>{c.berlaku_sampai ? formatTanggalPendek(c.berlaku_sampai as string) : "—"}</Sel>
+                        <Sel>{c.berlaku_sampai ? formatTanggalPendek(c.berlaku_sampai as string) : "–"}</Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>
                         </Sel>
@@ -168,7 +168,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
                 ].map(([k, v]) => (
                   <div key={k as string}>
                     <dt className="text-samar">{k as string}</dt>
-                    <dd className="text-teks">{(v as string) || "—"}</dd>
+                    <dd className="text-teks">{(v as string) || "–"}</dd>
                   </div>
                 ))}
               </dl>

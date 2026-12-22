@@ -1,6 +1,5 @@
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
-import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import type { konteksKantor } from "@/lib/server/kantor";
 
@@ -74,14 +73,11 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-label text-teks-2">
+      <p className="text-label text-teks-2">
           {aktif.length} tender berjalan · nilai HPS {formatRupiahRingkas(aktif.reduce((a, r) => a + Number(r.nilai_hps ?? 0), 0))} · menang {menang.length} dari {tertutup.length || 0} yang selesai. Pengingat otomatis dikirim mulai 3 hari sebelum batas.
-        </p>
-        <TombolUnduh href="/api/kantor/ekspor/tender" />
-      </div>
+      </p>
       <Bagian judul="Tender berjalan" rapat={aktif.length > 0}>
-        {aktif.length === 0 ? <Kosong>Belum ada tender yang dipantau.</Kosong> : <div className="px-5 pt-2">{tabel(aktif, true)}</div>}
+        {aktif.length === 0 ? <Kosong>Belum ada tender yang dipantau.</Kosong> : <div className="px-5">{tabel(aktif, true)}</div>}
       </Bagian>
       <Bagian judul="Catat tender baru" keterangan="Dari LPSE, undangan PLN, atau info mitra.">
         <FormAksi
@@ -100,7 +96,7 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
       </Bagian>
       {selesai.length > 0 && (
         <Bagian judul="Selesai" rapat>
-          <div className="px-5 pt-2">{tabel(selesai, false)}</div>
+          <div className="px-5">{tabel(selesai, false)}</div>
         </Bagian>
       )}
     </div>

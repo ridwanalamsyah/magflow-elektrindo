@@ -51,7 +51,7 @@ export default function HalamanLayanan() {
                 <div
                   key={item.no}
                   className={`group flex flex-col overflow-hidden rounded-[14px] border border-[#15499A]/14 transition-colors hover:border-[#15499A]/45 ${
-                    isSolar ? "bg-[#F6F5F0]" : "bg-[#F7FAFE]"
+                    "bg-[#F7FAFE]"
                   }`}
                 >
                   <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
@@ -119,7 +119,7 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Cirata 145 MWac */}
-      <section className="border-b border-[#15499A]/12 bg-[#F6F5F0] py-16 sm:py-24 lg:py-28">
+      <section className="border-b border-[#15499A]/12 bg-[#F4F7FC] py-16 sm:py-24 lg:py-28">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="u-h3 text-[#0B192F]">

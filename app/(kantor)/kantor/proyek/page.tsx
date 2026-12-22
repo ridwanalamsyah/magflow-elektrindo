@@ -54,7 +54,7 @@ export default async function DaftarProyek() {
                 </div>
                 <div className="mt-4 flex items-center gap-3">
                   <ProgresMiring persen={pr ?? 0} className="flex-1" />
-                  <span className="w-12 text-right text-label font-medium text-teks tabular-nums">{pr === undefined ? "—" : `${pr}%`}</span>
+                  <span className="w-12 text-right text-label font-medium text-teks tabular-nums">{pr === undefined ? "–" : `${pr}%`}</span>
                 </div>
                 <p className="mt-3 text-[12px] text-samar">
                   {[

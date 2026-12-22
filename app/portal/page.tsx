@@ -3,9 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormTiket } from "@/components/portal/form-tiket";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { PemberitahuanPortal } from "@/components/portal/pemberitahuan";
 import { TandaTanganBast } from "@/components/portal/tanda-tangan-bast";
 import { ProgresMiring } from "@/components/ui-moments";
-import { Angka, Kosong, Lencana, type Nada } from "@/components/kantor/ui";
+import { Angka, Kosong, Lencana, Saring, type Nada } from "@/components/kantor/ui";
 import { IkonPortal, NavPortal, type BagianPortal } from "@/components/portal/nav-portal";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
@@ -54,6 +55,7 @@ function Bagian({
   keterangan,
   children,
   aksi,
+  className = "",
 }: {
   id?: string;
   judul: string;
@@ -61,9 +63,10 @@ function Bagian({
   keterangan?: string;
   children: React.ReactNode;
   aksi?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section id={id} className="kartu min-w-0 scroll-mt-32 p-5 sm:p-6 lg:scroll-mt-24">
+    <section id={id} className={`kartu min-w-0 scroll-mt-32 p-5 sm:p-6 lg:scroll-mt-24 ${className}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {ikon && (
@@ -116,42 +119,24 @@ export default async function PortalKlien({
               </Link>
             )}
             <span className="hidden min-w-0 text-right md:block">
-              <span className="block truncate text-label font-medium text-teks">{d.nama.split("·")[0].trim()}</span>
+              <span className="line-clamp-2 text-label font-medium text-teks">{d.nama.split("·")[0].trim()}</span>
               {d.nama.includes("·") && <span className="block truncate text-[12px] text-samar">{d.nama.split("·").slice(1).join("·").trim()}</span>}
             </span>
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white" aria-hidden>
               {inisial(d.nama)}
             </span>
+            {!d.internal && <PemberitahuanPortal daftar={d.notif} />}
             <TombolKeluar className="rounded-lg px-2 py-1.5 hover:bg-latar" />
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 pb-16 sm:px-6 sm:pt-7">
         {d.proyekDaftar.length > 1 && (
-          <nav
-            aria-label="Pilih proyek"
-            className="geser-pudar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
-          >
-            <div className="flex w-max gap-2">
-              {d.proyekDaftar.map((p) => {
-                const aktif = p.id === d.proyek?.id;
-                return (
-                  <Link
-                    key={p.id}
-                    href={`/portal?proyek=${p.id}`}
-                    aria-current={aktif ? "page" : undefined}
-                    className={`block max-w-[17rem] truncate rounded-[8px] border px-3.5 py-1.5 text-label transition-colors ${
-                      aktif
-                        ? "border-pita bg-pita text-white"
-                        : "border-garis bg-kartu text-teks-2 hover:border-zinc-300"
-                    }`}
-                  >
-                    {p.nama}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
+          <Saring
+            label="Pilih proyek"
+            aktif={d.proyek?.id ?? ""}
+            item={d.proyekDaftar.map((p) => ({ id: p.id, label: p.nama, href: `/portal?proyek=${p.id}` }))}
+          />
         )}
 
         {!d.proyek ? (
@@ -239,7 +224,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                 <div key={s.id} className="bg-pita/95 px-6 py-3.5">
                   <div className="flex items-baseline justify-between gap-3 text-label">
                     <span className="truncate text-white/80">{s.nama}</span>
-                    <span className="font-medium tabular-nums">{s.progres === null ? "—" : `${s.progres}%`}</span>
+                    <span className="font-medium tabular-nums">{s.progres === null ? "–" : `${s.progres}%`}</span>
                   </div>
                   {s.progres !== null && <ProgresMiring persen={s.progres} className="mt-2 !h-1 bg-white/15" />}
                 </div>
@@ -254,8 +239,8 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
             <p className="text-[12px] text-samar">Laporan resmi berkop Magflow, siap dicetak atau diteruskan ke atasan Anda.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <TombolUnduh href={`/api/dokumen/proyek/${p.id}`} jenis="pdf" label="Laporan kemajuan proyek" kecil />
-            {d.produksi.length > 0 && <TombolUnduh href={`/api/dokumen/plts/${p.id}`} jenis="pdf" label="Laporan produksi PLTS" kecil />}
+            <TombolUnduh href={`/api/dokumen/proyek/${p.id}`} jenis="pdf" label="Laporan kemajuan proyek" besar />
+            {d.produksi.length > 0 && <TombolUnduh href={`/api/dokumen/plts/${p.id}`} jenis="pdf" label="Laporan produksi PLTS" besar />}
           </div>
         </div>
 
@@ -268,7 +253,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
             nada={lewatTempo ? "bahaya" : belumBayar.length ? "peringatan" : "baik"}
             ket={belumBayar.length ? `${belumBayar.length} tagihan${lewatTempo ? ", ada yang lewat tempo" : ""}` : "Tidak ada tagihan terbuka"}
           />
-          <Angka label="Tiket layanan aktif" nilai={tiketAktif} ikon="antrean" nada={tiketAktif ? "peringatan" : "baik"} ket={tiketAktif ? "Sedang kami tangani" : "Tidak ada gangguan"} />
+          <Angka label="Tiket aktif" nilai={tiketAktif} ikon="antrean" nada={tiketAktif ? "peringatan" : "baik"} ket={tiketAktif ? "Sedang kami tangani" : "Tidak ada gangguan"} />
           <Angka label="Dokumen uji" nilai={d.dokumenUji.length} ikon="laporan" nada="aksen" ket={`${d.dokumenUji.filter((u) => u.lulus).length} lulus`} />
         </div>
 
@@ -285,15 +270,22 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           <Bagian id="tanda-tangan" ikon="ttd" judul="Menunggu tanda tangan Anda" keterangan="Berita acara serah terima yang diajukan tim proyek.">
             <ul className="space-y-3">
               {menunggu.map((b) => (
-                <li key={b.id} className="flex flex-col gap-3 rounded-daftar border border-aksen/25 bg-[#F3F6FB] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <li key={b.id} className="flex flex-col gap-4 rounded-daftar bg-[#F3F6FB] p-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
                     <p className="text-isi font-medium text-teks">{b.judul}</p>
                     <p className="text-label text-teks-2">
                       {b.nomor} · termin {b.terminPersen}% · {formatRupiah(b.nilaiTermin)}
                     </p>
                     <p className="mt-0.5 text-[12px] text-samar">Diajukan {formatTanggalPendek(b.diajukanAt)}</p>
+                    {b.revisi !== null && (
+                      <p className="mt-2 text-label text-teks-2">
+                        <span className="font-medium text-teks">Sedang diperbaiki tim proyek.</span> Catatan Anda: {b.revisi}
+                      </p>
+                    )}
                   </div>
-                  {d.bolehTandaTangan ? (
+                  {b.revisi !== null ? (
+                    <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="Baca BAST" buka besar />
+                  ) : d.bolehTandaTangan ? (
                     <TandaTanganBast key={b.id} bast={b} namaAwal={d.internal ? "" : d.nama.split("·")[0].trim()} />
                   ) : (
                     <span className="text-label text-samar">Ditandatangani oleh perwakilan klien</span>
@@ -306,7 +298,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
 
         <div className="grid gap-5 xl:grid-cols-5">
           <div className="min-w-0 xl:col-span-3">
-            <Bagian id="lapangan" ikon="lapangan" judul="Kabar dari lapangan" keterangan="Laporan harian yang sudah diperiksa tim proyek.">
+            <Bagian id="lapangan" ikon="lapangan" judul="Kabar dari lapangan" keterangan="Laporan harian yang sudah diperiksa tim proyek." className="h-full">
               {d.kabar.length === 0 ? (
                 <Kosong>Belum ada laporan harian yang diperiksa untuk proyek ini.</Kosong>
               ) : (
@@ -336,8 +328,8 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
             </Bagian>
           </div>
 
-          <div className="min-w-0 space-y-5 xl:col-span-2">
-            <Bagian id="layanan" ikon="layanan" judul="Layanan & gangguan" keterangan="Tim merespons paling lambat 4 jam.">
+          <div className="min-w-0 xl:col-span-2">
+            <Bagian id="layanan" ikon="layanan" judul="Layanan & gangguan" keterangan="Respons paling lambat 4 jam." className="h-full">
               <div className="space-y-4">
                 {d.tiket.length > 0 && (
                   <ul className="divide-y divide-garis">
@@ -364,7 +356,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           </div>
         </div>
 
-        <Bagian id="dokumen" ikon="dokumen" judul="Dokumen uji" keterangan="Setiap dokumen dapat diperiksa keasliannya lewat kode QR.">
+        <Bagian id="dokumen" ikon="dokumen" judul="Dokumen uji" keterangan="Hasil uji yang sudah diperiksa tim proyek. Keasliannya bisa dicek lewat kode QR.">
           {d.dokumenUji.length === 0 ? (
             <Kosong>Belum ada laporan uji untuk proyek ini.</Kosong>
           ) : (
@@ -379,7 +371,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                       <IkonPortal nama="dokumen" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-label font-medium text-teks">{u.judul}</span>
+                      <span className="line-clamp-2 text-label font-medium text-teks">{u.judul}</span>
                       <span className="block text-[12px] text-samar">
                         {u.kode} · {formatTanggalPendek(u.tanggal)} · {u.lulus ? "Lulus" : "Tidak lulus"}
                       </span>
@@ -397,7 +389,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
 
         {(d.dokProyek.length > 0 || d.mingguan.length > 0) && (
           <Bagian id="arsip" ikon="dokumen" judul="Dokumen serah terima & laporan mingguan" keterangan="As-built drawing, manual, dan laporan kemajuan mingguan yang dikirim tim proyek.">
-            <ul className="-mx-2 grid grid-cols-1 gap-x-4 gap-y-0.5 md:grid-cols-2">
+            <ul className="-mx-2 grid grid-cols-1 gap-x-4 gap-y-0.5 md:grid-cols-2 [&>li]:min-w-0">
               {d.dokProyek.map((x) => (
                 <li key={x.id}>
                   <a href={`/api/portal/berkas/${x.id}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-latar">
@@ -405,7 +397,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                       <IkonPortal nama="dokumen" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-label font-medium text-teks">{x.judul}</span>
+                      <span className="line-clamp-2 text-label font-medium text-teks">{x.judul}</span>
                       <span className="block text-[12px] text-samar">
                         {{ as_built: "As-built", gambar: "Gambar kerja", manual: "Manual", sertifikat: "Sertifikat", lainnya: "Dokumen" }[x.jenis] ?? "Dokumen"} · {formatTanggalPendek(x.tanggal)}
                       </span>
@@ -420,7 +412,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                       <IkonPortal nama="dokumen" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-label font-medium text-teks">Laporan mingguan</span>
+                      <span className="line-clamp-2 text-label font-medium text-teks">Laporan mingguan</span>
                       <span className="block text-[12px] text-samar">Minggu mulai {formatTanggalPendek(m)} · PDF</span>
                     </span>
                   </a>
@@ -436,7 +428,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
               {d.aset.map((a) => {
                 const habis = a.garansiSampai ? a.garansiSampai < new Date().toISOString().slice(0, 10) : false;
                 return (
-                  <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <li key={a.id} className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-3">
                     <div className="min-w-0">
                       <p className="text-label font-medium text-teks">{a.nama}</p>
                       {a.keterangan && <p className="text-[12px] text-samar">{a.keterangan}</p>}
@@ -450,7 +442,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                         </p>
                       )}
                     </div>
-                    <span className={`rounded-[6px] px-2.5 py-1 text-[12px] font-medium ${!a.garansiSampai ? "bg-latar text-samar" : habis ? "bg-latar text-teks-2" : "bg-[#E8F5EC] text-baik"}`}>
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${!a.garansiSampai ? "bg-latar text-samar" : habis ? "bg-latar text-teks-2" : "bg-[#E8F5EC] text-baik"}`}>
                       {!a.garansiSampai ? "Tanpa data garansi" : habis ? `Garansi habis ${formatTanggalPendek(a.garansiSampai)}` : `Garansi s.d. ${formatTanggalPendek(a.garansiSampai)}`}
                     </span>
                   </li>
@@ -472,18 +464,18 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                     return (
                       <li key={i.nomor} className="py-3 first:pt-0 last:pb-0">
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="min-w-0 truncate text-label font-medium text-teks">{i.nomor}</p>
+                          <p className="min-w-0 text-label font-medium text-teks">{i.nomor}</p>
                           <span className="shrink-0 text-label font-semibold text-teks tabular-nums">{formatRupiah(i.nominal)}</span>
                         </div>
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                          <p className="min-w-0 truncate text-[12px] text-samar">
+                          <p className="min-w-0 text-[12px] text-samar">
                             {i.keterangan ? `${i.keterangan} · ` : ""}jatuh tempo {formatTanggalPendek(i.jatuhTempo)}
                           </p>
                           <Lencana nada={st.nada}>{st.teks}</Lencana>
                         </div>
                         {i.pdf && (
                           <div className="mt-2">
-                            <TombolUnduh href={`/api/dokumen/invoice/${i.id}`} jenis="pdf" label="Invoice PDF" kecil />
+                            <TombolUnduh href={`/api/dokumen/invoice/${i.id}`} jenis="pdf" label="Invoice PDF" besar />
                           </div>
                         )}
                       </li>
@@ -500,7 +492,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                   {riwayatBast.map((b) => (
                     <li key={b.id} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="min-w-0 truncate text-label font-medium text-teks">{b.judul}</p>
+                        <p className="min-w-0 text-label font-medium text-teks">{b.judul}</p>
                         <Lencana nada="baik">Termin {b.terminPersen}%</Lencana>
                       </div>
                       <p className="mt-0.5 text-[12px] text-samar">
@@ -509,7 +501,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                         {b.penandatangan ? ` · ${b.penandatangan}` : ""}
                       </p>
                       <div className="mt-2">
-                        <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="BAST PDF" kecil />
+                        <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="BAST PDF" besar />
                       </div>
                     </li>
                   ))}

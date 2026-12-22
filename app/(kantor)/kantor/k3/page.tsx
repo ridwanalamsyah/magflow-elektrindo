@@ -45,7 +45,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
     <>
       <Kepala judul="K3" keterangan="Laporan dari aplikasi lapangan: insiden, SOS, izin kerja, toolbox meeting, dan cek kesiapan kerja." aksi={<TombolUnduh href="/api/kantor/ekspor/k3" />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Angka label="Hari tanpa cedera" nilai={hariAman ?? "—"} ket={hariAman === null ? "Belum ada cedera tercatat" : `sejak ${formatTanggalPendek(cederaTerakhir!.created_at as string)}`} />
+        <Angka label="Hari tanpa cedera" nilai={hariAman ?? "–"} ket={hariAman === null ? "Belum ada cedera tercatat" : `sejak ${formatTanggalPendek(cederaTerakhir!.created_at as string)}`} />
         <Angka label="Insiden terbuka" nilai={(insiden ?? []).filter((i) => i.status !== "ditutup").length} nada={(insiden ?? []).some((i) => i.status === "dilaporkan") ? "peringatan" : undefined} />
         <Angka label="SOS aktif" nilai={(sos ?? []).filter((s) => s.status === "terkirim" || s.status === "ditangani").length} nada={(sos ?? []).some((s) => s.status === "terkirim") ? "bahaya" : undefined} />
         <Angka label="Insiden 30 hari" nilai={(insiden ?? []).filter((i) => Date.parse(i.created_at as string) > Date.now() - 30 * 86_400_000).length} />
@@ -126,9 +126,9 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
                           ))}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-wrap items-start gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <Lencana nada={n}>{l}</Lencana>
-                        <TombolUnduh href={`/api/dokumen/insiden/${i.id}`} jenis="pdf" label="Laporan PDF" kecil />
+                        <TombolUnduh href={`/api/dokumen/insiden/${i.id}`} jenis="pdf" label="Laporan PDF" />
                         {kelola && i.status === "dilaporkan" && <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "diselidiki" }} label="Mulai selidiki" />}
                         {kelola && i.status !== "ditutup" && (
                           <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "ditutup" }} label="Tutup" alasan={{ label: "Tindakan perbaikan yang sudah dilakukan", wajib: true }} kunciAlasan="tindakan" />
@@ -225,8 +225,8 @@ async function Izin({
                     {(w.nomor as string) ?? ""} · {namaSite.get(w.site_id as string)}
                   </Sub>
                 </Sel>
-                <Sel>{nama.get(w.pemasang_id as string) ?? "—"}</Sel>
-                <Sel>{w.mulai ? `${waktu(w.mulai as string)}${w.selesai ? ` sampai ${waktu(w.selesai as string)}` : ""}` : "—"}</Sel>
+                <Sel>{nama.get(w.pemasang_id as string) ?? "–"}</Sel>
+                <Sel>{w.mulai ? `${waktu(w.mulai as string)}${w.selesai ? ` sampai ${waktu(w.selesai as string)}` : ""}` : "–"}</Sel>
                 <Sel>
                   <Lencana nada={w.status === "aktif" ? "aksen" : "netral"}>{w.status === "aktif" ? "Aktif" : "Dicabut"}</Lencana>
                 </Sel>
@@ -284,7 +284,7 @@ async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[];
                 </Sel>
                 <Sel>{nama.get(m.pemimpin_id as string)}</Sel>
                 <Sel>{((m.peserta as string[]) ?? []).length} orang</Sel>
-                <Sel>{m.nomor_izin ? [m.loto_terpasang ? "LOTO" : null, m.pembumian_terpasang ? "pembumian" : null].filter(Boolean).join(" dan ") || <span className="text-bahaya">Belum lengkap</span> : "—"}</Sel>
+                <Sel>{m.nomor_izin ? [m.loto_terpasang ? "LOTO" : null, m.pembumian_terpasang ? "pembumian" : null].filter(Boolean).join(" dan ") || <span className="text-bahaya">Belum lengkap</span> : "–"}</Sel>
               </tr>
             ))}
           </Tabel>

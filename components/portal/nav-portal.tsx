@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { GeserKeAktif } from "@/components/kantor/gerak";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
 
 export interface BagianPortal {
@@ -94,8 +95,9 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
         </ul>
       </nav>
 
-      <div className="sticky top-[57px] z-20 -mx-4 border-b border-garis bg-latar/90 backdrop-blur-md sm:-mx-6 lg:hidden">
-        <div ref={chip} className="geser-pudar flex gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
+      <div className="sticky top-[57px] z-20 -mx-4 mb-5 border-b border-garis bg-latar/95 backdrop-blur-md sm:-mx-6 lg:hidden">
+        <div ref={chip} className="geser-pudar flex gap-5 overflow-x-auto px-4 sm:px-6">
+          <GeserKeAktif aktif={aktif} />
           {bagian.map((b) => {
             const ini = b.id === aktif;
             return (
@@ -104,12 +106,12 @@ export function NavPortal({ bagian }: { bagian: BagianPortal[] }) {
                 href={`#${b.id}`}
                 data-chip={b.id}
                 onClick={pergi(b.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 ${
-                  ini ? "bg-aksen font-medium text-white" : "bg-kartu text-teks-2 ring-1 ring-kartu-garis"
+                className={`-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 text-label whitespace-nowrap transition-colors duration-200 ${
+                  ini ? "border-aksen font-medium text-aksen" : "border-transparent text-teks-2"
                 }`}
               >
                 {b.label}
-                {b.jumlah ? <span className={`rounded-[6px] px-1.5 text-[11px] font-semibold ${ini ? "bg-white/25" : "bg-logo-merah text-white"}`}>{b.jumlah}</span> : null}
+                {b.jumlah ? <span className="rounded-[6px] bg-logo-merah px-1.5 text-[11px] leading-[18px] font-semibold text-white">{b.jumlah}</span> : null}
               </a>
             );
           })}

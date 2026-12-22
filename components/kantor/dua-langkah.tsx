@@ -83,7 +83,7 @@ export function DuaLangkah({ aktif }: { aktif: boolean }) {
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-[6px] bg-peringatan/10 px-3 py-1 text-label font-medium text-peringatan">Belum aktif</span>
-            <button type="button" className="tombol tombol-utama" disabled={sibuk} onClick={mulai}>
+            <button type="button" className="tombol tombol-utama !min-h-9 !px-3.5 text-label" disabled={sibuk} onClick={mulai}>
               {sibuk ? "Menyiapkan…" : "Aktifkan verifikasi dua langkah"}
             </button>
           </div>
@@ -106,7 +106,7 @@ export function DuaLangkah({ aktif }: { aktif: boolean }) {
               <b className="text-teks">3.</b> Masukkan 6 angka yang muncul:
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {isianKode}
-                <button type="button" className="tombol tombol-utama" disabled={sibuk || kode.length !== 6} onClick={() => konfirmasi("aktifkan")}>
+                <button type="button" className="tombol tombol-utama !min-h-9 !px-3.5 text-label" disabled={sibuk || kode.length !== 6} onClick={() => konfirmasi("aktifkan")}>
                   {sibuk ? "Memeriksa…" : "Aktifkan"}
                 </button>
                 <button type="button" className="tombol tombol-kedua" onClick={() => (setTahap("awal"), setData(null))}>

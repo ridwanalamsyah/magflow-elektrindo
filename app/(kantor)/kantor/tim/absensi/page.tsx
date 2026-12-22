@@ -62,7 +62,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
   const tglLabel = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${tanggal}T12:00:00+07:00`));
 
   const sel = (a: Record<string, unknown> | undefined) => {
-    if (!a) return <span className="text-samar">—</span>;
+    if (!a) return <span className="text-samar">–</span>;
     const zona = ((site.get(a.site_id as string)?.zona_waktu as string) ?? "Asia/Jakarta") as ZonaWaktu;
     const catatan = [
       a.dalam_area === false ? `${Math.round(Number(a.jarak_m ?? 0))} m di luar area` : null,
@@ -98,11 +98,11 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
         keterangan={tglLabel}
         aksi={
           <div className="flex items-center gap-2">
-            <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(-1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+            <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(-1)}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
               Hari sebelumnya
             </Link>
             {tanggal !== hariIni && (
-              <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(1)}`} className="tombol tombol-kedua !min-h-10 text-label">
+              <Link prefetch={false} href={`/kantor/tim/absensi?tanggal=${geser(1)}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
                 Hari berikutnya
               </Link>
             )}
@@ -125,7 +125,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
                       {(nama.get(b.employee_id)?.nama as string) ?? "Karyawan"}
                       <Sub>{(nama.get(b.employee_id)?.jabatan as string) ?? ""}</Sub>
                     </Sel>
-                    <Sel>{(site.get(b.site_id)?.nama as string) ?? "—"}</Sel>
+                    <Sel>{(site.get(b.site_id)?.nama as string) ?? "–"}</Sel>
                     <Sel>{sel(b.masuk)}</Sel>
                     <Sel>{sel(b.pulang)}</Sel>
                   </tr>

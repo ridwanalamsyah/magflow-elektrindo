@@ -1,3 +1,4 @@
+import { rapikanTanggal } from "@/lib/format";
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
@@ -64,7 +65,7 @@ export async function GET(req: Request, context: { params: Promise<{ kode: strin
       tipe: "kv",
       baris: [
         ["Pengujian", String(rec.judul ?? "-")],
-        ["Alat uji", String(rec.alat_ukur ?? "-")],
+        ["Alat uji", rapikanTanggal(String(rec.alat_ukur ?? "-"))],
         ["Saksi klien", String(rec.saksi_klien ?? "-")],
       ],
     },

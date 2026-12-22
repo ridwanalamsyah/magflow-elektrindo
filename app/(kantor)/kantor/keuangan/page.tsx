@@ -42,7 +42,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
           aksi={
             <>
               <TombolUnduh href="/api/kantor/ekspor/tagihan" />
-              <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
+              <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
                 Buat tagihan dari PO
               </Link>
             </>
@@ -60,7 +60,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               <Kosong>Belum ada tagihan.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tagihan", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const [l, n] = r.lewat ? (["Lewat tempo", "bahaya"] as const) : lb(INV, r.status);
@@ -79,7 +79,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Sub>{r.keterangan as string}</Sub>
                       </Sel>
                       <Sel>
-                        {k?.klien_nama ?? p?.klien ?? "—"}
+                        {k?.klien_nama ?? p?.klien ?? "–"}
                         <Sub>{k ? `PO ${k.nomor_po}` : (p?.kode ?? "")}</Sub>
                       </Sel>
                       <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
@@ -88,7 +88,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" kecil />}{" "}
+                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" />}{" "}
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {(r.status === "terkirim" || r.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
                       </Sel>
@@ -119,7 +119,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               <Kosong>Tidak ada hutang vendor.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tagihan vendor", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const lewat = r.status !== "lunas" && (r.jatuh_tempo as string) < hariIni;
@@ -197,7 +197,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                 <Kosong>Belum ada purchase order.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["PO", "Proyek", "Nominal", "Status", ""]} kanan={[2]}>
                   {(data ?? []).map((r) => {
                     const [l, n] = lb(PO, r.status);
@@ -212,14 +212,14 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                             {r.uraian ? ` · ${r.uraian}` : ""}
                           </Sub>
                         </Sel>
-                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "—"}</Sel>
+                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "–"}</Sel>
                         <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
-                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" kecil />
+                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" />
                           {bisa && (
                             <span className="inline-flex gap-2">
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "disetujui" }} label="Setujui" tahan />
@@ -284,7 +284,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               <Kosong>Belum ada mutasi yang diimpor.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Cocok dengan", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const [l, n] = lb(BANK, r.status);
@@ -298,7 +298,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                           {formatRupiah(Number(r.nominal))}
                         </span>
                       </Sel>
-                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : <span className="text-samar">—</span>}</Sel>
+                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : <span className="text-samar">–</span>}</Sel>
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>

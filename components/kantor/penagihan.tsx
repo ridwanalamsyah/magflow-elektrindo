@@ -110,7 +110,7 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
     return (
       <div className="space-y-2">
         {sukses && <p role="status" className="text-label text-baik">{sukses}</p>}
-        <button type="button" onClick={() => { setBuka(true); setSukses(null); }} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="button" onClick={() => { setBuka(true); setSukses(null); }} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
           Catat PO / kontrak klien
         </button>
       </div>
@@ -221,7 +221,7 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
 
       {galat && <p role="alert" className="text-label text-bahaya">{galat}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={!wajib || sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={!wajib || sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Menyimpan…" : "Simpan kontrak"}
         </button>
         <button type="button" onClick={() => setBuka(false)} className="text-label text-teks-2 hover:text-teks">
@@ -268,7 +268,7 @@ export function FormTermin({
     return hitungTermin(total, pajak, { persen: p, nilai: n });
   }, [persen, nilai, total, pajak]);
 
-  const nomor = /^\d+$/.test(urut) && /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? nomorInvoice(Number(urut), kodeKlien, progresKe, tanggal) : "—";
+  const nomor = /^\d+$/.test(urut) && /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? nomorInvoice(Number(urut), kodeKlien, progresKe, tanggal) : "–";
   const sisa = total - nilaiLalu;
   const lebih = h ? h.nilaiProgres > sisa : false;
   const siap = h && h.nilaiProgres > 0 && !lebih && /^\d+$/.test(urut);
@@ -292,7 +292,7 @@ export function FormTermin({
 
   if (!buka)
     return (
-      <button type="button" onClick={() => setBuka(true)} className="tombol tombol-utama !min-h-10 text-label">
+      <button type="button" onClick={() => setBuka(true)} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
         Buat tagihan progres {progresKe}
       </button>
     );
@@ -361,7 +361,7 @@ export function FormTermin({
 
       {galat && <p role="alert" className="text-label text-bahaya">{galat}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={!siap || sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={!siap || sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Menyimpan…" : "Simpan dan terbitkan dokumen"}
         </button>
         <button type="button" onClick={() => setBuka(false)} className="text-label text-teks-2 hover:text-teks">
@@ -449,7 +449,7 @@ export function UnggahArsip({
       </div>
       {galat && <p role="alert" className="text-label text-bahaya">{galat}</p>}
       <div className="flex gap-3">
-        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Mengunggah…" : "Simpan ke arsip"}
         </button>
         <button type="button" onClick={() => setBuka(false)} className="text-label text-teks-2">
@@ -467,7 +467,7 @@ export function UnggahTtd({ ada }: { ada: boolean }) {
   const [galat, setGalat] = useState<string | null>(null);
   return (
     <div className="space-y-2">
-      <label className="tombol tombol-kedua !min-h-10 cursor-pointer text-label">
+      <label className="tombol tombol-kedua !min-h-9 !px-3.5 cursor-pointer text-label">
         {sibuk ? "Mengunggah…" : ada ? "Ganti cap dan tanda tangan" : "Unggah cap dan tanda tangan"}
         <input
           type="file"

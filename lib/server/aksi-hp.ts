@@ -1,3 +1,4 @@
+import { formatTanggalPendek } from "@/lib/format";
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { BUTIR_PADAM, hitungLemburJam, namaInsiden, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
@@ -714,7 +715,7 @@ const uji: Penangan<"uji"> = async (ctx, d) => {
     project_id: site.project_id,
     site_id: site.id,
     judul: `${tpl.nama} — ${site.nama}`,
-    alat_ukur: `${alat.nama} (${alat.kode_aset} · kalibrasi s.d. ${alat.kalibrasi_sampai})`,
+    alat_ukur: `${alat.nama} (${alat.kode_aset} · kalibrasi s.d. ${formatTanggalPendek(String(alat.kalibrasi_sampai))})`,
     hasil_json: { versi: 2, hasil: nilai.hasil },
     lulus: nilai.lulus,
     teknisi_id: ctx.pegawai.id,
@@ -722,6 +723,8 @@ const uji: Penangan<"uji"> = async (ctx, d) => {
   });
   if (error) galatDb(error, "Hasil uji gagal disimpan.");
   await ctx.admin.from("test_templates").update({ dipakai: Number(tpl.dipakai ?? 0) + 1 }).eq("id", tpl.id);
+  const pemeriksa = await penerimaProyek(ctx.admin, site.project_id as string, ["pm"]);
+  await kabari(ctx, pemeriksa, "tugas", "Laporan uji perlu diperiksa", `${tpl.nama} di ${site.nama}: ${nilai.lulus ? "lulus" : "tidak lulus"}. Klien melihatnya setelah Anda bagikan.`, `/kantor/proyek/${site.project_id}?tab=mutu`);
   return { kode, lulus: nilai.lulus, hasil: nilai.hasil };
 };
 

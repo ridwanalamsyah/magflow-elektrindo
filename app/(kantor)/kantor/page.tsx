@@ -85,6 +85,8 @@ const IKON_GRUP: Record<GrupAntrean["id"], NamaIkon> = {
   sos: "sos",
   insiden: "insiden",
   tiket: "pengajuan",
+  bast: "pengajuan",
+  uji: "laporan",
 };
 const GRUP_DARURAT = new Set<GrupAntrean["id"]>(["sos", "insiden"]);
 

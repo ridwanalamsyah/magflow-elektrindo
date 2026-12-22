@@ -50,7 +50,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="Menunggu persetujuan" nilai={formatRupiahRingkas(jumlah("menunggu"))} nada={jumlah("menunggu") ? "peringatan" : undefined} />
         <Angka label="Disetujui, belum cair" nilai={formatRupiahRingkas(jumlah("disetujui"))} />
-        <Angka label="Sudah cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
+        <Angka label="Cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
         <Angka label="Selesai" nilai={formatRupiahRingkas((dana ?? []).filter((d) => d.status === "selesai").reduce((x, d) => x + n(d.realisasi), 0))} ket="nilai realisasi" />
       </div>
       <Tab
@@ -67,7 +67,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
               <Kosong>{tab === "aktif" ? "Tidak ada permintaan dana yang berjalan." : "Belum ada riwayat."}</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Site", "Keperluan", "Nominal", "Status", ""]} kanan={[2]}>
                 {tampil.map((d) => {
                   const [lb, nd] = STATUS[d.status as keyof typeof STATUS] ?? ["", "netral"];

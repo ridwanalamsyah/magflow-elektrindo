@@ -29,7 +29,7 @@ export default async function LayoutKantor({ children }: { children: React.React
         <NavKantor menu={menu} nama={ctx.pegawai.nama} jabatan={ctx.pegawai.jabatan} antrean={antrean} />
       </Suspense>
       <div className="md:ml-[248px]">
-        <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 md:pb-10 lg:px-8">
+        <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 md:pb-28 lg:px-8">
           <HalamanMasuk>{children}</HalamanMasuk>
         </main>
       </div>

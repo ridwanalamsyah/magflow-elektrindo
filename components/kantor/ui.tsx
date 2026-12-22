@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { Hitung, TabGeser } from "@/components/kantor/gerak";
+import { GeserKeAktif, Hitung, TabGeser } from "@/components/kantor/gerak";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
 
 export function Kepala({ judul, keterangan, aksi }: { judul: string; keterangan?: React.ReactNode; aksi?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-judul">{judul}</h1>
-        {keterangan && <p className="mt-1 max-w-2xl text-label text-teks-2">{keterangan}</p>}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-judul sm:leading-10">{judul}</h1>
+        {keterangan && <p className="mt-1 max-w-3xl text-label text-pretty text-teks-2">{keterangan}</p>}
       </div>
-      {aksi && <div className="flex flex-wrap gap-2">{aksi}</div>}
+      {aksi && <div className="flex flex-wrap items-start gap-2 sm:justify-end">{aksi}</div>}
     </div>
   );
 }
@@ -32,7 +32,7 @@ export function Bagian({
   id?: string;
 }) {
   return (
-    <section id={id} className={`kartu ${rapat ? "" : "p-5"} min-w-0`}>
+    <section id={id} data-polos={rapat && !judul && !aksi ? "" : undefined} className={`kartu ${rapat ? "" : "p-5"} min-w-0`}>
       {(judul || aksi) && (
         <div className={`flex flex-wrap items-start justify-between gap-3 ${rapat ? "px-5 pt-5" : ""} mb-4`}>
           <div className="min-w-0">
@@ -49,8 +49,8 @@ export function Bagian({
 
 export function Kosong({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-daftar border border-dashed border-garis bg-latar/50 px-4 py-8 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-kartu text-samar ring-1 ring-kartu-garis">
+    <div className="flex flex-col items-center gap-2.5 px-4 py-6 text-center">
+      <span className="grid size-11 place-items-center rounded-xl bg-latar text-samar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5">
           <path d="M3 13h5l1.5 2.5h5L16 13h5M5.5 5h13l2.5 8v5a1 1 0 01-1 1H4a1 1 0 01-1-1v-5l2.5-8z" />
         </svg>
@@ -100,7 +100,7 @@ export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; chil
         <thead>
           <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
             {kepala.map((k, i) => (
-              <th key={k + i} scope="col" className={`px-5 py-2 font-medium ${kanan.includes(i) ? "text-right" : ""}`}>
+              <th key={k + i} scope="col" className={`px-5 py-2.5 font-medium whitespace-nowrap ${kanan.includes(i) ? "text-right" : ""}`}>
                 {k}
               </th>
             ))}
@@ -124,7 +124,7 @@ export function Sel({
   "data-label"?: string;
 }) {
   return (
-    <td data-label={label} className={`px-5 py-3 align-top text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
+    <td data-label={label} className={`px-5 py-3 align-middle text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
       <div className="isi-sel min-w-0">{children}</div>
     </td>
   );
@@ -171,16 +171,17 @@ const CIP_NADA: Record<Nada, string> = {
 };
 
 /** Ikon bawaan kartu angka ditebak dari labelnya agar semua halaman konsisten. */
-function tebakIkon(label: string): NamaIkon | undefined {
+function tebakIkon(label: string): NamaIkon {
   const l = label.toLowerCase();
   if (/sos|insiden|cedera/.test(l)) return "insiden";
   if (/menunggu|draf/.test(l)) return "antrean";
+  if (/berakhir|jadwal|lewat|hari/.test(l) && !/tagih|tempo|piutang/.test(l)) return "kalender";
   if (/hadir|karyawan/.test(l)) return "hadir";
   if (/proyek|kontrak/.test(l)) return "proyek";
   if (/penawaran|prospek|menang/.test(l)) return "opname";
-  if (/rp|nilai|piutang|tagih|bayar|cair|kasbon|bruto|potongan|transfer|lunas|tempo|po\b/.test(l)) return "uang";
+  if (/rp|nilai|piutang|tagih|bayar|cair|kasbon|bruto|potongan|transfer|lunas|tempo|biaya|laba|dana|rab|premi|po\b/.test(l)) return "uang";
   if (/selesai/.test(l)) return "laporan";
-  return undefined;
+  return "opname";
 }
 
 export function Angka({
@@ -202,15 +203,13 @@ export function Angka({
   ikon ??= tebakIkon(label);
   const isi = (
     <>
-      <div className="flex items-center gap-2.5">
-        {ikon && (
-          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${CIP_NADA[nada ?? "aksen"]}`}>
-            <IkonPanel nama={ikon} className="size-[17px]" />
-          </span>
-        )}
+      <div className="flex min-h-9 items-center gap-2.5">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${CIP_NADA[nada ?? "aksen"]}`}>
+          <IkonPanel nama={ikon} className="size-[17px]" />
+        </span>
         <p className="min-w-0 text-label leading-tight text-teks-2">{label}</p>
       </div>
-      <p className={`${ikon ? "mt-3" : "mt-1"} text-[28px] leading-none font-semibold tracking-tight tabular-nums ${warna}`}>
+      <p className={`mt-3 text-[22px] leading-none whitespace-nowrap sm:text-[26px] font-semibold tracking-tight tabular-nums ${warna}`}>
         {typeof nilai === "string" || typeof nilai === "number" ? <Hitung teks={String(nilai)} /> : nilai}
       </p>
       {ket && <p className="mt-2 text-[12px] text-samar">{ket}</p>}
@@ -227,6 +226,29 @@ export function Angka({
 
 export function Tab({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
   return <TabGeser item={item} aktif={aktif} />;
+}
+
+/** Saringan data di halaman yang sama (jenis, tahun, status). Satu bentuk untuk semua halaman; pindah halaman memakai `Tab`. */
+export function Saring({ item, aktif, label = "Saring" }: { item: { id: string; label: React.ReactNode; href: string }[]; aktif: string; label?: string }) {
+  return (
+    <nav aria-label={label} className="geser-pudar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <GeserKeAktif aktif={aktif} />
+      {item.map((s) => (
+        <Link
+          key={s.id}
+          prefetch={false}
+          href={s.href}
+          scroll={false}
+          aria-current={s.id === aktif ? "true" : undefined}
+          className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-label whitespace-nowrap transition-colors ${
+            s.id === aktif ? "border-aksen/40 bg-[#EAF0F9] font-medium text-aksen" : "border-garis bg-kartu text-teks-2 hover:border-aksen/30 hover:text-teks"
+          }`}
+        >
+          {s.label}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 export function TanpaAkses() {

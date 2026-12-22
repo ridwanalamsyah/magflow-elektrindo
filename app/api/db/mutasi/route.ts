@@ -44,6 +44,10 @@ const SKEMA = {
     penandatangan: teks(120),
     ttdDataUrl: z.string().startsWith("data:image/png;base64,").max(400_000),
   }),
+  bast_minta_perbaikan: z.object({ id: uuid, catatan: z.string().trim().min(5, "Jelaskan bagian yang perlu diperbaiki.").max(500) }),
+  bast_perbaiki: z.object({ id: uuid, judul: teks(200), terminPersen: z.number().int().min(1).max(100) }),
+  uji_tinjau: z.object({ id: uuid }),
+  notif_dibaca: z.object({}),
   tiket_buat: z.object({ projectId: uuid, judul: teks(300) }),
   ncr_tutup: z.object({ id: uuid }),
   subkon_setujui: z.object({ id: uuid }),
@@ -379,7 +383,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"bast_tandatangani">;
       const { data: b } = await ctx.admin
         .from("bast_handovers")
-        .select("id, nomor, judul, project_id, status, nilai_termin")
+        .select("id, nomor, judul, project_id, status, nilai_termin, revisi_at")
         .eq("id", d.id)
         .maybeSingle();
       if (!b) throw new GalatApi(404, "BAST tidak ditemukan.", "tidak_ada");
@@ -387,6 +391,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         throw new GalatApi(403, "BAST ini ditandatangani oleh perwakilan klien proyek.", "tanpa_hak");
       }
       if (b.status !== "menunggu_ttd") throw new GalatApi(409, "BAST ini sudah ditandatangani.", "sudah_diputuskan");
+      if (b.revisi_at) throw new GalatApi(409, "BAST ini sedang diperbaiki tim proyek. Tunggu versi barunya.", "sedang_diperbaiki");
       const png = Buffer.from(d.ttdDataUrl.split(",")[1], "base64");
       if (png.length < 200) throw new GalatApi(422, "Tanda tangan masih kosong.", "isian_tidak_lengkap");
       const path = `bast/${ctx.pegawai.id}/${randomUUID()}.png`;
@@ -397,6 +402,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         .update({ status: "ditandatangani", penandatangan: d.penandatangan, tanda_tangan_url: path })
         .eq("id", b.id)
         .eq("status", "menunggu_ttd")
+        .is("revisi_at", null)
         .select("id");
       if (error) galatDb(error, "BAST gagal ditandatangani.");
       if (!r?.length) throw new GalatApi(409, "BAST ini sudah ditandatangani.", "sudah_diputuskan");
@@ -404,6 +410,87 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const ke = await penerimaProyek(ctx.admin, b.project_id as string, ["pm", "finance", "direktur"]);
       await kabari(ctx, ke, "tugas", "BAST ditandatangani klien", `${b.nomor} → ${inv?.nomor ?? "draf invoice"} Rp${Number(b.nilai_termin).toLocaleString("id-ID")}`, "/kantor/keuangan");
       return { bastNomor: b.nomor, invoiceNomor: inv?.nomor ?? null };
+    }
+
+    case "bast_minta_perbaikan": {
+      const d = data as D<"bast_minta_perbaikan">;
+      const b = await ambil(ctx, "bast_handovers", d.id, "id, nomor, project_id, status, revisi_at");
+      if (!punyaPeran(ctx, ["klien", "direktur"], b.project_id as string)) {
+        throw new GalatApi(403, "Permintaan perbaikan diajukan oleh perwakilan klien proyek.", "tanpa_hak");
+      }
+      const { data: r, error } = await ctx.admin
+        .from("bast_handovers")
+        .update({ revisi_catatan: d.catatan, revisi_at: new Date().toISOString(), revisi_oleh: ctx.pegawai.id })
+        .eq("id", d.id)
+        .eq("status", "menunggu_ttd")
+        .is("revisi_at", null)
+        .select("id");
+      if (error) galatDb(error, "Permintaan perbaikan gagal dikirim.");
+      if (!r?.length) throw new GalatApi(409, "BAST ini sudah ditandatangani atau sudah diminta diperbaiki.", "sudah_diputuskan");
+      const ke = await penerimaProyek(ctx.admin, b.project_id as string, ["pm", "direktur"]);
+      await kabari(ctx, ke, "persetujuan", "Klien meminta perbaikan BAST", `${b.nomor}: ${d.catatan}`, `/kantor/proyek/${b.project_id}?tab=keuangan`);
+      await catatAudit(ctx, "BAST_MINTA_PERBAIKAN", "bast_handovers", { id: d.id, nomor: b.nomor, catatan: d.catatan });
+      return { id: d.id };
+    }
+
+    case "bast_perbaiki": {
+      // Tim proyek mengirim ulang BAST yang diminta diperbaiki; nomornya tetap.
+      wajibInternal(ctx);
+      const d = data as D<"bast_perbaiki">;
+      const b = await ambil(ctx, "bast_handovers", d.id, "id, nomor, project_id, status, revisi_at");
+      const pid = b.project_id as string;
+      wajibPeran(ctx, ["pm", "site_lead", "direktur"], pid);
+      const pr = await ambil(ctx, "projects", pid, "id, nilai_kontrak");
+      const { data: lain } = await ctx.admin.from("bast_handovers").select("termin_persen").eq("project_id", pid).neq("id", d.id);
+      const total = (lain ?? []).reduce((n, x) => n + Number(x.termin_persen ?? 0), 0);
+      if (total + d.terminPersen > 100) throw new GalatApi(422, `Termin melebihi 100%. Sisa termin proyek ini ${100 - total}%.`, "termin_lebih");
+      const { data: r, error } = await ctx.admin
+        .from("bast_handovers")
+        .update({
+          judul: d.judul,
+          termin_persen: d.terminPersen,
+          nilai_termin: Math.round((Number(pr.nilai_kontrak ?? 0) * d.terminPersen) / 100),
+          diajukan_at: new Date().toISOString(),
+          revisi_catatan: null,
+          revisi_at: null,
+          revisi_oleh: null,
+        })
+        .eq("id", d.id)
+        .eq("status", "menunggu_ttd")
+        .not("revisi_at", "is", null)
+        .select("id");
+      if (error) galatDb(error, "BAST gagal dikirim ulang.");
+      if (!r?.length) throw new GalatApi(409, "BAST ini tidak sedang menunggu perbaikan. Muat ulang halaman.", "status_tidak_valid");
+      const klien = await penerimaProyek(ctx.admin, pid, ["klien"]);
+      await kabari(ctx, klien, "persetujuan", "BAST sudah diperbaiki", `${b.nomor} · ${d.judul} (${d.terminPersen}%) siap Anda baca lagi.`, `/portal?proyek=${pid}`);
+      await catatAudit(ctx, "BAST_PERBAIKI", "bast_handovers", { id: d.id, nomor: b.nomor });
+      return { id: d.id };
+    }
+
+    case "uji_tinjau": {
+      // Laporan uji baru terlihat di Portal Klien setelah diperiksa PM.
+      const d = data as D<"uji_tinjau">;
+      const u = await ambil(ctx, "test_records", d.id, "id, judul, kode_verif, project_id, lulus");
+      if (!u.project_id) throw new GalatApi(422, "Laporan uji ini tidak terhubung ke proyek.", "data_tidak_valid");
+      wajibPeran(ctx, ["pm", "direktur"], u.project_id as string);
+      const { data: r, error } = await ctx.admin
+        .from("test_records")
+        .update({ ditinjau_at: new Date().toISOString(), ditinjau_oleh: ctx.pegawai.id })
+        .eq("id", d.id)
+        .is("ditinjau_at", null)
+        .select("id");
+      if (error) galatDb(error, "Laporan uji gagal dibagikan.");
+      if (!r?.length) throw new GalatApi(409, "Laporan uji ini sudah dibagikan ke klien.", "sudah_diputuskan");
+      const klien = await penerimaProyek(ctx.admin, u.project_id as string, ["klien"]);
+      await kabari(ctx, klien, "tugas", "Laporan uji baru", `${u.judul}: ${u.lulus ? "lulus" : "tidak lulus"}.`, `/portal?proyek=${u.project_id}#dokumen`);
+      await catatAudit(ctx, "UJI_TINJAU", "test_records", { id: d.id, kode: u.kode_verif });
+      return { id: d.id };
+    }
+
+    case "notif_dibaca": {
+      const { error } = await ctx.admin.from("notifications").update({ dibaca: true }).eq("employee_id", ctx.pegawai.id).eq("dibaca", false);
+      if (error) galatDb(error, "Pemberitahuan gagal ditandai.");
+      return {};
     }
 
     case "tiket_buat": {
@@ -575,11 +662,16 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "invoice_status": {
       wajibPeran(ctx, ["finance", "direktur"]);
       const d = data as D<"invoice_status">;
-      const inv = await ambil(ctx, "invoices", d.id, "id, nomor, status");
+      const inv = await ambil(ctx, "invoices", d.id, "id, nomor, status, project_id, jatuh_tempo");
       const dari = d.status === "terkirim" ? ["draf"] : ["terkirim", "lewat_tempo"];
       if (!dari.includes(inv.status as string)) throw new GalatApi(409, "Status tagihan sudah berubah. Muat ulang halaman.", "status_tidak_valid");
       await ubahBila(ctx, "invoices", d.id, inv.status as string, { status: d.status });
       await catatAudit(ctx, "INVOICE_" + d.status.toUpperCase(), "invoices", { id: d.id, nomor: inv.nomor });
+      if (inv.project_id) {
+        const klien = await penerimaProyek(ctx.admin, inv.project_id as string, ["klien"]);
+        const [judul, isi] = d.status === "terkirim" ? ["Tagihan baru", `${inv.nomor} sudah terbit di portal.`] : ["Pembayaran diterima", `${inv.nomor} sudah kami catat lunas. Terima kasih.`];
+        await kabari(ctx, klien, "tugas", judul, isi, `/portal?proyek=${inv.project_id}#tagihan`);
+      }
       return { id: d.id };
     }
 

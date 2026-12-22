@@ -18,10 +18,10 @@ export default async function AkunSaya() {
           <dl className="grid gap-x-8 gap-y-3 text-isi sm:grid-cols-2">
             {[
               ["Nama", ctx.pegawai.nama],
-              ["Jabatan", ctx.pegawai.jabatan ?? "—"],
-              ["Email", ctx.pegawai.email ?? "—"],
-              ["Nomor HP", ctx.pegawai.no_hp ?? "—"],
-              ["Peran", peran.join(", ") || "—"],
+              ["Jabatan", ctx.pegawai.jabatan ?? "–"],
+              ["Email", ctx.pegawai.email ?? "–"],
+              ["Nomor HP", ctx.pegawai.no_hp ?? "–"],
+              ["Peran", peran.join(", ") || "–"],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-label text-samar">{k}</dt>

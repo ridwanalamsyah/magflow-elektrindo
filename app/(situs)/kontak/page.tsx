@@ -81,7 +81,7 @@ export default function HalamanKontak() {
       <section className="bg-white py-12 sm:py-16 lg:py-24">
         <div className="ant-shell grid items-start gap-8 sm:gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F6F5F0] text-[14.5px] rounded-[14px] overflow-hidden">
+            <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F4F7FC] text-[14.5px] rounded-[14px] overflow-hidden">
               <a
                 href={`https://wa.me/${WA_NUMBER}`}
                 target="_blank"
@@ -296,7 +296,7 @@ export default function HalamanKontak() {
                   {formErr && (
                     <p
                       role="alert"
-                      className="border border-red-300 bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-800"
+                      className="rounded-[10px] border border-red-300 bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-800"
                     >
                       {formErr}
                     </p>

@@ -314,6 +314,18 @@ body {
   .tabel-tumpuk td:empty, .tabel-tumpuk td:has(> .isi-sel:empty) { display: none; }
 }
 
+/* Layar lebar: tombol di kolom aksi sebaris, kepala tabel mengikuti sudut kartu. */
+@media (min-width: 640px) {
+  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel { white-space: nowrap; }
+  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel > .flex-wrap { flex-wrap: nowrap; justify-content: flex-end; }
+  .tabel-tumpuk td[data-label=""]:last-child:not(:first-child) { text-align: right; }
+  [data-polos] > div > .tabel-tumpuk:first-child,
+  [data-polos] > .tabel-tumpuk:first-child { border-radius: calc(var(--radius-kartu) - 1px); }
+}
+
+/* Tabel penutup kartu berjudul rata sampai tepi bawah kartu, sama seperti kartu tanpa judul. */
+.kartu.p-5 > .tabel-tumpuk:last-child { margin-bottom: -1.25rem; border-radius: 0 0 calc(var(--radius-kartu) - 1px) calc(var(--radius-kartu) - 1px); }
+
 /* Deret tab yang bisa digeser: pudar di tepi kanan sebagai tanda masih ada isi. */
 @media (max-width: 767px) {
   .geser-pudar {
@@ -321,6 +333,7 @@ body {
     mask-image: linear-gradient(90deg, #000 85%, transparent);
     scrollbar-width: none;
   }
+  .geser-pudar[data-ujung] { -webkit-mask-image: none; mask-image: none; }
   .geser-pudar::-webkit-scrollbar { display: none; }
 }
 

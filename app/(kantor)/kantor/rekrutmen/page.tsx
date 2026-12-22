@@ -48,7 +48,7 @@ export default async function Rekrutmen() {
                         <Sub>{formatTanggalPendek(l.created_at as string)}</Sub>
                       </Sel>
                       <Sel>
-                        {((l.pengalaman as string | null) ?? "").replace(/^\[[^\]]*\]\s*/, "") || <span className="text-samar">—</span>}
+                        {((l.pengalaman as string | null) ?? "").replace(/^\[[^\]]*\]\s*/, "") || <span className="text-samar">–</span>}
                         {l.punya_ak3 ? <Sub>Punya sertifikat AK3</Sub> : null}
                       </Sel>
                       <Sel>

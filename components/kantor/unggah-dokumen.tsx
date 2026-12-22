@@ -77,7 +77,7 @@ export function UnggahDokumen({ id, label = "Unggah dokumen" }: { id?: string; l
         </p>
       )}
       <div className="flex gap-3">
-        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Mengunggah…" : "Simpan"}
         </button>
         <button type="button" onClick={() => setBuka(false)} className="text-label text-teks-2">

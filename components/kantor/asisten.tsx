@@ -48,8 +48,29 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   const [isian, setIsian] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
+  const [sembunyi, setSembunyi] = useState(false);
   const bawahRef = useRef<HTMLDivElement>(null);
   const isianRef = useRef<HTMLTextAreaElement>(null);
+
+  // Di HP, tombol menyingkir saat halaman digulir ke bawah atau formulir sedang diisi agar tidak menutupi isi.
+  useEffect(() => {
+    let akhir = window.scrollY;
+    const gulir = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - akhir) < 12) return;
+      setSembunyi(y > akhir && y > 80);
+      akhir = y;
+    };
+    const fokus = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement && e.target.matches("input:not([type=checkbox],[type=radio]),textarea,select") && !e.target.closest(".asisten-panel")) setSembunyi(true);
+    };
+    window.addEventListener("scroll", gulir, { passive: true });
+    document.addEventListener("focusin", fokus);
+    return () => {
+      window.removeEventListener("scroll", gulir);
+      document.removeEventListener("focusin", fokus);
+    };
+  }, []);
 
   // Percakapan bertahan selama tab terbuka (pindah halaman tidak menghapusnya).
   useEffect(() => {
@@ -225,6 +246,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
         onClick={() => setBuka((b) => !b)}
         aria-label={buka ? "Tutup Asisten AI" : "Buka Asisten AI"}
         aria-expanded={buka}
+        data-sembunyi={sembunyi && !buka ? "" : undefined}
         className="asisten-lencana asisten-tombol fixed right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 grid size-[52px] place-items-center rounded-full text-white md:right-6 md:bottom-6"
       >
         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" aria-hidden>

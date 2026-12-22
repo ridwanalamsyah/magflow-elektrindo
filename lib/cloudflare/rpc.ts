@@ -108,7 +108,7 @@ export async function daftarkanPerangkat(
         `INSERT INTO devices (id, employee_id, device_id, nama_perangkat, aktif, status, didaftarkan)
          VALUES (?, ?, ?, ?, 1, 'aktif', ?)
          ON CONFLICT (employee_id, device_id) DO UPDATE SET
-           nama_perangkat = COALESCE(excluded.nama_perangkat, devices.nama_perangkat),
+           nama_perangkat = CASE WHEN excluded.nama_perangkat IN ('HP ini', 'HP baru') THEN COALESCE(devices.nama_perangkat, excluded.nama_perangkat) ELSE excluded.nama_perangkat END,
            aktif = 1,
            status = 'aktif',
            didaftarkan = excluded.didaftarkan
@@ -125,7 +125,7 @@ export async function daftarkanPerangkat(
       `INSERT INTO devices (id, employee_id, device_id, nama_perangkat, alasan_pindah, aktif, status, didaftarkan)
        VALUES (?, ?, ?, ?, ?, 0, 'menunggu', ?)
        ON CONFLICT (employee_id, device_id) DO UPDATE SET
-         nama_perangkat = COALESCE(excluded.nama_perangkat, devices.nama_perangkat),
+         nama_perangkat = CASE WHEN excluded.nama_perangkat IN ('HP ini', 'HP baru') THEN COALESCE(devices.nama_perangkat, excluded.nama_perangkat) ELSE excluded.nama_perangkat END,
          alasan_pindah = COALESCE(excluded.alasan_pindah, devices.alasan_pindah),
          aktif = 0,
          status = 'menunggu',

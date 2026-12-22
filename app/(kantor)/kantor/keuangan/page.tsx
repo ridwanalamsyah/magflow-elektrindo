@@ -99,7 +99,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         )}
                         <Sub>{r.keterangan as string}</Sub>
                       </Sel>
-                      <Sel>
+                      <Sel lebar="xl:min-w-[112px]">
                         {k?.klien_nama ?? p?.klien ?? "–"}
                         <Sub>{k ? `PO ${k.nomor_po}` : (p?.kode ?? "")}</Sub>
                       </Sel>
@@ -120,7 +120,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {terbuka && (r.jatuh_tempo as string) <= tempoDekat && (
                           <a href={pesanPenagihan({ nomor: r.nomor as string, nominal: Number(r.nominal), jatuhTempo: r.jatuh_tempo as string, lewat: r.lewat, kontak: k?.kontak_nama ?? null, hp: k?.kontak_hp ?? null })} target="_blank" rel="noreferrer" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-                            Ingatkan lewat WhatsApp
+                            Ingatkan klien
                           </a>
                         )}
                         {terbuka && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}

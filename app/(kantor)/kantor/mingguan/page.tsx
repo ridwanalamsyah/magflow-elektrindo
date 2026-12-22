@@ -62,7 +62,7 @@ export default async function Mingguan({ searchParams }: { searchParams: Promise
                       </Link>
                       <Sub>{p.kode}</Sub>
                     </Sel>
-                    <Sel kanan>{p.progres === null ? "Belum ada laporan" : `${p.progres}%`}</Sel>
+                    <Sel kanan lebar="md:whitespace-nowrap">{p.progres === null ? "Belum ada laporan" : `${p.progres}%`}</Sel>
                     <Sel kanan>{p.naik === null ? "–" : <span className={p.naik > 0 ? "text-baik" : "text-peringatan"}>{p.naik > 0 ? `+${p.naik}%` : p.naik === 0 ? "Tetap" : `${p.naik}%`}</span>}</Sel>
                     <Sel kanan>{p.terlambat ? <span className="text-bahaya">{p.terlambat} pekerjaan</span> : "Tidak ada"}</Sel>
                   </tr>

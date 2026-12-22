@@ -240,7 +240,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Angka label="RAB" nilai={formatRupiahRingkas(b.totalRab)} ket={b.nilaiKontrak ? `Rencana margin ${formatPersen(marginRencana)}` : undefined} ikon="uang" />
+        <Angka label="RAB" nilai={formatRupiahRingkas(b.totalRab)} ket={!b.totalRab ? "Belum diisi" : b.nilaiKontrak ? `Rencana margin ${formatPersen(marginRencana)}` : undefined} ikon="uang" />
         <Angka label="Realisasi biaya" nilai={formatRupiahRingkas(b.totalReal)} ket={b.totalRab ? `${formatPersen(serap)} dari RAB` : "RAB belum diisi"} nada={serap > 100 ? "bahaya" : serap > 90 ? "peringatan" : "netral"} ikon="uang" />
         <Angka label="Sudah ditagih" nilai={formatRupiahRingkas(b.tertagih)} ket={`Diterima ${formatRupiahRingkas(b.diterima)}`} ikon="uang" />
         <Angka label="Laba kotor berjalan" nilai={formatRupiahRingkas(b.labaBerjalan)} ket={b.tertagih ? `Margin ${formatPersen(marginBerjalan)} dari tagihan` : "Belum ada tagihan"} nada={b.labaBerjalan < 0 ? "bahaya" : "baik"} />

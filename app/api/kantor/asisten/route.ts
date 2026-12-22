@@ -15,8 +15,8 @@ const PESAN = z.object({
     .refine((p) => p[0].role === "user" && p[p.length - 1].role === "user", "Percakapan harus diawali dan diakhiri pesan Anda."),
 });
 
-/** Alias Google yang selalu menunjuk model Flash terbaru; bisa diganti lewat variabel GEMINI_MODEL. */
-const MODEL_BAWAAN = "gemini-flash-latest";
+/** Model cepat tanpa beban thinking berlebih; bisa diganti lewat variabel GEMINI_MODEL. */
+const MODEL_BAWAAN = "gemini-2.5-flash";
 
 interface JawabanGemini {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
@@ -54,7 +54,11 @@ export const POST = tangani(async (req: Request) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: `${INSTRUKSI_ASISTEN}\n\n# Data perusahaan saat ini\n${data}` }] },
         contents: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-        generationConfig: { maxOutputTokens: 4096, temperature: 0.4 },
+        generationConfig: {
+          maxOutputTokens: 1536,
+          temperature: 0.4,
+          ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
       }),
       signal: AbortSignal.timeout(60_000),
     });

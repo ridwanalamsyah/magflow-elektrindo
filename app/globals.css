@@ -6,15 +6,15 @@
    rounded-kartu, text-judul, dst.
    ===================================================================== */
 @theme {
-  /* Warna. Aksen satu-satunya: tombol utama, pilihan aktif, tautan. */
-  --color-aksen: #18181b;
-  --color-teks: #18181b;
-  --color-teks-2: #52525b;
-  --color-samar: #71717a;
-  --color-garis: #e4e4e7;
-  --color-latar: #f4f4f5;
+  /* Warna. Aksen satu-satunya: tombol utama, pilihan aktif, tautan (biru kobalt Magflow secara hemat). */
+  --color-aksen: #15499a;
+  --color-teks: #141821;
+  --color-teks-2: #4b5565;
+  --color-samar: #6b7280;
+  --color-garis: #e2e6ee;
+  --color-latar: #f2f4f8;
   --color-kartu: #ffffff;
-  --color-kartu-garis: rgba(24, 24, 27, 0.06);
+  --color-kartu-garis: rgba(20, 24, 33, 0.07);
   /* Hanya untuk status */
   --color-baik: #15803d;
   --color-peringatan: #9a5800;

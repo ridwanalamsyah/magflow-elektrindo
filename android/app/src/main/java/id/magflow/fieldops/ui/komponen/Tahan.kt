@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,6 +114,72 @@ fun TombolTahan(
             if (progres.value > 0f) teksTahan else teks,
             style = MaterialTheme.typography.labelLarge,
             color = if (aktif) Color.White else Warna.TeksSamar,
+        )
+    }
+}
+
+/**
+ * Tombol tahan bulat besar untuk absen (layar navy): lingkaran biru Magflow di dalam cincin tipis;
+ * cincin terisi biru langit searah jarum jam selama ditahan. Dilepas sebelum penuh = batal.
+ */
+@Composable
+fun TombolTahanBulat(
+    teks: String,
+    onSelesai: () -> Unit,
+    modifier: Modifier = Modifier,
+    durasiMs: Int = 1200,
+    aktif: Boolean = true,
+) {
+    val ctx = LocalContext.current
+    val selesaiTerbaru by rememberUpdatedState(onSelesai)
+    val progres = remember { Animatable(0f) }
+    val cakupan = rememberCoroutineScope()
+    Box(
+        modifier
+            .size(212.dp)
+            .semantics {
+                role = Role.Button
+                stateDescription = if (aktif) "Tahan untuk konfirmasi" else "Belum bisa dipakai"
+                if (aktif) onClick(label = teks) { selesaiTerbaru(); true }
+            }
+            .pointerInput(aktif) {
+                if (!aktif) return@pointerInput
+                detectTapGestures(onPress = {
+                    val jalan = cakupan.launch {
+                        progres.animateTo(1f, tween(((1f - progres.value) * durasiMs).toInt(), easing = LinearEasing))
+                        Perangkat.getarKonfirmasi(ctx)
+                        selesaiTerbaru()
+                        progres.snapTo(0f)
+                    }
+                    val dilepas = tryAwaitRelease()
+                    if (progres.value < 1f) {
+                        jalan.cancel()
+                        cakupan.launch { progres.animateTo(0f, tween(180)) }
+                    }
+                    if (!dilepas) jalan.cancel()
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val tebal = 4.dp.toPx()
+            val r = size.minDimension / 2 - tebal
+            drawCircle(Warna.BiruLangit.copy(alpha = 0.3f), radius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            if (progres.value > 0f) {
+                drawArc(
+                    Warna.BiruLangit, startAngle = -90f, sweepAngle = 360f * progres.value, useCenter = false,
+                    topLeft = Offset(center.x - r, center.y - r), size = Size(r * 2, r * 2),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(tebal, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                )
+            }
+            val skala = 1f - 0.04f * progres.value
+            drawCircle(if (aktif) Warna.Biru else Color.White.copy(alpha = 0.1f), radius = (r - 16.dp.toPx()) * skala)
+        }
+        Text(
+            if (progres.value > 0f) "Tahan…" else teks,
+            style = MaterialTheme.typography.titleMedium, color = if (aktif) Color.White else Color.White.copy(alpha = 0.5f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.width(140.dp),
         )
     }
 }

@@ -134,6 +134,11 @@ import id.magflow.fieldops.ui.komponen.LencanaStatus
 import id.magflow.fieldops.ui.komponen.Pemisah
 import id.magflow.fieldops.ui.komponen.PetaTim
 import id.magflow.fieldops.ui.komponen.SudutKartu
+import id.magflow.fieldops.ui.komponen.KepalaFoto
+import id.magflow.fieldops.ui.komponen.BilahRingkas
+import id.magflow.fieldops.ui.komponen.bayangKartu
+import id.magflow.fieldops.ui.komponen.SudutTombol
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import id.magflow.fieldops.ui.komponen.TombolUtama
 import id.magflow.fieldops.ui.komponen.UbinIkon
 import id.magflow.fieldops.ui.tema.Gerak
@@ -224,82 +229,84 @@ fun LayarBeranda() {
     val daftar = rememberLazyListState()
 
     CompositionLocalProvider(LocalMulaiLayar provides mulai) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            KepalaSapa(b, sekarang, bergulir = daftar.canScrollBackward)
-            PullToRefreshBox(isRefreshing = muat.memuat, onRefresh = { cakupan.launch { w.repo.segarkan() } }, modifier = Modifier.weight(1f)) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            PullToRefreshBox(isRefreshing = muat.memuat, onRefresh = { cakupan.launch { w.repo.segarkan() } }, modifier = Modifier.fillMaxSize()) {
+                val tepi = Modifier.padding(horizontal = 16.dp)
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = daftar,
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    item { KartuKerja(b, sekarang, Modifier.muncul(0)) }
-                    item { AksiCepat(b, Modifier.muncul(1)) }
+                    item(key = "kepala") { KepalaSapa(b, sekarang) }
+                    item(key = "kerja") { KartuKerja(b, sekarang, tepi.offset(y = (-48).dp).muncul(0)) }
+                    item(key = "cepat") { AksiCepat(b, tepi.offset(y = (-34).dp).muncul(1)) }
                     item(key = "antrean") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(tepi.offset(y = (-34).dp), verticalAlignment = Alignment.CenterVertically) {
                             ChipAntrean(selalu = false)
                             Spacer(Modifier.weight(1f))
                             if (muat.galat != null) Text("Data ${Waktu.relatif(muat.terakhir)}", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
                         }
                     }
-                    b.cuaca?.peringatanPetir?.let { p -> item { KartuPetir(p, b.cuaca, Modifier.muncul(2)) } }
-                    item { PerluDikerjakan(b, Modifier.muncul(3)) }
-                    if (b.site != null && b.tim.isNotEmpty()) item { KartuDiSite(b, Modifier.muncul(4)) }
-                    item { AngkaBulan(b, Modifier.muncul(5)) }
+                    b.cuaca?.peringatanPetir?.let { p -> item { KartuPetir(p, b.cuaca, tepi.offset(y = (-34).dp).muncul(2)) } }
+                    item { PerluDikerjakan(b, tepi.offset(y = (-34).dp).muncul(3)) }
+                    if (b.site != null && b.tim.isNotEmpty()) item { KartuDiSite(b, tepi.offset(y = (-34).dp).muncul(4)) }
+                    item { AngkaBulan(b, tepi.offset(y = (-34).dp).muncul(5)) }
                 }
             }
+            val lewat by remember { derivedStateOf { daftar.firstVisibleItemIndex > 0 || daftar.firstVisibleItemScrollOffset > 420 } }
+            BilahRingkas(b.profil.nama, lewat)
         }
     }
 }
 
 private fun salam(jam: Int) = when (jam) { in 4..10 -> "Selamat pagi"; in 11..14 -> "Selamat siang"; in 15..17 -> "Selamat sore"; else -> "Selamat malam" }
 
-/** Kepala beranda: inisial, salam sesuai jam, nama; kabar dan SOS di kanan. Garis tipis muncul saat digulir. */
+/**
+ * Kepala beranda berfoto seperti kepala halaman website: inisial, kabar dan SOS di atas,
+ * tanggal sebagai alis, salam besar dengan nama depan, lalu site hari ini.
+ */
 @Composable
-private fun KepalaSapa(b: Beranda, sekarang: Long, bergulir: Boolean) {
+private fun KepalaSapa(b: Beranda, sekarang: Long) {
     val nav = LocalNav.current
     val belum = b.notifikasi.count { !it.dibaca }
-    val kini = Instant.ofEpochMilli(sekarang).atZone(Waktu.zona(b.site?.zonaWaktu)).toLocalTime()
-    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.SEDANG), label = "garisBeranda")
-    val latar = MaterialTheme.colorScheme.background
-    Row(
-        Modifier.fillMaxWidth()
-            .drawBehind {
-                drawRect(androidx.compose.ui.graphics.lerp(latar, Color.White, garis))
-                drawLine(Warna.Garis.copy(alpha = garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-            }
-            .statusBarsPadding().heightIn(min = 64.dp).padding(start = 18.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val inisial = b.profil.nama.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Warna.Navy), contentAlignment = Alignment.Center) {
-            Text(inisial, style = MaterialTheme.typography.labelLarge, color = Color.White)
-        }
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(salam(kini.hour), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
-            Text(b.profil.nama, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        TombolBulat(Icons.Outlined.Notifications, if (belum > 0) "Kabar, $belum belum dibaca" else "Kabar", { nav.buka("notifikasi") }) {
-            val titik by animateFloatAsState(if (belum > 0) 1f else 0f, if (belum > 0) Gerak.pegasLentur() else tween(Gerak.CEPAT), label = "titikKabar")
+    val zona = b.site?.zonaWaktu
+    val kini = Instant.ofEpochMilli(sekarang).atZone(Waktu.zona(zona)).toLocalTime()
+    val depan = b.profil.nama.trim().split(' ').firstOrNull { it.isNotBlank() } ?: b.profil.nama
+    val inisial = b.profil.nama.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
+    KepalaFoto(
+        judul = "${salam(kini.hour)},\n$depan.",
+        alis = Waktu.hariIni(sekarang, zona) + (b.cuaca?.let { "  ·  ${it.suhuC}° ${it.kondisi}" } ?: ""),
+        keterangan = b.site?.let { s -> listOfNotNull(s.nama, s.projectKode).joinToString(" · ") } ?: "Belum ditugaskan ke site",
+        bawahTambahan = 48.dp,
+        ukuranJudul = 32,
+        atas = {
             Box(
-                Modifier.offset(x = 8.dp, y = (-8).dp).size(9.dp).graphicsLayer { scaleX = titik; scaleY = titik; alpha = titik.coerceIn(0f, 1f) }
-                    .clip(CircleShape).background(Warna.Bahaya).border(1.5.dp, Color.White, CircleShape),
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        val sumber = remember { MutableInteractionSource() }
-        Box(
-            Modifier.efekTekan(sumber, 0.92f).clip(RoundedCornerShape(10.dp)).background(Warna.Bahaya)
-                .clickable(interactionSource = sumber, indication = SorotTekan) { nav.buka("sos") }
-                .heightIn(min = 36.dp).padding(horizontal = 14.dp).semantics { contentDescription = "Darurat SOS" },
-            contentAlignment = Alignment.Center,
-        ) { Text("SOS", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
-    }
+                Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Buka akun") { nav.buka("akun") },
+                contentAlignment = Alignment.Center,
+            ) { Text(inisial, style = MaterialTheme.typography.labelMedium, color = Color.White) }
+            Spacer(Modifier.weight(1f))
+            TombolBulat(Icons.Outlined.Notifications, if (belum > 0) "Kabar, $belum belum dibaca" else "Kabar", { nav.buka("notifikasi") }) {
+                if (belum > 0) {
+                    Box(Modifier.offset(x = 8.dp, y = (-8).dp).size(9.dp).clip(CircleShape).background(Color(0xFFFF5A4E)).border(1.5.dp, Warna.Navy, CircleShape))
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            val sumber = remember { MutableInteractionSource() }
+            Box(
+                Modifier.efekTekan(sumber, 0.92f).clip(RoundedCornerShape(8.dp)).background(Warna.Bahaya)
+                    .clickable(interactionSource = sumber, indication = SorotTekan) { nav.buka("sos") }
+                    .heightIn(min = 34.dp).padding(horizontal = 14.dp).semantics { contentDescription = "Darurat SOS" },
+                contentAlignment = Alignment.Center,
+            ) { Text("SOS", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
+        },
+    )
 }
 
 /**
- * Kartu kerja hari ini: tanggal, jam server bergulir, lokasi, sisa shift, status, dan tombol absen.
- * Kartu miring mengikuti jari dan kilau ikut bergerak; dilepas, kembali dengan pegas.
+ * Kartu kerja hari ini menumpang di tepi bawah kepala: status absen dan jam server di kiri,
+ * tombol absen biru di kanan; di bawahnya sisa shift dan jadwal salat berikutnya.
  */
 @Composable
 private fun KartuKerja(b: Beranda, sekarang: Long, modifier: Modifier) {
@@ -309,132 +316,80 @@ private fun KartuKerja(b: Beranda, sekarang: Long, modifier: Modifier) {
     val kini = Instant.ofEpochMilli(sekarang).atZone(Waktu.zona(zona)).toLocalTime()
     val masuk = b.absenHariIni.masuk
     val pulang = b.absenHariIni.pulang
-    val dikurangi = LocalGerakDikurangi.current
-
-    var jariX by remember { mutableStateOf(0.5f) }
-    var jariY by remember { mutableStateOf(0.5f) }
-    var ditekan by remember { mutableStateOf(false) }
-    val rx by animateFloatAsState(if (ditekan) (0.5f - jariY) * 9f else 0f, if (ditekan) spring(stiffness = Spring.StiffnessMedium) else Gerak.pegasLentur(), label = "miringX")
-    val ry by animateFloatAsState(if (ditekan) (jariX - 0.5f) * 11f else 0f, if (ditekan) spring(stiffness = Spring.StiffnessMedium) else Gerak.pegasLentur(), label = "miringY")
-    val kilau by animateFloatAsState(if (ditekan) 1f else 0f, tween(Gerak.SEDANG), label = "kilau")
-    val sapu = remember { Animatable(if (dikurangi) 1f else 0f) }
-    LaunchedEffect(Unit) { sapu.animateTo(1f, tween(700, delayMillis = 120, easing = Gerak.Masuk)) }
-
-    Box(
-        modifier.fillMaxWidth()
-            .graphicsLayer { rotationX = rx; rotationY = ry; cameraDistance = 14f * density }
-            .then(
-                if (dikurangi) Modifier else Modifier.pointerInput(Unit) {
-                    awaitEachGesture {
-                        val turun = awaitFirstDown(requireUnconsumed = false)
-                        ditekan = true
-                        jariX = turun.position.x / size.width; jariY = turun.position.y / size.height
-                        while (true) {
-                            val e = awaitPointerEvent(PointerEventPass.Initial)
-                            val c = e.changes.firstOrNull { it.id == turun.id } ?: break
-                            if (!c.pressed) break
-                            jariX = (c.position.x / size.width).coerceIn(0f, 1f); jariY = (c.position.y / size.height).coerceIn(0f, 1f)
-                        }
-                        ditekan = false
-                    }
-                },
-            )
-            .clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Warna.Biru, Color(0xFF0F3A7D)))),
+    val menunggu = b.absenHariIni.statusMasuk == "menunggu"
+    Column(
+        modifier.fillMaxWidth().bayangKartu().clip(SudutKartu).background(Color.White).padding(16.dp),
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            // Tiga pita 31° menyapu masuk dari kanan.
-            val miring = size.height * 0.6f
-            val geser = (1f - sapu.value) * size.width * 0.4f
-            for (i in 0 until 3) {
-                val x = size.width * 0.6f + i * 44.dp.toPx() + geser
-                val p = Path().apply {
-                    moveTo(x + miring, 0f); lineTo(x + miring + 24.dp.toPx(), 0f)
-                    lineTo(x + 24.dp.toPx(), size.height); lineTo(x, size.height); close()
-                }
-                drawPath(p, Color.White.copy(alpha = 0.06f * sapu.value))
-            }
-            // Kilau mengikuti jari.
-            if (kilau > 0f) {
-                val cx = size.width * jariX
-                drawRect(
-                    Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.16f * kilau), Color.Transparent),
-                        start = Offset(cx - size.width * 0.35f, 0f), end = Offset(cx + size.width * 0.35f, size.height),
-                    ),
-                )
-            }
-        }
-        Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(Waktu.hariIni(sekarang, zona), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
-                b.cuaca?.let { c ->
-                    Icon(ikonCuaca(c.kode), null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
-                    Text("${c.suhuC}° ${c.kondisi}", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(start = 4.dp))
-                }
-            }
-            Box(Modifier.padding(top = 2.dp).semantics(mergeDescendants = true) { contentDescription = "Jam server ${Waktu.jamMs(sekarang, zona)}" }) {
-                TeksGulir(
-                    Waktu.jamMs(sekarang, zona),
-                    MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, lineHeight = 54.sp, letterSpacing = (-1.5).sp),
-                    Color.White,
-                )
-            }
-            Text(site?.nama ?: "Belum ditugaskan ke site", style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(site?.projectKode, site?.let { "shift ${it.shift} ${it.jamMasuk.replace(':', '.')} sampai ${it.jamPulang.replace(':', '.')}" })
-                    .joinToString(", ").ifEmpty { "Hubungi site lead atau HR untuk penugasan." },
-                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f),
-            )
-            if (site != null) {
-                val jMasuk = runCatching { LocalTime.parse(site.jamMasuk) }.getOrNull()
-                val jPulang = runCatching { LocalTime.parse(site.jamPulang) }.getOrNull()
-                if (jMasuk != null && jPulang != null && jPulang.isAfter(jMasuk)) {
-                    val total = java.time.Duration.between(jMasuk, jPulang).toMinutes().toFloat()
-                    val lewat = java.time.Duration.between(jMasuk, kini).toMinutes().toFloat()
-                    val sisa = java.time.Duration.between(kini, jPulang).toMinutes()
-                    Spacer(Modifier.height(12.dp))
-                    BilahProgres(isiBerjalan((lewat / total).coerceIn(0f, 1f), 900), warna = Color.White, latar = Color.White.copy(alpha = 0.2f), tinggi = 4.dp)
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                        Text(
-                            when {
-                                kini.isBefore(jMasuk) -> "Mulai ${durasi(java.time.Duration.between(kini, jMasuk).toMinutes())} lagi"
-                                sisa > 0 -> "Sisa ${durasi(sisa)}"
-                                masuk != null && pulang == null -> "Lewat jam pulang ${durasi(-sisa)}, jangan lupa absen pulang"
-                                else -> "Shift hari ini sudah selesai"
-                            },
-                            style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.weight(1f),
-                        )
-                        salatBerikut(b.salat, kini)?.let { (n, j) -> Text("$n $j", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f)) }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                    TitikHidup(if (b.absenHariIni.statusMasuk == "menunggu") Color(0xFFFFC56B) else if (masuk != null && pulang == null) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.6f), denyut = masuk != null && pulang == null)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(7.dp).clip(CircleShape).background(
+                            when { menunggu -> Warna.Waspada; masuk != null && pulang == null -> Warna.Aman; pulang != null -> Warna.Biru; else -> Warna.GarisTegas },
+                        ),
+                    )
                     Text(
                         when {
-                            pulang != null -> "Masuk ${Waktu.jam(masuk, zona)}, pulang ${Waktu.jam(pulang, zona)}"
-                            b.absenHariIni.statusMasuk == "menunggu" -> "Masuk ${Waktu.jam(masuk, zona)}, di luar area, menunggu site lead"
-                            masuk != null -> "Masuk ${Waktu.jam(masuk, zona)}, sedang bekerja"
-                            else -> "Belum absen. Radius ${site.radiusM} m dari titik pusat"
+                            site == null -> "Belum ada site"
+                            pulang != null -> "Absen lengkap"
+                            menunggu -> "Menunggu site lead"
+                            masuk != null -> "Bekerja sejak ${Waktu.jam(masuk, zona)}"
+                            else -> "Belum absen"
                         },
-                        style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.labelMedium, color = Warna.TeksRedup, modifier = Modifier.padding(start = 6.dp),
                     )
                 }
-                Spacer(Modifier.height(14.dp))
-                val sumber = remember { MutableInteractionSource() }
-                val selesai = pulang != null
-                Box(
-                    Modifier.fillMaxWidth().efekTekan(sumber).clip(RoundedCornerShape(12.dp))
-                        .background(if (selesai) Color.White.copy(alpha = 0.16f) else Color.White)
-                        .then(if (selesai) Modifier else Modifier.clickable(interactionSource = sumber, indication = SorotTekan) { nav.buka("absen") })
-                        .heightIn(min = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        when { selesai -> "Absen hari ini lengkap"; masuk == null -> "Absen masuk"; else -> "Absen pulang" },
-                        style = MaterialTheme.typography.labelLarge, color = if (selesai) Color.White else Warna.Biru,
+                Box(Modifier.semantics(mergeDescendants = true) { contentDescription = "Jam server ${Waktu.jamMs(sekarang, zona)}" }) {
+                    TeksGulir(
+                        Waktu.jamMs(sekarang, zona).substringBeforeLast('.').substringBeforeLast(':'),
+                        MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-1).sp),
+                        Warna.Teks,
                     )
                 }
             }
+            if (site != null) {
+                val selesai = pulang != null
+                val sumber = remember { MutableInteractionSource() }
+                Row(
+                    Modifier.efekTekan(sumber).clip(SudutTombol).background(if (selesai) Warna.BiruMuda else Warna.Biru)
+                        .then(if (selesai) Modifier else Modifier.clickable(interactionSource = sumber, indication = SorotTekan) { nav.buka("absen") })
+                        .heightIn(min = 46.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        when { selesai -> "Selesai"; masuk == null -> "Absen masuk"; else -> "Absen pulang" },
+                        style = MaterialTheme.typography.labelLarge, color = if (selesai) Warna.Biru else Color.White,
+                    )
+                    if (!selesai) Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Color.White, modifier = Modifier.padding(start = 6.dp).size(16.dp))
+                }
+            }
+        }
+        if (site != null) {
+            val jMasuk = runCatching { LocalTime.parse(site.jamMasuk) }.getOrNull()
+            val jPulang = runCatching { LocalTime.parse(site.jamPulang) }.getOrNull()
+            if (jMasuk != null && jPulang != null && jPulang.isAfter(jMasuk)) {
+                val total = java.time.Duration.between(jMasuk, jPulang).toMinutes().toFloat()
+                val lewat = java.time.Duration.between(jMasuk, kini).toMinutes().toFloat()
+                val sisa = java.time.Duration.between(kini, jPulang).toMinutes()
+                Spacer(Modifier.height(14.dp))
+                BilahProgres(isiBerjalan((lewat / total).coerceIn(0f, 1f), 900), warna = Warna.Biru, latar = Color(0xFFEEF1F5), tinggi = 4.dp)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(
+                        when {
+                            kini.isBefore(jMasuk) -> "Shift ${site.shift} mulai ${durasi(java.time.Duration.between(kini, jMasuk).toMinutes())} lagi"
+                            sisa > 0 -> "Sisa ${durasi(sisa)} · ${site.jamMasuk.replace(':', '.')}–${site.jamPulang.replace(':', '.')}"
+                            masuk != null && pulang == null -> "Lewat jam pulang, jangan lupa absen pulang"
+                            else -> "Shift hari ini sudah selesai"
+                        },
+                        style = MaterialTheme.typography.labelSmall, color = if (masuk != null && pulang == null && sisa <= 0) Warna.Waspada else Warna.TeksSamar,
+                        modifier = Modifier.weight(1f),
+                    )
+                    salatBerikut(b.salat, kini)?.let { (n, j) -> Text("$n $j", style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar) }
+                }
+            }
+            if (menunggu) Text("Absen di luar area, menunggu persetujuan site lead.", style = MaterialTheme.typography.labelSmall, color = Warna.Waspada, modifier = Modifier.padding(top = 6.dp))
+        } else {
+            Text("Hubungi site lead atau HR untuk penugasan.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -795,7 +750,8 @@ fun DaftarFitur(daftar: List<Fitur>, urutanAwal: Int = 0) {
 
 @Composable
 private fun LayarTab(judul: String, subjudul: String? = null, isi: @Composable ColumnScope.() -> Unit) {
-    LayarGulir(judul, kembali = null, subjudul = subjudul, aksi = { ChipAntrean(selalu = false) }, isi = isi)
+    val alis = beranda()?.site?.nama ?: "Magflow FieldOps"
+    LayarGulir(judul, kembali = null, subjudul = subjudul, alis = alis, foto = true, aksi = { ChipAntrean(selalu = false) }, isi = isi)
 }
 
 // ============================================================================ Tab Lainnya: Semua fitur
@@ -854,7 +810,7 @@ fun LayarLainnya() {
         ),
     )
     var cari by rememberSaveable { mutableStateOf("") }
-    LayarTab("Semua fitur") {
+    LayarTab("Semua fitur.", "Semua yang Anda butuhkan di lapangan.") {
         KolomCari(cari, { cari = it }, Modifier.muncul(0))
         val kunci = cari.trim().lowercase()
         if (kunci.isEmpty()) {
@@ -903,7 +859,7 @@ fun LayarTabK3() {
     val nav = LocalNav.current
     val b = beranda() ?: return
     val pimpin = b.profil.siteLead || b.profil.hse
-    LayarTab("Keselamatan", b.site?.let { "Hari ini di ${it.nama}" }) {
+    LayarTab("Keselamatan.", "Cek kesiapan sebelum mulai bekerja.") {
         Kartu(Modifier.muncul(1)) {
             Text("Siap kerja hari ini", style = MaterialTheme.typography.titleSmall, color = Warna.Teks)
             BarisCek("Fit to work", if (b.fitToWorkHariIni) "Sudah diisi" else "Belum diisi", b.fitToWorkHariIni)
@@ -948,7 +904,7 @@ fun LayarTabLaporan() {
     val b = beranda() ?: return
     val lap = b.laporanHariIni
     val terakhir = b.laporanSaya.firstOrNull()
-    LayarTab("Laporan", b.site?.let { "${it.nama}, batas ${it.jamPulang.replace(':', '.')}" }) {
+    LayarTab("Laporan.", b.site?.let { "Kirim sebelum pukul ${it.jamPulang.replace(':', '.')}." } ?: "Progres, foto, dan temuan di lapangan.") {
         Kartu(Modifier.muncul(1)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Hari ini", style = MaterialTheme.typography.titleSmall, color = Warna.Teks, modifier = Modifier.weight(1f))

@@ -16,24 +16,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import id.magflow.fieldops.R
 
-/** Palet PRD: Biru #15499A, Navy #0E1A33, Latar #F4F4F5. */
+/** Palet "Selaras situs": biru Magflow, navy kepala layar berfoto, latar abu kebiruan seperti website. */
 object Warna {
     val Biru = Color(0xFF15499A)
-    val BiruMuda = Color(0xFFE8EEF8)
-    val Navy = Color(0xFF0E1A33)
-    val Latar = Color(0xFFF4F4F5)
+    val BiruMuda = Color(0xFFEAF0F9)
+    val BiruLangit = Color(0xFF8AB8FF)
+    val Navy = Color(0xFF0B1A33)
+    val NavyTerang = Color(0xFF14284A)
+    val Latar = Color(0xFFF4F6F9)
     val Putih = Color.White
-    val Garis = Color(0xFFE4E4E7)
-    val GarisTegas = Color(0xFFA1A1AA)
-    val Teks = Color(0xFF18181B)
-    val TeksRedup = Color(0xFF52525B)
-    val TeksSamar = Color(0xFF71717A)
+    val Garis = Color(0xFFE3E8EF)
+    val GarisTegas = Color(0xFFA3AEBE)
+    val Teks = Color(0xFF0B192F)
+    val TeksRedup = Color(0xFF4A5568)
+    val TeksSamar = Color(0xFF6B7789)
     val Bahaya = Color(0xFFB42318)
     val BahayaMuda = Color(0xFFFEF3F2)
     val Waspada = Color(0xFF9A5B00)
     val WaspadaMuda = Color(0xFFFFF7E6)
-    val Aman = Color(0xFF0F6B3E)
+    val Aman = Color(0xFF0F7A45)
     val AmanMuda = Color(0xFFECFDF3)
+    /** Bayangan kartu: lembut, kebiruan, tanpa garis tepi. */
+    val Bayang = Color(0xFF0B192F)
 }
 
 val Inter = FontFamily(

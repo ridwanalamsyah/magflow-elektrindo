@@ -69,6 +69,13 @@ import id.magflow.fieldops.ui.beranda
 import id.magflow.fieldops.ui.komponen.BarisCentang
 import id.magflow.fieldops.ui.komponen.Isian
 import id.magflow.fieldops.ui.komponen.Kartu
+import id.magflow.fieldops.ui.komponen.LatarFoto
+import id.magflow.fieldops.ui.komponen.Alis
+import id.magflow.fieldops.ui.komponen.IkonStatusGelap
+import id.magflow.fieldops.ui.komponen.bayangKartu
+import id.magflow.fieldops.ui.komponen.SudutKartu
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.sp
 import id.magflow.fieldops.ui.komponen.LayarGulir
 import id.magflow.fieldops.ui.komponen.Nada
 import id.magflow.fieldops.ui.komponen.Pesan
@@ -101,49 +108,67 @@ fun LayarMasuk() {
     val bisa = akun.trim().length >= 6 && sandi.length >= 8
 
     Column(
-        Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().imePadding()
-            .verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().background(Warna.Latar).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()),
     ) {
-        Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.size(40.dp))
-            Text("PT. Magflow\nElektrindo Persada", style = MaterialTheme.typography.labelMedium, color = Warna.Biru, modifier = Modifier.padding(start = 10.dp))
-        }
-        Spacer(Modifier.height(20.dp))
-        LangkahAwal(0)
-        Spacer(Modifier.height(24.dp))
-        Text("Masuk ke FieldOps", style = MaterialTheme.typography.headlineSmall, color = Warna.Navy)
-        Text(
-            "Gunakan nomor HP atau email kantor dan kata sandi dari HR.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Warna.TeksRedup,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        Spacer(Modifier.height(28.dp))
-        Isian(akun, { akun = it; galat = null }, "Nomor HP atau email", petunjuk = "0812… atau nama@magflow.co.id", papanKetik = KeyboardType.Email)
-        Spacer(Modifier.height(12.dp))
-        Isian(sandi, { sandi = it; galat = null }, "Kata sandi", rahasia = true, papanKetik = KeyboardType.Password)
-        Spacer(Modifier.height(12.dp))
-        TeksGalat(galat)
-        Spacer(Modifier.height(20.dp))
-        TombolUtama("Masuk", aktif = bisa, memuat = memuat, teksMemuat = "Memeriksa akun…", onClick = {
-            memuat = true
-            cakupan.launch {
-                try {
-                    w.api.masuk(akun.trim(), sandi)
-                    w.repo.segarkan()
-                } catch (e: GalatApi) {
-                    galat = e.message
-                } finally {
-                    memuat = false
+        // Kepala berfoto seperti website: logo putih, alis, judul besar.
+        LatarFoto(Modifier.fillMaxWidth(), foto = R.drawable.foto_masuk, kuat = 0.45f) {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 64.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painterResource(R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.size(34.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+                    )
+                    Text("PT. Magflow Elektrindo Persada", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.padding(start = 10.dp))
                 }
+                Spacer(Modifier.height(56.dp))
+                Alis("Magflow FieldOps")
+                Text(
+                    "Selamat datang\ndi lapangan.", color = Color.White,
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.9).sp),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                Text(
+                    "Absen, laporan, dan K3 dalam satu aplikasi.", style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 8.dp),
+                )
             }
-        })
-        Spacer(Modifier.height(24.dp))
+        }
+        Column(
+            Modifier.fillMaxWidth().offset(y = (-36).dp).padding(horizontal = 16.dp)
+                .bayangKartu().clip(SudutKartu).background(Color.White).padding(20.dp),
+        ) {
+            LangkahAwal(0)
+            Spacer(Modifier.height(18.dp))
+            Text("Masuk", style = MaterialTheme.typography.headlineSmall, color = Warna.Teks)
+            Text(
+                "Pakai nomor HP atau email kantor, dan kata sandi dari HR.",
+                style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, modifier = Modifier.padding(top = 4.dp),
+            )
+            Spacer(Modifier.height(20.dp))
+            Isian(akun, { akun = it; galat = null }, "Nomor HP atau email", petunjuk = "0812… atau nama@magflow.co.id", papanKetik = KeyboardType.Email)
+            Spacer(Modifier.height(12.dp))
+            Isian(sandi, { sandi = it; galat = null }, "Kata sandi", rahasia = true, papanKetik = KeyboardType.Password)
+            Spacer(Modifier.height(8.dp))
+            TeksGalat(galat)
+            Spacer(Modifier.height(16.dp))
+            TombolUtama("Masuk", aktif = bisa, memuat = memuat, teksMemuat = "Memeriksa akun…", onClick = {
+                memuat = true
+                cakupan.launch {
+                    try {
+                        w.api.masuk(akun.trim(), sandi)
+                        w.repo.segarkan()
+                    } catch (e: GalatApi) {
+                        galat = e.message
+                    } finally {
+                        memuat = false
+                    }
+                }
+            })
+        }
         Text(
-            "Satu akun hanya aktif di satu HP. Lupa kata sandi atau ganti HP? Hubungi HR proyek Anda.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Warna.TeksSamar,
+            "Satu akun aktif di satu HP. Lupa kata sandi atau ganti HP? Hubungi admin proyek.",
+            style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().offset(y = (-20).dp).padding(horizontal = 32.dp),
         )
     }
 }
@@ -290,6 +315,7 @@ fun LayarBuatPin(onSelesai: () -> Unit) {
         return
     }
 
+    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,6 +378,7 @@ fun LayarKunci(onBuka: () -> Unit) {
     }
     LaunchedEffect(Unit) { if (bisaBiometrik) bukaBiometrik() }
 
+    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -528,6 +555,7 @@ fun LayarMuatAwal(galat: String?, onCoba: () -> Unit) {
     val cakupan = rememberCoroutineScope()
     if (galat == null) {
         // Kerangka berbentuk beranda supaya tidak ada yang melompat saat data tiba.
+        IkonStatusGelap()
         Column(
             Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().padding(16.dp)
                 .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite; contentDescription = "Menyiapkan data proyek" },
@@ -545,6 +573,7 @@ fun LayarMuatAwal(galat: String?, onCoba: () -> Unit) {
         }
         return
     }
+    IkonStatusGelap()
     Column(
         Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,

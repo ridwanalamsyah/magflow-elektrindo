@@ -132,6 +132,10 @@ fun Aplikasi(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> Unit)
             StatusSesi.AKTIF -> Aktif(w, bukaDari, onAktif)
         }
         if (pembuka) LayarPembuka { Pembuka.sudah = true; pembuka = false }
+        // Jendela dibuka navy (sama dengan pembuka); kembalikan ke warna latar setelah pembuka selesai
+        // agar celah saat keyboard muncul tidak berwarna gelap.
+        val aktivitas = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+        LaunchedEffect(pembuka) { if (!pembuka) aktivitas?.window?.setBackgroundDrawableResource(id.magflow.fieldops.R.color.latar) }
         }
     }
 }

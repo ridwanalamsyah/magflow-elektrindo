@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import id.magflow.fieldops.R
 import id.magflow.fieldops.ui.tema.Warna
+import id.magflow.fieldops.ui.tema.muncul
 
 /** true di dalam kepala navy: tombol bulat dan chip memakai versi terang di atas gelap. */
 val LocalAtasGelap = staticCompositionLocalOf { false }
@@ -140,16 +141,16 @@ fun KepalaFoto(
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { atas() }
             Spacer(Modifier.height(6.dp))
             Column(Modifier.padding(end = 8.dp)) {
-                if (alis != null) Alis(alis)
+                if (alis != null) Alis(alis, Modifier.muncul(0))
                 Text(
                     judul, color = Color.White,
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = ukuranJudul.sp, lineHeight = (ukuranJudul * 1.1f).sp, letterSpacing = (-0.9).sp),
-                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                    modifier = Modifier.padding(top = 8.dp).muncul(1).semantics { heading() },
                 )
                 if (keterangan != null) {
                     Text(
                         keterangan, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).muncul(2),
                     )
                 }
                 isi()

@@ -81,6 +81,7 @@ import androidx.compose.material.icons.outlined.SolarPower
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Thunderstorm
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -172,6 +173,7 @@ import id.magflow.fieldops.ui.komponen.Lencana
 import id.magflow.fieldops.ui.komponen.Nada
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -226,10 +228,11 @@ fun LayarBeranda() {
     val muat by w.repo.status.collectAsState()
     val cakupan = rememberCoroutineScope()
     val sekarang = jamServer()
+    IkonStatusPutih()
+    // Gerak masuk dimulai ulang saat pembuka memudar, supaya tidak terlewat di balik pembuka.
+    key(id.magflow.fieldops.ui.komponen.Pembuka.selesaiPada) {
     val mulai = rememberMulaiLayar()
     val daftar = rememberLazyListState()
-
-    IkonStatusPutih()
     CompositionLocalProvider(LocalMulaiLayar provides mulai) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             PullToRefreshBox(isRefreshing = muat.memuat, onRefresh = { cakupan.launch { w.repo.segarkan() } }, modifier = Modifier.fillMaxSize()) {
@@ -243,6 +246,7 @@ fun LayarBeranda() {
                     item(key = "kepala") { KepalaSapa(b, sekarang) { if (daftar.firstVisibleItemIndex == 0) daftar.firstVisibleItemScrollOffset.toFloat() else 2000f } }
                     item(key = "kerja") { KartuKerja(b, sekarang, tepi.offset(y = (-48).dp).muncul(0)) }
                     item(key = "cepat") { AksiCepat(b, tepi.offset(y = (-44).dp).muncul(1)) }
+                    item(key = "cuaca") { KartuCuaca(b.cuaca, tepi.offset(y = (-44).dp).muncul(2)) }
                     item(key = "antrean") {
                         Row(tepi.offset(y = (-44).dp), verticalAlignment = Alignment.CenterVertically) {
                             ChipAntrean(selalu = false)
@@ -259,6 +263,7 @@ fun LayarBeranda() {
             val lewat by remember { derivedStateOf { daftar.firstVisibleItemIndex > 0 || daftar.firstVisibleItemScrollOffset > 420 } }
             BilahRingkas(b.profil.nama, lewat)
         }
+    }
     }
 }
 
@@ -278,11 +283,23 @@ private fun KepalaSapa(b: Beranda, sekarang: Long, geser: () -> Float) {
     val inisial = b.profil.nama.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
     KepalaFoto(
         judul = "${salam(kini.hour)},\n$depan.",
-        alis = Waktu.hariIni(sekarang, zona) + (b.cuaca?.let { "  ·  ${it.suhuC}° ${it.kondisi}" } ?: ""),
+        alis = Waktu.hariIni(sekarang, zona),
         keterangan = b.site?.let { s -> listOfNotNull(s.nama, s.projectKode).joinToString(" · ") } ?: "Belum ditugaskan ke site",
         bawahTambahan = 48.dp,
         ukuranJudul = 32,
         geser = geser,
+        isi = {
+            b.cuaca?.let { c ->
+                Row(Modifier.padding(top = 12.dp).muncul(3), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ikonCuaca(c.kode), null, tint = Warna.BiruLangit, modifier = Modifier.size(18.dp))
+                    Text("${c.suhuC}°", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
+                    Text(" ${c.kondisi}", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
+                    c.perJam.firstOrNull { it.peluangHujan >= 50 }?.let { h ->
+                        Text("  ·  hujan ${h.peluangHujan}% pukul ${h.jam}", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
+                }
+            }
+        },
         atas = {
             Box(
                 Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
@@ -664,11 +681,47 @@ private fun SelAngka(nilai: String, label: String, modifier: Modifier) {
     }
 }
 
+/**
+ * Cuaca hari ini: suhu dan kondisi, lalu prakiraan 6 jam ke depan. Bilah peluang hujan
+ * tumbuh dari bawah saat kartu muncul; jam berpeluang hujan tinggi diberi warna biru.
+ */
+@Composable
+private fun KartuCuaca(c: Cuaca?, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().bayangKartu().clip(SudutKartu).background(Color.White).padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Cuaca hari ini", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Warna.Teks, modifier = Modifier.weight(1f))
+            if (c != null) {
+                Icon(ikonCuaca(c.kode), null, tint = Warna.Biru, modifier = Modifier.size(18.dp))
+                Text("${c.suhuC}° ${c.kondisi}", style = MaterialTheme.typography.labelMedium, color = Warna.TeksRedup, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        if (c == null || c.perJam.isEmpty()) {
+            Text("Prakiraan belum bisa dimuat. Tarik layar ke bawah untuk mencoba lagi.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 8.dp))
+            return@Column
+        }
+        val tumbuh = isiBerjalan(1f, 900)
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            c.perJam.take(6).forEach { j ->
+                val basah = j.peluangHujan >= 50
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp)) {
+                    Text(j.jam.take(2), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+                    Icon(ikonCuaca(j.kode), null, tint = if (j.kode >= 95) Warna.Bahaya else if (basah) Warna.Biru else Warna.TeksRedup, modifier = Modifier.padding(vertical = 6.dp).size(20.dp))
+                    Box(Modifier.size(6.dp, 30.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFEEF1F5)), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().fillMaxHeight((j.peluangHujan / 100f * tumbuh).coerceIn(0.04f, 1f)).clip(RoundedCornerShape(3.dp)).background(if (basah) Warna.Biru else Warna.BiruLangit))
+                    }
+                    Text("${j.peluangHujan}%", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = if (basah) Warna.Biru else Warna.TeksSamar, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        Text("Angka = peluang hujan di lokasi site.", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = Warna.TeksSamar, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
 private fun ikonCuaca(kode: Int): ImageVector = when (kode) {
     0, 1 -> Icons.Outlined.WbSunny
     2, 3, 45, 48 -> Icons.Outlined.Cloud
     in 95..99 -> Icons.Outlined.Thunderstorm
-    else -> Icons.Outlined.Grain
+    else -> Icons.Outlined.WaterDrop
 }
 
 // ============================================================================ Grid fitur

@@ -84,8 +84,9 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
+        // ChromeOsAbiSupport: rilis sengaja hanya ARM (lihat abiFilters).
         // ObsoleteSdkInt: aapt2 tetap mewajibkan ikon adaptif di mipmap-anydpi-v26 walau minSdk 26.
-        disable += setOf("MissingTranslation", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi", "ObsoleteSdkInt")
+        disable += setOf("MissingTranslation", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi", "ObsoleteSdkInt", "ChromeOsAbiSupport")
         warningsAsErrors = true
     }
 }

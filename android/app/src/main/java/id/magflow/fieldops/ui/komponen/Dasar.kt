@@ -169,7 +169,7 @@ fun Layar(
                 contentPadding = PaddingValues(start = TEPI, end = TEPI, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item(key = "judul-layar") { JudulLayar(judul, subjudul) }
+                item(key = "judul-layar") { JudulLayar(judul, subjudul = subjudul) }
                 isi()
             }
             KakiLayar(bawah)
@@ -199,7 +199,7 @@ fun LayarGulir(
                     .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                JudulLayar(judul, subjudul)
+                JudulLayar(judul, subjudul = subjudul)
                 isi()
             }
             KakiLayar(bawah)
@@ -245,7 +245,7 @@ fun BilahAtas(judul: String, kembali: (() -> Unit)?, aksi: @Composable RowScope.
 
 /** Judul besar layar dengan konteks kecil di bawahnya. */
 @Composable
-fun JudulLayar(judul: String, subjudul: String? = null, modifier: Modifier = Modifier) {
+fun JudulLayar(judul: String, modifier: Modifier = Modifier, subjudul: String? = null) {
     Column(modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() }) {
         Text(judul, style = MaterialTheme.typography.headlineMedium, color = Warna.Teks)
         if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, modifier = Modifier.padding(top = 3.dp))
@@ -456,7 +456,7 @@ fun <T> Segmen(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit, mo
         val posisi by animateDpAsState(lebar * indeks.coerceAtLeast(0), Gerak.pegas(), label = "segmen")
         if (indeks >= 0) {
             Box(
-                Modifier.offset(x = posisi).width(lebar).heightIn(min = 44.dp)
+                Modifier.offset { androidx.compose.ui.unit.IntOffset(posisi.roundToPx(), 0) }.width(lebar).heightIn(min = 44.dp)
                     .shadow(1.5.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp)).background(Color.White),
             )
         }

@@ -208,6 +208,8 @@ export const GET = tangani(async (req: Request) => {
 
   const namaPemasang = new Map<string, string>([[saya, pegawai.nama], ...[...namaTim.entries()].map(([k, v]) => [k, v.nama] as [string, string])]);
 
+  const tanggalSite = (iso: unknown) => new Date(String(iso)).toLocaleDateString("sv-SE", { timeZone: zona });
+
   return NextResponse.json({
     ok: true,
     aplikasi: VERSI_APLIKASI,
@@ -324,9 +326,9 @@ export const GET = tangani(async (req: Request) => {
     pengumuman: ((pengumuman.data ?? []) as Baris[])
       .filter((p) => (!p.sampai || String(p.sampai) >= hariIni) && (!p.project_id || p.project_id === site?.projectId))
       .slice(0, 5)
-      .map((p) => ({ id: p.id, judul: p.judul, isi: p.isi, penting: Boolean(p.penting), tanggal: p.created_at })),
+      .map((p) => ({ id: p.id, judul: p.judul, isi: p.isi, penting: Boolean(p.penting), tanggal: tanggalSite(p.created_at) })),
     permintaanBarang: ((minta.data ?? []) as Baris[]).map((m) => ({
-      id: m.id, nomor: m.nomor, tanggal: m.created_at, dibutuhkan: m.dibutuhkan ?? null, status: m.status, alasan: m.alasan ?? null,
+      id: m.id, nomor: m.nomor, tanggal: tanggalSite(m.created_at), dibutuhkan: m.dibutuhkan ?? null, status: m.status, alasan: m.alasan ?? null,
       barang: Array.isArray(m.barang) ? m.barang : [],
     })),
     bisaAjukanDana: site ? punyaPeran(ctx, ["site_lead", "pm", "direktur"], site.projectId) : false,

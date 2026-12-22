@@ -1,10 +1,14 @@
 package id.magflow.fieldops.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -24,6 +28,7 @@ data class StatusMuat(val memuat: Boolean = false, val galat: String? = null, va
 class Repo(private val context: Context, private val sesi: Sesi, private val api: Api, private val db: DbLapangan) {
     private val berkasCache = File(context.filesDir, "beranda.json")
     private val kunciMuat = Mutex()
+    private val latar = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val prakiraan = PrakiraanCuaca(context)
 
     private val _beranda = MutableStateFlow(bacaCache())
@@ -98,13 +103,22 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
                 folderFoto = folder,
             ),
         )
-        Sinkron.mintaKirim(context)
+        kirimSekarang()
         return id
+    }
+
+    /**
+     * Langsung kirim selama aplikasi terbuka. Pengirim latar tetap dijadwalkan sebagai cadangan
+     * bila aplikasi ditutup atau sinyal belum ada.
+     */
+    private fun kirimSekarang() {
+        Sinkron.mintaKirim(context)
+        latar.launch { runCatching { Sinkron.kirimLangsung(context) } }
     }
 
     suspend fun cobaLagi(idKlien: String) {
         db.kiriman().cobaLagi(idKlien)
-        Sinkron.mintaKirim(context)
+        kirimSekarang()
     }
 
     /** True bila kiriman berhasil dibatalkan sebelum sempat dikirim. */

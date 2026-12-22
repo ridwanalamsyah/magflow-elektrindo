@@ -56,7 +56,6 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
 
         private val butuhJaringan = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        /** Kirim secepatnya begitu ada jaringan. */
         /**
          * Kirim antrean sekarang juga, tanpa menunggu WorkManager. Syarat jaringan WorkManager
          * butuh jaringan "tervalidasi"; di site dengan APN/portal terbatas server tetap terjangkau
@@ -71,6 +70,7 @@ class Sinkron(context: Context, params: WorkerParameters) : CoroutineWorker(cont
             return hasil != HasilKirim.COBA_LAGI
         }
 
+        /** Kirim secepatnya begitu ada jaringan. */
         fun mintaKirim(context: Context) {
             val req = OneTimeWorkRequestBuilder<Sinkron>()
                 .setConstraints(butuhJaringan)

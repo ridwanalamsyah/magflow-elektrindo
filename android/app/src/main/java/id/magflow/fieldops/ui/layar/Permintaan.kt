@@ -69,7 +69,7 @@ fun LayarPermintaan() {
     val barang = remember { mutableStateListOf(BarisBarang()) }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Permintaan terkirim", "${barang.size} barang untuk ${site?.nama}, menunggu persetujuan PM.", onSelesai = nav::kembali) { h ->
+        SuksesKiriman(id, "Permintaan dibuat", "${barang.size} barang untuk ${site?.nama}, menunggu persetujuan PM.", onSelesai = nav::kembali) { h ->
             h?.get("nomor")?.jsonPrimitive?.content?.let { BarisHasil("Nomor", it) }
         }
         return

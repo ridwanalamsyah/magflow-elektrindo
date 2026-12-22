@@ -642,7 +642,7 @@ data class Fitur(val ikon: ImageVector, val judul: String, val keterangan: Strin
 
 /** Empat ikon per baris tanpa kotak; titik jingga menandai yang perlu perhatian. */
 @Composable
-fun GridFitur(daftar: List<Fitur>, urutanAwal: Int = 0, judul: String? = null, modifier: Modifier = Modifier) {
+fun GridFitur(daftar: List<Fitur>, modifier: Modifier = Modifier, urutanAwal: Int = 0, judul: String? = null) {
     if (daftar.isEmpty()) return
     val nav = LocalNav.current
     Column(modifier.fillMaxWidth()) {

@@ -41,6 +41,11 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
         if (!berkasCache.exists()) null else JsonApi.decodeFromString(Beranda.serializer(), berkasCache.readText())
     }.getOrNull()
 
+    init {
+        // Sesi bisa berakhir tanpa tombol Keluar (token dicabut server). Data pemilik lama tidak boleh tersisa untuk pengguna berikutnya.
+        latar.launch { sesi.status.collect { if (it == StatusSesi.KELUAR) bersihkanDataAkun() } }
+    }
+
     /** Ambil ulang beranda. Gagal jaringan tidak menghapus data lama. */
     suspend fun segarkan(): Boolean = kunciMuat.withLock {
         _status.value = _status.value.copy(memuat = true, galat = null)
@@ -50,6 +55,7 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
             // Data kerja tampil dulu; cuaca cadangan menyusul bila server tidak mengirimnya.
             if (mentah.cuaca == null) _beranda.value = mentah.copy(cuaca = _beranda.value?.cuaca?.takeIf { _beranda.value?.site?.id == mentah.site?.id })
             val b = prakiraan.lengkapi(mentah)
+            if (sesi.status.value == StatusSesi.KELUAR) { bersihkanDataAkun(); return false }
             berkasCache.writeText(if (b === mentah) teks else JsonApi.encodeToString(Beranda.serializer(), b))
             _beranda.value = b
             _status.value = StatusMuat(memuat = false, galat = null, terakhir = System.currentTimeMillis())
@@ -63,9 +69,11 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
         }
     }
 
-    fun hapusCache() {
+    private fun bersihkanDataAkun() {
         berkasCache.delete()
         _beranda.value = null
+        _status.value = StatusMuat()
+        File(context.cacheDir, "dokumen").deleteRecursively()
     }
 
     // ------------------------------------------------------------------ antrean kiriman
@@ -132,7 +140,6 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
     suspend fun keluar() {
         api.keluar()
         sesi.keluar()
-        hapusCache()
-        File(context.cacheDir, "dokumen").deleteRecursively()
+        bersihkanDataAkun()
     }
 }

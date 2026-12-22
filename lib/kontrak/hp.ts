@@ -266,3 +266,12 @@ export const BUTIR_PADAM = [
 
 /** Butir APD wajib saat absen masuk. */
 export const BUTIR_APD = ["Helm", "Rompi", "Sepatu safety", "Sarung tangan", "Kacamata"] as const;
+
+/** Nama jenis insiden untuk panel, PDF, dan Excel; data lama yang sudah berupa kalimat dibiarkan. */
+const NAMA_INSIDEN: Record<string, string> = {
+  nyaris_celaka: "Nyaris celaka",
+  kecelakaan: "Kecelakaan",
+  kondisi_tidak_aman: "Kondisi tidak aman",
+  kerusakan_aset: "Kerusakan aset",
+};
+export const namaInsiden = (jenis: unknown) => NAMA_INSIDEN[String(jenis)] ?? String(jenis ?? "-");

@@ -22,6 +22,7 @@ export type Blok =
     }
   | { tipe: "ringkasan"; item: { label: string; nilai: string }[] }
   | { tipe: "foto"; gambar: Uint8Array[]; keterangan?: string }
+  | { tipe: "qr"; gambar: Uint8Array; judul: string; teks: string }
   | { tipe: "jarak"; tinggi: number };
 
 export interface Penanda {
@@ -252,6 +253,15 @@ class Penulis {
         this.y += 12;
         return;
       }
+      case "qr": {
+        const img = gambar.get(b.gambar);
+        this.ruang(84);
+        if (img) h().p.drawImage(img, { x: L, y: h().h - this.y - 74, width: 74, height: 74 });
+        h().t(b.judul, L + 88, this.y + 28, { size: 9.5, font: this.f.tebal });
+        h().bungkus(b.teks, L + 88, this.y + 43, lebar - 88, { size: 8.5, warna: ABU });
+        this.y += 84;
+        return;
+      }
       case "foto": {
         const img = b.gambar.map((g) => gambar.get(g)).filter((g): g is PDFImage => !!g);
         if (!img.length) return;
@@ -374,6 +384,7 @@ export async function buatDokumenResmi(d: Dokumen): Promise<Uint8Array> {
   pdf.setCreator(d.profil.nama);
   const gambar = new Map<Uint8Array, PDFImage | null>();
   for (const b of d.blok) if (b.tipe === "foto") for (const g of b.gambar) gambar.set(g, await sematGambar(pdf, g));
+  for (const b of d.blok) if (b.tipe === "qr") gambar.set(b.gambar, await sematGambar(pdf, b.gambar));
   const ttd = await gambarTtd(pdf, d.ttdPerusahaan ?? null);
 
   const w = new Penulis(pdf, f, d);

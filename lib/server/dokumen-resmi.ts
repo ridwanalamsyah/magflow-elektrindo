@@ -1,4 +1,5 @@
 import { GalatApi, punyaPeranGlobal, type Konteks } from "@/lib/server/konteks";
+import { namaInsiden } from "@/lib/kontrak/hp";
 import type { Blok, Dokumen } from "@/lib/server/pdf-dokumen";
 import type { Profil } from "@/lib/server/pdf-tagihan";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
@@ -366,7 +367,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
         {
           tipe: "ringkasan",
           item: [
-            { label: "Jenis kejadian", nilai: i.jenis as string },
+            { label: "Jenis kejadian", nilai: namaInsiden(i.jenis) },
             { label: "Korban cedera", nilai: i.cedera ? "Ada" : "Tidak ada" },
             { label: "Status", nilai: L_INSIDEN[i.status as string] ?? String(i.status) },
           ],

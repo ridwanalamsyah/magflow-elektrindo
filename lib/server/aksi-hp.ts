@@ -1,5 +1,5 @@
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
-import { BUTIR_PADAM, hitungLemburJam, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
+import { BUTIR_PADAM, hitungLemburJam, namaInsiden, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
 import { galatDb, GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
@@ -333,7 +333,7 @@ const insiden: Penangan<"insiden"> = async (ctx, d) => {
   await kabari(
     ctx, hse, "k3",
     d.cedera ? "Insiden dengan cedera" : "Laporan insiden",
-    `${site.nama}: ${d.jenis.replaceAll("_", " ")}.${d.cedera ? " Wajib dilaporkan ke Disnaker dalam 2×24 jam." : ""}`,
+    `${site.nama}: ${namaInsiden(d.jenis).toLowerCase()}.${d.cedera ? " Wajib dilaporkan ke Disnaker dalam 2×24 jam." : ""}`,
     "/kantor/k3",
   );
   return { id: data.id };

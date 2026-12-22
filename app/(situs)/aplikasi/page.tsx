@@ -31,7 +31,7 @@ export default function HalamanAplikasi() {
             Unduh APK Android
           </AntoraBtn>
           <span className="text-[13px] text-white/75 tabular-nums">
-            Versi 3.3.0 · Android 8+ · Tersimpan luring
+            Versi 3.3 · Android 8+ · Tersimpan luring
           </span>
           <Link
             href="/portal-masuk"

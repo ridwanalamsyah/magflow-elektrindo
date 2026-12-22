@@ -107,7 +107,7 @@ export interface Font {
 /** Ganti karakter yang tidak ada di font (Helvetica cadangan hanya WinAnsi) agar PDF tidak gagal dibuat. */
 function aman(f: PDFFont, s: string): string {
   let out = "";
-  for (const ch of s.replace(/\t/g, " ")) {
+  for (const ch of s.replace(/\t/g, " ").replace(/\u2126/g, "\u03a9")) {
     try {
       f.encodeText(ch);
       out += ch;

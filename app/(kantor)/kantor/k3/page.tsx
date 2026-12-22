@@ -1,4 +1,5 @@
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { namaInsiden } from "@/lib/kontrak/hp";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
@@ -108,7 +109,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
                     <li key={i.id as string} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-start md:justify-between">
                       <div className="min-w-0 space-y-1">
                         <p className="text-isi font-medium text-teks">
-                          {i.jenis as string}
+                          {namaInsiden(i.jenis)}
                           {i.cedera ? <span className="text-bahaya"> · ada cedera</span> : null}
                         </p>
                         {i.kronologi ? <p className="text-label text-teks-2">{i.kronologi as string}</p> : null}

@@ -16,26 +16,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import id.magflow.fieldops.R
 
-/** Palet "Selaras situs": biru Magflow, navy kepala layar berfoto, latar abu kebiruan seperti website. */
+/** Palet: biru Magflow, latar putih, abu muda hanya untuk isian dan pilihan. */
 object Warna {
     val Biru = Color(0xFF15499A)
     val BiruMuda = Color(0xFFEAF0F9)
     val BiruLangit = Color(0xFF8AB8FF)
     val Navy = Color(0xFF0B1A33)
     val NavyTerang = Color(0xFF14284A)
-    val Latar = Color(0xFFF4F6F9)
+    /** Isian, pilihan, dan jalur abu muda. Latar layar sendiri putih. */
+    val Isi = Color(0xFFF3F5F8)
+    /** Tombol yang belum bisa dipakai. */
+    val Mati = Color(0xFFE9EDF2)
+    val TeksMati = Color(0xFF6F7B8E)
     val Putih = Color.White
-    val Garis = Color(0xFFE3E8EF)
+    val Garis = Color(0xFFE6EAF0)
     val GarisTegas = Color(0xFFA3AEBE)
     val Teks = Color(0xFF0B192F)
     val TeksRedup = Color(0xFF4A5568)
     val TeksSamar = Color(0xFF6B7789)
     val Bahaya = Color(0xFFB42318)
-    val BahayaMuda = Color(0xFFFEF3F2)
-    val Waspada = Color(0xFF9A5B00)
-    val WaspadaMuda = Color(0xFFFFF7E6)
+    val BahayaMuda = Color(0xFFFDECEB)
+    val Waspada = Color(0xFF8F5600)
+    val WaspadaMuda = Color(0xFFFFF4DC)
     val Aman = Color(0xFF0F7A45)
-    val AmanMuda = Color(0xFFECFDF3)
+    val AmanMuda = Color(0xFFE9F6EF)
     /** Bayangan kartu: lembut, kebiruan, tanpa garis tepi. */
     val Bayang = Color(0xFF0B192F)
 }
@@ -58,8 +62,10 @@ private fun tipografi(skala: Float): Typography {
         letterSpacing = rapat.sp,
     )
     return Typography(
+        displayLarge = g(56, FontWeight.SemiBold, 62, -2.0),
         displayMedium = g(32, FontWeight.SemiBold, 38, -0.8),
-        displaySmall = g(30, FontWeight.SemiBold, 36, -0.6),
+        displaySmall = g(32, FontWeight.SemiBold, 40, -0.8),
+        headlineMedium = g(26, FontWeight.SemiBold, 31, -0.6),
         headlineSmall = g(22, FontWeight.SemiBold, 28, -0.3),
         titleLarge = g(19, FontWeight.SemiBold, 25, -0.2),
         titleMedium = g(16, FontWeight.SemiBold, 22),
@@ -80,11 +86,11 @@ private fun skema(lapangan: Boolean): ColorScheme = lightColorScheme(
     onPrimaryContainer = Warna.Navy,
     secondary = Warna.Navy,
     onSecondary = Color.White,
-    background = if (lapangan) Color.White else Warna.Latar,
+    background = Color.White,
     onBackground = if (lapangan) Color.Black else Warna.Teks,
     surface = Color.White,
     onSurface = if (lapangan) Color.Black else Warna.Teks,
-    surfaceVariant = Warna.Latar,
+    surfaceVariant = Warna.Isi,
     onSurfaceVariant = if (lapangan) Warna.Teks else Warna.TeksRedup,
     outline = if (lapangan) Warna.GarisTegas else Warna.Garis,
     outlineVariant = Warna.Garis,
@@ -93,8 +99,8 @@ private fun skema(lapangan: Boolean): ColorScheme = lightColorScheme(
     errorContainer = Warna.BahayaMuda,
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color.White,
-    surfaceContainerLow = Warna.Latar,
-    surfaceContainerHighest = Warna.Latar,
+    surfaceContainerLow = Color.White,
+    surfaceContainerHighest = Warna.Isi,
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

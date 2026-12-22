@@ -3,6 +3,7 @@ import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { BUTIR_PADAM, hitungLemburJam, namaInsiden, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
+import { buatPermintaan } from "@/lib/server/aksi-lanjutan";
 import { galatDb, GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import type { Peran } from "@/lib/peran";
 import { kirimWa, konfigWa } from "@/lib/server/wa";
@@ -704,6 +705,14 @@ const dana_site: Penangan<"dana_site"> = async (ctx, d) => {
   return { id: data.id, nominal };
 };
 
+const permintaan_barang: Penangan<"permintaan_barang"> = async (ctx, d) => {
+  const site = await siteSaya(ctx, d.siteId);
+  if (!punyaPeran(ctx, ["teknisi", "site_lead", "hse", "pm", "direktur"], site.project_id)) {
+    throw new GalatApi(403, "Anda tidak terlibat di proyek ini.", "tanpa_hak");
+  }
+  return buatPermintaan(ctx, { projectId: site.project_id, siteId: site.id, dibutuhkan: d.dibutuhkan ?? null, barang: d.barang, catatan: d.catatan ?? null });
+};
+
 const uji: Penangan<"uji"> = async (ctx, d) => {
   const site = await siteSaya(ctx, d.siteId);
   const { data: tpl } = await ctx.sb
@@ -918,5 +927,5 @@ export const PENANGAN: { [A in AksiHp]: Penangan<A> } = {
   absen, anomali_lokasi, fit_to_work, tbm, izin_kerja_pasang, izin_kerja_cabut, sos, sos_batal, insiden,
   inspeksi, laporan, laporan_periksa, absen_tim, timesheet, temuan, temuan_selesai, pengajuan,
   pengajuan_batal, putuskan, reimburse, uji, alat_pinjam, alat_kembali, padam_cek, padam_siap, bast,
-  survei, notif_baca, pdp, wajah_daftar, kasbon, kasbon_batal, dana_site,
+  survei, notif_baca, pdp, wajah_daftar, kasbon, kasbon_batal, dana_site, permintaan_barang,
 };

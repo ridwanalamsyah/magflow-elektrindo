@@ -1,9 +1,20 @@
 package id.magflow.fieldops.ui.komponen
 
-import androidx.compose.animation.core.spring
 
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -26,19 +37,16 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
@@ -101,16 +109,11 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -131,15 +134,18 @@ import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.ui.tema.LocalModeLapangan
 import id.magflow.fieldops.ui.tema.Warna
 
-val SudutKartu = RoundedCornerShape(14.dp)
-val SudutTombol = RoundedCornerShape(10.dp)
+val SudutKartu = RoundedCornerShape(16.dp)
+val SudutTombol = RoundedCornerShape(12.dp)
 
 @Composable
 fun tinggiTombol(): Dp = if (LocalModeLapangan.current) 60.dp else 52.dp
 
+/** Jarak tepi kiri-kanan semua layar. */
+val TEPI = 20.dp
+
 /**
- * Kerangka satu layar gaya iOS: judul besar di awal isi, lalu saat digulir judul itu
- * pindah mengecil ke tengah bilah atas dan garis tipis muncul. Isi muncul beruntun saat layar dibuka.
+ * Kerangka satu layar: panah kembali di atas, judul besar rata kiri di awal isi, daftar tanpa kotak.
+ * Saat digulir, judul kecil muncul di bilah atas bersama garis tipis.
  */
 @Composable
 fun Layar(
@@ -152,26 +158,26 @@ fun Layar(
 ) {
     val mulai = rememberMulaiLayar()
     val daftar = rememberLazyListState()
+    val ambang = with(LocalDensity.current) { 40.dp.toPx() }
+    val lewat by remember { derivedStateOf { daftar.firstVisibleItemIndex > 0 || daftar.firstVisibleItemScrollOffset > ambang } }
     CompositionLocalProvider(LocalMulaiLayar provides mulai) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            KepalaLayar(judul, kembali, subjudul, aksi, bergulir = daftar.canScrollBackward)
+            BilahAtas(judul, kembali, aksi, lewat)
             LazyColumn(
                 state = daftar,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
+                contentPadding = PaddingValues(start = TEPI, end = TEPI, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = isi,
-            )
+            ) {
+                item(key = "judul-layar") { JudulLayar(judul, subjudul) }
+                isi()
+            }
             KakiLayar(bawah)
         }
     }
 }
 
-/**
- * Layar formulir panjang tanpa daftar malas (dipakai bila isi tetap).
- * [foto]: kepala besar berfoto yang ikut tergulir (layar utama tab); bilah navy ringkas muncul setelah kepala lewat.
- * [gelap]: seluruh layar navy (absen), isi memakai warna terang.
- */
+/** Layar formulir panjang tanpa daftar malas (dipakai bila isi tetap). */
 @Composable
 fun LayarGulir(
     judul: String,
@@ -179,172 +185,123 @@ fun LayarGulir(
     subjudul: String? = null,
     aksi: @Composable RowScope.() -> Unit = {},
     bawah: (@Composable ColumnScope.() -> Unit)? = null,
-    foto: Boolean = false,
-    gelap: Boolean = false,
-    alis: String? = null,
     isi: @Composable ColumnScope.() -> Unit,
 ) {
     val mulai = rememberMulaiLayar()
     val gulir = rememberScrollState()
+    val ambang = with(LocalDensity.current) { 40.dp.toPx() }
+    val lewat by remember { derivedStateOf { gulir.value > ambang } }
     CompositionLocalProvider(LocalMulaiLayar provides mulai) {
-        Column(Modifier.fillMaxSize().background(if (gelap) Warna.Navy else MaterialTheme.colorScheme.background)) {
-            if (foto) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.fillMaxSize().verticalScroll(gulir)) {
-                        KepalaFoto(judul, alis = alis, keterangan = subjudul, atas = { Spacer(Modifier.weight(1f)); aksi() })
-                        Column(
-                            Modifier.fillMaxWidth().offset(y = (-34).dp).padding(start = 16.dp, end = 16.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
-                                .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            content = isi,
-                        )
-                    }
-                    BilahRingkas(judul, tampil = gulir.value > with(LocalDensity.current) { 150.dp.toPx() })
-                }
-            } else {
-                KepalaLayar(judul, kembali, subjudul, aksi, bergulir = gulir.value > 0)
-                CompositionLocalProvider(LocalAtasGelap provides gelap) {
-                    Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
-                            .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                        content = isi,
-                    )
-                }
-            }
-            KakiLayar(bawah, gelap)
-        }
-    }
-}
-
-/** Bilah navy ringkas di puncak layar berfoto: selalu menutup bilah status, judul muncul setelah kepala besar tergulir lewat. */
-@Composable
-fun BilahRingkas(judul: String, tampil: Boolean) {
-    val a by animateFloatAsState(if (tampil) 1f else 0f, tween(Gerak.SEDANG), label = "bilahRingkas")
-    Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.fillMaxWidth().background(Warna.Navy.copy(alpha = 0.35f + 0.65f * a)).statusBarsPadding())
-        Box(
-            Modifier.fillMaxWidth().height(48.dp).graphicsLayer { alpha = a }.background(Warna.Navy).padding(horizontal = 20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) { Text(judul, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    }
-}
-
-@Composable
-private fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?, gelap: Boolean = false) {
-    if (bawah != null) {
-        CompositionLocalProvider(LocalAtasGelap provides gelap) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            BilahAtas(judul, kembali, aksi, lewat)
             Column(
-                Modifier.fillMaxWidth().background(if (gelap) Warna.Navy else Color.White)
-                    .drawBehind { if (!gelap) drawLine(Warna.Garis, Offset.Zero, Offset(size.width, 0f), 0.5.dp.toPx()) }
-                    .padding(horizontal = 20.dp, vertical = 14.dp).navigationBarsPadding().imePadding().animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = bawah,
-            )
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(gulir).padding(start = TEPI, end = TEPI, bottom = 32.dp + id.magflow.fieldops.ui.tema.ruangBawah())
+                    .animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                JudulLayar(judul, subjudul)
+                isi()
+            }
+            KakiLayar(bawah)
         }
+    }
+}
+
+/** Kaki layar: tombol utama selalu di jangkauan jempol, dipisah garis tipis dari isi. */
+@Composable
+fun KakiLayar(bawah: (@Composable ColumnScope.() -> Unit)?) {
+    if (bawah != null) {
+        Column(
+            Modifier.fillMaxWidth().background(Color.White)
+                .drawBehind { drawLine(Warna.Garis, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                .padding(horizontal = TEPI, vertical = 12.dp).navigationBarsPadding().imePadding().animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = bawah,
+        )
     } else if (!id.magflow.fieldops.ui.tema.LocalDiTab.current) {
         Spacer(Modifier.navigationBarsPadding())
     }
 }
 
-/**
- * Kepala layar ringkas: tombol kembali bulat, judul dan konteks di bawahnya, rata kiri.
- * Menyatu dengan latar di puncak; saat isi digulir berubah putih dengan garis tipis.
- * Layar tab (tanpa kembali) memakai judul sedikit lebih besar.
- */
+/** Bilah atas: panah kembali tanpa lingkaran; judul kecil memudar masuk setelah judul besar tergulir. */
 @Composable
-fun KepalaLayar(
-    judul: String,
-    kembali: (() -> Unit)?,
-    subjudul: String? = null,
-    aksi: @Composable RowScope.() -> Unit = {},
-    bergulir: Boolean = true,
-) {
-    val garis by animateFloatAsState(if (bergulir) 1f else 0f, tween(Gerak.SEDANG), label = "garisKepala")
-    val latar = MaterialTheme.colorScheme.background
+fun BilahAtas(judul: String, kembali: (() -> Unit)?, aksi: @Composable RowScope.() -> Unit = {}, lewat: Boolean = false) {
+    val a by animateFloatAsState(if (lewat) 1f else 0f, tween(Gerak.CEPAT), label = "judulBilah")
     Row(
-        Modifier.fillMaxWidth()
-            .drawBehind {
-                drawRect(androidx.compose.ui.graphics.lerp(latar, Color.White, garis))
-                drawLine(Warna.Garis.copy(alpha = garis), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-            }
-            .statusBarsPadding().heightIn(min = 60.dp).padding(start = if (kembali != null) 12.dp else 18.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+            .drawBehind { drawLine(Warna.Garis.copy(alpha = a), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .statusBarsPadding().heightIn(min = 48.dp).padding(start = if (kembali != null) 10.dp else TEPI, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (kembali != null) {
-            TombolBulat(Icons.AutoMirrored.Outlined.ArrowBackIos, "Kembali", kembali, ukuranIkon = 15.dp, geserIkon = 2.dp)
-            Spacer(Modifier.width(10.dp))
-        }
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-            Text(
-                judul, style = if (kembali == null) MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        if (kembali != null) TombolBulat(Icons.AutoMirrored.Outlined.ArrowBack, "Kembali", kembali, ukuranIkon = 24.dp)
+        Text(
+            judul, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = if (kembali != null) 6.dp else 0.dp).graphicsLayer { alpha = a; translationY = (1f - a) * 8.dp.toPx() }
+                .clearAndSetSemantics { },
+        )
         aksi()
     }
 }
 
-/** Tombol ikon bulat (kembali, kabar): putih bertepi di atas terang, kaca transparan di atas navy. Mengecil saat ditekan. */
+/** Judul besar layar dengan konteks kecil di bawahnya. */
 @Composable
-fun TombolBulat(ikon: ImageVector, label: String, onClick: () -> Unit, ukuranIkon: Dp = 18.dp, geserIkon: Dp = 0.dp, isi: @Composable () -> Unit = {}) {
+fun JudulLayar(judul: String, subjudul: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() }) {
+        Text(judul, style = MaterialTheme.typography.headlineMedium, color = Warna.Teks)
+        if (subjudul != null) Text(subjudul, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+/** Tombol ikon polos (kembali, kabar): hanya ikonnya, putih di atas foto. [alas] memberi lingkaran putih di atas peta. */
+@Composable
+fun TombolBulat(ikon: ImageVector, label: String, onClick: () -> Unit, ukuranIkon: Dp = 24.dp, alas: Boolean = false, isi: @Composable () -> Unit = {}) {
     val sumber = remember { MutableInteractionSource() }
     val gelap = LocalAtasGelap.current
     Box(
-        Modifier.size(44.dp).efekTekan(sumber, 0.9f).clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+        Modifier.size(44.dp).efekTekan(sumber, 0.9f)
+            .then(if (alas) Modifier.shadow(6.dp, CircleShape, ambientColor = Warna.Bayang.copy(alpha = 0.2f), spotColor = Warna.Bayang.copy(alpha = 0.3f)).background(Color.White, CircleShape) else Modifier)
+            .clickable(interactionSource = sumber, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape)
-                .background(if (gelap) Color.White.copy(alpha = 0.12f) else Color.White)
-                .border(1.dp, if (gelap) Color.White.copy(alpha = 0.18f) else Warna.Garis, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(ikon, null, tint = if (gelap) Color.White else Warna.Teks, modifier = Modifier.size(ukuranIkon).offset(x = geserIkon))
-        }
+        Icon(ikon, null, tint = if (gelap && !alas) Color.White else Warna.Teks, modifier = Modifier.size(ukuranIkon))
         isi()
     }
 }
 
-/** Judul besar di dalam isi layar (mis. "Laporan tim"), dengan keterangan opsional. */
+/** Satu baris atau kelompok isi tanpa kotak: isinya rata dengan judul, ditutup garis tipis. */
 @Composable
-fun JudulBesar(judul: String, keterangan: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp).muncul(0)) {
-        Text(judul, style = MaterialTheme.typography.titleLarge, color = Warna.Teks, modifier = Modifier.semantics { heading() })
-        if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar, modifier = Modifier.padding(top = 2.dp))
+fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, garis: Boolean = true, isi: @Composable ColumnScope.() -> Unit) {
+    val sumber = remember { MutableInteractionSource() }
+    val dasar = modifier.fillMaxWidth()
+    Column(
+        if (onClick != null) dasar.efekTekan(sumber, 0.985f).clickable(interactionSource = sumber, indication = null, role = Role.Button, onClick = onClick) else dasar,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = if (garis) 14.dp else 0.dp).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            content = isi,
+        )
+        if (garis) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
     }
 }
 
-/** Kartu putih tanpa garis tepi, berbayang lembut kebiruan seperti kartu di website. */
+/** Kelompok baris (centang, menu) yang sudah punya garis sendiri. */
 @Composable
-fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 20.dp, isi: @Composable ColumnScope.() -> Unit) {
-    val sumber = remember { MutableInteractionSource() }
-    val dasar = modifier.fillMaxWidth()
-        .then(if (onClick != null) Modifier.efekTekan(sumber, 0.985f) else Modifier)
-        .bayangKartu().clip(SudutKartu).background(Color.White)
-        .then(if (LocalModeLapangan.current) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu) else Modifier)
-    Column(
-        (if (onClick != null) dasar.clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan, onClick = onClick) else dasar)
-            .padding(padding).animateContentSize(tween(Gerak.SEDANG, easing = Gerak.Standar)),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = isi,
-    )
-}
+fun GrupBaris(modifier: Modifier = Modifier, isi: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth(), content = isi)
 
 /** Bayangan kartu khas: lebar dan tipis, sedikit kebiruan. */
 fun Modifier.bayangKartu(sudut: androidx.compose.ui.graphics.Shape = SudutKartu): Modifier =
-    shadow(10.dp, sudut, clip = false, ambientColor = Warna.Bayang.copy(alpha = 0.10f), spotColor = Warna.Bayang.copy(alpha = 0.22f))
+    shadow(14.dp, sudut, clip = false, ambientColor = Warna.Bayang.copy(alpha = 0.16f), spotColor = Warna.Bayang.copy(alpha = 0.34f))
 
-/** Judul bagian: tebal kecil warna tinta, seperti "Hari ini" di website; aksi opsional di kanan. */
+/** Judul bagian; keterangan kecil opsional di kanan. */
 @Composable
 fun JudulBagian(teks: String, modifier: Modifier = Modifier, aksi: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            teks, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), fontWeight = FontWeight.SemiBold,
+            teks, style = MaterialTheme.typography.titleMedium,
             color = if (LocalAtasGelap.current) Color.White else Warna.Teks,
-            modifier = Modifier.weight(1f).padding(start = 2.dp).semantics { heading() },
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
         aksi?.invoke()
     }
@@ -363,9 +320,11 @@ fun TombolUtama(
     memuat: Boolean = false,
     warna: Color = Warna.Biru,
     teksMemuat: String = "Menyimpan…",
+    ikon: ImageVector? = null,
+    warnaTeks: Color = if (warna == Color.White) Warna.Biru else Color.White,
 ) {
     val sumber = remember { MutableInteractionSource() }
-    val latar by animateColorAsState(if (aktif || memuat) warna else Warna.Garis, tween(Gerak.CEPAT), label = "tombol")
+    val latar by animateColorAsState(if (aktif || memuat) warna else Warna.Mati, tween(Gerak.CEPAT), label = "tombol")
     // Tombol rata biru Magflow seperti tombol website; mengecil sedikit saat ditekan.
     Button(
         onClick = onClick,
@@ -376,7 +335,8 @@ fun TombolUtama(
         shape = SudutTombol,
         colors = ButtonDefaults.buttonColors(
             containerColor = latar, disabledContainerColor = latar,
-            disabledContentColor = if (memuat) Color.White else Warna.TeksSamar,
+            contentColor = warnaTeks,
+            disabledContentColor = if (memuat) Color.White else Warna.TeksMati,
         ),
     ) {
         AnimatedContent(memuat, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "muatTombol") { m ->
@@ -386,14 +346,17 @@ fun TombolUtama(
                     Text(teksMemuat, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 10.dp))
                 }
             } else {
-                Text(teks, style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (ikon != null) Icon(ikon, null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(teks, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
 }
 
 @Composable
-fun TombolKedua(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktif: Boolean = true, warna: Color = Warna.Biru) {
+fun TombolKedua(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, aktif: Boolean = true, warna: Color = Warna.Biru, ikon: ImageVector? = null) {
     val sumber = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
@@ -401,9 +364,12 @@ fun TombolKedua(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier
         interactionSource = sumber,
         modifier = modifier.fillMaxWidth().height(tinggiTombol()).efekTekan(sumber),
         shape = SudutTombol,
-        border = BorderStroke(1.dp, if (aktif) warna.copy(alpha = 0.45f) else Warna.Garis),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = warna, containerColor = Color.White),
-    ) { Text(teks, style = MaterialTheme.typography.labelLarge) }
+        border = BorderStroke(1.dp, if (LocalAtasGelap.current) Color.White.copy(alpha = 0.45f) else if (aktif) warna.copy(alpha = 0.3f) else Warna.Garis),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (LocalAtasGelap.current) Color.White else warna, containerColor = if (LocalAtasGelap.current) Color.Transparent else Color.White),
+    ) {
+        if (ikon != null) Icon(ikon, null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+        Text(teks, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
@@ -427,45 +393,71 @@ fun Isian(
             for (x in listOf(9f, -9f, 6f, -6f, 0f)) getar.animateTo(x, tween(50))
         }
     }
-    OutlinedTextField(
+    val sumber = remember { MutableInteractionSource() }
+    val fokus by sumber.collectIsFocusedAsState()
+    val tepi by animateColorAsState(if (galat != null) Warna.Bahaya else if (fokus) Warna.Biru else Color.Transparent, tween(Gerak.CEPAT), label = "tepiIsian")
+    TextField(
         value = nilai,
         onValueChange = ubah,
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         placeholder = petunjuk?.let { { Text(it, color = Warna.TeksSamar) } },
         isError = galat != null,
         supportingText = galat?.let { { Text(it) } },
         singleLine = baris == 1,
         minLines = baris,
         suffix = akhiran?.let { { Text(it, color = Warna.TeksSamar) } },
+        interactionSource = sumber,
         visualTransformation = if (rahasia) androidx.compose.ui.text.input.PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = if (papanKetik == KeyboardType.Email || papanKetik == KeyboardType.Password || papanKetik == KeyboardType.Uri) {
             // Email/sandi: jangan dikapitalkan atau dikoreksi otomatis ("magflow.co.id" bukan "Co.id").
             KeyboardOptions(keyboardType = papanKetik, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
         } else {
-            KeyboardOptions(keyboardType = papanKetik)
+            KeyboardOptions(keyboardType = papanKetik, capitalization = if (papanKetik == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None)
         },
+        textStyle = MaterialTheme.typography.bodyLarge,
         shape = SudutTombol,
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Color.White,
-            focusedContainerColor = Color.White,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedBorderColor = Warna.Biru,
+        colors = TextFieldDefaults.colors(
+            unfocusedContainerColor = Warna.Isi, focusedContainerColor = if (fokus) Color.White else Warna.Isi, errorContainerColor = Warna.Isi,
+            unfocusedIndicatorColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
+            unfocusedLabelColor = Warna.TeksSamar, focusedLabelColor = Warna.TeksSamar,
         ),
-        modifier = modifier.fillMaxWidth().graphicsLayer { translationX = getar.value * density },
+        modifier = modifier.fillMaxWidth().graphicsLayer { translationX = getar.value * density }
+            .then(if (galat == null) Modifier.border(1.5.dp, tepi, SudutTombol) else Modifier),
     )
+}
+
+/** Dua jawaban berdampingan (Ya/Tidak, Sesuai/Tidak). Jawaban kedua bisa diberi warna bahaya. */
+@Composable
+fun DuaPilihan(kiri: String, kanan: String, nilai: Boolean?, ubah: (Boolean) -> Unit, modifier: Modifier = Modifier, tidakBahaya: Boolean = false) {
+    Row(modifier.fillMaxWidth().padding(top = 5.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PilihanKotak(kiri, nilai == true, Modifier.weight(1f)) { ubah(true) }
+        PilihanKotak(kanan, nilai == false, Modifier.weight(1f), if (tidakBahaya) Warna.Bahaya else Warna.Biru) { ubah(false) }
+    }
+}
+
+/** Satu pilihan: abu saat belum dipilih, biru penuh saat dipilih. */
+@Composable
+fun PilihanKotak(label: String, aktif: Boolean, modifier: Modifier = Modifier, warna: Color = Warna.Biru, pilih: () -> Unit) {
+    val latar by animateColorAsState(if (aktif) warna else Warna.Isi, tween(Gerak.CEPAT), label = "pilihan")
+    val teks by animateColorAsState(if (aktif) Color.White else Warna.Teks, tween(Gerak.CEPAT), label = "pilihanTeks")
+    Box(
+        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(latar)
+            .selectable(selected = aktif, role = Role.RadioButton, onClick = pilih).padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = teks, textAlign = TextAlign.Center) }
 }
 
 /** Kontrol segmen untuk 2–4 pilihan singkat. Penanda putih bergeser dengan pegas ke pilihan baru. */
 @Composable
 fun <T> Segmen(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit, modifier: Modifier = Modifier) {
     val indeks = opsi.indexOfFirst { it.first == terpilih }
-    BoxWithConstraints(modifier.fillMaxWidth().clip(SudutTombol).background(Color(0xFFEBEBED)).padding(3.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().clip(SudutTombol).background(Warna.Isi).padding(4.dp)) {
         val lebar = maxWidth / opsi.size.coerceAtLeast(1)
         val posisi by animateDpAsState(lebar * indeks.coerceAtLeast(0), Gerak.pegas(), label = "segmen")
         if (indeks >= 0) {
             Box(
                 Modifier.offset(x = posisi).width(lebar).heightIn(min = 44.dp)
-                    .shadow(1.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color.White),
+                    .shadow(1.5.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp)).background(Color.White),
             )
         }
         Row(Modifier.fillMaxWidth().selectableGroup()) {
@@ -478,7 +470,7 @@ fun <T> Segmen(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit, mo
                         .padding(horizontal = 6.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = warnaTeks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = if (aktif) FontWeight.SemiBold else FontWeight.Medium, color = warnaTeks, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -502,35 +494,51 @@ fun <T> IsiSegmen(terpilih: T, urutan: (T) -> Int, isi: @Composable (T) -> Unit)
     ) { t -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { isi(t) } }
 }
 
-/** Pilihan dari daftar panjang sebagai deretan baris. */
+/** Pilihan pendek yang mengalir ke baris berikutnya bila tidak muat. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> DaftarPilih(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu)) {
-        opsi.forEachIndexed { i, (nilai, label) ->
-            if (i > 0) HorizontalDivider(color = Warna.Garis)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.RadioButton) { pilih(nilai) }.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks, modifier = Modifier.weight(1f))
-                if (nilai == terpilih) Icon(Icons.Outlined.CheckCircle, contentDescription = "Dipilih", tint = Warna.Biru)
-            }
-        }
+fun <T> DaftarPilih(opsi: List<Pair<T, String>>, terpilih: T?, pilih: (T) -> Unit, warna: Color = Warna.Biru) {
+    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        opsi.forEach { (nilai, label) -> PilihanKotak(label, nilai == terpilih, warna = warna) { pilih(nilai) } }
     }
 }
 
+/** Baris centang: teks di kiri, kotak centang di kanan, garis tipis di bawah. Centang tergambar memantul saat dipilih. */
 @Composable
 fun BarisCentang(label: String, centang: Boolean, ubah: (Boolean) -> Unit, keterangan: String? = null) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(SudutTombol)
-            .toggleable(value = centang, role = Role.Checkbox, onValueChange = ubah).padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = centang, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Warna.Biru), modifier = Modifier.padding(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
-            if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+    val skala by animateFloatAsState(if (centang) 1f else 0f, if (centang) Gerak.pegasLentur() else tween(Gerak.CEPAT), label = "centang")
+    Column(Modifier.fillMaxWidth().toggleable(value = centang, role = Role.Checkbox, onValueChange = ubah)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
+                if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+            }
+            Box(Modifier.size(26.dp).border(1.5.dp, if (centang) Warna.Biru else Warna.GarisTegas, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(26.dp).graphicsLayer { scaleX = skala; scaleY = skala; alpha = skala.coerceIn(0f, 1f) }.clip(RoundedCornerShape(8.dp)).background(Warna.Biru), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+            }
         }
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+    }
+}
+
+/** Baris saklar nyala/mati dengan garis tipis di bawahnya. */
+@Composable
+fun BarisSaklar(label: String, nyala: Boolean, ubah: (Boolean) -> Unit, keterangan: String? = null, ikon: ImageVector? = null) {
+    Column(Modifier.fillMaxWidth().toggleable(value = nyala, role = Role.Switch, onValueChange = ubah)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (ikon != null) Icon(ikon, null, tint = Warna.Biru, modifier = Modifier.padding(end = 14.dp).size(24.dp))
+            Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Warna.Teks)
+                if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+            }
+            Switch(
+                nyala, onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = Warna.Biru, uncheckedTrackColor = Color(0xFFD5DCE6), uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent),
+            )
+        }
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -539,34 +547,30 @@ enum class Nada { INFO, WASPADA, BAHAYA, AMAN }
 @Composable
 fun Pesan(teks: String, nada: Nada = Nada.INFO, judul: String? = null) {
     val (latar, depan, ikon) = when (nada) {
-        Nada.INFO -> Triple(Warna.BiruMuda, Warna.Navy, Icons.Outlined.Info)
+        Nada.INFO -> Triple(Warna.BiruMuda, Warna.Biru, Icons.Outlined.Info)
         Nada.WASPADA -> Triple(Warna.WaspadaMuda, Warna.Waspada, Icons.Outlined.WarningAmber)
         Nada.BAHAYA -> Triple(Warna.BahayaMuda, Warna.Bahaya, Icons.Outlined.ErrorOutline)
         Nada.AMAN -> Triple(Warna.AmanMuda, Warna.Aman, Icons.Outlined.CheckCircle)
     }
-    Row(Modifier.fillMaxWidth().clip(SudutTombol).background(latar).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().clip(SudutTombol).background(latar).padding(horizontal = 14.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         Icon(ikon, contentDescription = null, tint = depan, modifier = Modifier.size(20.dp))
         Column {
-            if (judul != null) Text(judul, style = MaterialTheme.typography.titleSmall, color = depan)
-            Text(teks, style = MaterialTheme.typography.bodyMedium, color = if (nada == Nada.INFO) Warna.Teks else depan)
+            if (judul != null) Text(judul, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = lerp(depan, Color.Black, 0.28f))
+            Text(teks, style = MaterialTheme.typography.bodyMedium, color = lerp(depan, Color.Black, 0.28f))
         }
     }
 }
 
+/** Status sebagai teks berwarna, tanpa kotak. */
 @Composable
 fun Lencana(teks: String, nada: Nada = Nada.INFO) {
-    val (latar, depan) = when (nada) {
-        Nada.INFO -> Warna.BiruMuda to Warna.Biru
-        Nada.WASPADA -> Warna.WaspadaMuda to Warna.Waspada
-        Nada.BAHAYA -> Warna.BahayaMuda to Warna.Bahaya
-        Nada.AMAN -> Warna.AmanMuda to Warna.Aman
+    val warna = when (nada) {
+        Nada.INFO -> Warna.Biru
+        Nada.WASPADA -> Warna.Waspada
+        Nada.BAHAYA -> Warna.Bahaya
+        Nada.AMAN -> Warna.Aman
     }
-    Text(
-        teks,
-        style = MaterialTheme.typography.labelSmall,
-        color = depan,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(latar).padding(horizontal = 8.dp, vertical = 3.dp),
-    )
+    Text(teks, style = MaterialTheme.typography.labelMedium, color = warna, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
 }
 
 /** Lencana status pengajuan/laporan dari server. */
@@ -583,41 +587,43 @@ fun LencanaStatus(status: String) {
 
 @Composable
 fun BarisInfo(label: String, nilai: String, modifier: Modifier = Modifier, tebal: Boolean = false) {
-    Row(modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        Text(nilai, style = MaterialTheme.typography.bodyMedium, color = Warna.Teks, fontWeight = if (tebal) FontWeight.SemiBold else FontWeight.Normal)
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+        Text(nilai, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(start = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Warna.Teks, fontWeight = if (tebal) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
+/** Keadaan kosong: ikon garis biru, judul, lalu apa yang bisa dilakukan. */
 @Composable
-fun Kosong(judul: String, keterangan: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(judul, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup)
-        if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 4.dp))
+fun Kosong(judul: String, keterangan: String? = null, ikon: ImageVector = Icons.Outlined.CheckCircle, warna: Color = Warna.Biru) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 56.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(ikon, null, tint = warna, modifier = Modifier.size(44.dp))
+        Text(judul, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
+        if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
-/** Baris menu dengan ikon, judul, keterangan, dan isi kanan opsional. */
+/** Baris menu: ikon garis biru, judul, keterangan, lalu panah atau isi kanan. */
 @Composable
-fun BarisMenu(ikon: ImageVector, judul: String, keterangan: String? = null, onClick: () -> Unit, kanan: (@Composable () -> Unit)? = null) {
+fun BarisMenu(ikon: ImageVector?, judul: String, keterangan: String? = null, onClick: (() -> Unit)? = null, warna: Color = Warna.Teks, kanan: (@Composable () -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 58.dp).padding(vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UbinIkon(ikon)
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(judul, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
-            if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (ikon != null) Icon(ikon, null, tint = Warna.Biru, modifier = Modifier.padding(end = 14.dp).size(24.dp))
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(judul, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = warna)
+            if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
         }
-        kanan?.invoke()
+        if (kanan != null) kanan() else if (onClick != null) Panah()
     }
 }
 
 @Composable
-fun GrupMenu(isi: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutKartu), content = isi)
-}
+fun Panah(modifier: Modifier = Modifier) = Icon(Icons.Outlined.ChevronRight, null, tint = Warna.GarisTegas, modifier = modifier.size(20.dp))
+
+@Composable
+fun GrupMenu(isi: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth(), content = isi)
 
 /** Status antrean sesuai PRD: Tersimpan di HP / Sedang dikirim / Terkirim. */
 @Composable
@@ -629,8 +635,7 @@ fun ChipSinkron(menunggu: Int, mengirim: Int, gagal: Int, onClick: () -> Unit) {
         else -> Triple("Terkirim", Icons.Outlined.CloudDone, Warna.Aman)
     }
     Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).border(1.dp, Warna.Garis, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp),
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).heightIn(min = 40.dp).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -640,13 +645,13 @@ fun ChipSinkron(menunggu: Int, mengirim: Int, gagal: Int, onClick: () -> Unit) {
 }
 
 @Composable
-fun Pemisah() = HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = Warna.Garis)
+fun Pemisah() = HorizontalDivider(thickness = 1.dp, color = Warna.Garis)
 
 /** Isian tanggal (yyyy-MM-dd) dengan dialog kalender sistem. */
 @Composable
 fun IsianTanggal(nilai: String, ubah: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    PemicuDialog(label, if (nilai.isBlank()) "Pilih tanggal" else id.magflow.fieldops.util.Waktu.tanggal(nilai), modifier) {
+    PemicuDialog(label, if (nilai.isBlank()) "Pilih tanggal" else id.magflow.fieldops.util.Waktu.tanggal(nilai), modifier, Icons.Outlined.CalendarMonth) {
         val awal = runCatching { java.time.LocalDate.parse(nilai) }.getOrDefault(java.time.LocalDate.now())
         android.app.DatePickerDialog(ctx, { _, y, m, d -> ubah("%04d-%02d-%02d".format(y, m + 1, d)) }, awal.year, awal.monthValue - 1, awal.dayOfMonth).show()
     }
@@ -656,20 +661,24 @@ fun IsianTanggal(nilai: String, ubah: (String) -> Unit, label: String, modifier:
 @Composable
 fun IsianJam(nilai: String, ubah: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    PemicuDialog(label, nilai.ifBlank { "Pilih jam" }.replace(':', '.'), modifier) {
+    PemicuDialog(label, nilai.ifBlank { "Pilih jam" }.replace(':', '.'), modifier, Icons.Outlined.Schedule) {
         val p = nilai.split(":").mapNotNull { it.toIntOrNull() }
         android.app.TimePickerDialog(ctx, { _, h, m -> ubah("%02d:%02d".format(h, m)) }, p.getOrElse(0) { 8 }, p.getOrElse(1) { 0 }, true).show()
     }
 }
 
 @Composable
-private fun PemicuDialog(label: String, nilai: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.fillMaxWidth().clip(SudutTombol).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, SudutTombol)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+private fun PemicuDialog(label: String, nilai: String, modifier: Modifier, ikon: ImageVector, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().clip(SudutTombol).background(Warna.Isi).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
-        Text(nilai, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(nilai, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(ikon, null, tint = Warna.TeksSamar, modifier = Modifier.padding(start = 6.dp).size(20.dp))
     }
 }
 
@@ -682,8 +691,8 @@ fun GeserPersen(nilai: Int, ubah: (Int) -> Unit, label: String, sebelumnya: Int?
     val skalaJempol by animateFloatAsState(if (ditekan) 1.25f else 1f, Gerak.pegas(), label = "jempol")
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
-            TeksGulir("$nilai%", MaterialTheme.typography.headlineSmall, Warna.Biru)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, modifier = Modifier.weight(1f))
+            TeksGulir("$nilai%", MaterialTheme.typography.headlineMedium, Warna.Teks)
         }
         Slider(
             value = nilai.toFloat(), onValueChange = { ubah(((it / 5f).roundToInt() * 5).coerceIn(0, 100)) }, valueRange = 0f..100f,
@@ -711,20 +720,12 @@ fun GeserPersen(nilai: Int, ubah: (Int) -> Unit, label: String, sebelumnya: Int?
     }
 }
 
-/** Ubin ikon biru muda (kotak 36 dp) dipakai di menu, grid fitur, dan aksi cepat. */
-@Composable
-fun UbinIkon(ikon: ImageVector, ukuran: Dp = 36.dp, warna: Color = Warna.Biru, latar: Color = Warna.BiruMuda) {
-    Box(Modifier.size(ukuran).clip(RoundedCornerShape(ukuran / 4)).background(latar), contentAlignment = Alignment.Center) {
-        Icon(ikon, contentDescription = null, tint = warna, modifier = Modifier.size(ukuran * 0.55f))
-    }
-}
-
 /** Bilah progres tipis yang mengisi dari nol saat pertama tampil. */
 @Composable
-fun BilahProgres(nilai: Float, modifier: Modifier = Modifier, warna: Color = Warna.Biru, latar: Color = Warna.Garis, tinggi: Dp = 4.dp) {
+fun BilahProgres(nilai: Float, modifier: Modifier = Modifier, warna: Color = Warna.Biru, latar: Color = Warna.Mati, tinggi: Dp = 6.dp) {
     val isi = isiBerjalan(nilai.coerceIn(0f, 1f))
-    Box(modifier.fillMaxWidth().height(tinggi).clip(RoundedCornerShape(2.dp)).background(latar)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(2.dp)).background(warna))
+    Box(modifier.fillMaxWidth().height(tinggi).clip(RoundedCornerShape(3.dp)).background(latar)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(3.dp)).background(warna))
     }
 }
 
@@ -744,3 +745,58 @@ fun Modifier.kilau(): Modifier = composed {
     }
 }
 
+
+/** Angka utama layar (sisa kasbon, gaji diterima, progres) dengan label kecil di atasnya. */
+@Composable
+fun AngkaUtama(label: String, nilai: String, keterangan: String? = null, progres: Float? = null, kanan: (@Composable () -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(nilai, style = MaterialTheme.typography.displaySmall, color = Warna.Teks, maxLines = 1, modifier = Modifier.weight(1f))
+            kanan?.invoke()
+        }
+        if (progres != null) BilahProgres(progres, Modifier.padding(top = 8.dp))
+        if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 7.dp))
+    }
+}
+
+/** Isian uang besar di tengah; angka diformat rupiah saat diketik. */
+@Composable
+fun IsianNominal(nilai: String, ubah: (String) -> Unit, label: String = "Nominal") {
+    val gaya = MaterialTheme.typography.displaySmall.copy(textAlign = TextAlign.Center)
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+        androidx.compose.foundation.text.BasicTextField(
+            nilai, { ubah(it.filter(Char::isDigit)) }, singleLine = true, textStyle = gaya.copy(color = Warna.Teks),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), cursorBrush = androidx.compose.ui.graphics.SolidColor(Warna.Biru),
+            visualTransformation = RUPIAH, modifier = Modifier.fillMaxWidth().padding(top = 2.dp).semantics { contentDescription = label },
+            decorationBox = { isi ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (nilai.isEmpty()) Text("Rp0", style = gaya, color = Warna.GarisTegas)
+                    isi()
+                }
+            },
+        )
+    }
+}
+
+/** "185000" tampil "Rp185.000"; kursor mengikuti titik ribuan. */
+private val RUPIAH = VisualTransformation { t ->
+    val a = t.text
+    if (a.isEmpty()) return@VisualTransformation androidx.compose.ui.text.input.TransformedText(t, androidx.compose.ui.text.input.OffsetMapping.Identity)
+    val hasil = StringBuilder("Rp")
+    val posisi = IntArray(a.length + 1)
+    a.forEachIndexed { i, c ->
+        if (i > 0 && (a.length - i) % 3 == 0) hasil.append('.')
+        posisi[i] = hasil.length
+        hasil.append(c)
+    }
+    posisi[a.length] = hasil.length
+    androidx.compose.ui.text.input.TransformedText(
+        androidx.compose.ui.text.AnnotatedString(hasil.toString()),
+        object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = posisi[offset.coerceIn(0, a.length)]
+            override fun transformedToOriginal(offset: Int) = posisi.count { it < offset }.coerceIn(0, a.length)
+        },
+    )
+}

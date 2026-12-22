@@ -1,9 +1,13 @@
 package id.magflow.fieldops
 
+import id.magflow.fieldops.data.CuacaJam
 import id.magflow.fieldops.data.KolomUji
+import id.magflow.fieldops.data.MasukanUji
+import id.magflow.fieldops.data.PrakiraanCuaca
 import id.magflow.fieldops.ui.layar.BUTIR_APD
 import id.magflow.fieldops.ui.layar.BUTIR_PADAM
 import id.magflow.fieldops.ui.layar.kodeDariQr
+import id.magflow.fieldops.ui.layar.nilaiHitung
 import id.magflow.fieldops.ui.layar.nilaiKolom
 import id.magflow.fieldops.util.Lokasi
 import id.magflow.fieldops.util.Wajah
@@ -52,5 +56,38 @@ class AturanTest {
         val ts = File("../../lib/kontrak/hp.ts").readText()
         BUTIR_APD.forEach { assertTrue("APD $it", ts.contains("\"$it\"")) }
         BUTIR_PADAM.forEach { assertTrue("Padam $it", ts.contains("\"$it\"")) }
+    }
+
+    private fun butir(jenis: String, batas: Double, vararg kode: String, pilihan: Map<String, List<String>> = emptyMap()) =
+        KolomUji("k", "Butir", jenis = jenis, batas = batas, masukan = kode.map { MasukanUji(it, it, pilihan = pilihan[it]) })
+
+    @Test fun rumusUjiSamaDenganServer() {
+        val ip = butir("ip", 1.5, "r1", "r10")
+        assertTrue(nilaiHitung(ip, mapOf("k.r1" to "1000", "k.r10" to "1600")).lulus)
+        assertFalse(nilaiHitung(ip, mapOf("k.r1" to "1000", "k.r10" to "1400")).lulus)
+        assertFalse(nilaiHitung(ip, mapOf("k.r1" to "1000")).terisi)
+
+        // 500 MΩ pada 40 °C setara 2.000 MΩ pada 20 °C.
+        val suhu = butir("isolasi_suhu", 2000.0, "r", "suhu")
+        assertTrue(nilaiHitung(suhu, mapOf("k.r" to "500", "k.suhu" to "40")).lulus)
+        assertFalse(nilaiHitung(suhu, mapOf("k.r" to "499", "k.suhu" to "40")).lulus)
+
+        // Dyn 150/20 kV: 150 x akar 3 / 20 = 12,990.
+        val tap = butir("rasio_tap", 0.5, "tap", "hv", "lv", "hubungan", "ukur", pilihan = mapOf("hubungan" to listOf("Dyn", "Yd")))
+        val isiTap = mapOf("k.tap" to "9", "k.hv" to "150", "k.lv" to "20", "k.hubungan" to "Dyn")
+        assertTrue(nilaiHitung(tap, isiTap + ("k.ukur" to "13,02")).lulus)
+        assertFalse(nilaiHitung(tap, isiTap + ("k.ukur" to "13,10")).lulus)
+
+        // Standard inverse, TMS 0,1, arus 10 kali setelan: 0,297 detik.
+        val rele = butir("waktu_rele", 5.0, "kurva", "is", "tms", "i", "ukur", pilihan = mapOf("kurva" to listOf("Standard inverse", "Waktu tetap")))
+        val isiRele = mapOf("k.kurva" to "Standard inverse", "k.is" to "1", "k.tms" to "0,1", "k.i" to "10")
+        assertTrue(nilaiHitung(rele, isiRele + ("k.ukur" to "0,30")).lulus)
+        assertFalse(nilaiHitung(rele, isiRele + ("k.ukur" to "0,35")).lulus)
+        assertFalse(nilaiHitung(rele, isiRele + mapOf("k.i" to "1", "k.ukur" to "0,3")).terisi)
+    }
+
+    @Test fun peringatanPetirMerangkumJam() {
+        assertEquals(null, PrakiraanCuaca.ringkasPetir(listOf(CuacaJam("13.00", 3))))
+        assertTrue(PrakiraanCuaca.ringkasPetir(listOf(CuacaJam("14.00", 95), CuacaJam("15.00", 95)))!!.contains("14.00–16.00"))
     }
 }

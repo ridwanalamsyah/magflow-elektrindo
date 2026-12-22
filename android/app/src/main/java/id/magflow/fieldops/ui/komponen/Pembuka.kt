@@ -1,14 +1,8 @@
 package id.magflow.fieldops.ui.komponen
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,7 +27,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import id.magflow.fieldops.R
 import id.magflow.fieldops.ui.tema.Gerak
 import id.magflow.fieldops.ui.tema.Warna
 import kotlinx.coroutines.coroutineScope
@@ -60,14 +52,12 @@ private val GELOMBANG_LOGO = listOf(
 )
 
 /**
- * Pembuka bergaya kepala website: foto proyek navy memperbesar pelan; tiga garis biru logo
- * meluncur naik satu per satu (putih), gelombang merah tersapu dari kiri ke kanan, lalu nama
- * aplikasi naik. Keluar dengan memudar sehingga Beranda di bawahnya tampil. Total sekitar 1,7 detik.
+ * Pembuka terang: tiga garis biru logo naik satu per satu, gelombang merah tersapu dari kiri,
+ * lalu nama aplikasi muncul. Logo selalu berakhir di bentuk dan warna aslinya. Sekitar 1,5 detik.
  */
 @Composable
 fun LayarPembuka(selesai: () -> Unit) {
     val dikurangi = id.magflow.fieldops.ui.tema.LocalGerakDikurangi.current
-    val foto = remember { Animatable(0f) }
     val garis = remember { List(3) { Animatable(0f) } }
     val sapu = remember { Animatable(0f) }
     val nama = remember { Animatable(0f) }
@@ -79,46 +69,39 @@ fun LayarPembuka(selesai: () -> Unit) {
         // Mulai setelah frame benar-benar mengalir; di HP lambat frame pertama bisa tertunda.
         repeat(3) { withFrameNanos { } }
         if (dikurangi) {
-            foto.snapTo(1f); garis.forEach { it.snapTo(1f) }; sapu.snapTo(1f); nama.snapTo(1f)
+            garis.forEach { it.snapTo(1f) }; sapu.snapTo(1f); nama.snapTo(1f)
             delay(500)
         } else coroutineScope {
-            launch { foto.animateTo(1f, tween(1700, easing = Gerak.Keluar)) }
-            garis.forEachIndexed { i, a -> launch { delay(120L + i * 90L); a.animateTo(1f, tween(420, easing = Gerak.Keluar)) } }
+            garis.forEachIndexed { i, a -> launch { delay(120L + i * 90L); a.animateTo(1f, tween(420, easing = Gerak.Masuk)) } }
             launch { delay(480); sapu.animateTo(1f, tween(520, easing = Gerak.Standar)) }
-            launch { delay(760); nama.animateTo(1f, tween(Gerak.SEDANG, easing = Gerak.Keluar)) }
+            launch { delay(760); nama.animateTo(1f, tween(Gerak.SEDANG, easing = Gerak.Masuk)) }
         }
         delay(380)
         Pembuka.selesaiPada = android.os.SystemClock.uptimeMillis()
         keluar.animateTo(1f, tween(360, easing = Gerak.Keluar))
         selesai()
     }
-    IkonStatusPutih()
     val k = keluar.value
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - k }.background(Warna.Navy), contentAlignment = Alignment.Center) {
-        Image(
-            painterResource(R.drawable.foto_kepala), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f * foto.value; val s = 1.15f - 0.15f * foto.value; scaleX = s; scaleY = s },
-        )
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Warna.Navy.copy(alpha = 0.5f), Warna.Navy.copy(alpha = 0.85f)))))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { translationY = -k * 24.dp.toPx() }) {
+    LatarLembut(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - k }) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).graphicsLayer { translationY = -k * 24.dp.toPx() }) {
             androidx.compose.foundation.Canvas(Modifier.size(132.dp, 66.dp).semantics { contentDescription = "Magflow" }) {
                 val skala = size.width / 200f
                 scale(skala, skala, pivot = androidx.compose.ui.geometry.Offset.Zero) {
                     jalur.first.forEachIndexed { i, p ->
                         val v = garis[i].value
-                        translate(top = (1f - v) * 30f) { drawPath(p, Color.White.copy(alpha = v)) }
+                        translate(top = (1f - v) * 30f) { drawPath(p, Color(0xFF0549A4).copy(alpha = v)) }
                     }
                     clipRect(right = 96f + 104f * sapu.value) {
-                        jalur.second.forEach { drawPath(it, Color(0xFFE0453D)) }
+                        jalur.second.forEach { drawPath(it, Color(0xFFB6302A)) }
                     }
                 }
             }
             Text(
-                "FieldOps", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp,
+                "FieldOps", color = Warna.Teks, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp,
                 modifier = Modifier.padding(top = 22.dp).graphicsLayer { alpha = nama.value; translationY = (1f - nama.value) * 14.dp.toPx() },
             )
             Text(
-                "PT. Magflow Elektrindo Persada", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium,
+                "PT. Magflow Elektrindo Persada", color = Warna.TeksSamar, style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 4.dp).graphicsLayer { alpha = nama.value },
             )
         }

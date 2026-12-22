@@ -24,6 +24,7 @@ data class StatusMuat(val memuat: Boolean = false, val galat: String? = null, va
 class Repo(private val context: Context, private val sesi: Sesi, private val api: Api, private val db: DbLapangan) {
     private val berkasCache = File(context.filesDir, "beranda.json")
     private val kunciMuat = Mutex()
+    private val prakiraan = PrakiraanCuaca(context)
 
     private val _beranda = MutableStateFlow(bacaCache())
     val beranda: StateFlow<Beranda?> = _beranda.asStateFlow()
@@ -40,8 +41,11 @@ class Repo(private val context: Context, private val sesi: Sesi, private val api
         _status.value = _status.value.copy(memuat = true, galat = null)
         return try {
             val teks = api.berandaMentah()
-            val b = JsonApi.decodeFromString(Beranda.serializer(), teks)
-            berkasCache.writeText(teks)
+            val mentah = JsonApi.decodeFromString(Beranda.serializer(), teks)
+            // Data kerja tampil dulu; cuaca cadangan menyusul bila server tidak mengirimnya.
+            if (mentah.cuaca == null) _beranda.value = mentah.copy(cuaca = _beranda.value?.cuaca?.takeIf { _beranda.value?.site?.id == mentah.site?.id })
+            val b = prakiraan.lengkapi(mentah)
+            berkasCache.writeText(if (b === mentah) teks else JsonApi.encodeToString(Beranda.serializer(), b))
             _beranda.value = b
             _status.value = StatusMuat(memuat = false, galat = null, terakhir = System.currentTimeMillis())
             true

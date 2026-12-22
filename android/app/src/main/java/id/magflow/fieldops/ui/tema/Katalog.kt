@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SolarPower
 import androidx.compose.material.icons.outlined.Sos
@@ -68,20 +69,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Kelompok fitur. Gaya ikon mengikuti logo: glyph navy di atas kotak biru sangat muda,
+ * Kelompok fitur. Gaya ikon: glyph garis biru tanpa kotak,
  * dan merah logo hanya untuk fitur bahaya (SOS, insiden, padam) supaya merah tetap berarti.
  * [terang] = warna glyph, [gelap] = warna glyph saat ditekan/aksen, [muda] = latar kotak.
  */
 enum class Kategori(val terang: Color, val gelap: Color, val muda: Color, val bibir: Color = BIBIR_NAVY) {
-    HADIR(NAVY, BIRU, LATAR_NAVY),
-    LAPORAN(NAVY, BIRU, LATAR_NAVY),
-    K3(NAVY, BIRU, LATAR_NAVY),
+    HADIR(BIRU, BIRU, LATAR_NAVY),
+    LAPORAN(BIRU, BIRU, LATAR_NAVY),
+    K3(BIRU, BIRU, LATAR_NAVY),
     BAHAYA(MERAH, MERAH, LATAR_MERAH, BIBIR_MERAH),
-    UANG(NAVY, BIRU, LATAR_NAVY),
-    UJI(NAVY, BIRU, LATAR_NAVY),
-    TIM(NAVY, BIRU, LATAR_NAVY),
-    SERAH(NAVY, BIRU, LATAR_NAVY),
-    INFO(NAVY, BIRU, LATAR_NAVY),
+    UANG(BIRU, BIRU, LATAR_NAVY),
+    UJI(BIRU, BIRU, LATAR_NAVY),
+    TIM(BIRU, BIRU, LATAR_NAVY),
+    SERAH(BIRU, BIRU, LATAR_NAVY),
+    INFO(BIRU, BIRU, LATAR_NAVY),
 }
 
 private val NAVY = Color(0xFF0E1A33)
@@ -104,6 +105,7 @@ val KATALOG: Map<String, InfoFitur> = mapOf(
     "periksa" to InfoFitur("Periksa laporan", Icons.AutoMirrored.Outlined.FactCheck, Kategori.TIM),
     "timesheet" to InfoFitur("Timesheet klien", Icons.Outlined.Schedule, Kategori.LAPORAN),
     "temuan" to InfoFitur("Temuan", Icons.Outlined.Construction, Kategori.LAPORAN),
+    "permintaan" to InfoFitur("Minta barang", Icons.Outlined.ShoppingCart, Kategori.LAPORAN),
     "fit" to InfoFitur("Siap kerja", Icons.Outlined.HealthAndSafety, Kategori.K3),
     "tbm" to InfoFitur("Toolbox meeting", Icons.Outlined.RecordVoiceOver, Kategori.K3),
     "izin_kerja" to InfoFitur("Izin kerja & LOTO", Icons.Outlined.Lock, Kategori.K3),
@@ -157,29 +159,28 @@ fun Modifier.ikonBersama(kunci: String?): Modifier {
 }
 
 /**
- * Ikon fitur polos: glyph garis tipis navy tanpa kotak, latar, atau gerak. Merah hanya untuk fitur bahaya.
- * [ukuran] adalah ruang ikon; glyph-nya 60% dari ruang itu supaya tata letak lama tetap pas.
+ * Ikon fitur polos: glyph garis biru tanpa kotak, latar, atau gerak. Merah hanya untuk fitur bahaya.
  */
 @Composable
 fun IkonFitur(
     ikon: ImageVector,
     kategori: Kategori,
     modifier: Modifier = Modifier,
-    ukuran: Dp = 44.dp,
+    ukuran: Dp = 24.dp,
     redup: Boolean = false,
 ) {
     Box(modifier.size(ukuran), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        Icon(ikon, null, tint = if (redup) Color(0xFF9AA3B2) else kategori.terang, modifier = Modifier.size(ukuran * 0.6f))
+        Icon(ikon, null, tint = if (redup) Color(0xFF9AA3B2) else kategori.terang, modifier = Modifier.size(ukuran))
     }
 }
 
 @Composable
-fun IkonFitur(info: InfoFitur, modifier: Modifier = Modifier, ukuran: Dp = 44.dp, redup: Boolean = false) {
+fun IkonFitur(info: InfoFitur, modifier: Modifier = Modifier, ukuran: Dp = 24.dp, redup: Boolean = false) {
     IkonFitur(info.ikon, info.kategori, modifier, ukuran, redup)
 }
 
 @Composable
-fun IkonFitur(rute: String, modifier: Modifier = Modifier, ukuran: Dp = 44.dp, redup: Boolean = false) {
+fun IkonFitur(rute: String, modifier: Modifier = Modifier, ukuran: Dp = 24.dp, redup: Boolean = false) {
     val f = infoFitur(rute) ?: return
     IkonFitur(f, modifier, ukuran, redup)
 }
@@ -191,5 +192,5 @@ val LocalDiTab = compositionLocalOf { false }
 fun ruangBawah(): Dp {
     if (!LocalDiTab.current) return 0.dp
     val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return 76.dp + nav
+    return 64.dp + nav
 }

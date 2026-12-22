@@ -19,8 +19,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -324,8 +322,8 @@ fun DeretFoto(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
-            Text("${foto.size}/$maks" + if (wajib && foto.isEmpty()) " · wajib" else "", style = MaterialTheme.typography.labelSmall, color = if (wajib && foto.isEmpty()) Warna.Waspada else Warna.TeksSamar)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, modifier = Modifier.weight(1f))
+            Text(if (foto.isEmpty()) (if (wajib) "Wajib, maksimal $maks foto" else "Boleh dilewati") else "${foto.size} dari $maks foto", style = MaterialTheme.typography.bodySmall, color = if (wajib && foto.isEmpty()) Warna.Waspada else Warna.TeksSamar)
         }
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             foto.forEach { f ->
@@ -337,21 +335,10 @@ fun DeretFoto(
                 }
             }
             if (foto.size < maks) {
-                Column(
-                    Modifier.size(84.dp).clip(SudutTombol).background(Warna.BiruMuda.copy(alpha = 0.6f))
-                        .drawBehind {
-                            drawRoundRect(
-                                Warna.Biru, style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-                            )
-                        }
-                        .clickable(onClick = onTambah).semantics { contentDescription = "Tambah foto $label" },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(Icons.Outlined.PhotoCamera, null, tint = Warna.Biru, modifier = Modifier.size(20.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = Warna.Biru)
-                }
+                Box(
+                    Modifier.size(84.dp).clip(SudutTombol).background(Warna.Isi).clickable(onClick = onTambah).semantics { contentDescription = "Tambah foto $label" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.AddAPhoto, null, tint = Warna.Biru, modifier = Modifier.size(24.dp)) }
             }
         }
     }
@@ -365,7 +352,7 @@ fun GambarBerkas(f: File, onHapus: (() -> Unit)? = null, ukuran: androidx.compos
             android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)?.asImageBitmap()
         }.getOrNull()
     }
-    Box(Modifier.size(ukuran).clip(SudutTombol).background(Warna.Latar)) {
+    Box(Modifier.size(ukuran).clip(SudutTombol).background(Warna.Isi)) {
         if (bmp != null) {
             androidx.compose.foundation.Image(bmp, contentDescription = "Foto terlampir", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

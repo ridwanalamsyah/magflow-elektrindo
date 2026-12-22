@@ -1,6 +1,21 @@
 package id.magflow.fieldops.ui.komponen
 
 import android.app.Activity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import id.magflow.fieldops.ui.tema.isiBerjalan
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,11 +23,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -38,14 +51,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import id.magflow.fieldops.R
 import id.magflow.fieldops.ui.tema.Warna
-import id.magflow.fieldops.ui.tema.muncul
 
 /** true di dalam kepala navy: tombol bulat dan chip memakai versi terang di atas gelap. */
 val LocalAtasGelap = staticCompositionLocalOf { false }
@@ -68,92 +77,109 @@ fun IkonStatusPutih() {
 }
 
 /**
- * Latar navy berfoto proyek: foto redup dengan gradien navy ke bawah, persis kepala halaman website.
- * Gerak: foto memperbesar pelan saat layar dibuka; saat digulir ([geser] px) foto bergeser lebih lambat
- * dari isi (paralaks) dan isi memudar.
+ * Foto transmisi saat matahari terbenam, terlihat jelas; hanya bagian atas digelapkan agar tulisan terbaca.
+ * Saat digulir ([geser] px) foto bergerak lebih lambat dari isi dan tulisannya memudar.
  */
 @Composable
 fun LatarFoto(
     modifier: Modifier = Modifier,
     foto: Int = R.drawable.foto_kepala,
-    kuat: Float = 0.38f,
+    gelap: Boolean = false,
     geser: () -> Float = { 0f },
     isi: @Composable BoxScope.() -> Unit,
 ) {
     val dikurangi = id.magflow.fieldops.ui.tema.LocalGerakDikurangi.current
-    val perbesar = remember { Animatable(if (dikurangi) 1f else 1.12f) }
-    LaunchedEffect(Unit) { perbesar.animateTo(1f, tween(1400, easing = id.magflow.fieldops.ui.tema.Gerak.Keluar)) }
+    val perbesar = remember { Animatable(if (dikurangi) 1f else 1.08f) }
+    LaunchedEffect(Unit) { perbesar.animateTo(1f, tween(1200, easing = id.magflow.fieldops.ui.tema.Gerak.Masuk)) }
     Box(modifier.clipToBounds().background(Warna.Navy)) {
         Image(
-            painterResource(foto), contentDescription = null, contentScale = ContentScale.Crop,
+            painterResource(foto), contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter,
             modifier = Modifier.matchParentSize().graphicsLayer {
-                alpha = kuat
                 translationY = geser() * 0.45f
                 scaleX = perbesar.value; scaleY = perbesar.value
             },
         )
         Box(
             Modifier.matchParentSize().background(
-                Brush.verticalGradient(0f to Warna.Navy.copy(alpha = 0.55f), 0.55f to Warna.Navy.copy(alpha = 0.7f), 1f to Warna.Navy),
+                if (gelap) Brush.verticalGradient(listOf(KELAM.copy(alpha = 0.78f), KELAM.copy(alpha = 0.62f), KELAM.copy(alpha = 0.8f)))
+                else Brush.verticalGradient(0f to KELAM.copy(alpha = 0.66f), 0.5f to KELAM.copy(alpha = 0.46f), 0.85f to Color.Transparent),
             ),
         )
         CompositionLocalProvider(LocalAtasGelap provides true) {
             Box(Modifier.graphicsLayer {
                 val g = geser()
-                alpha = (1f - g / (size.height * 0.55f)).coerceIn(0f, 1f)
+                alpha = (1f - g / (size.height * 0.45f)).coerceIn(0f, 1f)
                 translationY = g * 0.2f
             }) { isi() }
         }
     }
 }
 
-/** Label kecil berhuruf kapital biru langit di atas judul, dengan garis pendek seperti website. */
+private val KELAM = Color(0xFF08142A)
+
+/** Latar terang bercahaya lembut biru dan merah logo, sama dengan halaman login web. */
 @Composable
-fun Alis(teks: String, modifier: Modifier = Modifier, warna: Color = Warna.BiruLangit) {
+fun LatarLembut(modifier: Modifier = Modifier, isi: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier.background(Color(0xFFF7F9FE)).drawBehind {
+            fun cahaya(x: Float, y: Float, r: Float, w: Color) {
+                val c = Offset(size.width * x, size.height * y)
+                drawRect(Brush.radialGradient(listOf(w, w.copy(alpha = 0f)), c, size.width * r))
+            }
+            cahaya(0.02f, 0.02f, 0.85f, Color(0xFFB9CDFB))
+            cahaya(0.78f, 0.64f, 0.55f, Color(0x70F7C6C3))
+            cahaya(1.0f, 0.96f, 0.62f, Color(0xFFBFE6F6))
+        },
+        content = isi,
+    )
+}
+
+/** Logo asli dan nama perusahaan di atas kartu masuk. */
+@Composable
+fun TandaPerusahaan(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(14.dp).height(1.dp).background(warna))
-        Text(
-            teks.uppercase(), color = warna, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.1.sp),
-            modifier = Modifier.padding(start = 8.dp),
-        )
+        Image(painterResource(R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.width(48.dp).height(24.dp))
+        Text("PT. Magflow Elektrindo Persada", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Warna.Teks, modifier = Modifier.padding(start = 10.dp))
     }
 }
 
 /**
- * Kepala besar berfoto untuk layar utama tab: baris atas (aksi), alis, judul besar, keterangan.
- * [bawahTambahan] memberi ruang agar kartu pertama bisa menumpang di tepi bawah kepala.
+ * Kerangka layar pertama kali buka dan kunci: latar lembut, logo, lalu satu kartu putih.
+ * [langkah] menampilkan bilah kemajuan lima langkah; kosong untuk layar sehari-hari.
  */
 @Composable
-fun KepalaFoto(
-    judul: String,
-    modifier: Modifier = Modifier,
-    alis: String? = null,
-    keterangan: String? = null,
-    bawahTambahan: Dp = 34.dp,
-    ukuranJudul: Int = 30,
-    geser: () -> Float = { 0f },
-    atas: @Composable RowScope.() -> Unit = {},
-    isi: @Composable ColumnScope.() -> Unit = {},
-) {
-    LatarFoto(modifier.fillMaxWidth(), geser = geser) {
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 22.dp + bawahTambahan)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { atas() }
-            Spacer(Modifier.height(6.dp))
-            Column(Modifier.padding(end = 8.dp)) {
-                if (alis != null) Alis(alis, Modifier.muncul(0))
-                Text(
-                    judul, color = Color.White,
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = ukuranJudul.sp, lineHeight = (ukuranJudul * 1.1f).sp, letterSpacing = (-0.9).sp),
-                    modifier = Modifier.padding(top = 8.dp).muncul(1).semantics { heading() },
-                )
-                if (keterangan != null) {
-                    Text(
-                        keterangan, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).muncul(2),
-                    )
-                }
+fun KerangkaAwal(judul: String, keterangan: String, langkah: Int? = null, galat: Boolean = false, isi: @Composable ColumnScope.() -> Unit) {
+    LatarLembut(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TandaPerusahaan(Modifier.padding(top = 44.dp, bottom = 22.dp))
+            Column(
+                Modifier.widthIn(max = 460.dp).fillMaxWidth().bayangKartu(RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(Color.White).padding(22.dp),
+            ) {
+                if (langkah != null) { LangkahAwal(langkah); Spacer(Modifier.height(18.dp)) }
+                Text(judul, style = MaterialTheme.typography.headlineMedium, color = Warna.Teks, modifier = Modifier.semantics { heading() })
+                Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = if (galat) Warna.Bahaya else Warna.TeksRedup, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
                 isi()
+            }
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+/** Bilah kemajuan buka pertama: masuk, PIN, sidik jari, data pribadi, wajah. Bilah aktif mengisi dari kiri. */
+@Composable
+fun LangkahAwal(aktif: Int, total: Int = 5) {
+    Row(Modifier.fillMaxWidth().semantics { contentDescription = "Langkah ${aktif + 1} dari $total" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(total) { i ->
+            val isi = when {
+                i < aktif -> 1f
+                i == aktif -> isiBerjalan(1f, 600)
+                else -> 0f
+            }
+            Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Warna.Mati)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(isi).clip(RoundedCornerShape(2.dp)).background(Warna.Biru))
             }
         }
     }

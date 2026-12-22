@@ -1,5 +1,9 @@
 package id.magflow.fieldops.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -16,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import id.magflow.fieldops.Wadah
 import id.magflow.fieldops.data.Beranda
@@ -89,15 +92,15 @@ fun Kiriman.hasil(): JsonObject? = hasilJson?.let { runCatching { JsonApi.parseT
 /** Baris status langsung satu kiriman: Tersimpan di HP → Sedang dikirim → Terkirim. */
 @Composable
 fun StatusLangsung(k: Kiriman?) {
-    val (teks, warna) = when (k?.status) {
-        StatusKirim.TERKIRIM -> "Terkirim ke kantor ${k.terkirim?.let { id.magflow.fieldops.util.Waktu.jamMs(it) } ?: ""}".trim() to Warna.Aman
-        StatusKirim.MENGIRIM -> "Sedang dikirim…" to Warna.Biru
-        StatusKirim.GAGAL -> "Belum bisa dikirim: ${k.galat ?: "periksa di Antrean"}" to Warna.Bahaya
-        else -> "Tersimpan di HP, terkirim otomatis saat ada sinyal" to Warna.Waspada
+    val teks = when (k?.status) {
+        StatusKirim.TERKIRIM -> "Terkirim ke kantor ${k.terkirim?.let { id.magflow.fieldops.util.Waktu.jamMs(it) } ?: ""}".trim()
+        StatusKirim.MENGIRIM -> "Sedang dikirim…"
+        StatusKirim.GAGAL -> "Belum bisa dikirim: ${k.galat ?: "periksa di Antrean"}"
+        else -> "Tersimpan di HP, terkirim otomatis saat ada sinyal"
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (k?.status == StatusKirim.MENGIRIM) CircularProgressIndicator(Modifier.size(14.dp), color = Warna.Biru, strokeWidth = 2.dp)
-        Text(teks, style = MaterialTheme.typography.labelMedium, color = warna)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        if (k?.status == StatusKirim.MENGIRIM) CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+        Text(teks, style = MaterialTheme.typography.labelMedium, color = Color.White, textAlign = TextAlign.Center)
     }
 }
 
@@ -110,11 +113,12 @@ fun SuksesKiriman(
     onSelesai: () -> Unit,
     tombol: String = "Selesai",
     tautan: Pair<String, () -> Unit>? = null,
+    angka: Boolean = false,
     rincian: @Composable (hasil: JsonObject?) -> Unit = {},
 ) {
     val w = LocalWadah.current
     val k by w.repo.pantau(idKlien).collectAsState(initial = null)
-    PitaSukses(judul = judul, keterangan = keterangan, tombol = tombol, onSelesai = onSelesai, tautan = tautan) {
+    PitaSukses(judul = judul, keterangan = keterangan, tombol = tombol, onSelesai = onSelesai, tautan = tautan, angka = angka) {
         rincian(if (k?.status == StatusKirim.TERKIRIM) k?.hasil() else null)
         StatusLangsung(k)
     }

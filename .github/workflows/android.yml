@@ -25,13 +25,13 @@ jobs:
       run:
         working-directory: android
     env:
-      MAGFLOW_VERSION_NAME: 3.3.${{ github.run_number }}
+      MAGFLOW_VERSION_NAME: 3.4.${{ github.run_number }}
       MAGFLOW_API_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://magflow.ridwanalamsyah122.workers.dev' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Tetapkan kode versi rilis
-        run: echo "MAGFLOW_VERSION_CODE=$((330 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        run: echo "MAGFLOW_VERSION_CODE=$((340 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:

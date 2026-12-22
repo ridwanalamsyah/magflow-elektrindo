@@ -1,14 +1,22 @@
 package id.magflow.fieldops.ui.layar
 
+import id.magflow.fieldops.ui.komponen.AngkaUtama
+import id.magflow.fieldops.ui.komponen.GrupBaris
+import id.magflow.fieldops.ui.komponen.BarisMenu
+import id.magflow.fieldops.ui.komponen.Pemisah
+import id.magflow.fieldops.ui.komponen.PetaTim
+import id.magflow.fieldops.ui.komponen.DaftarPilih
+import id.magflow.fieldops.ui.komponen.Lencana
+import id.magflow.fieldops.ui.komponen.JudulBagian
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,13 +48,11 @@ import id.magflow.fieldops.ui.komponen.GeserPersen
 import id.magflow.fieldops.ui.komponen.Isian
 import id.magflow.fieldops.ui.komponen.IsianJam
 import id.magflow.fieldops.ui.komponen.IsianTanggal
-import id.magflow.fieldops.ui.komponen.JudulBagian
 import id.magflow.fieldops.ui.komponen.KanvasTtd
 import id.magflow.fieldops.ui.komponen.Kartu
 import id.magflow.fieldops.ui.komponen.Kosong
 import id.magflow.fieldops.ui.komponen.Layar
 import id.magflow.fieldops.ui.komponen.LayarGulir
-import id.magflow.fieldops.ui.komponen.LencanaStatus
 import id.magflow.fieldops.ui.komponen.Nada
 import id.magflow.fieldops.ui.komponen.Pesan
 import id.magflow.fieldops.ui.komponen.Segmen
@@ -91,7 +97,7 @@ fun LayarLaporan(idKembali: String?) {
     val sesudah = remember { mutableStateListOf<File>() }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Laporan terkirim", "Site lead akan memeriksa laporan ${Waktu.tanggal(tanggal)}. Progres proyek di web kantor ikut diperbarui.", onSelesai = nav::keBeranda, tombol = "Kembali ke beranda")
+        SuksesKiriman(id, "Laporan terkirim", "Site lead akan memeriksa laporan ${Waktu.tanggal(tanggal)}. Progres proyek di web kantor ikut diperbarui.", onSelesai = nav::keBeranda, tombol = "Kembali ke Beranda")
         return
     }
     if (lapisanKamera(kamera)) return
@@ -100,7 +106,7 @@ fun LayarLaporan(idKembali: String?) {
     LayarGulir(
         if (kembali != null) "Perbaiki laporan" else "Laporan harian",
         kembali = nav::kembali,
-        subjudul = "${site.nama} · ${Waktu.tanggal(tanggal)}",
+        subjudul = "${site.nama}, ${Waktu.tanggal(tanggal)}",
         bawah = {
             TeksGalat(pengirim.galat)
             TombolTahan(
@@ -122,21 +128,12 @@ fun LayarLaporan(idKembali: String?) {
         if (sudahAda) Pesan("Laporan hari ini sudah terkirim (${b.laporanHariIni?.status}). Laporan baru bisa dibuat besok.", Nada.INFO)
         if (kembali != null) Pesan("Catatan site lead: ${kembali.alasan ?: "-"}", Nada.WASPADA, judul = "Dikembalikan")
         val terakhir = b.laporanSaya.firstOrNull { it.id != kembali?.id }?.progresPersen
-        Kartu { GeserPersen(progres, { progres = it }, "Progres pekerjaan", sebelumnya = terakhir) }
+        GeserPersen(progres, { progres = it }, "Progres pekerjaan", sebelumnya = terakhir)
         Isian(uraian, { uraian = it }, "Uraian pekerjaan", petunjuk = "Pekerjaan yang selesai, kendala, rencana besok", baris = 4)
         DeretFoto("Sebelum", sebelum, 3, onTambah = { kamera.buka("Foto kondisi sebelum dikerjakan") { sebelum.add(it) } }, onHapus = { sebelum.remove(it); it.delete() })
         DeretFoto("Proses", proses, 3, onTambah = { kamera.buka("Foto saat pekerjaan berlangsung") { proses.add(it) } }, onHapus = { proses.remove(it); it.delete() })
         DeretFoto("Sesudah", sesudah, 3, onTambah = { kamera.buka("Foto hasil pekerjaan") { sesudah.add(it) } }, onHapus = { sesudah.remove(it); it.delete() })
-        Text("Setiap foto diberi cap waktu, lokasi, dan nama, lalu dikecilkan hingga maksimal 400 KB.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-        if (b.laporanSaya.isNotEmpty()) {
-            JudulBagian("Laporan terakhir")
-            b.laporanSaya.take(5).forEach { l ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${Waktu.tanggal(l.tanggal)} · ${l.progresPersen}%", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    LencanaStatus(l.status)
-                }
-            }
-        }
+        Text("Setiap foto otomatis diberi cap waktu, lokasi, dan nama.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
     }
 }
 
@@ -165,7 +162,7 @@ fun LayarPeriksa() {
 
     val k = kembalikan
     if (k != null) {
-        LayarGulir("Kembalikan laporan", kembali = { kembalikan = null }, subjudul = "${k.pemohon} · ${Waktu.tanggal(k.tanggal)}", bawah = {
+        LayarGulir("Kembalikan laporan", kembali = { kembalikan = null }, subjudul = "${k.pemohon}, ${Waktu.tanggal(k.tanggal)}", bawah = {
             TombolUtama("Kembalikan ke ${k.pemohon.substringBefore(' ')}", aktif = alasan.trim().length >= 5, warna = Warna.Bahaya, onClick = {
                 putuskan(k, "dikembalikan", alasan.trim()); kembalikan = null; alasan = ""
             })
@@ -175,24 +172,31 @@ fun LayarPeriksa() {
         return
     }
 
-    Layar("Periksa laporan", kembali = nav::kembali, subjudul = b.site?.nama) {
-        if (daftar.isEmpty()) item { Kosong("Tidak ada laporan menunggu", "Laporan tim yang baru masuk akan muncul di sini.") }
-        items(daftar, key = { it.id }) { l ->
-            Kartu {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(l.pemohon, style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
-                    Text("${l.progresPersen}%", style = MaterialTheme.typography.titleMedium, color = Warna.Biru)
-                }
-                Text(Waktu.tanggal(l.tanggal), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-                Text(l.uraian, style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (l.fotoSebelum + l.fotoProgres + l.fotoSesudah).forEach { GambarServer(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TombolKedua("Kembalikan", onClick = { kembalikan = l }, modifier = Modifier.weight(1f), warna = Warna.Bahaya)
-                    TombolUtama("Terima", onClick = { putuskan(l, "diterima") }, modifier = Modifier.weight(1f))
-                }
-            }
+    val l = daftar.firstOrNull()
+    if (l == null) {
+        LayarGulir("Periksa laporan", kembali = nav::kembali, subjudul = b.site?.nama) { Kosong("Tidak ada laporan menunggu", "Laporan tim yang baru masuk akan muncul di sini.") }
+        return
+    }
+    // Satu laporan per layar supaya foto dan uraiannya dibaca sebelum diputuskan.
+    LayarGulir("Periksa laporan", kembali = nav::kembali, subjudul = "${daftar.size} laporan menunggu", bawah = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TombolKedua("Kembalikan", onClick = { kembalikan = l }, modifier = Modifier.weight(1f), warna = Warna.Bahaya)
+            TombolUtama("Terima", onClick = { putuskan(l, "diterima") }, modifier = Modifier.weight(1f))
+        }
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(l.pemohon, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, modifier = Modifier.weight(1f))
+            Text(Waktu.tanggal(l.tanggal), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+        }
+        Text(l.uraian, style = MaterialTheme.typography.bodyLarge, color = Warna.TeksRedup)
+        listOf("Sebelum" to l.fotoSebelum, "Proses" to l.fotoProgres, "Sesudah" to l.fotoSesudah).filter { it.second.isNotEmpty() }.forEach { (judul, foto) ->
+            JudulBagian(judul)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { foto.forEach { GambarServer(it) } }
+        }
+        AngkaUtama("Progres", "${l.progresPersen}%", progres = l.progresPersen / 100f)
+        if (daftar.size > 1) {
+            JudulBagian("Berikutnya")
+            GrupBaris { daftar.drop(1).forEach { n -> BarisMenu(null, n.pemohon, "${Waktu.tanggal(n.tanggal)}, progres ${n.progresPersen}%"); Pemisah() } }
         }
     }
 }
@@ -221,7 +225,7 @@ fun LayarAbsenTim() {
         return
     }
     LayarGulir("Absen tim", kembali = nav::kembali, subjudul = site.nama, bawah = {
-        TombolTahan("Tahan untuk catat ${pilih.size} orang", aktif = pilih.isNotEmpty(), onSelesai = {
+        TombolTahan(if (pilih.isEmpty()) "Pilih anggota dulu" else "Tahan untuk catat ${pilih.size} orang", aktif = pilih.isNotEmpty(), onSelesai = {
             cakupan.launch {
                 val t = if (id.magflow.fieldops.ui.komponen.punyaIzin(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION)) Lokasi.ambil(ctx) else null
                 pengirim.kirim(
@@ -241,8 +245,9 @@ fun LayarAbsenTim() {
             if (jenis == "masuk") "Untuk anggota yang HP-nya rusak atau tanpa sinyal. Tercatat atas nama Anda sebagai site lead." else "Catat keberangkatan tim ke site.",
             style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar,
         )
+        if (b.tim.any { it.lat != null }) PetaTim(site, b.tim)
         if (calon.isEmpty()) Kosong("Semua anggota tim sudah absen")
-        else Kartu(padding = 4.dp) {
+        else GrupBaris {
             BarisCentang("Pilih semua (${calon.size})", pilih.size == calon.size, { c -> pilih.clear(); if (c) pilih.addAll(calon.map { it.employeeId }) })
             calon.forEach { a -> BarisCentang(a.nama, a.employeeId in pilih, { c -> if (c) pilih.add(a.employeeId) else pilih.remove(a.employeeId) }, a.jabatan) }
         }
@@ -274,7 +279,7 @@ fun LayarTimesheet() {
     }
     LayarGulir("Timesheet", kembali = nav::kembali, subjudul = site.nama, bawah = {
         TeksGalat(galat ?: pengirim.galat)
-        TombolTahan("Tahan untuk simpan timesheet", aktif = uraian.trim().length >= 5 && pengawas.trim().length >= 3 && !ttd.kosong && (personel.toIntOrNull() ?: 0) > 0, onSelesai = {
+        TombolTahan("Tahan untuk simpan", aktif = uraian.trim().length >= 5 && pengawas.trim().length >= 3 && !ttd.kosong && (personel.toIntOrNull() ?: 0) > 0, onSelesai = {
             if (selesai <= mulai) { galat = "Jam selesai harus setelah jam mulai."; return@TombolTahan }
             val bmp = ttd.keBitmap() ?: return@TombolTahan
             val f = Foto.simpanPng(ctx, bmp)
@@ -347,21 +352,28 @@ fun LayarTemuan() {
         }
         return
     }
-    val terbuka = b.temuan.filter { it.status != "selesai" && it.id !in ditutup }
+    val terbuka = b.temuan.filter { it.status != "selesai" && it.id !in ditutup }.sortedBy { it.batasWaktu }
+    val rampung = b.temuan.filter { it.status == "selesai" || it.id in ditutup }
+    var tab by rememberSaveable { mutableStateOf("terbuka") }
+    var dipilih by remember { mutableStateOf<String?>(null) }
+    val hariIni = Waktu.tanggalIso(w.sesi.waktuSekarang(), site?.zonaWaktu)
     Layar("Temuan", kembali = nav::kembali, subjudul = site?.projectNama, bawah = { TombolUtama("Catat temuan baru", onClick = { baru = true; judul = ""; bay = ""; pj = ""; batas = "" }) }) {
-        if (terbuka.isEmpty()) item { Kosong("Tidak ada temuan terbuka") }
-        items(terbuka, key = { it.id }) { t ->
-            Kartu {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t.nomor, style = MaterialTheme.typography.labelMedium, color = Warna.Biru, modifier = Modifier.weight(1f))
-                    LencanaStatus(t.status)
+        item { DaftarPilih(listOf("terbuka" to "Terbuka ${terbuka.size}", "selesai" to "Selesai ${rampung.size}"), tab, { tab = it }) }
+        val daftar = if (tab == "terbuka") terbuka else rampung
+        if (daftar.isEmpty()) item { Kosong(if (tab == "terbuka") "Tidak ada temuan terbuka" else "Belum ada temuan yang selesai") }
+        items(daftar, key = { it.id }) { t ->
+            val lewat = t.batasWaktu < hariIni
+            Kartu(onClick = if (tab == "terbuka") ({ dipilih = if (dipilih == t.id) null else t.id }) else null) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(t.judul, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Warna.Teks, modifier = Modifier.weight(1f))
+                    if (tab == "terbuka") Lencana(if (lewat) "Lewat batas" else Waktu.tanggal(t.batasWaktu), if (lewat) Nada.BAHAYA else Nada.WASPADA)
+                    else Lencana("Selesai", Nada.AMAN)
                 }
-                Text(t.judul, style = MaterialTheme.typography.titleMedium, color = Warna.Navy)
-                Text(listOfNotNull(KATEGORI_TEMUAN.firstOrNull { it.first == t.kategori }?.second, t.lokasiBay, t.penanggungJawab, "batas ${Waktu.tanggal(t.batasWaktu)}").joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-                TextButton(onClick = {
-                    ditutup.add(t.id)
+                Text(listOfNotNull(t.nomor, KATEGORI_TEMUAN.firstOrNull { it.first == t.kategori }?.second, t.lokasiBay, t.penanggungJawab).joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                if (dipilih == t.id) TombolKedua("Tandai selesai", modifier = Modifier.padding(top = 8.dp), onClick = {
+                    ditutup.add(t.id); dipilih = null
                     cakupan.launch { w.repo.antre("temuan_selesai", "Tutup ${t.nomor}", buildJsonObject { put("id", t.id) }) }
-                }) { Text("Tandai selesai") }
+                })
             }
         }
     }

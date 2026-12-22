@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -22,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -107,11 +107,11 @@ fun PetaTim(site: Site, tim: List<AnggotaTim>, saya: Pair<Double, Double>? = nul
 
 /**
  * Peta absen: lingkar geofence putus-putus tergambar memutar saat dibuka, titik pusat site,
- * dan titik Anda yang meluncur dari pusat ke posisinya lalu berdenyut. Saat GPS dicari,
+ * dan titik Anda yang meluncur dari pusat ke posisinya . Saat GPS dicari,
  * sapuan radar berputar pelan. Skematik, bukan peta jalan.
  */
 @Composable
-fun PetaAbsen(site: Site, saya: Pair<Double, Double>?, akurasiM: Float?, modifier: Modifier = Modifier) {
+fun PetaAbsen(site: Site, saya: Pair<Double, Double>?, akurasiM: Float?, modifier: Modifier = Modifier, luar: Boolean = false) {
     val dikurangi = LocalGerakDikurangi.current
     val lingkar = remember { Animatable(if (dikurangi) 1f else 0f) }
     val luncur = remember { Animatable(if (dikurangi) 1f else 0f) }
@@ -121,13 +121,12 @@ fun PetaAbsen(site: Site, saya: Pair<Double, Double>?, akurasiM: Float?, modifie
     }
     val tr = rememberInfiniteTransition(label = "peta")
     val putar by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "radar")
-    val denyut by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = Gerak.Standar), RepeatMode.Restart), label = "denyut")
     val mPerDerajatLng = 111_320.0 * cos(Math.toRadians(site.lat))
     val posisi = saya?.let { Pair((it.second - site.lng) * mPerDerajatLng, (site.lat - it.first) * 111_320.0) }
     val jarak = posisi?.let { kotlin.math.hypot(it.first, it.second) }
     val jangkau = max(site.radiusM * 1.7, minOf(jarak ?: 0.0, site.radiusM * 4.0) * 1.25)
     Box(
-        modifier.fillMaxWidth().height(190.dp).clip(SudutKartu).background(Color(0xFFE9EFF8))
+        modifier.clipToBounds().background(Color(0xFFEDF1F7))
             .semantics { contentDescription = "Peta area ${site.nama}, radius ${site.radiusM} meter" },
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -162,15 +161,14 @@ fun PetaAbsen(site: Site, saya: Pair<Double, Double>?, akurasiM: Float?, modifie
                 if (d > maks) { dx *= maks / d; dy *= maks / d }
                 val p = Offset(c.x + dx * luncur.value, c.y + dy * luncur.value)
                 akurasiM?.let { drawCircle(Warna.Biru.copy(alpha = 0.12f), radius = (it * skala).coerceAtLeast(10.dp.toPx()), center = p) }
-                if (!dikurangi) drawCircle(Warna.Biru.copy(alpha = 0.35f * (1f - denyut)), radius = 7.dp.toPx() + 14.dp.toPx() * denyut, center = p)
-                drawCircle(Color.White, radius = 9.dp.toPx(), center = p)
-                drawCircle(Warna.Biru, radius = 6.dp.toPx(), center = p)
+                    drawCircle(Color.White, radius = 9.dp.toPx(), center = p)
+                drawCircle(if (luar) Warna.Waspada else Warna.Biru, radius = 6.dp.toPx(), center = p)
             }
         }
         Text(
             site.nama,
             style = MaterialTheme.typography.labelSmall, color = Warna.Navy,
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 34.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.92f))
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )

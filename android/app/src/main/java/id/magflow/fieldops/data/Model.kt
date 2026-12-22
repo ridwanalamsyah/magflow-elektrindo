@@ -48,7 +48,31 @@ data class Beranda(
     val kasbonSaya: List<Kasbon> = emptyList(),
     val danaSite: List<DanaSite> = emptyList(),
     val bisaAjukanDana: Boolean = false,
+    val aplikasi: VersiAplikasi? = null,
+    val pengumuman: List<Pengumuman> = emptyList(),
+    val permintaanBarang: List<PermintaanBarang> = emptyList(),
 )
+
+/** Versi terbaru di server; dibandingkan dengan versi terpasang. */
+@Serializable
+data class VersiAplikasi(val kode: Int = 0, val nama: String = "", val catatan: String = "", val unduh: String = "", val kodeMinimal: Int = 0)
+
+@Serializable
+data class Pengumuman(val id: String, val judul: String, val isi: String, val penting: Boolean = false, val tanggal: String = "")
+
+@Serializable
+data class PermintaanBarang(
+    val id: String,
+    val nomor: String,
+    val tanggal: String,
+    val dibutuhkan: String? = null,
+    val status: String,
+    val alasan: String? = null,
+    val barang: List<BarangDiminta> = emptyList(),
+)
+
+@Serializable
+data class BarangDiminta(val nama: String, val qty: Double = 1.0, val satuan: String = "")
 
 @Serializable
 data class Kasbon(
@@ -256,7 +280,12 @@ data class KolomUji(
     val galatMaksPersen: Double? = null,
     val pilihan: List<String>? = null,
     val lulusJika: String? = null,
+    /** Terisi untuk butir yang dihitung dari beberapa isian. */
+    val masukan: List<MasukanUji>? = null,
 )
+
+@Serializable
+data class MasukanUji(val kode: String, val label: String, val satuan: String? = null, val pilihan: List<String>? = null)
 
 @Serializable
 data class TemplateUji(val id: String, val nama: String, val deskripsi: String? = null, val kolom: List<KolomUji> = emptyList())

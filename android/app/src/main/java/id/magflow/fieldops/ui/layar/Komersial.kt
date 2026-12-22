@@ -1,5 +1,13 @@
 package id.magflow.fieldops.ui.layar
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import android.Manifest
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,8 +39,6 @@ import id.magflow.fieldops.ui.komponen.Kartu
 import id.magflow.fieldops.ui.komponen.LayarGulir
 import id.magflow.fieldops.ui.komponen.Nada
 import id.magflow.fieldops.ui.komponen.Pesan
-import id.magflow.fieldops.ui.komponen.Segmen
-import id.magflow.fieldops.ui.komponen.TombolKedua
 import id.magflow.fieldops.ui.komponen.TombolTahan
 import id.magflow.fieldops.ui.komponen.rememberTtd
 import id.magflow.fieldops.ui.tema.Warna
@@ -64,7 +70,7 @@ fun LayarBast() {
     val boleh = b.profil.siteLead || "pm" in b.profil.peran || "direktur" in b.profil.peran
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "BAST tersimpan", "$judul · termin $termin%", onSelesai = nav::kembali) { h ->
+        SuksesKiriman(id, "BAST tersimpan", "$judul, termin $termin%", onSelesai = nav::kembali) { h ->
             if (h != null) {
                 h["nomor"]?.jsonPrimitive?.content?.let { BarisHasil("Nomor BAST", it) }
                 h["invoice"]?.jsonPrimitive?.content?.takeIf { it != "null" }?.let { BarisHasil("Draf invoice", it) }
@@ -89,13 +95,13 @@ fun LayarBast() {
             }, fotoTunggal = mapOf("ttdPath" to Foto.simpanPng(ctx, bmp)), folder = "bast")
         })
     }) {
-        Kartu {
-            BarisInfo("Proyek", listOfNotNull(site.projectKode, site.projectNama).joinToString(" · "))
+        Column {
+            BarisInfo("Proyek", listOfNotNull(site.projectKode, site.projectNama).joinToString(", "))
             site.klien?.let { BarisInfo("Klien", it) }
         }
-        Isian(judul, { judul = it }, "Lingkup yang diserahkan", petunjuk = "Contoh: Commissioning GI 150 kV bay 1–2")
+        Isian(judul, { judul = it }, "Pekerjaan yang diserahkan", petunjuk = "Contoh: Commissioning GI 150 kV bay 1 dan 2")
         Isian(termin, { termin = it.filter(Char::isDigit).take(3) }, "Termin", papanKetik = KeyboardType.Number, akhiran = "% dari nilai kontrak")
-        Isian(penandatangan, { penandatangan = it }, "Nama & jabatan penandatangan klien")
+        Isian(penandatangan, { penandatangan = it }, "Nama dan jabatan penandatangan klien")
         KanvasTtd(ttd, "Tanda tangan klien")
         Pesan("Setelah terkirim, Finance otomatis menerima draf invoice sesuai termin.", Nada.INFO)
     }
@@ -133,7 +139,7 @@ private fun FormSurvei() {
     val foto = remember { mutableStateListOf<File>() }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Survei tersimpan", "$nama · ${luas} m²", onSelesai = nav::kembali)
+        SuksesKiriman(id, "Survei tersimpan", "$nama, $luas m²", onSelesai = nav::kembali)
         return
     }
     if (lapisanKamera(kamera)) return
@@ -152,19 +158,25 @@ private fun FormSurvei() {
         Isian(nama, { nama = it }, "Nama lokasi / bangunan")
         Isian(klien, { klien = it }, "Calon klien (opsional)")
         Kartu {
-            Text("Titik lokasi", style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup)
-            Text(titik?.let { "${Foto.koordinat(it.lat, it.lng)} (±${it.akurasi.toInt()} m)" } ?: "Belum diambil", style = MaterialTheme.typography.bodyMedium)
-            TombolKedua(if (mencari) "Mencari GPS…" else "Ambil titik sekarang", aktif = !mencari, onClick = {
-                mencari = true
-                cakupan.launch { titik = Lokasi.ambil(ctx); mencari = false }
-            })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Titik lokasi", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Warna.Teks)
+                    Text(titik?.let { "${Foto.koordinat(it.lat, it.lng)}, akurasi ${it.akurasi.toInt()} m" } ?: "Belum diambil", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                }
+                TextButton(enabled = !mencari, onClick = {
+                    mencari = true
+                    cakupan.launch { titik = Lokasi.ambil(ctx); mencari = false }
+                }) { Text(if (mencari) "Mencari…" else if (titik == null) "Ambil titik" else "Ambil ulang") }
+            }
         }
-        Isian(luas, { luas = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, "Luas atap", papanKetik = KeyboardType.Decimal, akhiran = "m²")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Isian(luas, { luas = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, "Luas atap", modifier = Modifier.weight(1f), papanKetik = KeyboardType.Decimal, akhiran = "m²")
+            Isian(miring, { miring = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, "Kemiringan", modifier = Modifier.weight(1f), papanKetik = KeyboardType.Decimal, akhiran = "°")
+        }
         JudulBagian("Jenis atap")
         DaftarPilih(JENIS_ATAP, atap, { atap = it })
-        JudulBagian("Arah hadap atap")
-        Segmen(ORIENTASI, arah, { arah = it })
-        Isian(miring, { miring = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, "Kemiringan", papanKetik = KeyboardType.Decimal, akhiran = "derajat")
+        JudulBagian("Arah hadap")
+        DaftarPilih(ORIENTASI, arah, { arah = it })
         Isian(catatan, { catatan = it }, "Catatan (bayangan, akses, panel listrik)", baris = 3)
         DeretFoto("Foto atap", foto, 8, onTambah = { kamera.buka("Foto atap dan sekitarnya") { foto.add(it) } }, onHapus = { foto.remove(it); it.delete() })
     }

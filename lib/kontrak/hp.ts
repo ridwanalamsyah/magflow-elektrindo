@@ -194,6 +194,12 @@ export const SKEMA_AKSI = {
       .min(1)
       .max(30),
   }),
+  permintaan_barang: z.object({
+    siteId: uuid,
+    dibutuhkan: tanggal.optional(),
+    catatan: teks(500).optional(),
+    barang: z.array(z.object({ nama: teks(120), qty: z.number().positive().max(100_000), satuan: teks(20) })).min(1).max(30),
+  }),
   notif_baca: z.object({ id: uuid.optional(), semua: z.boolean().optional() }),
   pdp: z.object({ setuju: z.boolean() }),
   wajah_daftar: z.object({

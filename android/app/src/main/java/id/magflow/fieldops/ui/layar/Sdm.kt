@@ -1,14 +1,33 @@
 package id.magflow.fieldops.ui.layar
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.lazy.itemsIndexed
+import id.magflow.fieldops.ui.komponen.AngkaUtama
+import id.magflow.fieldops.ui.komponen.BarisSaklar
+import id.magflow.fieldops.ui.komponen.IkonStatusPutih
+import id.magflow.fieldops.ui.komponen.LatarFoto
+import id.magflow.fieldops.ui.komponen.TombolBulat
+import id.magflow.fieldops.ui.komponen.bayangKartu
+import id.magflow.fieldops.ui.komponen.IsianNominal
+import id.magflow.fieldops.ui.komponen.Lencana
+import id.magflow.fieldops.ui.komponen.DaftarPilih
+import id.magflow.fieldops.ui.komponen.BarisMenu
+import androidx.compose.material.icons.outlined.Directions
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -19,46 +38,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import id.magflow.fieldops.ui.komponen.SudutKartu
-import id.magflow.fieldops.ui.komponen.UbinIkon
-import id.magflow.fieldops.ui.komponen.JudulBesar
-import id.magflow.fieldops.ui.tema.Gerak
-import id.magflow.fieldops.ui.tema.efekTekan
 import id.magflow.fieldops.ui.tema.muncul
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,8 +80,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.biometric.BiometricManager
@@ -100,8 +99,6 @@ import id.magflow.fieldops.ui.beranda
 import id.magflow.fieldops.ui.rememberPengambilFoto
 import id.magflow.fieldops.ui.rememberPengirim
 import id.magflow.fieldops.ui.komponen.BarisInfo
-import id.magflow.fieldops.ui.komponen.BarisMenu
-import id.magflow.fieldops.ui.komponen.DaftarPilih
 import id.magflow.fieldops.ui.komponen.DeretFoto
 import id.magflow.fieldops.ui.komponen.GrupMenu
 import id.magflow.fieldops.ui.komponen.Isian
@@ -109,17 +106,14 @@ import id.magflow.fieldops.ui.komponen.IsianTanggal
 import id.magflow.fieldops.ui.komponen.JudulBagian
 import id.magflow.fieldops.ui.komponen.Kartu
 import id.magflow.fieldops.ui.komponen.KartuGeser
-import id.magflow.fieldops.ui.komponen.KepalaLayar
 import id.magflow.fieldops.ui.komponen.Kosong
 import id.magflow.fieldops.ui.komponen.Layar
 import id.magflow.fieldops.ui.komponen.LayarGulir
-import id.magflow.fieldops.ui.komponen.Lencana
 import id.magflow.fieldops.ui.komponen.LencanaStatus
 import id.magflow.fieldops.ui.komponen.Nada
 import id.magflow.fieldops.ui.komponen.Pemisah
 import id.magflow.fieldops.ui.komponen.Pesan
 import id.magflow.fieldops.ui.komponen.Segmen
-import id.magflow.fieldops.ui.komponen.SudutKartu
 import id.magflow.fieldops.ui.komponen.TombolKedua
 import id.magflow.fieldops.ui.komponen.TombolTahan
 import id.magflow.fieldops.ui.komponen.TombolUtama
@@ -153,7 +147,7 @@ fun LayarReimburse() {
     val struk = remember { androidx.compose.runtime.mutableStateListOf<File>() }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Reimburse diajukan", "${Waktu.rupiah(nominal.toLongOrNull() ?: 0)} · menunggu persetujuan", onSelesai = nav::kembali)
+        SuksesKiriman(id, "Reimburse diajukan", "${Waktu.rupiah(nominal.toLongOrNull() ?: 0)}, menunggu persetujuan", onSelesai = nav::kembali)
         return
     }
     if (lapisanKamera(kamera, watermark = false)) return
@@ -168,9 +162,9 @@ fun LayarReimburse() {
             })
         }) {
             DaftarPilih(KATEGORI_REIMBURSE, kategori, { kategori = it })
+            IsianNominal(nominal, { nominal = it.take(9) })
             IsianTanggal(tanggal, { tanggal = it }, "Tanggal pengeluaran")
-            Isian(nominal, { nominal = it.filter(Char::isDigit).take(9) }, "Nominal", papanKetik = KeyboardType.Number, akhiran = n?.let { Waktu.rupiah(it) })
-            Isian(ket, { ket = it }, "Keterangan", petunjuk = "Contoh: Tol Cikampek–Bandung PP")
+            Isian(ket, { ket = it }, "Keterangan", petunjuk = "Contoh: Tol Cikampek ke Bandung")
             DeretFoto("Foto struk", struk, 1, onTambah = { kamera.buka("Foto struk dengan jelas, tidak terlipat") { struk.add(it) } }, onHapus = { struk.remove(it); it.delete() })
         }
         return
@@ -183,7 +177,7 @@ fun LayarReimburse() {
                     Text(Waktu.rupiah(r.nominal), style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
                     LencanaStatus(r.status)
                 }
-                Text("${KATEGORI_REIMBURSE.firstOrNull { it.first == r.kategori }?.second ?: r.kategori} · ${Waktu.tanggal(r.tanggal)} · ${r.keterangan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                Text("${KATEGORI_REIMBURSE.firstOrNull { it.first == r.kategori }?.second ?: r.kategori}, ${Waktu.tanggal(r.tanggal)}, ${r.keterangan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
             }
         }
     }
@@ -224,14 +218,16 @@ fun LayarPengajuan() {
             Segmen(JENIS_PENGAJUAN, jenis, { jenis = it })
             if (jenis == "cuti") Pesan("Sisa cuti Anda ${b.profil.sisaCuti} hari.", Nada.INFO)
             if (jenis == "lembur") Pesan("Lembur dari absen pulang sudah diajukan otomatis. Pakai form ini hanya untuk lembur di luar absen.", Nada.INFO)
-            IsianTanggal(mulai, { mulai = it }, "Mulai")
-            IsianTanggal(selesai, { selesai = it }, "Selesai (opsional untuk satu hari)")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IsianTanggal(mulai, { mulai = it }, "Mulai", Modifier.weight(1f))
+                IsianTanggal(selesai, { selesai = it }, "Sampai", Modifier.weight(1f))
+            }
+            if (selesai.isBlank()) Text("Kosongkan Sampai bila hanya satu hari.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
             Isian(alasan, { alasan = it }, "Alasan", baris = 3)
         }
         return
     }
-    Layar("Pengajuan", kembali = nav::kembali, bawah = { TombolUtama("Buat pengajuan", onClick = { baru = true; mulai = ""; selesai = ""; alasan = "" }) }) {
-        item { Text("Sisa cuti ${b.profil.sisaCuti} hari", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup) }
+    Layar("Pengajuan", kembali = nav::kembali, subjudul = "Sisa cuti ${b.profil.sisaCuti} hari", bawah = { TombolUtama("Buat pengajuan", onClick = { baru = true; mulai = ""; selesai = ""; alasan = "" }) }) {
         if (b.pengajuanSaya.isEmpty()) item { Kosong("Belum ada pengajuan") }
         items(b.pengajuanSaya, key = { it.id }) { p ->
             val batal = dibatalkan[p.id] == true
@@ -243,12 +239,12 @@ fun LayarPengajuan() {
                     )
                     LencanaStatus(if (batal) "dibatalkan" else p.status)
                 }
-                Text("${Waktu.tanggal(p.mulai)}${p.selesai?.let { " – ${Waktu.tanggal(it)}" } ?: ""} · ${p.alasan ?: ""}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${Waktu.tanggal(p.mulai)}${p.selesai?.let { " sampai ${Waktu.tanggal(it)}" } ?: ""}${p.alasan?.let { ", $it" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (p.status == "menunggu" && !batal) {
                     TextButton(onClick = {
                         dibatalkan[p.id] = true
                         cakupan.launch { w.repo.antre("pengajuan_batal", "Batalkan pengajuan ${p.jenis}", buildJsonObject { put("id", p.id) }) }
-                    }) { Text("Batalkan pengajuan", color = Warna.Bahaya) }
+                    }, contentPadding = PaddingValues(0.dp)) { Text("Batalkan pengajuan", color = Warna.Bahaya) }
                 }
             }
         }
@@ -287,38 +283,44 @@ fun LayarPersetujuan() {
     }
 
     val daftar = b.persetujuan.filter { it.id !in tertunda && it.id !in diputuskan }
-    Layar("Persetujuan", kembali = nav::kembali, bawah = if (tertunda.isEmpty()) null else {
+    val p = daftar.firstOrNull()
+    LayarGulir("Persetujuan", kembali = nav::kembali, subjudul = if (daftar.isEmpty()) null else "${daftar.size} menunggu keputusan Anda", bawah = if (tertunda.isEmpty()) null else {
         {
             val t = tertunda.values.last()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${if (t.keputusan == "disetujui") "Disetujui" else "Ditolak"}: ${t.p.pemohon} · dikirim dalam $hitung dtk",
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                    "${if (t.keputusan == "disetujui") "Disetujui" else "Ditolak"}: ${t.p.pemohon}. Dikirim dalam $hitung detik.",
+                    style = MaterialTheme.typography.bodyMedium, color = Warna.Teks, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { t.tugas.cancel(); tertunda.remove(t.p.id) }) { Text("Urungkan") }
             }
         }
     }) {
-        if (daftar.isNotEmpty()) item { JudulBesar("${daftar.size} menunggu keputusanmu", "Geser kartu ke kanan untuk setujui, ke kiri untuk tolak. Ada 5 detik untuk mengurungkan.") }
-        if (daftar.isEmpty() && tertunda.isEmpty()) item { Kosong("Tidak ada yang menunggu", "Pengajuan tim akan muncul di sini.") }
-        items(daftar, key = { it.objek + it.id }) { p ->
-            Box(Modifier.animateItem()) { KartuGeser(onSetuju = { putuskan(p, "disetujui") }, onTolak = { putuskan(p, "ditolak") }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(p.pemohon, style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
-                    Text(Waktu.relatifIso(p.waktu, w.sesi.waktuSekarang()), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar)
+        if (p == null) Kosong("Tidak ada yang menunggu", "Pengajuan tim akan muncul di sini.")
+        else {
+            // Satu keputusan per layar; bisa digeser ke kanan (setuju) atau ke kiri (tolak).
+            key(p.objek + p.id) {
+                KartuGeser(onSetuju = { putuskan(p, "disetujui") }, onTolak = { putuskan(p, "ditolak") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Inisial(p.pemohon)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(p.pemohon, style = MaterialTheme.typography.titleMedium, color = Warna.Teks)
+                            Text(Waktu.relatifIso(p.waktu, w.sesi.waktuSekarang()), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                        }
+                    }
+                    Text(p.ringkasan, style = MaterialTheme.typography.headlineSmall, color = Warna.Teks, modifier = Modifier.padding(top = 10.dp))
+                    val rentang = listOfNotNull(p.mulai?.let { Waktu.tanggal(it) }, p.selesai?.let { Waktu.tanggal(it) }).distinct().joinToString(" sampai ")
+                    if (rentang.isNotBlank() && p.objek == "requests") Text(rentang, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+                    if (p.detail.isNotBlank()) Text(p.detail, style = MaterialTheme.typography.bodyLarge, color = Warna.TeksRedup)
+                    p.berkas?.let { GambarServer(it, ukuran = 140.dp, modifier = Modifier.padding(top = 8.dp)) }
                 }
-                Text(p.ringkasan, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
-                val rentang = listOfNotNull(p.mulai?.let { Waktu.tanggal(it) }, p.selesai?.let { Waktu.tanggal(it) }).distinct().joinToString(" – ")
-                if (rentang.isNotBlank() && p.objek == "requests") Text(rentang, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-                if (p.detail.isNotBlank()) Text(p.detail, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
-                p.berkas?.let { GambarServer(it, ukuran = 120.dp) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TombolKedua("Tolak", onClick = { putuskan(p, "ditolak") }, modifier = Modifier.weight(1f), warna = Warna.Bahaya)
-                    TombolUtama("Setujui", onClick = { putuskan(p, "disetujui") }, modifier = Modifier.weight(1f))
-                }
-            } }
+            }
+            if (daftar.size > 1) {
+                JudulBagian("Berikutnya")
+                Column { daftar.drop(1).forEach { n -> BarisMenu(null, n.pemohon, n.ringkasan); Pemisah() } }
+            }
         }
-        if (diputuskan.isNotEmpty()) item { Text("${diputuskan.size} keputusan tersimpan dan dikirim.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
+        if (diputuskan.isNotEmpty()) Text("${diputuskan.size} keputusan tersimpan dan dikirim.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
     }
 }
 
@@ -328,13 +330,45 @@ fun LayarPersetujuan() {
 fun LayarJadwal() {
     val nav = LocalNav.current
     val b = beranda() ?: return
-    Layar("Jadwal shift", kembali = nav::kembali) {
-        if (b.jadwal.isEmpty()) item { Kosong("Belum ada jadwal", "Penugasan diatur PM dari Panel Kantor.") }
-        items(b.jadwal) { j ->
+    val w = LocalWadah.current
+    val ctx = LocalContext.current
+    val hariIni = java.time.LocalDate.parse(Waktu.tanggalIso(w.sesi.waktuSekarang(), b.site?.zonaWaktu))
+    val senin = hariIni.minusDays((hariIni.dayOfWeek.value - 1).toLong())
+    var dipilih by rememberSaveable { mutableStateOf(hariIni.toString()) }
+    fun pada(tgl: String) = b.jadwal.filter { it.mulai.take(10) <= tgl && (it.selesai?.take(10) ?: "9999") >= tgl }
+    Layar("Jadwal", kembali = nav::kembali, subjudul = "Minggu ini") {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min").forEachIndexed { i, h ->
+                    val tgl = senin.plusDays(i.toLong())
+                    val aktif = tgl.toString() == dipilih
+                    val ada = pada(tgl.toString()).isNotEmpty()
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (aktif) Warna.Biru else Color.Transparent)
+                            .selectable(aktif, role = Role.Tab) { dipilih = tgl.toString() }.padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(h, style = MaterialTheme.typography.labelSmall, color = if (aktif) Color.White else Warna.TeksSamar)
+                        Text("${tgl.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = if (aktif) Color.White else if (ada) Warna.Teks else Warna.TeksSamar)
+                    }
+                }
+            }
+        }
+        val tugas = pada(dipilih)
+        if (tugas.isEmpty()) item { Kosong("Tidak ada penugasan", "Penugasan diatur PM dari Panel Kantor.") }
+        items(tugas) { j ->
             Kartu {
-                Text(j.siteNama, style = MaterialTheme.typography.titleMedium, color = Warna.Navy)
-                BarisInfo("Periode", "${Waktu.tanggal(j.mulai)}${j.selesai?.let { " – ${Waktu.tanggal(it)}" } ?: " – selesai proyek"}")
-                BarisInfo("Shift", "${j.shift.replaceFirstChar { it.uppercase() }} · ${j.jamMasuk}–${j.jamPulang}")
+                Text(j.siteNama, style = MaterialTheme.typography.titleMedium, color = Warna.Teks)
+                Text("Shift ${j.shift}, ${j.jamMasuk.replace(':', '.')} sampai ${j.jamPulang.replace(':', '.')}", style = MaterialTheme.typography.bodyLarge, color = Warna.TeksRedup)
+                Text("Penugasan ${Waktu.tanggal(j.mulai)} sampai ${j.selesai?.let { Waktu.tanggal(it) } ?: "proyek selesai"}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+            }
+        }
+        b.site?.let { st ->
+            item {
+                BarisMenu(Icons.Outlined.Directions, "Petunjuk arah ke site", st.nama, {
+                    val titik = "${st.lat},${st.lng}"
+                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:$titik?q=$titik(${android.net.Uri.encode(st.nama)})"))) }
+                })
             }
         }
     }
@@ -353,66 +387,43 @@ fun LayarNotifikasi() {
     val belum = b.notifikasi.count { !it.dibaca && dibaca[it.id] != true }
     val kelompok = listOf("semua" to "Semua", "persetujuan" to "Persetujuan", "k3" to "K3", "tugas" to "Tugas")
     fun cocok(k: String) = when (saring) { "semua" -> true; "tugas" -> k !in setOf("persetujuan", "k3"); else -> k == saring }
-    Layar("Notifikasi", kembali = nav::kembali) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                kelompok.forEach { (k, label) ->
-                    val aktif = saring == k
-                    val latar by animateColorAsState(if (aktif) Warna.Biru else Color.White, tween(Gerak.CEPAT), label = "chip")
-                    val teks by animateColorAsState(if (aktif) Color.White else Warna.Teks, tween(Gerak.CEPAT), label = "chipTeks")
-                    Text(
-                        label, style = MaterialTheme.typography.labelMedium, color = teks,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(latar).border(1.dp, if (aktif) Warna.Biru else Warna.Garis, RoundedCornerShape(8.dp))
-                            .selectable(aktif, role = Role.Tab) { saring = k }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (belum == 0) "Semua sudah dibaca" else "$belum belum dibaca", style = MaterialTheme.typography.labelMedium, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
-                if (belum > 0) TextButton(onClick = {
-                    b.notifikasi.forEach { dibaca[it.id] = true }
-                    cakupan.launch { w.repo.antre("notif_baca", "Tandai kabar dibaca", buildJsonObject { put("semua", true) }) }
-                }) { Text("Tandai semua dibaca", color = Warna.Biru) }
-            }
-        }
+    Layar("Notifikasi", kembali = nav::kembali, aksi = {
+        if (belum > 0) TextButton(onClick = {
+            b.notifikasi.forEach { dibaca[it.id] = true }
+            cakupan.launch { w.repo.antre("notif_baca", "Tandai notifikasi dibaca", buildJsonObject { put("semua", true) }) }
+        }) { Text("Tandai dibaca", color = Warna.Biru) }
+    }) {
+        item { DaftarPilih(kelompok, saring, { saring = it }) }
         val tampil = b.notifikasi.filter { cocok(it.kategori) }
-        if (tampil.isEmpty()) item { Kosong("Belum ada kabar di sini", "Persetujuan, tugas, dan peringatan K3 muncul di sini.") }
-        itemsIndexed(tampil, key = { _, n -> n.id }) { i, n ->
+        if (tampil.isEmpty()) item { Kosong("Belum ada notifikasi", "Persetujuan, tugas, dan peringatan K3 muncul di sini.", Icons.Outlined.Notifications) }
+        items(tampil, key = { it.id }) { n ->
             val baru = !n.dibaca && dibaca[n.id] != true
-            val latar by animateColorAsState(if (baru) Color.White else Warna.Latar, tween(Gerak.SEDANG), label = "notif")
-            val sumber = remember { MutableInteractionSource() }
-            Row(
-                Modifier.fillMaxWidth().animateItem().muncul(i).efekTekan(sumber, 0.985f).clip(SudutKartu).background(latar)
-                    .border(1.dp, Warna.Garis, SudutKartu)
-                    .clickable(interactionSource = sumber, indication = id.magflow.fieldops.ui.tema.SorotTekan) {
-                        if (baru) {
-                            dibaca[n.id] = true
-                            cakupan.launch { w.repo.antre("notif_baca", "Baca kabar", buildJsonObject { put("id", n.id) }) }
-                        }
+            Kartu(Modifier.animateItem(), onClick = {
+                if (baru) {
+                    dibaca[n.id] = true
+                    cakupan.launch { w.repo.antre("notif_baca", "Baca notifikasi", buildJsonObject { put("id", n.id) }) }
+                }
+                when (n.kategori) {
+                    "persetujuan" -> nav.buka("persetujuan")
+                    "laporan" -> nav.buka(if (b.profil.siteLead) "periksa" else "laporan")
+                    "k3" -> if (!n.judul.contains("SOS", true)) nav.buka("insiden")
+                }
+            }) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
                         when (n.kategori) {
-                            "persetujuan" -> nav.buka("persetujuan")
-                            "laporan" -> nav.buka(if (b.profil.siteLead) "periksa" else "laporan")
-                            "k3" -> if (n.judul.contains("SOS", true)) Unit else nav.buka("insiden")
-                        }
-                    }.padding(14.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                val (ikon, warna, muda) = when (n.kategori) {
-                    "k3" -> Triple(Icons.Outlined.WarningAmber, Warna.Bahaya, Warna.BahayaMuda)
-                    "persetujuan" -> Triple(Icons.Outlined.TaskAlt, Warna.Aman, Warna.AmanMuda)
-                    "laporan" -> Triple(Icons.AutoMirrored.Outlined.Assignment, Warna.Biru, Warna.BiruMuda)
-                    else -> Triple(Icons.Outlined.Notifications, Warna.TeksRedup, Warna.Latar)
-                }
-                UbinIkon(ikon, 32.dp, warna, muda)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(n.judul, style = MaterialTheme.typography.titleSmall, color = Warna.Teks, fontWeight = if (baru) FontWeight.SemiBold else FontWeight.Medium)
-                    Text(n.isi, style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup)
-                    Text(Waktu.relatifIso(n.dibuat, w.sesi.waktuSekarang()), style = MaterialTheme.typography.labelSmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 4.dp))
-                }
-                AnimatedVisibility(baru, enter = scaleIn(Gerak.pegasLentur()), exit = scaleOut(tween(Gerak.CEPAT)) + fadeOut()) {
-                    Box(Modifier.padding(top = 4.dp).size(8.dp).clip(CircleShape).background(Warna.Biru))
+                            "k3" -> Icons.Outlined.WarningAmber
+                            "persetujuan" -> Icons.Outlined.TaskAlt
+                            "laporan" -> Icons.AutoMirrored.Outlined.Assignment
+                            else -> Icons.Outlined.Notifications
+                        },
+                        null, tint = if (n.kategori == "k3") Warna.Waspada else Warna.Biru, modifier = Modifier.size(24.dp),
+                    )
+                    Column(Modifier.weight(1f).padding(start = 14.dp, end = 10.dp)) {
+                        Text(n.judul, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks, fontWeight = if (baru) FontWeight.SemiBold else FontWeight.Normal)
+                        Text(n.isi, style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup)
+                    }
+                    Text(Waktu.relatifIso(n.dibuat, w.sesi.waktuSekarang()), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
                 }
             }
         }
@@ -441,33 +452,26 @@ fun LayarSlip() {
         onDispose { win?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     if (!terbuka) {
-        Column(
-            Modifier.fillMaxSize().background(Warna.Latar).statusBarsPadding().navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            KepalaLayar("Slip gaji", kembali = nav::kembali)
-            Text(galat ?: "Masukkan PIN untuk membuka slip gaji.", color = if (galat != null) Warna.Bahaya else Warna.TeksRedup, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
-            PapanPin(pin.length, onAngka = { c ->
-                if (pin.length < 6) pin += c
-                if (pin.length == 6) {
-                    if (w.sesi.cekPin(pin)) terbuka = true else { galat = "PIN salah."; Perangkat.getarPeringatan(ctx) }
-                    pin = ""
-                }
-            }, onHapus = { pin = pin.dropLast(1) })
+        LayarGulir("Slip gaji", kembali = nav::kembali, subjudul = "Masukkan PIN untuk membuka.") {
+            Text(galat ?: "", color = Warna.Bahaya, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
+            Box(Modifier.align(Alignment.CenterHorizontally)) {
+                PapanPin(pin.length, onAngka = { c ->
+                    if (pin.length < 6) pin += c
+                    if (pin.length == 6) {
+                        if (w.sesi.cekPin(pin)) terbuka = true else { galat = "PIN salah."; Perangkat.getarPeringatan(ctx) }
+                        pin = ""
+                    }
+                }, onHapus = { pin = pin.dropLast(1) })
+            }
         }
         return
     }
-    Layar("Slip gaji", kembali = nav::kembali) {
-        if (b.slip.isEmpty()) {
-            item { Kosong("Slip belum tersedia", "Slip muncul setelah payroll bulan berjalan dikunci Finance.") }
-            return@Layar
-        }
-        if (b.slip.size > 1) item { Segmen(b.slip.take(3).mapIndexed { i, s -> i to Waktu.bulan(s.bulan) }, pilih, { pilih = it }) }
-        val s = b.slip[pilih.coerceIn(0, b.slip.lastIndex)]
-        item { KartuSlip(s) }
-        item {
-            TombolKedua(if (memuatPdf) "Menyiapkan PDF…" else "Unduh slip PDF", aktif = !memuatPdf && s.bulan != null, onClick = {
-                val bln = s.bulan?.take(7) ?: return@TombolKedua
+    val pilihan = b.slip.getOrNull(pilih.coerceIn(0, (b.slip.size - 1).coerceAtLeast(0)))
+    Layar("Slip gaji", kembali = nav::kembali, subjudul = pilihan?.let { Waktu.bulan(it.bulan) }, bawah = if (pilihan == null) null else {
+        {
+            galatPdf?.let { TeksGalat(it) }
+            TombolKedua(if (memuatPdf) "Menyiapkan PDF…" else "Unduh PDF", ikon = Icons.Outlined.Download, aktif = !memuatPdf && pilihan.bulan != null, onClick = {
+                val bln = pilihan.bulan?.take(7) ?: return@TombolKedua
                 memuatPdf = true
                 galatPdf = null
                 cakupan.launch {
@@ -482,34 +486,39 @@ fun LayarSlip() {
                 }
             })
         }
-        galatPdf?.let { g -> item { TeksGalat(g) } }
-        item { Text("Layar ini tidak bisa direkam atau di-screenshot.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
+    }) {
+        if (pilihan == null) {
+            item { Kosong("Slip belum tersedia", "Slip muncul setelah gaji bulan berjalan dikunci Finance.", Icons.Outlined.Payments) }
+            return@Layar
+        }
+        if (b.slip.size > 1) item { Segmen(b.slip.take(3).mapIndexed { i, x -> i to Waktu.bulan(x.bulan) }, pilih, { pilih = it }) }
+        item { RincianSlip(pilihan) }
+        item { Text("Layar ini tidak bisa direkam atau difoto layar.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
     }
 }
 
 @Composable
-private fun KartuSlip(s: Slip) {
-    Kartu {
-        Text(Waktu.bulan(s.bulan), style = MaterialTheme.typography.titleMedium, color = Warna.Navy)
-        BarisInfo("Hari masuk", "${s.hariMasuk} hari (${s.hariDiSite} di site)")
-        BarisInfo("Lembur", "${s.lemburJam} jam")
-        if (s.hariSppd > 0) BarisInfo("SPPD", "${s.hariSppd} hari")
-        Pemisah()
-        BarisInfo("Gaji pokok / upah", Waktu.rupiah(s.gajiPokok))
-        BarisInfo("Tunjangan", Waktu.rupiah(s.tunjangan))
-        if (s.uangMakan > 0) BarisInfo("Uang makan", Waktu.rupiah(s.uangMakan))
-        if (s.transport > 0) BarisInfo("Transport", Waktu.rupiah(s.transport))
-        BarisInfo("Lembur", Waktu.rupiah(s.lembur))
-        if (s.sppd > 0) BarisInfo("Uang SPPD", Waktu.rupiah(s.sppd))
-        if (s.bonus > 0) BarisInfo("Bonus", Waktu.rupiah(s.bonus))
-        Pemisah()
-        BarisInfo("BPJS", "− " + Waktu.rupiah(s.potonganBpjs))
-        if (s.pph21 > 0) BarisInfo("PPh 21", "− " + Waktu.rupiah(s.pph21))
-        if (s.potonganKasbon > 0) BarisInfo("Cicilan kasbon", "− " + Waktu.rupiah(s.potonganKasbon))
-        if (s.potonganLain > 0) BarisInfo("Potongan lain", "− " + Waktu.rupiah(s.potonganLain))
-        Pemisah()
-        BarisInfo("Diterima", Waktu.rupiah(s.bersih), tebal = true)
-        s.catatan?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar) }
+private fun RincianSlip(s: Slip) {
+    val tambah = listOf(
+        Triple("Gaji pokok atau upah", "${s.hariMasuk} hari masuk, ${s.hariDiSite} di site", s.gajiPokok),
+        Triple("Tunjangan", null, s.tunjangan),
+        Triple("Uang makan", null, s.uangMakan),
+        Triple("Transport", null, s.transport),
+        Triple("Lembur", "${s.lemburJam} jam", s.lembur),
+        Triple("Uang SPPD", "${s.hariSppd} hari", s.sppd),
+        Triple("Bonus", null, s.bonus),
+    ).filter { it.third > 0 }
+    val potong = listOf("BPJS" to s.potonganBpjs, "PPh 21" to s.pph21, "Cicilan kasbon" to s.potonganKasbon, "Potongan lain" to s.potonganLain).filter { it.second > 0 }
+    Column {
+        AngkaUtama("Diterima", Waktu.rupiah(s.bersih), s.catatan)
+        Spacer(Modifier.height(16.dp))
+        JudulBagian("Pendapatan")
+        tambah.forEach { (l, k, n) -> BarisMenu(null, l, k) { Text(Waktu.rupiah(n), style = MaterialTheme.typography.bodyLarge, color = Warna.Teks) }; Pemisah() }
+        if (potong.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            JudulBagian("Potongan")
+            potong.forEach { (l, n) -> BarisMenu(null, l) { Text("-" + Waktu.rupiah(n), style = MaterialTheme.typography.bodyLarge, color = Warna.Teks) }; Pemisah() }
+        }
     }
 }
 
@@ -528,35 +537,42 @@ fun LayarKartu() {
         win?.attributes = win?.attributes?.apply { screenBrightness = 1f }
         onDispose { win?.attributes = win?.attributes?.apply { screenBrightness = awal ?: -1f } }
     }
-    LayarGulir("Kartu karyawan", kembali = nav::kembali) {
-        Column(
-            Modifier.fillMaxWidth().clip(SudutKartu).background(Color.White),
-        ) {
-            Column(Modifier.fillMaxWidth().background(Warna.Navy).padding(20.dp)) {
-                Text("PT. Magflow Elektrindo Persada", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
-                Spacer(Modifier.height(10.dp))
-                Text(b.profil.nama, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                Text(listOfNotNull(b.profil.jabatan, nik).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+    IkonStatusPutih()
+    Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState())) {
+        Box {
+            LatarFoto(Modifier.fillMaxWidth().height(300.dp)) {
+                Row(Modifier.statusBarsPadding().padding(start = 10.dp)) { TombolBulat(Icons.AutoMirrored.Outlined.ArrowBack, "Kembali", nav::kembali) }
             }
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 64.dp).fillMaxWidth().bayangKartu().clip(SudutKartu).background(Color.White).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(id.magflow.fieldops.R.drawable.logo_magflow), contentDescription = "Magflow", modifier = Modifier.width(52.dp).height(26.dp))
+                    Spacer(Modifier.weight(1f))
+                    Lencana("Aktif", Nada.AMAN)
+                }
                 if (nik != null) {
                     val qr = remember(nik) { Qr.buat(w.api.urlKartu(nik)).asImageBitmap() }
-                    Image(qr, contentDescription = "QR kartu karyawan $nik", modifier = Modifier.fillMaxWidth(0.75f).aspectRatio(1f))
-                    Text("Pindai untuk memeriksa status & sertifikat", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 8.dp))
+                    Image(qr, contentDescription = "QR kartu karyawan $nik", modifier = Modifier.padding(top = 14.dp).fillMaxWidth(0.72f).aspectRatio(1f))
                 } else {
-                    Pesan("NIK belum diisi HR, kartu belum bisa diverifikasi.", Nada.WASPADA)
+                    Box(Modifier.padding(vertical = 24.dp)) { Pesan("NIK belum diisi HR, jadi kartu belum bisa diperiksa lewat QR.", Nada.WASPADA) }
                 }
+                Text(b.profil.nama, style = MaterialTheme.typography.headlineSmall, color = Warna.Teks, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+                b.profil.jabatan?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup) }
+                nik?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksSamar) }
             }
         }
-        if (b.sertifikat.isNotEmpty()) {
-            JudulBagian("Sertifikat")
-            b.sertifikat.forEach { s ->
-                Kartu {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.jenis, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp).navigationBarsPadding()) {
+            if (nik != null) Text("Pindai QR untuk memeriksa status dan sertifikat.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+            if (b.sertifikat.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                JudulBagian("Sertifikat")
+                b.sertifikat.forEach { s ->
+                    BarisMenu(null, s.jenis, listOfNotNull(s.nomor, s.berlakuSampai?.let { "sampai ${Waktu.tanggal(it)}" }).joinToString(", ").ifBlank { null }) {
                         Lencana(if (s.berlaku) "Berlaku" else "Kedaluwarsa", if (s.berlaku) Nada.AMAN else Nada.BAHAYA)
                     }
-                    Text(listOfNotNull(s.nomor, s.berlakuSampai?.let { "s.d. ${Waktu.tanggal(it)}" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                    Pemisah()
                 }
             }
         }
@@ -580,15 +596,30 @@ fun LayarBantuan() {
     val w = LocalWadah.current
     val nav = LocalNav.current
     var buka by remember { mutableStateOf<Int?>(null) }
+    val b = beranda()
     LayarGulir("Bantuan", kembali = nav::kembali) {
+        b?.pengumuman?.takeIf { it.isNotEmpty() }?.let { daftar ->
+            JudulBagian("Pengumuman")
+            daftar.forEach { p ->
+                Kartu {
+                    Text(p.judul, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Warna.Teks)
+                    Text(p.isi, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+                    Text(Waktu.tanggal(p.tanggal.take(10)), style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+                }
+            }
+            JudulBagian("Panduan")
+        }
         TANYA.forEachIndexed { i, (t, j) ->
             Kartu(onClick = { buka = if (buka == i) null else i }) {
-                Text(t, style = MaterialTheme.typography.titleSmall, color = Warna.Navy)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Warna.Teks, modifier = Modifier.weight(1f))
+                    Icon(if (buka == i) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Warna.TeksSamar, modifier = Modifier.size(22.dp))
+                }
                 if (buka == i) Text(j, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
             }
         }
         JudulBagian("Info untuk HR")
-        Kartu {
+        Column {
             BarisInfo("Versi aplikasi", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             BarisInfo("HP", w.sesi.namaPerangkat)
             BarisInfo("ID perangkat", w.sesi.perangkatId.takeLast(8).uppercase())
@@ -622,48 +653,34 @@ fun LayarAkun(mulaiKeluar: Boolean = false) {
         return
     }
 
-    Layar("Akun", kembali = nav::kembali) {
-        item {
-            Kartu {
-                Text(b.profil.nama, style = MaterialTheme.typography.titleLarge, color = Warna.Navy)
-                Text(listOfNotNull(b.profil.jabatan, b.profil.nik).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
-                BarisInfo("Nomor HP", b.profil.noHp)
-                b.profil.email?.let { BarisInfo("Email", it) }
-                b.site?.let { BarisInfo("Site", it.nama) }
-                BarisInfo("Sisa cuti", "${b.profil.sisaCuti} hari")
+    LayarGulir(b.profil.nama, kembali = nav::kembali, subjudul = listOfNotNull(b.profil.jabatan, b.profil.nik?.let { "NIK $it" }).joinToString(", ").ifBlank { null }) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+            Inisial(b.profil.nama, 64.dp)
+            Column(Modifier.padding(start = 16.dp)) {
+                Text(b.profil.noHp, style = MaterialTheme.typography.bodyLarge, color = Warna.Teks)
+                b.profil.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup) }
+                b.site?.let { Text(it.nama, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup) }
             }
         }
-        item {
-            GrupMenu {
-                BarisMenu(Icons.Outlined.Badge, "Kartu karyawan", "QR verifikasi", { nav.buka("kartu") })
-                Pemisah(); BarisMenu(Icons.Outlined.Payments, "Slip gaji", null, { nav.buka("slip") })
-                Pemisah(); BarisMenu(Icons.Outlined.CalendarMonth, "Jadwal shift", null, { nav.buka("jadwal") })
-                Pemisah(); BarisMenu(Icons.Outlined.Inventory2, "Antrean kiriman", null, { nav.buka("antrean") })
-            }
+        GrupMenu {
+            BarisMenu(Icons.Outlined.Badge, "Kartu karyawan", null, { nav.buka("kartu") }); Pemisah()
+            BarisMenu(Icons.Outlined.Payments, "Slip gaji", null, { nav.buka("slip") }); Pemisah()
+            BarisMenu(Icons.Outlined.CalendarMonth, "Jadwal", null, { nav.buka("jadwal") }); Pemisah()
+            BarisMenu(Icons.Outlined.Inventory2, "Antrean kiriman", null, { nav.buka("antrean") }); Pemisah()
+            BarisMenu(Icons.Outlined.BeachAccess, "Sisa cuti") { Text("${b.profil.sisaCuti} hari", style = MaterialTheme.typography.bodyLarge, color = Warna.TeksRedup) }
         }
-        item { JudulBagian("Pengaturan") }
-        item {
-            GrupMenu {
-                BarisMenu(Icons.Outlined.WbSunny, "Mode lapangan", "Huruf lebih besar & kontras tinggi untuk di bawah terik", { w.sesi.setModeLapangan(!lapangan) }) {
-                    Switch(lapangan, { w.sesi.setModeLapangan(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Warna.Biru))
-                }
-                if (bisaBiometrik) {
-                    Pemisah()
-                    BarisMenu(Icons.Outlined.Fingerprint, "Buka dengan sidik jari", null, { biometrik = !biometrik; w.sesi.biometrikAktif = biometrik }) {
-                        Switch(biometrik, { biometrik = it; w.sesi.biometrikAktif = it }, colors = SwitchDefaults.colors(checkedTrackColor = Warna.Biru))
-                    }
-                }
-                Pemisah()
-                BarisMenu(Icons.Outlined.Face, "Wajah terdaftar", "${b.profil.wajahTerdaftar.size.coerceAtLeast(w.sesi.wajahTersimpan().size)} dari 3 sudut · daftar ulang lewat HR", {})
+        JudulBagian("Pengaturan")
+        GrupMenu {
+            BarisSaklar("Mode lapangan", lapangan, { w.sesi.setModeLapangan(it) }, "Huruf besar dan kontras tinggi")
+            if (bisaBiometrik) BarisSaklar("Buka dengan sidik jari", biometrik, { biometrik = it; w.sesi.biometrikAktif = it })
+            BarisMenu(null, "Wajah terdaftar", "Daftar ulang lewat HR") {
+                Text("${b.profil.wajahTerdaftar.size.coerceAtLeast(w.sesi.wajahTersimpan().size)} dari 3 arah", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
             }
+            Pemisah()
+            BarisMenu(null, "Bantuan", null, { nav.buka("bantuan") }); Pemisah()
+            BarisMenu(null, "Keluar", null, { konfirmasiKeluar = true }, warna = Warna.Bahaya, kanan = {})
         }
-        item {
-            GrupMenu {
-                BarisMenu(Icons.AutoMirrored.Outlined.HelpOutline, "Bantuan", null, { nav.buka("bantuan") })
-                Pemisah(); BarisMenu(Icons.AutoMirrored.Outlined.Logout, "Keluar", null, { konfirmasiKeluar = true })
-            }
-        }
-        item { Text("Magflow FieldOps ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 8.dp)) }
+        Text("FieldOps ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
     }
 }
 
@@ -681,7 +698,7 @@ fun LayarAntrean() {
     var belumTembus by remember { mutableStateOf(false) }
     val sub = when {
         menunggu == 0 -> "Semua data sudah terkirim"
-        belumTembus -> "$menunggu belum terkirim. Server belum terjangkau, dicoba lagi otomatis"
+        belumTembus -> "$menunggu belum terkirim. Dicoba lagi otomatis saat ada sinyal"
         else -> "$menunggu belum terkirim"
     }
     Layar("Antrean kiriman", kembali = nav::kembali, subjudul = sub, bawah = if (menunggu == 0) null else {
@@ -707,13 +724,13 @@ private fun BarisKiriman(k: Kiriman, onUlang: () -> Unit, onHapus: () -> Unit) {
             Text(k.judul, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             when (k.status) {
                 StatusKirim.TERKIRIM -> Lencana("Terkirim", Nada.AMAN)
-                StatusKirim.MENGIRIM -> Lencana("Sedang dikirim", Nada.INFO)
+                StatusKirim.MENGIRIM -> Lencana("Mengirim", Nada.INFO)
                 StatusKirim.GAGAL -> Lencana("Gagal", Nada.BAHAYA)
-                else -> Lencana("Tersimpan di HP", Nada.WASPADA)
+                else -> Lencana("Menunggu", Nada.WASPADA)
             }
         }
         Text(
-            "Dibuat ${Waktu.relatif(k.dibuat)}" + (k.terkirim?.let { " · terkirim ${Waktu.relatif(it)}" } ?: "") + if (k.percobaan > 0 && k.status != StatusKirim.TERKIRIM) " · dicoba ${k.percobaan}×" else "",
+            "Dibuat ${Waktu.relatif(k.dibuat)}" + (k.terkirim?.let { ", terkirim ${Waktu.relatif(it)}" } ?: "") + if (k.percobaan > 0 && k.status != StatusKirim.TERKIRIM) ", dicoba ${k.percobaan} kali" else "",
             style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar,
         )
         k.galat?.let { if (k.status != StatusKirim.TERKIRIM) Text(it, style = MaterialTheme.typography.bodySmall, color = if (k.status == StatusKirim.GAGAL) Warna.Bahaya else Warna.Waspada) }
@@ -726,3 +743,10 @@ private fun BarisKiriman(k: Kiriman, onUlang: () -> Unit, onHapus: () -> Unit) {
     }
 }
 
+/** Lingkaran berisi huruf depan nama. */
+@Composable
+fun Inisial(nama: String, ukuran: androidx.compose.ui.unit.Dp = 42.dp) {
+    Box(Modifier.size(ukuran).background(Warna.BiruMuda, CircleShape), contentAlignment = Alignment.Center) {
+        Text(inisial(nama), style = if (ukuran > 50.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Warna.Biru)
+    }
+}

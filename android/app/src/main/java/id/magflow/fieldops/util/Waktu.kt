@@ -56,4 +56,6 @@ object Waktu {
         iso?.let { instan(it) }?.let { relatif(it.toEpochMilli(), sekarang) } ?: ""
 
     fun rupiah(n: Long): String = "Rp" + NumberFormat.getIntegerInstance(id).format(n)
+    /** 2.0 tampil "2", 2.5 tampil "2,5". */
+    fun angka(n: Double): String = NumberFormat.getNumberInstance(id).apply { maximumFractionDigits = 2 }.format(n)
 }

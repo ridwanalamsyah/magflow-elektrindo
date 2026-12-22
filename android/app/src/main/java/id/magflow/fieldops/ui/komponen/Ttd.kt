@@ -3,7 +3,6 @@ package id.magflow.fieldops.ui.komponen
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,11 +72,11 @@ fun rememberTtd() = remember { KeadaanTtd() }
 fun KanvasTtd(keadaan: KeadaanTtd, label: String) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = Warna.TeksRedup, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.titleMedium, color = Warna.Teks, modifier = Modifier.weight(1f))
             TextButton(onClick = { keadaan.bersihkan() }, enabled = keadaan.goresan.isNotEmpty()) { Text("Ulangi") }
         }
         Box(
-            Modifier.fillMaxWidth().height(180.dp).clip(SudutKartu).background(Color.White).border(1.dp, Warna.GarisTegas, SudutKartu)
+            Modifier.fillMaxWidth().height(180.dp).clip(SudutKartu).background(Warna.Isi)
                 .semantics { contentDescription = "Area tanda tangan. Gores dengan jari." }
                 .onSizeChanged { keadaan.ukuran = it }
                 .pointerInput(Unit) {
@@ -100,7 +99,7 @@ fun KanvasTtd(keadaan: KeadaanTtd, label: String) {
                         drawPath(p, Warna.Navy, style = gaya)
                     }
                 }
-                drawLine(Warna.Garis, Offset(24.dp.toPx(), size.height - 36.dp.toPx()), Offset(size.width - 24.dp.toPx(), size.height - 36.dp.toPx()), 1.dp.toPx())
+                drawLine(Warna.GarisTegas, Offset(24.dp.toPx(), size.height - 36.dp.toPx()), Offset(size.width - 24.dp.toPx(), size.height - 36.dp.toPx()), 1.dp.toPx())
             }
         }
         Text("Tanda tangan disimpan sebagai gambar dan dilampirkan pada dokumen.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, modifier = Modifier.padding(top = 6.dp))

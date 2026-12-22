@@ -6,12 +6,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <!-- Jendela awal sebelum Compose menggambar: navy, sama dengan layar pembuka, supaya tidak berkedip terang. -->
+    <!-- Jendela awal sebelum Compose menggambar: terang, sama dengan layar pembuka, supaya tidak berkedip. -->
     <style name="Theme.Magflow.Buka" parent="Theme.Magflow">
-        <item name="android:windowBackground">@color/navy</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/pembuka</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
     <color name="navy">#0B1A33</color>
-    <color name="latar">#F4F4F5</color>
+    <color name="latar">#FFFFFF</color>
+    <color name="pembuka">#F7F9FE</color>
     <color name="ikon_latar">#FFFFFF</color>
 </resources>

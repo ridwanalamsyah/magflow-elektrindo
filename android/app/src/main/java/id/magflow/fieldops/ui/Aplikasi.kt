@@ -4,29 +4,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.navigation.NavGraphBuilder
-import id.magflow.fieldops.ui.tema.Kategori
 import id.magflow.fieldops.ui.tema.LocalLingkupLayar
 import id.magflow.fieldops.ui.tema.LocalRuteLayar
 import id.magflow.fieldops.ui.tema.LocalDiTab
 import id.magflow.fieldops.ui.komponen.LayarPembuka
 import id.magflow.fieldops.ui.komponen.Pembuka
 import id.magflow.fieldops.ui.tema.LocalTransisiBersama
-import id.magflow.fieldops.ui.tema.ikonBersama
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -46,9 +31,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -59,18 +41,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.ui.draw.clip
 import id.magflow.fieldops.ui.tema.efekTekan
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.ui.draw.drawBehind
 import androidx.navigation.NavBackStackEntry
 import id.magflow.fieldops.ui.tema.Gerak
 import id.magflow.fieldops.ui.tema.LocalGerakDikurangi
@@ -132,8 +108,7 @@ fun Aplikasi(w: Wadah, bukaDari: MutableStateFlow<String?>, onAktif: () -> Unit)
             StatusSesi.AKTIF -> Aktif(w, bukaDari, onAktif)
         }
         if (pembuka) LayarPembuka { Pembuka.sudah = true; pembuka = false }
-        // Jendela dibuka navy (sama dengan pembuka); kembalikan ke warna latar setelah pembuka selesai
-        // agar celah saat keyboard muncul tidak berwarna gelap.
+        // Jendela dibuka dengan warna pembuka; kembalikan ke putih setelah pembuka selesai.
         val aktivitas = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
         LaunchedEffect(pembuka) { if (!pembuka) aktivitas?.window?.setBackgroundDrawableResource(id.magflow.fieldops.R.color.latar) }
         }
@@ -201,58 +176,32 @@ private val TAB = listOf(
 )
 private val RUTE_TAB = TAB.map { it.rute }.toSet()
 
-/**
- * Tab bar menempel di bawah: lima tab setara (Absen jadi tab biasa, bukan lingkaran menonjol).
- * Garis biru tipis di puncak meluncur dengan pegas ke tab aktif; ikon berganti terisi dan memantul.
- * Titik oranye statis di ikon Absen menandai belum absen hari ini.
- */
+/** Menu bawah: empat tab berjarak sama; tab aktif berikon penuh warna biru. */
 @Composable
-private fun BilahTab(rute: String?, perluAbsen: Boolean, pilih: (String) -> Unit, absen: () -> Unit) {
-    val slot = listOf(TAB[0].rute, TAB[1].rute, "absen", TAB[2].rute, TAB[3].rute)
-    val indeks = slot.indexOf(rute)
-    val dikurangi = LocalGerakDikurangi.current
-    val posisi by animateFloatAsState(indeks.coerceAtLeast(0).toFloat(), if (dikurangi) tween(0) else spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "garisTab")
-    Box(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
+private fun BilahTab(rute: String?, pilih: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Warna.Garis))
-        BoxWithConstraints(Modifier.fillMaxWidth().height(62.dp)) {
-            val lebarSlot = maxWidth / 5
-            if (indeks >= 0) {
-                Box(Modifier.offset(x = lebarSlot * posisi + lebarSlot / 2 - 14.dp).size(28.dp, 2.dp).clip(RoundedCornerShape(1.dp)).background(Warna.Biru))
-            }
-            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-                TAB.take(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
-                ItemTab(TAB_ABSEN, false, Modifier.weight(1f), titik = perluAbsen, onClick = absen)
-                TAB.drop(2).forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
-            }
+        Row(Modifier.fillMaxWidth().height(63.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            TAB.forEach { ItemTab(it, rute == it.rute, Modifier.weight(1f)) { pilih(it.rute) } }
         }
     }
 }
 
-private val TAB_ABSEN = Tab("absen", "Absen", Icons.Rounded.Fingerprint, Icons.Rounded.Fingerprint)
-
 @Composable
-private fun ItemTab(t: Tab, aktif: Boolean, modifier: Modifier, titik: Boolean = false, onClick: () -> Unit) {
-    val dikurangi = LocalGerakDikurangi.current
-    val pantul = remember { Animatable(1f) }
-    LaunchedEffect(aktif) {
-        if (aktif && !dikurangi) { pantul.snapTo(0.8f); pantul.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
-    }
-    val warna by animateColorAsState(if (aktif) Warna.Biru else Color(0xFF8A96A8), tween(Gerak.CEPAT), label = "warnaTab")
+private fun ItemTab(t: Tab, aktif: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val warna by animateColorAsState(if (aktif) Warna.Biru else Warna.TeksSamar, tween(Gerak.CEPAT), label = "warnaTab")
     val sumber = remember { MutableInteractionSource() }
     Column(
-        modifier.fillMaxHeight().efekTekan(sumber, 0.9f).selectable(aktif, interactionSource = sumber, indication = null, role = Role.Tab, onClick = onClick),
+        modifier.fillMaxHeight().efekTekan(sumber, 0.94f).selectable(aktif, interactionSource = sumber, indication = null, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box {
-            AnimatedContent(aktif, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "ikonTab") { a ->
-                Icon(if (a) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = pantul.value; scaleY = pantul.value }.then(if (t.rute == "absen") Modifier.ikonBersama("absen") else Modifier))
-            }
-            if (titik) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(9.dp).clip(CircleShape).background(Color(0xFFF59E0B)).border(1.5.dp, Color.White, CircleShape))
+        AnimatedContent(aktif, transitionSpec = { fadeIn(tween(Gerak.CEPAT)) togetherWith fadeOut(tween(Gerak.TEKAN)) }, label = "ikonTab") { a ->
+            Icon(if (a) t.ikonAktif else t.ikon, null, tint = warna, modifier = Modifier.size(24.dp))
         }
         Text(
-            t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
+            t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, lineHeight = 14.sp),
             fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
-            color = warna, modifier = Modifier.padding(top = 3.dp),
+            color = warna, modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -317,6 +266,7 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                     layar("laporan/{id}") { LayarLaporan(it.arguments?.getString("id")) }
                     layar("periksa") { LayarPeriksa() }
                     layar("absen_tim") { LayarAbsenTim() }
+                    layar("permintaan") { LayarPermintaan() }
                     layar("timesheet") { LayarTimesheet() }
                     layar("temuan") { LayarTemuan() }
                     layar("fit") { LayarFitToWork() }
@@ -344,10 +294,8 @@ private fun Utama(bukaDari: MutableStateFlow<String?>) {
                 } }
             }
             if (tabAktif) {
-                // Tanpa denyut di tombol Absen: ikon tetap polos.
-                val perluAbsen = false
                 Box(Modifier.align(Alignment.BottomCenter)) {
-                    BilahTab(rute, perluAbsen, pilih = { navApi.tab(it) }, absen = { navApi.buka("absen") })
+                    BilahTab(rute, pilih = { navApi.tab(it) })
                 }
             }
         }

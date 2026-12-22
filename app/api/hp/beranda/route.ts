@@ -86,6 +86,8 @@ export const GET = tangani(async (req: Request) => {
     hadirSite,
     kasbonSaya,
     danaSite,
+    pengumuman,
+    minta,
   ] = await Promise.all([
     site ? ambilCuaca(site.lat, site.lng) : Promise.resolve(null),
     sb.from("attendance").select("id, jenis, waktu_server, status, dalam_area").eq("employee_id", saya).gte("waktu_server", awalHari.toISOString()).order("waktu_server"),
@@ -111,6 +113,8 @@ export const GET = tangani(async (req: Request) => {
     site && lead
       ? sb.from("dana_operasional").select("id, tanggal, keperluan, rincian, nominal, status, catatan_penyetuju, realisasi, diajukan_oleh").eq("site_id", siteId).order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
+    sb.from("announcements").select("id, judul, isi, penting, project_id, sampai, created_at").order("created_at", { ascending: false }).limit(20),
+    sb.from("material_requests").select("id, nomor, dibutuhkan, barang, status, alasan, created_at").eq("diminta_oleh", saya).order("created_at", { ascending: false }).limit(20),
   ]);
   const kasbonSisa = new Map<string, number>();
   await Promise.all(
@@ -316,6 +320,14 @@ export const GET = tangani(async (req: Request) => {
       id: x.id, tanggal: x.tanggal, keperluan: x.keperluan, nominal: x.nominal, status: x.status,
       catatan: x.catatan_penyetuju ?? null, realisasi: x.realisasi ?? null, milikSaya: x.diajukan_oleh === saya,
       jumlahRincian: Array.isArray(x.rincian) ? (x.rincian as unknown[]).length : 0,
+    })),
+    pengumuman: ((pengumuman.data ?? []) as Baris[])
+      .filter((p) => (!p.sampai || String(p.sampai) >= hariIni) && (!p.project_id || p.project_id === site?.projectId))
+      .slice(0, 5)
+      .map((p) => ({ id: p.id, judul: p.judul, isi: p.isi, penting: Boolean(p.penting), tanggal: p.created_at })),
+    permintaanBarang: ((minta.data ?? []) as Baris[]).map((m) => ({
+      id: m.id, nomor: m.nomor, tanggal: m.created_at, dibutuhkan: m.dibutuhkan ?? null, status: m.status, alasan: m.alasan ?? null,
+      barang: Array.isArray(m.barang) ? m.barang : [],
     })),
     bisaAjukanDana: site ? punyaPeran(ctx, ["site_lead", "pm", "direktur"], site.projectId) : false,
   });

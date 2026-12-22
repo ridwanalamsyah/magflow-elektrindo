@@ -30,13 +30,62 @@ export function ringkasPetir(perJam: { jam: string; kode: number }[]): string | 
   return `Potensi hujan petir ${awal}–${akhir}. Hentikan pekerjaan di switchyard dan area terbuka saat petir aktif.`;
 }
 
+const SEGAR_MS = 20 * 60_000;
+const BASI_MS = 3 * 3_600_000;
+type Simpanan = { waktu: number; data: CuacaSite };
+const ingatan = new Map<string, Simpanan>();
+
+/** Cache Cloudflare per lokasi data center; tidak ada saat pengujian di Node. */
+const gudang = () => (globalThis as { caches?: { default?: Cache } }).caches?.default ?? null;
+const alamat = (kunci: string) => `https://cuaca.magflow.internal/${kunci}`;
+
+async function bacaSimpanan(kunci: string): Promise<Simpanan | null> {
+  const lokal = ingatan.get(kunci);
+  if (lokal) return lokal;
+  try {
+    const r = await gudang()?.match(alamat(kunci));
+    return r ? ((await r.json()) as Simpanan) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function tulisSimpanan(kunci: string, isi: Simpanan) {
+  if (ingatan.size > 200) ingatan.clear();
+  ingatan.set(kunci, isi);
+  try {
+    await gudang()?.put(alamat(kunci), new Response(JSON.stringify(isi), { headers: { "Cache-Control": `max-age=${BASI_MS / 1000}` } }));
+  } catch {
+    // Simpanan hanya membantu; tanpa cache prakiraan tetap diambil langsung.
+  }
+}
+
+/**
+ * Prakiraan site. Bila penyedia menolak atau lambat, prakiraan terakhir (paling lama 3 jam)
+ * tetap dipakai dengan jam yang sudah lewat dibuang.
+ */
 export async function ambilCuaca(lat: number, lng: number): Promise<CuacaSite | null> {
+  const kunci = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const simpanan = await bacaSimpanan(kunci);
+  const umur = simpanan ? Date.now() - simpanan.waktu : Infinity;
+  if (simpanan && umur < SEGAR_MS) return simpanan.data;
+  const baru = await mintaCuaca(lat, lng);
+  if (baru) {
+    await tulisSimpanan(kunci, { waktu: Date.now(), data: baru });
+    return baru;
+  }
+  if (!simpanan || umur > BASI_MS) return null;
+  const perJam = simpanan.data.perJam.slice(Math.floor(umur / 3_600_000));
+  return { ...simpanan.data, perJam, peringatanPetir: ringkasPetir(perJam) };
+}
+
+async function mintaCuaca(lat: number, lng: number): Promise<CuacaSite | null> {
   try {
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
       `&current=temperature_2m,weather_code&hourly=weather_code,precipitation_probability` +
       `&forecast_hours=12&timezone=auto`;
-    const res = await fetch(url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(4000) });
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const j = (await res.json()) as {
       current: { temperature_2m: number; weather_code: number };

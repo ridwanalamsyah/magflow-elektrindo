@@ -1,5 +1,8 @@
 package id.magflow.fieldops.ui.layar
 
+import id.magflow.fieldops.ui.komponen.AngkaUtama
+import id.magflow.fieldops.ui.komponen.IsianNominal
+import id.magflow.fieldops.ui.komponen.JudulBagian
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -26,10 +29,8 @@ import id.magflow.fieldops.ui.LocalWadah
 import id.magflow.fieldops.ui.SuksesKiriman
 import id.magflow.fieldops.ui.beranda
 import id.magflow.fieldops.ui.rememberPengirim
-import id.magflow.fieldops.ui.komponen.BarisInfo
 import id.magflow.fieldops.ui.komponen.Isian
 import id.magflow.fieldops.ui.komponen.IsianTanggal
-import id.magflow.fieldops.ui.komponen.JudulBagian
 import id.magflow.fieldops.ui.komponen.Kartu
 import id.magflow.fieldops.ui.komponen.Kosong
 import id.magflow.fieldops.ui.komponen.Layar
@@ -39,7 +40,6 @@ import id.magflow.fieldops.ui.komponen.LencanaStatus
 import id.magflow.fieldops.ui.komponen.Nada
 import id.magflow.fieldops.ui.komponen.Pesan
 import id.magflow.fieldops.ui.komponen.Segmen
-import id.magflow.fieldops.ui.komponen.TombolKedua
 import id.magflow.fieldops.ui.komponen.TombolTahan
 import id.magflow.fieldops.ui.komponen.TombolUtama
 import id.magflow.fieldops.ui.tema.Warna
@@ -77,7 +77,7 @@ fun LayarKasbon() {
     val dibatalkan = remember { mutableStateMapOf<String, Boolean>() }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Kasbon diajukan", "${Waktu.rupiah(nominal.toLongOrNull() ?: 0)} · menunggu persetujuan HR atau Finance.", onSelesai = nav::kembali)
+        SuksesKiriman(id, "Kasbon diajukan", "${Waktu.rupiah(nominal.toLongOrNull() ?: 0)}, menunggu persetujuan HR atau Finance.", onSelesai = nav::kembali)
         return
     }
     if (baru) {
@@ -90,25 +90,24 @@ fun LayarKasbon() {
                 })
             })
         }) {
-            Isian(nominal, { nominal = it.filter(Char::isDigit).take(8) }, "Nominal", papanKetik = KeyboardType.Number, akhiran = n?.let { Waktu.rupiah(it) }, petunjuk = "Minimal Rp50.000")
-            Text("Dicicil dari gaji selama", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
+            IsianNominal(nominal, { nominal = it.take(8) }, "Nominal, minimal Rp50.000")
+            JudulBagian("Dicicil dari gaji selama")
             Segmen(TENOR, tenor, { tenor = it })
-            if (cicil != null && cicil > 0) Pesan("Potongan gaji ${Waktu.rupiah(cicil)} per bulan selama $tenor bulan, mulai periode payroll berikutnya setelah disetujui.", Nada.INFO)
+            if (cicil != null && cicil > 0) Pesan("Potongan gaji ${Waktu.rupiah(cicil)} per bulan selama $tenor bulan, mulai gaji berikutnya setelah disetujui.", Nada.INFO)
             Isian(alasan, { alasan = it }, "Keperluan", baris = 3)
         }
         return
     }
     val berjalan = b.kasbonSaya.filter { it.status == "disetujui" }
-    Layar("Kasbon", kembali = nav::kembali, bawah = { TombolUtama("Ajukan kasbon", onClick = { baru = true; nominal = ""; tenor = 1; alasan = "" }) }) {
+    Layar("Kasbon", kembali = nav::kembali, subjudul = "Dipotong dari gaji tiap bulan", bawah = { TombolUtama("Ajukan kasbon", onClick = { baru = true; nominal = ""; tenor = 1; alasan = "" }) }) {
         if (berjalan.isNotEmpty()) {
             item {
-                Kartu {
-                    Text("Sisa kasbon", style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup)
-                    Text(Waktu.rupiah(berjalan.sumOf { it.sisa ?: it.nominal }), style = MaterialTheme.typography.headlineSmall, color = Warna.Navy)
-                    Text("Dipotong ${Waktu.rupiah(berjalan.sumOf { it.cicilan })} per bulan dari gaji", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
-                }
+                val sisa = berjalan.sumOf { it.sisa ?: it.nominal }
+                val awal = berjalan.sumOf { it.nominal }.coerceAtLeast(1)
+                AngkaUtama("Sisa pinjaman", Waktu.rupiah(sisa), "Dipotong ${Waktu.rupiah(berjalan.sumOf { it.cicilan })} per bulan", progres = 1f - sisa.toFloat() / awal)
             }
         }
+        if (b.kasbonSaya.isNotEmpty()) item { JudulBagian("Riwayat") }
         if (b.kasbonSaya.isEmpty()) item { Kosong("Belum ada kasbon", "Kasbon yang disetujui dipotong otomatis dari gaji.") }
         items(b.kasbonSaya, key = { it.id }) { k ->
             val batal = dibatalkan[k.id] == true
@@ -117,14 +116,14 @@ fun LayarKasbon() {
                     Text(Waktu.rupiah(k.nominal), style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
                     if (batal) LencanaStatus("dibatalkan") else StatusKasbon(k)
                 }
-                Text("${Waktu.tanggal(k.tanggal)} · ${k.tenor} bulan · ${k.alasan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${Waktu.tanggal(k.tanggal)}, ${k.tenor} kali potong, ${k.alasan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (k.status == "disetujui" && k.sisa != null) Text("Sisa ${Waktu.rupiah(k.sisa)}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup)
                 k.catatan?.let { Text("Catatan: $it", style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup) }
                 if (k.status == "menunggu" && !batal) {
                     TextButton(onClick = {
                         dibatalkan[k.id] = true
                         cakupan.launch { w.repo.antre("kasbon_batal", "Batalkan kasbon", buildJsonObject { put("id", k.id) }) }
-                    }) { Text("Batalkan pengajuan", color = Warna.Bahaya) }
+                    }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Batalkan pengajuan", color = Warna.Bahaya) }
                 }
             }
         }
@@ -162,17 +161,17 @@ fun LayarDanaSite() {
     val baris = remember { mutableStateListOf(BarisDana()) }
 
     pengirim.idKlien?.let { id ->
-        SuksesKiriman(id, "Dana diajukan", "${Waktu.rupiah(baris.sumOf { it.total })} · menunggu persetujuan PM atau Finance.", onSelesai = nav::kembali)
+        SuksesKiriman(id, "Dana diajukan", "${Waktu.rupiah(baris.sumOf { it.total })}, menunggu persetujuan PM atau Finance.", onSelesai = nav::kembali)
         return
     }
     if (site == null) {
-        Layar("Dana operasional", kembali = nav::kembali) { item { Kosong("Belum ditugaskan di site", "Dana operasional diajukan untuk site tempat Anda bertugas.") } }
+        Layar("Dana site", kembali = nav::kembali) { item { Kosong("Belum ditugaskan di site", "Dana operasional diajukan untuk site tempat Anda bertugas.") } }
         return
     }
     if (baru) {
         val total = baris.sumOf { it.total }
-        LayarGulir("Ajukan dana site", kembali = { baru = false }, bawah = {
-            TombolTahan("Tahan untuk ajukan ${Waktu.rupiah(total)}", aktif = keperluan.trim().length >= 3 && baris.all { it.lengkap }, onSelesai = {
+        LayarGulir("Ajukan dana site", kembali = { baru = false }, subjudul = site.nama, bawah = {
+            TombolTahan("Tahan untuk ajukan", aktif = keperluan.trim().length >= 3 && baris.all { it.lengkap }, onSelesai = {
                 pengirim.kirim("dana_site", "Dana site ${Waktu.rupiah(total)}", buildJsonObject {
                     put("siteId", site.id); put("keperluan", keperluan.trim())
                     if (tanggal.isNotBlank()) put("tanggal", tanggal)
@@ -186,8 +185,7 @@ fun LayarDanaSite() {
                 })
             })
         }) {
-            Pesan("Untuk ${site.nama}", Nada.INFO)
-            Isian(keperluan, { keperluan = it }, "Keperluan", petunjuk = "Contoh: Operasional minggu 2: BBM genset, konsumsi lembur")
+            Isian(keperluan, { keperluan = it }, "Keperluan", petunjuk = "Contoh: Operasional minggu ke-2")
             IsianTanggal(tanggal, { tanggal = it }, "Dibutuhkan tanggal (opsional)")
             JudulBagian("Rincian")
             baris.forEachIndexed { i, r ->
@@ -204,19 +202,19 @@ fun LayarDanaSite() {
                     }
                 }
             }
-            if (baris.size < 30) TombolKedua("Tambah baris", onClick = { baris.add(BarisDana()) })
-            BarisInfo("Total", Waktu.rupiah(total), tebal = true)
+            if (baris.size < 30) TextButton(onClick = { baris.add(BarisDana()) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+ Tambah baris") }
+            AngkaUtama("Total", Waktu.rupiah(total))
         }
         return
     }
     Layar(
-        "Dana operasional",
+        "Dana site",
         kembali = nav::kembali,
-        bawah = {
-            if (b.bisaAjukanDana) TombolUtama("Ajukan dana site", onClick = { baru = true; keperluan = ""; tanggal = ""; baris.clear(); baris.add(BarisDana()) })
+        subjudul = site.nama,
+        bawah = if (!b.bisaAjukanDana) null else {
+            { TombolUtama("Ajukan dana site", onClick = { baru = true; keperluan = ""; tanggal = ""; baris.clear(); baris.add(BarisDana()) }) }
         },
     ) {
-        item { Text(site.nama, style = MaterialTheme.typography.bodyMedium, color = Warna.TeksRedup) }
         if (!b.bisaAjukanDana) item { Pesan("Dana operasional diajukan oleh site lead. Hubungi site lead bila site butuh dana.", Nada.INFO) }
         if (b.danaSite.isEmpty()) item { Kosong("Belum ada pengajuan dana") }
         items(b.danaSite, key = { it.id }) { d ->
@@ -226,7 +224,7 @@ fun LayarDanaSite() {
                     Text(Waktu.rupiah(d.nominal), style = MaterialTheme.typography.titleMedium, color = Warna.Navy, modifier = Modifier.weight(1f))
                     Lencana(lb, nd)
                 }
-                Text("${Waktu.tanggal(d.tanggal)} · ${d.keperluan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${Waktu.tanggal(d.tanggal)}, ${d.keperluan}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 d.realisasi?.let { Text("Realisasi ${Waktu.rupiah(it)}", style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup) }
                 d.catatan?.let { Text("Catatan: $it", style = MaterialTheme.typography.bodySmall, color = Warna.TeksRedup) }
             }

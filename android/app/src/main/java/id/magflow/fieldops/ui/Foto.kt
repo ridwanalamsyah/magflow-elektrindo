@@ -118,7 +118,7 @@ fun GambarServer(path: String, ukuran: Dp = 96.dp, modifier: Modifier = Modifier
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap()
         }.onSuccess { gambar = it; gagal = it == null }.onFailure { gagal = true }
     }
-    Box(modifier.size(ukuran).clip(SudutTombol).background(Warna.Latar), contentAlignment = Alignment.Center) {
+    Box(modifier.size(ukuran).clip(SudutTombol).background(Warna.Isi), contentAlignment = Alignment.Center) {
         val g = gambar
         when {
             g != null -> Image(g, contentDescription = "Foto laporan", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

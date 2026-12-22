@@ -1,22 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { BersihkanPwaLama } from "@/components/bersihkan-pwa-lama";
 import { PenyediaBahasa } from "@/lib/bahasa";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
+// Huruf disimpan di proyek (Inter dan Geist, lisensi OFL) agar build tidak bergantung pada server Google Fonts.
+const inter = localFont({ src: "./fonts/inter-latin.woff2", variable: "--font-inter", weight: "400 600", display: "swap" });
+const geist = localFont({ src: "./fonts/geist-latin.woff2", variable: "--font-geist", weight: "400 700", display: "swap" });
 
 export const metadata: Metadata = {
   title: {

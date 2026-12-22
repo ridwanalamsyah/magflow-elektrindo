@@ -9,7 +9,7 @@ import { jumlahAntrean } from "@/lib/server/antrean";
 import { konteksKantor, menuUntuk, punya, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Panel Kantor — PT. Magflow Elektrindo Persada", robots: { index: false } };
+export const metadata: Metadata = { title: "Panel Kantor", robots: { index: false } };
 
 export default async function LayoutKantor({ children }: { children: React.ReactNode }) {
   const ctx = await konteksKantor();

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import {
+  BarisIsi,
   BarisProyek,
+  FormIsi,
   FormKonten,
   FormProyek,
   PratinjauSitus,
   UnggahCompro,
   UnggahMedia,
+  type BarisIsiData,
   type ProyekForm,
 } from "@/components/kantor/editor-situs";
 import {
@@ -57,7 +60,7 @@ export default async function SitusWeb({
   const { tab: t } = await searchParams;
   const tab = !bolehEdit
     ? "pesan"
-    : t === "proyek" || t === "pesan" || t === "kontak"
+    : t === "proyek" || t === "cerita" || t === "pesan" || t === "kontak"
       ? t
       : "beranda";
 
@@ -73,6 +76,11 @@ export default async function SitusWeb({
             id: "proyek",
             label: "Proyek portofolio",
             href: "/kantor/situs?tab=proyek",
+          },
+          {
+            id: "cerita",
+            label: "Kabar, tim & kutipan",
+            href: "/kantor/situs?tab=cerita",
           },
           {
             id: "kontak",
@@ -93,11 +101,12 @@ export default async function SitusWeb({
     <>
       <Kepala
         judul="Situs web"
-        keterangan="Ubah teks, foto, dan video di magflow.co.id tanpa programmer. Setiap perubahan langsung tampil di situs."
+        keterangan="Ubah teks, foto, dan video situs tanpa programmer. Setiap perubahan langsung tampil di situs."
       />
       <Tab item={item} aktif={tab} />
       {tab === "beranda" && <Beranda ctx={ctx} />}
       {tab === "proyek" && <Proyek ctx={ctx} />}
+      {tab === "cerita" && <Cerita ctx={ctx} />}
       {tab === "kontak" && <Kontak ctx={ctx} />}
       {tab === "pesan" && <Pesan ctx={ctx} />}
     </>
@@ -208,6 +217,7 @@ async function Proyek({ ctx }: { ctx: Ctx }) {
     id: string;
     tampil: boolean;
     foto_url: string | null;
+    foto_sebelum: string | null;
   })[];
   return (
     <div className="space-y-5">
@@ -227,12 +237,26 @@ async function Proyek({ ctx }: { ctx: Ctx }) {
           <ul className="space-y-3">
             {rows.map((p) => (
               <BarisProyek key={p.id} p={p} foto={urlMediaSitus(p.foto_url)}>
-                <UnggahMedia
-                  tujuan="proyek"
-                  id={p.id}
-                  label={p.foto_url ? "Ganti foto" : "Unggah foto"}
-                  saatIni={urlMediaSitus(p.foto_url)}
-                />
+                <div className="space-y-5">
+                  <UnggahMedia
+                    tujuan="proyek"
+                    id={p.id}
+                    label={p.foto_url ? "Ganti foto" : "Unggah foto"}
+                    saatIni={urlMediaSitus(p.foto_url)}
+                  />
+                  <div className="space-y-2">
+                    <p className="text-label text-teks-2">
+                      Foto sebelum dikerjakan (opsional). Bila diisi, pengunjung
+                      bisa menggeser sebelum dan sesudah.
+                    </p>
+                    <UnggahMedia
+                      tujuan="proyek_sebelum"
+                      id={p.id}
+                      label={p.foto_sebelum ? "Ganti foto" : "Pilih foto sebelum"}
+                      saatIni={urlMediaSitus(p.foto_sebelum)}
+                    />
+                  </div>
+                </div>
               </BarisProyek>
             ))}
           </ul>
@@ -248,6 +272,59 @@ async function Proyek({ ctx }: { ctx: Ctx }) {
           </Link>
         </p>
       </Bagian>
+    </div>
+  );
+}
+
+const CERITA = [
+  {
+    jenis: "kabar",
+    judul: "Kabar lapangan",
+    ket: "Foto dan dua kalimat dari lokasi kerja. Tiga kabar terbaru tampil di beranda.",
+    kosong: "Belum ada kabar, jadi bagian ini belum tampil di situs.",
+  },
+  {
+    jenis: "tim",
+    judul: "Orang di balik pekerjaan",
+    ket: "Tampil di halaman Tentang kami. Minta izin orangnya sebelum memasang foto.",
+    kosong: "Belum ada orang, jadi bagian ini belum tampil di situs.",
+  },
+  {
+    jenis: "kutipan",
+    judul: "Kutipan klien",
+    ket: "Tampil di halaman Tentang kami bersama surat apresiasi. Pasang hanya yang sudah diizinkan klien.",
+    kosong: "Belum ada kutipan tambahan.",
+  },
+] as const;
+
+async function Cerita({ ctx }: { ctx: Ctx }) {
+  const { data } = await ctx.admin
+    .from("site_isi")
+    .select("*")
+    .order("urutan")
+    .order("tanggal", { ascending: false });
+  const rows = (data ?? []) as unknown as (BarisIsiData & {
+    foto_url: string | null;
+  })[];
+  return (
+    <div className="space-y-5">
+      {CERITA.map((c) => {
+        const isi = rows.filter((r) => r.jenis === c.jenis);
+        return (
+          <Bagian key={c.jenis} judul={c.judul} keterangan={c.ket}>
+            <FormIsi jenis={c.jenis} />
+            {isi.length === 0 ? (
+              <p className="mt-5 text-label text-samar">{c.kosong}</p>
+            ) : (
+              <ul className="mt-5 divide-y divide-garis border-t border-garis">
+                {isi.map((r) => (
+                  <BarisIsi key={r.id} r={r} foto={urlMediaSitus(r.foto_url)} />
+                ))}
+              </ul>
+            )}
+          </Bagian>
+        );
+      })}
     </div>
   );
 }

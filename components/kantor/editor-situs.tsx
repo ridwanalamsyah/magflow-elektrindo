@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { kabari } from "@/components/kantor/kabar";
+import { PROYEK_LIST } from "@/components/situs/data";
+import { WILAYAH } from "@/components/situs/wilayah";
 
 const kelasInput = "w-full rounded-lg border border-garis bg-white px-3 py-2.5 text-isi text-teks focus:border-aksen focus:outline-none";
 
@@ -65,7 +67,7 @@ export function FormKonten({ kunci, isian, nilai, judulTombol = "Simpan perubaha
 }
 
 /** Tombol unggah foto/video dengan pratinjau sebelum dikirim. */
-export function UnggahMedia({ tujuan, id, label, video = false, saatIni }: { tujuan: "hero_video" | "hero_poster" | "proyek"; id?: string; label: string; video?: boolean; saatIni?: string }) {
+export function UnggahMedia({ tujuan, id, label, video = false, saatIni }: { tujuan: "hero_video" | "hero_poster" | "proyek" | "proyek_sebelum" | "isi"; id?: string; label: string; video?: boolean; saatIni?: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pratinjau, setPratinjau] = useState<string | null>(null);
@@ -163,6 +165,10 @@ export interface ProyekForm {
   urutan: number;
   sorotan: boolean;
   tampil?: boolean;
+  wilayah?: string;
+  kebutuhan?: string;
+  hasil?: string;
+  bawaan_id?: string | null;
 }
 
 const KATEGORI = [
@@ -188,6 +194,10 @@ export function FormProyek({ awal, onSelesai }: { awal?: ProyekForm; onSelesai?:
     tagsTeks: (awal?.tags ?? []).join(", "),
     urutan: String(awal?.urutan ?? 0),
     sorotan: awal?.sorotan ?? false,
+    wilayah: awal?.wilayah ?? "",
+    kebutuhan: awal?.kebutuhan ?? "",
+    hasil: awal?.hasil ?? "",
+    bawaanId: awal?.bawaan_id ?? "",
   });
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -206,9 +216,28 @@ export function FormProyek({ awal, onSelesai }: { awal?: ProyekForm; onSelesai?:
     onSelesai?.();
   }
 
+  function pakaiBawaan(id: string) {
+    const p = PROYEK_LIST.find((x) => x.id === id);
+    if (!p) return setD((x) => ({ ...x, bawaanId: "" }));
+    setD((x) => ({ ...x, bawaanId: id, kategori: p.cat, judulId: p.idText.title, judulEn: p.enText.title, deskId: p.idText.desc, deskEn: p.enText.desc, klien: p.client, tahun: p.year, label: p.badge, tagsTeks: p.tags.join(", "), wilayah: p.wilayah ?? "" }));
+  }
+
   return (
     <form onSubmit={simpan} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
+        {!awal && (
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-label text-teks-2">Ubah proyek yang sudah ada di situs (opsional)</span>
+            <select className={kelasInput} value={d.bawaanId} onChange={(e) => pakaiBawaan(e.target.value)}>
+              <option value="">Bukan, ini proyek baru</option>
+              {PROYEK_LIST.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.idText.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block space-y-1 sm:col-span-2">
           <span className="text-label text-teks-2">Judul proyek</span>
           <input required className={kelasInput} value={d.judulId} onChange={ubah("judulId")} placeholder="Mis. GI 150 kV Tanjung Sauh, Batam" />
@@ -236,8 +265,27 @@ export function FormProyek({ awal, onSelesai }: { awal?: ProyekForm; onSelesai?:
           <input className={kelasInput} value={d.tagsTeks} onChange={ubah("tagsTeks")} placeholder="150 kV, GIS, Batam" />
         </label>
         <label className="block space-y-1 sm:col-span-2">
-          <span className="text-label text-teks-2">Deskripsi singkat</span>
+          <span className="text-label text-teks-2">Yang dikerjakan</span>
           <textarea rows={3} className={kelasInput} value={d.deskId} onChange={ubah("deskId")} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-label text-teks-2">Yang dibutuhkan klien (opsional)</span>
+          <textarea rows={3} className={kelasInput} value={d.kebutuhan} onChange={ubah("kebutuhan")} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-label text-teks-2">Hasilnya (opsional)</span>
+          <textarea rows={3} className={kelasInput} value={d.hasil} onChange={ubah("hasil")} />
+        </label>
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-label text-teks-2">Provinsi, untuk titik di peta</span>
+          <select className={kelasInput} value={d.wilayah} onChange={ubah("wilayah")}>
+            <option value="">Tidak ditampilkan di peta</option>
+            {WILAYAH.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.nama}
+              </option>
+            ))}
+          </select>
         </label>
         <details className="sm:col-span-2">
           <summary className="cursor-pointer text-label text-aksen">Versi bahasa Inggris (opsional)</summary>
@@ -446,5 +494,136 @@ export function UnggahCompro({ saatIni, bawaan }: { saatIni: string; bawaan: boo
       <p className="text-[12px] text-samar">PDF maksimal 20 MB.</p>
       {galat && <p className="text-label text-bahaya">{galat}</p>}
     </div>
+  );
+}
+
+type JenisIsi = "kabar" | "tim" | "kutipan";
+export interface BarisIsiData {
+  id: string;
+  jenis: JenisIsi;
+  judul: string;
+  isi: string;
+  keterangan: string;
+  tanggal: string;
+  urutan: number;
+  tampil: boolean;
+}
+
+const LABEL_ISI: Record<JenisIsi, { judul: string; isi?: string; ket: string; tombol: string }> = {
+  kabar: { judul: "Judul", isi: "Cerita, dua kalimat cukup", ket: "Tempat, mis. Karawang", tombol: "Tambah kabar" },
+  tim: { judul: "Nama", ket: "Jabatan", tombol: "Tambah orang" },
+  kutipan: { judul: "Nama pemberi kutipan", isi: "Kutipan", ket: "Jabatan dan perusahaan", tombol: "Tambah kutipan" },
+};
+
+/** Form kabar lapangan, anggota tim, atau kutipan klien. */
+export function FormIsi({ jenis, awal, onSelesai }: { jenis: JenisIsi; awal?: BarisIsiData; onSelesai?: () => void }) {
+  const router = useRouter();
+  const kosong = { judul: "", isi: "", keterangan: "", tanggal: "", urutan: "0" };
+  const [d, setD] = useState(awal ? { judul: awal.judul, isi: awal.isi, keterangan: awal.keterangan, tanggal: awal.tanggal.slice(0, 10), urutan: String(awal.urutan) } : kosong);
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+  const l = LABEL_ISI[jenis];
+  const ubah = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
+
+  async function simpan(e: React.FormEvent) {
+    e.preventDefault();
+    setSibuk(true);
+    setGalat(null);
+    const r = await kirim({ aksi: "isi_simpan", data: { ...d, jenis, id: awal?.id ?? "", urutan: Number(d.urutan || 0) } });
+    setSibuk(false);
+    if (!r.ok) return setGalat(r.galat ?? "Gagal menyimpan.");
+    kabari(awal ? "Perubahan tersimpan" : jenis === "kutipan" ? "Kutipan tampil di situs" : "Tersimpan. Sekarang unggah fotonya di daftar.");
+    if (!awal) setD(kosong);
+    router.refresh();
+    onSelesai?.();
+  }
+
+  return (
+    <form onSubmit={simpan} className="grid gap-4 sm:grid-cols-2">
+      <label className="block space-y-1">
+        <span className="text-label text-teks-2">{l.judul}</span>
+        <input required className={kelasInput} value={d.judul} onChange={ubah("judul")} />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-label text-teks-2">{l.ket}</span>
+        <input className={kelasInput} value={d.keterangan} onChange={ubah("keterangan")} />
+      </label>
+      {l.isi && (
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-label text-teks-2">{l.isi}</span>
+          <textarea required rows={3} maxLength={600} className={kelasInput} value={d.isi} onChange={ubah("isi")} />
+        </label>
+      )}
+      {jenis === "tim" ? (
+        <label className="block space-y-1">
+          <span className="text-label text-teks-2">Urutan (kecil tampil duluan)</span>
+          <input inputMode="numeric" className={kelasInput} value={d.urutan} onChange={ubah("urutan")} />
+        </label>
+      ) : (
+        <label className="block space-y-1">
+          <span className="text-label text-teks-2">Tanggal (kosong berarti hari ini)</span>
+          <input type="date" className={kelasInput} value={d.tanggal} onChange={ubah("tanggal")} />
+        </label>
+      )}
+      {galat && <p className="text-label text-bahaya sm:col-span-2">{galat}</p>}
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+          {sibuk ? "Menyimpan…" : awal ? "Simpan perubahan" : l.tombol}
+        </button>
+        {onSelesai && (
+          <button type="button" onClick={onSelesai} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+            Tutup
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export function BarisIsi({ r, foto }: { r: BarisIsiData; foto: string }) {
+  const router = useRouter();
+  const [buka, setBuka] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+
+  async function aksi(body: unknown, pesan: string, konfirmasi?: string) {
+    if (konfirmasi && !window.confirm(konfirmasi)) return;
+    setSibuk(true);
+    const h = await kirim(body);
+    setSibuk(false);
+    if (!h.ok) return kabari(h.galat ?? "Gagal.");
+    kabari(pesan);
+    router.refresh();
+  }
+
+  return (
+    <li className="py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {foto && <img src={foto} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />}
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="font-medium text-teks">{r.judul}</p>
+          <p className="line-clamp-2 text-[13px] text-teks-2">{[r.keterangan, r.isi].filter(Boolean).join(" · ")}</p>
+          {!r.tampil && <p className="text-[13px] text-samar">Disembunyikan dari situs</p>}
+          {r.jenis !== "kutipan" && !foto && <p className="text-[13px] text-samar">Belum ada foto. Tekan Ubah untuk menambah.</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setBuka((v) => !v)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+            {buka ? "Tutup" : "Ubah"}
+          </button>
+          <button type="button" disabled={sibuk} onClick={() => aksi({ aksi: "isi_tampil", data: { id: r.id, tampil: !r.tampil } }, r.tampil ? "Disembunyikan dari situs" : "Ditampilkan di situs")} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+            {r.tampil ? "Sembunyikan" : "Tampilkan"}
+          </button>
+          <button type="button" disabled={sibuk} onClick={() => aksi({ aksi: "isi_hapus", data: { id: r.id } }, "Dihapus", `Hapus "${r.judul}" dari situs?`)} className="tombol !min-h-9 border border-bahaya/30 bg-kartu !px-3.5 text-label text-bahaya">
+            Hapus
+          </button>
+        </div>
+      </div>
+      {buka && (
+        <div className={`mt-4 grid gap-5 ${r.jenis === "kutipan" ? "" : "lg:grid-cols-[1fr_280px]"}`}>
+          <FormIsi jenis={r.jenis} awal={r} />
+          {r.jenis !== "kutipan" && <UnggahMedia tujuan="isi" id={r.id} label={foto ? "Ganti foto" : "Pilih foto"} saatIni={foto} />}
+        </div>
+      )}
+    </li>
   );
 }

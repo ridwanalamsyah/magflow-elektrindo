@@ -108,23 +108,35 @@ export interface ProyekSitusBaris {
   urutan: number;
   tampil: boolean;
   sorotan: boolean;
+  wilayah?: string;
+  kebutuhan?: string;
+  hasil?: string;
+  foto_sebelum?: string | null;
+  bawaan_id?: string | null;
 }
 
 const RASIO: ProyekItem["ratio"][] = ["tall", "mid", "short"];
 const LABEL_KAT: Record<ProyekItem["cat"], string> = { hv: "Gardu Induk", solar: "Solar PV", maint: "Pemeliharaan", install: "Instalasi", ongoing: "Berjalan" };
 
+const idProyek = (r: ProyekSitusBaris) => r.bawaan_id || `cms-${r.id}`;
+
 export function keProyekItem(r: ProyekSitusBaris, i: number): ProyekItem {
+  const bawaan = PROYEK_LIST.find((p) => p.id === r.bawaan_id);
   return {
-    id: `cms-${r.id}`,
+    id: idProyek(r),
     cat: r.kategori,
     badge: r.label || LABEL_KAT[r.kategori],
     year: r.tahun,
     client: r.klien,
-    img: urlMediaSitus(r.foto_url) || "/assets/generated/img-e58d3287bac51485.jpg",
+    img: urlMediaSitus(r.foto_url) || bawaan?.img || "/assets/generated/img-e58d3287bac51485.jpg",
     ratio: RASIO[i % 3],
     tags: r.tags ?? [],
     idText: { title: r.judul_id, desc: r.desk_id },
     enText: { title: r.judul_en || r.judul_id, desc: r.desk_en || r.desk_id },
+    wilayah: r.wilayah || undefined,
+    kebutuhan: r.kebutuhan || undefined,
+    hasil: r.hasil || undefined,
+    fotoSebelum: urlMediaSitus(r.foto_sebelum) || undefined,
   };
 }
 
@@ -134,8 +146,32 @@ export async function muatProyekSitus(db: KlienCloudflare): Promise<{ semua: Pro
     const { data } = await db.from("site_projects").select("*").eq("tampil", true).order("urutan").order("created_at", { ascending: false });
     const rows = (data ?? []) as unknown as ProyekSitusBaris[];
     const cms = rows.map(keProyekItem);
-    return { semua: [...cms, ...PROYEK_LIST], sorotan: rows.filter((r) => r.sorotan).map((r) => `cms-${r.id}`) };
+    const diganti = new Set(cms.map((p) => p.id));
+    return { semua: [...cms, ...PROYEK_LIST.filter((p) => !diganti.has(p.id))], sorotan: rows.filter((r) => r.sorotan).map(idProyek) };
   } catch {
     return { semua: PROYEK_LIST, sorotan: [] };
+  }
+}
+
+export type JenisIsi = "kabar" | "tim" | "kutipan";
+export interface IsiSitus {
+  id: string;
+  jenis: JenisIsi;
+  judul: string;
+  isi: string;
+  keterangan: string;
+  tanggal: string;
+  foto: string;
+}
+
+/** Kabar lapangan, anggota tim, dan kutipan klien yang diisi dari panel. Kosong berarti bagiannya tidak tampil. */
+export async function muatIsiSitus(db: KlienCloudflare, jenis: JenisIsi, batas = 12): Promise<IsiSitus[]> {
+  try {
+    let q = db.from("site_isi").select("*").eq("tampil", true).eq("jenis", jenis);
+    q = jenis === "kabar" ? q.order("tanggal", { ascending: false }) : q.order("urutan").order("created_at");
+    const { data } = await q.limit(batas);
+    return (data ?? []).map((r) => ({ id: String(r.id), jenis, judul: String(r.judul), isi: String(r.isi ?? ""), keterangan: String(r.keterangan ?? ""), tanggal: String(r.tanggal ?? ""), foto: urlMediaSitus(r.foto_url as string | null) }));
+  } catch {
+    return [];
   }
 }

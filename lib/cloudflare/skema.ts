@@ -445,6 +445,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
   employee_totp: { pk: "employee_id", autoUuid: false, booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
   site_content: { pk: "kunci", autoUuid: false, jsons: ["nilai"], timestamptz: ["updated_at"], audit: true },
+  site_isi: { pk: "id", autoUuid: true, booleans: ["tampil"], timestamptz: ["created_at"], audit: true },
   site_projects: { pk: "id", autoUuid: true, jsons: ["tags"], booleans: ["tampil", "sorotan"], timestamptz: ["created_at"], audit: true },
 };
 

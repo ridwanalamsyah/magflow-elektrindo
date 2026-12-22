@@ -1136,3 +1136,20 @@
 @media (min-width: 640px) {
   .situs-magflow :is(.ant-button--white-outline, .ant-button--black-outline) :is(.ant-button-text, .ant-button-icon) { height: 56px; min-height: 56px; }
 }
+
+/* Peta proyek. Di layar lebar tampil utuh; di HP diperbesar ke daerah terpilih. */
+.mf-peta { --s: 1; --tx: 0; --ty: 0; }
+@media (max-width: 639px) { .mf-peta { --s: var(--zs); --tx: var(--zx); --ty: var(--zy); background: #f4f6f9; } }
+.mf-peta-darat { transform: translate(calc(var(--tx) * 1px), calc(var(--ty) * 1px)) scale(var(--s)); transition: transform 620ms cubic-bezier(0.4, 0, 0.1, 1); }
+.mf-peta-titik { cursor: pointer; transform: translate(calc((var(--x) * var(--s) + var(--tx)) * 1px), calc((var(--y) * var(--s) + var(--ty)) * 1px)); transition: transform 620ms cubic-bezier(0.4, 0, 0.1, 1); }
+.mf-peta-inti { fill: #15499a; stroke: #fff; stroke-width: 1.5; transition: fill 160ms ease; }
+.mf-peta-cincin { fill: #d02f2a; opacity: 0; transition: opacity 160ms ease; }
+.mf-peta-titik[data-aktif] .mf-peta-inti { fill: #d02f2a; }
+.mf-peta-titik[data-aktif] .mf-peta-cincin { opacity: 0.2; }
+.mf-peta-daftar, .mf-pandu-isi, .mf-pandu-foto { animation: mf-masuk-lembut 260ms ease-out; }
+@keyframes mf-masuk-lembut { from { opacity: 0; } to { opacity: 1; } }
+.mf-banding:has(input:focus-visible) { outline: 3px solid #8ab8ff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .mf-peta-darat, .mf-peta-titik { transition: none; }
+  .mf-peta-daftar, .mf-pandu-isi, .mf-pandu-foto { animation: none; }
+}

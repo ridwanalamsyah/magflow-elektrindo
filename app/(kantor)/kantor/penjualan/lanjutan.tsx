@@ -1,6 +1,7 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
-import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import type { konteksKantor } from "@/lib/server/kantor";
 
@@ -57,12 +58,12 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
               <Lencana nada={n}>{l}</Lencana>
             </Sel>
             <Sel kanan>
-              {bisaUbah && (
+              {(bisaUbah || bolehKelola(ctx, "tender")) && (
                 <span className="inline-flex flex-wrap justify-end gap-2">
                   {(LANJUT[r.status as string] ?? []).map((x) => (
                     <TombolAksi key={x.ke} aksi="tender_status" payload={{ id: r.id, status: x.ke }} label={x.label} varian={x.ke === "kalah" ? "kedua" : undefined} />
                   ))}
-                  <TombolAksi aksi="tender_status" payload={{ id: r.id, status: "batal" }} label="Batal" varian="bahaya" tahan />
+                  {bolehKelola(ctx, "tender") && <Kelola jenis="tender" id={r.id as string} />}
                 </span>
               )}
             </Sel>
@@ -74,14 +75,11 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-label text-teks-2">
+      <p className="text-label text-teks-2">
           {aktif.length} tender berjalan · nilai HPS {formatRupiahRingkas(aktif.reduce((a, r) => a + Number(r.nilai_hps ?? 0), 0))} · menang {menang.length} dari {tertutup.length || 0} yang selesai. Pengingat otomatis dikirim mulai 3 hari sebelum batas.
-        </p>
-        <TombolUnduh href="/api/kantor/ekspor/tender" />
-      </div>
+      </p>
       <Bagian judul="Tender berjalan" rapat={aktif.length > 0}>
-        {aktif.length === 0 ? <Kosong>Belum ada tender yang dipantau.</Kosong> : <div className="px-5 pt-2">{tabel(aktif, true)}</div>}
+        {aktif.length === 0 ? <Kosong>Belum ada tender yang dipantau.</Kosong> : <div className="px-5">{tabel(aktif, true)}</div>}
       </Bagian>
       <Bagian judul="Catat tender baru" keterangan="Dari LPSE, undangan PLN, atau info mitra.">
         <FormAksi
@@ -100,9 +98,76 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
       </Bagian>
       {selesai.length > 0 && (
         <Bagian judul="Selesai" rapat>
-          <div className="px-5 pt-2">{tabel(selesai, false)}</div>
+          <div className="px-5">{tabel(selesai, false)}</div>
         </Bagian>
       )}
     </div>
+  );
+}
+
+/** Survei atap PLTS yang dikirim teknisi dari aplikasi, bahan untuk membuat penawaran. */
+export async function SurveiAtap({ ctx }: { ctx: Ctx }) {
+  const [{ data }, { data: emp }] = await Promise.all([
+    ctx.sb.from("roof_surveys").select("id, nama_lokasi, klien, lat, lng, luas_atap_m2, jenis_atap, orientasi, kemiringan_deg, catatan, foto_url, surveyor_id, created_at").order("created_at", { ascending: false }).limit(200),
+    ctx.admin.from("employees").select("id, nama"),
+  ]);
+  const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
+  const kelola = bolehKelola(ctx, "survei");
+  if (!data?.length)
+    return (
+      <Bagian>
+        <Kosong>Belum ada survei atap. Survei diisi teknisi dari aplikasi, menu Survei PLTS.</Kosong>
+      </Bagian>
+    );
+  return (
+    <Bagian rapat>
+      <div className="px-5">
+        <Tabel kepala={["Lokasi", "Atap", "Foto", "Surveyor", ""]}>
+          {data.map((r) => {
+            const foto = (r.foto_url as string[] | null) ?? [];
+            return (
+              <tr key={r.id as string}>
+                <Sel>
+                  <span className="font-medium">{r.nama_lokasi as string}</span>
+                  {r.klien ? <Sub>{r.klien as string}</Sub> : null}
+                  {r.lat !== null && r.lng !== null && (
+                    <Sub>
+                      <a href={`https://www.google.com/maps?q=${r.lat},${r.lng}`} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                        Buka peta
+                      </a>
+                    </Sub>
+                  )}
+                </Sel>
+                <Sel>
+                  {Number(r.luas_atap_m2).toLocaleString("id-ID")} m², {r.jenis_atap as string}
+                  <Sub>
+                    Hadap {r.orientasi as string}, miring {Number(r.kemiringan_deg).toLocaleString("id-ID")}°
+                  </Sub>
+                  {r.catatan ? <Sub>{r.catatan as string}</Sub> : null}
+                </Sel>
+                <Sel>
+                  {foto.length === 0 ? (
+                    <span className="text-samar">–</span>
+                  ) : (
+                    <span className="flex flex-wrap gap-x-3 gap-y-1">
+                      {foto.map((f, i) => (
+                        <a key={f} href={`/api/kantor/berkas?path=${encodeURIComponent(f)}`} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                          Foto {i + 1}
+                        </a>
+                      ))}
+                    </span>
+                  )}
+                </Sel>
+                <Sel>
+                  {nama.get(r.surveyor_id as string) ?? "–"}
+                  <Sub>{formatTanggalPendek(r.created_at as string)}</Sub>
+                </Sel>
+                <Sel kanan>{kelola && <Kelola jenis="survei" id={r.id as string} />}</Sel>
+              </tr>
+            );
+          })}
+        </Tabel>
+      </div>
+    </Bagian>
   );
 }

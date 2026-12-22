@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
@@ -54,7 +56,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                 <Kosong>Belum ada tiket.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Tiket", "Batas respons", "Teknisi", "Status", ""]}>
                   {(tiket ?? []).map((x) => {
                     const lewat = x.status === "terbuka" && Date.parse(x.batas_respons as string) < kini;
@@ -71,7 +73,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                         <Sel>
                           {formatTanggalPendek(x.batas_respons as string, false)}, {formatJam(x.batas_respons as string)} WIB
                         </Sel>
-                        <Sel>{(x.teknisi_nama as string) ?? <span className="text-samar">—</span>}</Sel>
+                        <Sel>{(x.teknisi_nama as string) ?? <span className="text-samar">–</span>}</Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>
                         </Sel>
@@ -82,12 +84,12 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                                 aksi="tiket_tangani"
                                 payload={{ id: x.id, status: "ditangani" }}
                                 label="Tugaskan teknisi"
-                                varian="utama"
                                 alasan={{ label: namaTeknisi.length ? `Nama teknisi, mis. ${namaTeknisi[0]}` : "Nama teknisi", wajib: true }}
                                 kunciAlasan="teknisiNama"
                               />
                             )}
                             {x.status !== "selesai" && <TombolAksi aksi="tiket_tangani" payload={{ id: x.id, status: "selesai" }} label="Selesai" tahan />}
+                            {x.status !== "selesai" && bolehKelola(ctx, "tiket", x.project_id as string | null) && <Kelola jenis="tiket" id={x.id as string} />}
                           </span>
                         </Sel>
                       </tr>
@@ -120,7 +122,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                 <Kosong>Belum ada laporan produksi.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Proyek", "Bulan", "Produksi", "Target", "Penghematan", "CO₂", ""]} kanan={[2, 3, 4, 5]}>
                   {(plts ?? []).map((r) => (
                     <tr key={r.id as string}>
@@ -133,7 +135,10 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                       <Sel kanan>Rp{Number(r.penghematan_rp).toLocaleString("id-ID")}</Sel>
                       <Sel kanan>{Number(r.co2_ton).toLocaleString("id-ID")} ton</Sel>
                       <Sel kanan>
-                        <TombolUnduh href={`/api/dokumen/plts/${r.project_id}?bulan=${String(r.bulan).slice(0, 7)}`} jenis="pdf" label="PDF" kecil />
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <TombolUnduh href={`/api/dokumen/plts/${r.project_id}?bulan=${String(r.bulan).slice(0, 7)}`} jenis="pdf" label="PDF" />
+                          {bolehKelola(ctx, "plts", r.project_id as string) && <Kelola jenis="plts" id={r.id as string} />}
+                        </span>
                       </Sel>
                     </tr>
                   ))}

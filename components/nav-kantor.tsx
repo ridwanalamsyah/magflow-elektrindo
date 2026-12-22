@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import { JALUR_IKON } from "@/lib/ikon-kantor";
+import { PilihBagian } from "@/components/kantor/pilih-bagian";
 import { Palet, bukaPalet } from "@/components/kantor/palet";
 
 export interface MenuNav {
@@ -41,6 +42,20 @@ function inisial(nama: string) {
 
 /** Jumlah slot tab bar bawah di ponsel (termasuk "Lainnya" bila menu lebih banyak). */
 const SLOT_HP = 5;
+/** Yang paling sering dibuka didahulukan di tab bar ponsel; sisanya ada di "Lainnya". */
+const URUTAN_HP = ["hari-ini", "proyek", "tim", "keuangan"];
+const KET_MENU: Record<string, string> = {
+  "hari-ini": "Yang menunggu keputusan",
+  proyek: "Progres, jadwal, laporan",
+  penjualan: "Prospek, penawaran, tender",
+  layanan: "Tiket dan perawatan",
+  keuangan: "Tagihan, PO, arus kas",
+  gudang: "Barang, alat, kendaraan",
+  k3: "Insiden, izin kerja, inspeksi",
+  dokumen: "Arsip dan nomor surat",
+  tim: "Karyawan, absensi, cuti, gaji",
+  situs: "Isi halaman situs",
+};
 
 /**
  * Navigasi Panel Kantor: hanya menu sesuai peran (disusun di server).
@@ -52,6 +67,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const [tujuanOptimis, setTujuanOptimis] = useState<{ pathname: string; tab: string | null } | null>(null);
   const [lembar, setLembar] = useState(false);
   const [aksiBuka, setAksiBuka] = useState(false);
+  const [gulir, setGulir] = useState(false);
   const tutupRef = useRef<HTMLButtonElement>(null);
   const aksiRef = useRef<HTMLDivElement>(null);
 
@@ -59,6 +75,14 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     setTujuanOptimis(null);
     setAksiBuka(false);
   }, [pathnameAsli, tabAsli]);
+
+  // Bilah atas bening di atas foto, lalu putih begitu halaman digulir.
+  useEffect(() => {
+    const cek = () => setGulir(window.scrollY > 24);
+    cek();
+    window.addEventListener("scroll", cek, { passive: true });
+    return () => window.removeEventListener("scroll", cek);
+  }, []);
 
   useEffect(() => {
     if (!aksiBuka) return;
@@ -91,8 +115,9 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     [...menu].sort((a, b) => b.href.length - a.href.length).find((m) => pathname === m.href || (m.href !== "/kantor" && pathname.startsWith(m.href.split("?")[0])));
 
   const perluLainnya = menu.length > SLOT_HP;
-  const utamaHp = perluLainnya ? menu.slice(0, SLOT_HP - 1) : menu;
-  const sisaHp = perluLainnya ? menu.slice(SLOT_HP - 1) : [];
+  const urut = [...URUTAN_HP.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuNav => Boolean(m)), ...menu.filter((m) => !URUTAN_HP.includes(m.id))];
+  const utamaHp = perluLainnya ? urut.slice(0, SLOT_HP - 1) : menu;
+  const sisaHp = perluLainnya ? menu.filter((m) => !utamaHp.includes(m)) : [];
   const aktifDiSisa = sisaHp.some((m) => m.id === aktif?.id);
 
   // Tutup lembar saat pindah halaman; kunci gulir latar saat lembar terbuka.
@@ -130,7 +155,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const subTerpilih =
     aktif?.sub?.find(subPersis) ??
     aktif?.sub
-      ?.filter((s) => !s.href.includes("?") && pathname.startsWith(`${s.href}/`))
+      ?.filter((s) => !s.href.includes("?") && (pathname === s.href || pathname.startsWith(`${s.href}/`)))
       .sort((a, b) => b.href.length - a.href.length)[0];
   const subAktif = (s: { href: string }) => s === subTerpilih;
   const judulSub = subTerpilih?.label;
@@ -243,23 +268,26 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
       </aside>
 
       {/* Bilah atas */}
-      <header className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md md:ml-[248px]">
-        <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 md:h-16 lg:px-8">
+      <header data-bilah data-gulir={gulir ? "" : undefined} className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md md:ml-[248px]">
+        <div className="flex h-14 items-center justify-between gap-4 px-5 sm:px-6 md:h-16 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="shrink-0 md:hidden" aria-label="Panel Kantor, halaman Hari ini">
+            <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="bilah-logo shrink-0 md:hidden" aria-label="Panel Kantor, halaman Hari ini">
               <Logo className="h-6 w-auto" />
             </Link>
-            <nav aria-label="Lokasi" className="flex min-w-0 items-center gap-1.5 text-label">
+            {aktif?.sub && aktif.sub.length > 1 && (
+              <PilihBagian ringkas judul={aktif.label} aktif={subTerpilih?.href} item={aktif.sub.map((x) => ({ id: x.href, label: x.label, href: x.href }))} className="md:hidden" />
+            )}
+            <nav aria-label="Lokasi" className={`${aktif?.sub && aktif.sub.length > 1 ? "hidden md:flex" : "flex"} min-w-0 items-center gap-1.5 text-label`}>
               <span className="hidden text-samar md:inline">Panel Kantor</span>
               {aktif && (
                 <>
                   <span aria-hidden className="hidden text-garis md:inline">/</span>
-                  <span className={`truncate ${judulSub ? "text-samar" : "font-semibold text-teks"}`}>{aktif.label}</span>
+                  <span className={`truncate ${judulSub ? (judulSub !== aktif.label ? "hidden text-samar md:inline" : "text-samar") : "font-semibold text-teks"}`}>{aktif.label}</span>
                 </>
               )}
               {judulSub && judulSub !== aktif?.label && (
                 <>
-                  <span aria-hidden className="text-garis">/</span>
+                  <span aria-hidden className="hidden text-garis md:inline">/</span>
                   <span className="truncate font-semibold text-teks">{judulSub}</span>
                 </>
               )}
@@ -270,7 +298,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               type="button"
               onClick={bukaPalet}
               aria-label="Cari (Ctrl+K)"
-              className="group flex items-center gap-2 rounded-lg border border-garis bg-latar/60 px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/35 hover:bg-kartu hover:text-teks md:w-60 md:px-3"
+              className="bilah-cari group flex min-h-9 items-center gap-2 rounded-lg border border-garis bg-latar/60 px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/35 hover:bg-kartu hover:text-teks md:w-60 md:px-3"
             >
               <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] shrink-0">
                 <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
@@ -285,7 +313,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                   onClick={() => setAksiBuka((v) => !v)}
                   aria-expanded={aksiBuka}
                   aria-haspopup="menu"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-aksen px-3 text-[13px] font-medium text-white transition hover:bg-[#0d3677] active:scale-[0.98]"
+                  className="bilah-baru inline-flex h-9 items-center gap-1.5 rounded-lg bg-aksen px-3 text-[13px] font-medium text-white transition hover:bg-[#0d3677] active:scale-[0.98]"
                 >
                   <svg viewBox="0 0 16 16" fill="none" aria-hidden className="size-3.5">
                     <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
@@ -328,7 +356,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 href="/kantor"
                 prefetch={true}
                 onClick={tandaiKlik("/kantor")}
-                className="hidden items-center gap-1.5 text-[13px] font-medium text-peringatan underline-offset-4 transition-colors hover:underline sm:inline-flex"
+                className="bilah-antrean hidden items-center gap-1.5 text-[13px] font-medium text-peringatan underline-offset-4 transition-colors hover:underline sm:inline-flex"
               >
                 <span className="tabular-nums font-semibold">{antrean}</span>
                 menunggu keputusan
@@ -339,35 +367,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               aria-haspopup="dialog"
               aria-label={`Akun ${nama}${jabatan ? `, ${jabatan}` : ""}. Buka menu akun`}
               onClick={() => setLembar(true)}
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white md:hidden"
+              className="bilah-akun grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white md:hidden"
             >
               {inisial(nama)}
             </button>
           </div>
         </div>
-        {aktif?.sub && aktif.sub.length > 1 && (
-          <div className="border-t border-garis bg-latar/60 md:hidden">
-            <ul className="geser-pudar flex gap-1 overflow-x-auto px-3 py-1.5">
-              {aktif.sub.map((s) => {
-                const ini = subAktif(s);
-                return (
-                  <li key={s.href} className="shrink-0">
-                    <Link
-                      prefetch={true}
-                      href={s.href}
-                      onClick={tandaiKlik(s.href)}
-                      scroll={false}
-                      aria-current={ini ? "page" : undefined}
-                      className={`block rounded-md px-3 py-2 text-label whitespace-nowrap ${ini ? "bg-kartu font-medium text-teks ring-1 ring-kartu-garis" : "text-teks-2 hover:text-teks"}`}
-                    >
-                      {s.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
       </header>
 
       <Palet menu={menu} />
@@ -391,7 +396,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 >
                   <Ikon id={m.id} />
                   <span className="max-w-full truncate px-1">{m.label}</span>
-                  {lencanaAntrean(m.id, "absolute top-1.5 left-1/2 ml-1.5")}
+                  {lencanaAntrean(m.id, "absolute top-1 left-1/2 ml-3")}
                 </Link>
               </li>
             );
@@ -429,45 +434,36 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                 Tutup
               </button>
             </div>
-            {sisaHp.length > 0 && <ul className="grid grid-cols-3 gap-2 p-4">
-              {sisaHp.map((m) => {
-                const ini = aktif?.id === m.id;
-                return (
-                  <li key={m.id}>
-                    <Link
-                      prefetch={true}
-                      href={m.href}
-                      onClick={tandaiKlik(m.href)}
-                      aria-current={ini ? "page" : undefined}
-                      className={`flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl text-[12px] ring-1 transition-colors ${
-                        ini ? "bg-aksen/10 font-semibold text-aksen ring-aksen/30" : "bg-latar text-teks ring-transparent active:bg-garis"
-                      }`}
-                    >
-                      <Ikon id={m.id} className="size-6" />
-                      {m.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>}
-            {sisaHp.some((m) => m.sub && m.sub.length > 1) && (
-              <div className="border-t border-garis px-5 pt-3">
-                {sisaHp
-                  .filter((m) => m.sub && m.sub.length > 1)
-                  .map((m) => (
-                    <div key={m.id} className="py-2">
-                      <p className="text-[12px] font-medium text-samar">{m.label}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {m.sub!.map((s) => (
-                          <Link key={s.href} href={s.href} prefetch={true} onClick={tandaiKlik(s.href)} className="rounded-[8px] bg-latar px-3 py-1.5 text-[13px] text-teks-2 active:bg-garis">
-                            {s.label}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
+            {sisaHp.length > 0 &&
+              terkelompok
+                .map((g) => ({ ...g, items: g.items.filter((m) => sisaHp.includes(m)) }))
+                .filter((g) => g.items.length > 0)
+                .map((g) => (
+                  <div key={g.judul} className="px-5 pt-4">
+                    <p className="text-[12px] text-samar">{g.judul}</p>
+                    <ul className="divide-y divide-garis">
+                      {g.items.map((m) => {
+                        const ini = aktif?.id === m.id;
+                        return (
+                          <li key={m.id}>
+                            <Link prefetch={true} href={m.href} onClick={tandaiKlik(m.href)} aria-current={ini ? "page" : undefined} className="flex min-h-[60px] items-center gap-3.5 py-2 active:opacity-60">
+                              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${ini ? "bg-aksen text-white" : "bg-[#eef3fb] text-aksen"}`}>
+                                <Ikon id={m.id} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-isi font-semibold text-teks">{m.label}</span>
+                                {KET_MENU[m.id] && <span className="block truncate text-label text-samar">{KET_MENU[m.id]}</span>}
+                              </span>
+                              <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 text-samar">
+                                <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
             <div className="space-y-2 px-5 pt-3">
               <Link href="/kantor/akun" className="block w-full rounded-xl bg-latar py-3 text-center text-isi text-teks">
                 Akun saya & keamanan

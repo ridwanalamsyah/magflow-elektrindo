@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
@@ -42,25 +44,27 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
           aksi={
             <>
               <TombolUnduh href="/api/kantor/ekspor/tagihan" />
-              <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-10 text-label">
+              <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
                 Buat tagihan dari PO
               </Link>
             </>
           }
-        />
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
           <Angka label="Draf siap dikirim" nilai={rows.filter((r) => r.status === "draf").length} />
           <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(piutang.reduce((n, r) => n + Number(r.nominal), 0))} ket={`${piutang.length} tagihan`} />
           <Angka label="Lewat jatuh tempo" nilai={formatRupiahRingkas(rows.filter((r) => r.lewat).reduce((n, r) => n + Number(r.nominal), 0))} nada={rows.some((r) => r.lewat) ? "bahaya" : undefined} ket={`${rows.filter((r) => r.lewat).length} tagihan`} />
           <Angka label="Sudah lunas" nilai={formatRupiahRingkas(rows.filter((r) => r.status === "lunas").reduce((n, r) => n + Number(r.nominal), 0))} />
-        </div>
+          </>
+        }
+      />
         <Bagian rapat>
           {rows.length === 0 ? (
             <div className="p-5">
               <Kosong>Belum ada tagihan.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tagihan", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const [l, n] = r.lewat ? (["Lewat tempo", "bahaya"] as const) : lb(INV, r.status);
@@ -79,7 +83,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Sub>{r.keterangan as string}</Sub>
                       </Sel>
                       <Sel>
-                        {k?.klien_nama ?? p?.klien ?? "—"}
+                        {k?.klien_nama ?? p?.klien ?? "–"}
                         <Sub>{k ? `PO ${k.nomor_po}` : (p?.kode ?? "")}</Sub>
                       </Sel>
                       <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
@@ -88,9 +92,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" kecil />}{" "}
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                        {k && <TombolUnduh href={`/api/kantor/tagihan/${r.id}/pdf?dok=paket&unduh=1`} jenis="pdf" label="PDF" />}
+                        {r.status !== "lunas" && <Kelola jenis="tagihan" id={r.id as string} />}
                         {r.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "terkirim" }} label="Tandai terkirim" />}
                         {(r.status === "terkirim" || r.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                        </span>
                       </Sel>
                     </tr>
                   );
@@ -119,7 +126,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               <Kosong>Tidak ada hutang vendor.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tagihan vendor", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const lewat = r.status !== "lunas" && (r.jatuh_tempo as string) < hariIni;
@@ -140,6 +147,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                         <span className="inline-flex gap-2">
                           {r.status === "terbuka" && <TombolAksi aksi="hutang_status" payload={{ id: r.id, status: "dijadwalkan" }} label="Jadwalkan bayar" />}
                           {r.status !== "lunas" && <TombolAksi aksi="hutang_status" payload={{ id: r.id, status: "lunas" }} label="Tandai lunas" tahan />}
+                          {r.status !== "lunas" && bolehCatat && <Kelola jenis="hutang" id={r.id as string} />}
                         </span>
                       </Sel>
                     </tr>
@@ -149,6 +157,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           )}
         </Bagian>
+        <Opname ctx={ctx} />
         {bolehCatat && (
           <div className="mt-5">
             <Bagian judul="Catat tagihan vendor" keterangan="Untuk invoice supplier atau jasa yang bukan opname subkon.">
@@ -197,7 +206,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                 <Kosong>Belum ada purchase order.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["PO", "Proyek", "Nominal", "Status", ""]} kanan={[2]}>
                   {(data ?? []).map((r) => {
                     const [l, n] = lb(PO, r.status);
@@ -212,20 +221,21 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                             {r.uraian ? ` · ${r.uraian}` : ""}
                           </Sub>
                         </Sel>
-                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "—"}</Sel>
+                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "–"}</Sel>
                         <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
-                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" kecil />
+                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" />
                           {bisa && (
                             <span className="inline-flex gap-2">
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "disetujui" }} label="Setujui" tahan />
                               <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" />
                             </span>
                           )}
+                          {(r.status === "menunggu" || r.status === "menunggu_direktur") && bolehKelola(ctx, "po", r.project_id as string | null) && <Kelola jenis="po" id={r.id as string} />}
                           </span>
                         </Sel>
                       </tr>
@@ -259,7 +269,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   const rows = data ?? [];
   return (
     <>
-      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." aksi={<TombolUnduh href="/api/kantor/ekspor/mutasi_bank" />} />
+      <Kepala judul="Mutasi bank" keterangan="Impor mutasi rekening, lalu sistem mencocokkan dengan tagihan dan hutang vendor yang masih terbuka." aksi={
+          <>
+            <TombolUnduh href="/api/kantor/ekspor/mutasi_bank" />
+            <Kelola jenis="mutasi_bank" label="Catat mutasi" utama />
+          </>
+        } />
       <div className="space-y-5">
         <Bagian judul="Impor mutasi">
           <FormAksi
@@ -284,7 +299,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               <Kosong>Belum ada mutasi yang diimpor.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Cocok dengan", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const [l, n] = lb(BANK, r.status);
@@ -298,11 +313,16 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                           {formatRupiah(Number(r.nominal))}
                         </span>
                       </Sel>
-                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : <span className="text-samar">—</span>}</Sel>
+                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : <span className="text-samar">–</span>}</Sel>
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
-                      <Sel kanan>{r.status === "perlu_cek" && <TombolAksi aksi="bank_tandai" payload={{ id: r.id }} label="Sudah dicek" />}</Sel>
+                      <Sel kanan>
+                        <span className="inline-flex flex-wrap justify-end gap-2">
+                          {r.status === "perlu_cek" && <TombolAksi aksi="bank_tandai" payload={{ id: r.id }} label="Sudah dicek" />}
+                          {r.status !== "cocok" && <Kelola jenis="mutasi_bank" id={r.id as string} />}
+                        </span>
+                      </Sel>
                     </tr>
                   );
                 })}
@@ -312,5 +332,46 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
         </Bagian>
       </div>
     </>
+  );
+}
+
+/** Opname subkon: dicatat PM, disetujui PM/direktur, lalu otomatis menjadi hutang vendor. */
+async function Opname({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> }) {
+  const { data } = await ctx.sb.from("subcon_opnames").select("id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status").order("created_at", { ascending: false }).limit(60);
+  const boleh = bolehKelola(ctx, "opname");
+  if (!boleh && !(data ?? []).length) return null;
+  return (
+    <div className="mt-5">
+      <Bagian judul="Opname subkon" keterangan="Hasil pekerjaan subkon yang ditagihkan. Setelah disetujui, tagihannya otomatis masuk ke daftar hutang." aksi={boleh ? <Kelola jenis="opname" label="Catat opname" utama /> : undefined}>
+        {(data ?? []).length === 0 ? (
+          <Kosong>Belum ada opname subkon.</Kosong>
+        ) : (
+          <Tabel kepala={["Subkon", "Proyek", "Progres", "Nilai", "Status", ""]} kanan={[2, 3]}>
+            {(data ?? []).map((o) => (
+              <tr key={o.id as string}>
+                <Sel>
+                  {o.subkon as string}
+                  <Sub>{o.pekerjaan as string}</Sub>
+                </Sel>
+                <Sel>{o.proyek_nama as string}</Sel>
+                <Sel kanan>{o.persen_opname as number}%</Sel>
+                <Sel kanan>{formatRupiah(Number(o.nominal_termin))}</Sel>
+                <Sel>
+                  <Lencana nada={o.status === "menunggu" ? "peringatan" : "baik"}>{o.status === "menunggu" ? "Menunggu persetujuan" : o.status === "lunas" ? "Lunas" : "Disetujui"}</Lencana>
+                </Sel>
+                <Sel kanan>
+                  {o.status === "menunggu" && (
+                    <span className="inline-flex flex-wrap justify-end gap-2">
+                      {punyaGlobal(ctx, ["pm", "direktur"]) && <TombolAksi aksi="subkon_setujui" payload={{ id: o.id }} label="Setujui opname" tahan />}
+                      {boleh && <Kelola jenis="opname" id={o.id as string} />}
+                    </span>
+                  )}
+                </Sel>
+              </tr>
+            ))}
+          </Tabel>
+        )}
+      </Bagian>
+    </div>
   );
 }

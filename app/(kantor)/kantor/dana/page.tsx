@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
@@ -46,13 +48,16 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Kepala judul="Dana operasional site" keterangan="Permintaan dana dari site: disetujui PM atau Finance, dicairkan Finance, lalu ditutup dengan realisasi dan nota." aksi={<TombolUnduh href="/api/kantor/ekspor/dana" />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kepala judul="Dana operasional site" keterangan="Permintaan dana dari site: disetujui PM atau Finance, dicairkan Finance, lalu ditutup dengan realisasi dan nota." aksi={<TombolUnduh href="/api/kantor/ekspor/dana" />}
+        angka={
+          <>
         <Angka label="Menunggu persetujuan" nilai={formatRupiahRingkas(jumlah("menunggu"))} nada={jumlah("menunggu") ? "peringatan" : undefined} />
         <Angka label="Disetujui, belum cair" nilai={formatRupiahRingkas(jumlah("disetujui"))} />
-        <Angka label="Sudah cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
+        <Angka label="Cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
         <Angka label="Selesai" nilai={formatRupiahRingkas((dana ?? []).filter((d) => d.status === "selesai").reduce((x, d) => x + n(d.realisasi), 0))} ket="nilai realisasi" />
-      </div>
+          </>
+        }
+      />
       <Tab
         aktif={tab}
         item={[
@@ -67,7 +72,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
               <Kosong>{tab === "aktif" ? "Tidak ada permintaan dana yang berjalan." : "Belum ada riwayat."}</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Site", "Keperluan", "Nominal", "Status", ""]} kanan={[2]}>
                 {tampil.map((d) => {
                   const [lb, nd] = STATUS[d.status as keyof typeof STATUS] ?? ["", "netral"];
@@ -104,6 +109,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
                             </>
                           )}
                           {d.status === "disetujui" && keuangan && <TombolAksi aksi="dana_cairkan" payload={{ id: d.id as string }} label="Tandai sudah cair" varian="utama" tahan />}
+                          {d.status === "menunggu" && d.diajukan_oleh === ctx.pegawai.id && bolehKelola(ctx, "dana", s?.project_id as string | undefined) && <Kelola jenis="dana" id={d.id as string} />}
                         </div>
                         {d.status === "dicairkan" && keuangan && (
                           <div className="mt-2 max-w-xs">

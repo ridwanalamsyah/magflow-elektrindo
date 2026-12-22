@@ -54,8 +54,8 @@
     --mf-body: #243247;
     --mf-ice: #ebf3fc;
     --mf-ice-hover: #d6e7fb;
-    --mf-sand: #f6f5f0;
-    --mf-sand-hover: #ece9df;
+    --mf-sand: #f4f7fc;
+    --mf-sand-hover: #e6edf8;
 
     /* Snappy zero-bounce precision motion curves */
     --ant-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
@@ -548,6 +548,9 @@
     }
   }
 
+  /* Tombol selebar formulir: teks mengisi sisa lebar agar menyatu dengan panah. */
+  .ant-btn.w-full .ant-btn-label { flex: 1 1 auto; }
+
   .ant-button-icon svg,
   .ant-btn-icon svg {
     transition: transform 150ms var(--ant-ease-ui);
@@ -654,9 +657,9 @@
     border: 1px solid #15499a;
   }
 
-  /* Grouped Link Cards (#F6F5F0 Warm Sand & #EBF3FC Magflow Ice Blue) */
+  /* Grouped Link Cards (#F4F7FC putih kebiruan & #EBF3FC Magflow Ice Blue) */
   .ant-card-sand {
-    background-color: #f6f5f0;
+    background-color: #f4f7fc;
     border: 1px solid rgba(11, 26, 51, 0.1);
     transition:
       background-color 160ms var(--ant-ease-ui),
@@ -750,7 +753,7 @@
       border-color: #0b1a33;
     }
     .ant-card-sand:hover {
-      background-color: #ece9df;
+      background-color: #e6edf8;
       border-color: rgba(21, 73, 154, 0.32);
       transform: translateY(-2px);
       box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);
@@ -792,7 +795,7 @@
 
   .ant-card-sand:active,
   .ant-card-sand.is-touch-focus {
-    background-color: #ece9df;
+    background-color: #e6edf8;
     border-color: rgba(21, 73, 154, 0.34);
     transform: translateY(-2px);
     box-shadow: 0 14px 28px -18px rgba(11, 26, 51, 0.22);

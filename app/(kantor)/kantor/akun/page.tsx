@@ -1,4 +1,5 @@
 import { DuaLangkah } from "@/components/kantor/dua-langkah";
+import { GantiSandi } from "@/components/web/ganti-sandi";
 import { Bagian, Kepala } from "@/components/kantor/ui";
 import { LABEL_PERAN } from "@/lib/peran";
 import { konteksKantor } from "@/lib/server/kantor";
@@ -18,10 +19,10 @@ export default async function AkunSaya() {
           <dl className="grid gap-x-8 gap-y-3 text-isi sm:grid-cols-2">
             {[
               ["Nama", ctx.pegawai.nama],
-              ["Jabatan", ctx.pegawai.jabatan ?? "—"],
-              ["Email", ctx.pegawai.email ?? "—"],
-              ["Nomor HP", ctx.pegawai.no_hp ?? "—"],
-              ["Peran", peran.join(", ") || "—"],
+              ["Jabatan", ctx.pegawai.jabatan ?? "–"],
+              ["Email", ctx.pegawai.email ?? "–"],
+              ["Nomor HP", ctx.pegawai.no_hp ?? "–"],
+              ["Peran", peran.join(", ") || "–"],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-label text-samar">{k}</dt>
@@ -30,6 +31,9 @@ export default async function AkunSaya() {
             ))}
           </dl>
           <p className="mt-4 text-label text-samar">Perubahan data diri dilakukan oleh HR.</p>
+        </Bagian>
+        <Bagian judul="Kata sandi" keterangan="Ganti bila Anda masih memakai kata sandi awal dari HR.">
+          <GantiSandi />
         </Bagian>
         <Bagian
           judul="Verifikasi dua langkah"

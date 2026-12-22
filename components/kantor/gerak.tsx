@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { PilihBagian } from "@/components/kantor/pilih-bagian";
 
 const kurangiGerak = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -40,7 +41,8 @@ export function Hitung({ teks, durasi = 140 }: { teks: string; durasi?: number }
     const mulai = performance.now();
     let id = 0;
     const langkah = (t: number) => {
-      const p = Math.min(1, (t - mulai) / durasi);
+      // Cap waktu frame pertama bisa lebih awal dari `mulai`; tanpa batas bawah angka sempat minus.
+      const p = Math.min(1, Math.max(0, (t - mulai) / durasi));
       const e = 1 - Math.pow(1 - p, 3);
       setTampil(p < 1 ? depan + fmt.format(target * e) + belakang : teks);
       if (p < 1) id = requestAnimationFrame(langkah);
@@ -112,6 +114,33 @@ export function ProgresNavigasi() {
   );
 }
 
+/** Letakkan di dalam deret `geser-pudar`: menggeser deret agar pilihan aktif terlihat di layar sempit. */
+export function GeserKeAktif({ aktif }: { aktif?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const deret = ref.current?.closest<HTMLElement>(".geser-pudar");
+    const el = deret?.querySelector<HTMLElement>("[aria-current]");
+    if (!deret || !el || deret.scrollWidth <= deret.clientWidth) return;
+    const d = deret.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    deret.scrollLeft += e.left - d.left - (d.width - e.width) / 2;
+  }, [aktif]);
+  // Pudar di tepi kanan dilepas saat deret sudah di ujung, supaya pilihan terakhir terbaca jelas.
+  useEffect(() => {
+    const deret = ref.current?.closest<HTMLElement>(".geser-pudar");
+    if (!deret) return;
+    const cek = () => deret.toggleAttribute("data-ujung", deret.scrollLeft + deret.clientWidth >= deret.scrollWidth - 4);
+    cek();
+    deret.addEventListener("scroll", cek, { passive: true });
+    window.addEventListener("resize", cek);
+    return () => {
+      deret.removeEventListener("scroll", cek);
+      window.removeEventListener("resize", cek);
+    };
+  }, [aktif]);
+  return <span ref={ref} hidden />;
+}
+
 /** Tab halaman dengan sorotan yang langsung meluncur seketika saat diklik dan di-prefetch penuh. */
 export function TabGeser({ item, aktif }: { item: { id: string; label: string; href: string; jumlah?: number }[]; aktif: string }) {
   const wadah = useRef<HTMLDivElement>(null);
@@ -128,13 +157,18 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
     setPos((p) => ({ x: el.offsetLeft, w: el.offsetWidth, siap: p !== null }));
   }, [aktifTampil]);
 
+  // Lebih dari tiga tab tidak muat di ponsel: tampilkan sebagai satu tombol pilihan.
+  const banyak = item.length > 3;
   return (
-    <nav aria-label="Bagian halaman" className="geser-pudar -mx-1 mb-5 overflow-x-auto px-1">
-      <div ref={wadah} className="relative flex w-max gap-1 rounded-tombol bg-kartu p-1 ring-1 ring-kartu-garis">
+    <>
+    {banyak && <PilihBagian item={item} aktif={aktif} judul="Pilih bagian" className="mb-5 md:hidden" />}
+    <nav aria-label="Bagian halaman" className={`geser-pudar mb-6 overflow-x-auto overflow-y-hidden pb-px ${banyak ? "hidden md:block" : ""}`}>
+      <GeserKeAktif aktif={aktifTampil} />
+      <div ref={wadah} className="relative flex w-max min-w-full gap-6 border-b border-garis">
         {pos && (
           <span
             aria-hidden
-            className={`absolute top-1 bottom-1 left-0 rounded-lg bg-aksen shadow-[0_4px_12px_-4px_rgba(21,73,154,0.5)] ${pos.siap ? "sorot-tab" : ""}`}
+            className={`absolute bottom-[-1px] left-0 h-0.5 bg-aksen ${pos.siap ? "sorot-tab" : ""}`}
             style={{ transform: `translateX(${pos.x}px)`, width: pos.w }}
           />
         )}
@@ -152,16 +186,17 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
               }}
               scroll={false}
               aria-current={ini ? "page" : undefined}
-              className={`relative rounded-lg px-3.5 py-1.5 text-label whitespace-nowrap transition-colors duration-120 ${
-                ini ? (pos ? "text-white" : "bg-aksen text-white") : "text-teks-2 hover:bg-latar hover:text-teks"
+              className={`relative py-2.5 text-isi whitespace-nowrap transition-colors duration-120 ${
+                ini ? "font-semibold text-aksen" : "text-teks-2 hover:text-teks"
               }`}
             >
               {t.label}
-              {t.jumlah ? <span className={`ml-1.5 tabular-nums ${ini ? "text-white/80" : "text-samar"}`}>{t.jumlah}</span> : null}
+              {t.jumlah ? <span className={`ml-1.5 tabular-nums ${ini ? "text-aksen" : "text-samar"}`}>{t.jumlah}</span> : null}
             </Link>
           );
         })}
       </div>
     </nav>
+    </>
   );
 }

@@ -1,6 +1,7 @@
+import { formatTanggalPendek } from "@/lib/format";
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
-import { Bagian, Kosong, Sel, Sub, Tabel } from "@/components/kantor/ui";
+import { Bagian, Kosong, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { punya } from "@/lib/server/kantor";
 import type { Konteks as KonteksKantor } from "@/lib/server/konteks";
 import { muatRekapAbsen } from "@/lib/server/rekap-absen";
@@ -29,33 +30,39 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Link prefetch={false} href={q({ bulan: geser(-1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan sebelumnya">
+          <Link prefetch={false} href={q({ bulan: geser(-1) })} className="tombol tombol-kedua !min-h-9 !px-3 text-label" aria-label="Bulan sebelumnya">
             ‹
           </Link>
           <div className="min-w-40 text-center">
             <p className="text-isi-lg font-semibold text-teks">{label}</p>
             <p className="text-[12px] text-samar">
-              {r.tanggal[0]} s/d {r.tanggal[r.tanggal.length - 1]}
+              {formatTanggalPendek(r.tanggal[0])} s/d {formatTanggalPendek(r.tanggal[r.tanggal.length - 1])}
             </p>
           </div>
-          <Link prefetch={false} href={q({ bulan: geser(1) })} className="tombol tombol-kedua !min-h-10 !px-3 text-label" aria-label="Bulan berikutnya">
+          <Link prefetch={false} href={q({ bulan: geser(1) })} className="tombol tombol-kedua !min-h-9 !px-3 text-label" aria-label="Bulan berikutnya">
             ›
           </Link>
         </div>
-        <TombolUnduh href={`/api/kantor/ekspor/absensi?bulan=${bulan}${siteId ? `&site=${siteId}` : ""}`} kecil />
+        <TombolUnduh href={`/api/kantor/ekspor/absensi?bulan=${bulan}${siteId ? `&site=${siteId}` : ""}`} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link prefetch={false} href={q({ site: "" })} className={`rounded-[6px] border px-3 py-1 text-[12px] ${!siteId ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
-          Semua site
-        </Link>
-        {r.site.map((s) => (
-          <Link prefetch={false} key={s.id} href={q({ site: s.id })} className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1 text-[12px] ${siteId === s.id ? "border-aksen bg-aksen text-white" : "border-garis text-teks"}`}>
-            <span className="inline-block size-2.5 rounded-full" style={{ background: warna.get(s.id) }} />
-            {s.kode} · {s.nama}
-          </Link>
-        ))}
-      </div>
+      <Saring
+        label="Saring site"
+        aktif={siteId ?? ""}
+        item={[
+          { id: "", label: "Semua site", href: q({ site: "" }) },
+          ...r.site.map((s) => ({
+            id: s.id,
+            href: q({ site: s.id }),
+            label: (
+              <>
+                <span className="inline-block size-2.5 rounded-[3px]" style={{ background: warna.get(s.id) }} />
+                {s.kode} · {s.nama}
+              </>
+            ),
+          })),
+        ]}
+      />
 
       <Bagian rapat>
         {r.karyawan.length === 0 ? (

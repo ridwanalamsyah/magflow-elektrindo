@@ -1,9 +1,11 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
-import { Tender } from "./lanjutan";
+import { SurveiAtap, Tender } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +19,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "finance", "direktur"])) return <TanpaAkses />;
   const { tab: t, dari } = await searchParams;
-  const tab = t === "penawaran" || t === "tender" ? t : "prospek";
+  const tab = t === "penawaran" || t === "tender" || t === "survei" ? t : "prospek";
   const dir = punyaGlobal(ctx, ["direktur"]);
   const [{ data: prospek }, { data: qt }] = await Promise.all([
     ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }).limit(200),
@@ -32,22 +34,28 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href="/api/kantor/ekspor/penjualan" />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href={tab === "tender" ? "/api/kantor/ekspor/tender" : "/api/kantor/ekspor/penjualan"} />}
+        angka={
+          <>
         <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
         <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
         <Angka label="Nilai menang" nilai={formatRupiahRingkas(menang.reduce((n, x) => n + Number(x.total), 0))} />
-        <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "—"} ket={`${tertutup.length} penawaran selesai`} />
-      </div>
+        <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "–"} ket={`${tertutup.length} penawaran selesai`} />
+          </>
+        }
+      />
       <Tab
         aktif={tab}
         item={[
           { id: "prospek", label: "Prospek", href: "/kantor/penjualan", jumlah: p.filter((x) => x.status === "baru").length },
           { id: "penawaran", label: "Penawaran", href: "/kantor/penjualan?tab=penawaran" },
           { id: "tender", label: "Tender", href: "/kantor/penjualan?tab=tender" },
+          { id: "survei", label: "Survei atap", href: "/kantor/penjualan?tab=survei" },
         ]}
       />
-      {tab === "tender" ? (
+      {tab === "survei" ? (
+        <SurveiAtap ctx={ctx} />
+      ) : tab === "tender" ? (
         <Tender ctx={ctx} />
       ) : tab === "prospek" ? (
         <Bagian rapat>
@@ -93,7 +101,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         ) : null}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-start gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Lencana nada={n}>{l}</Lencana>
                       {(x.status === "baru" || x.status === "dihubungi") && (
                         <>
@@ -104,6 +112,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                           <TombolAksi aksi="prospek_status" payload={{ id: x.id, status: "batal" }} label="Batal" varian="bahaya" />
                         </>
                       )}
+                      {bolehKelola(ctx, "prospek") && <Kelola jenis="prospek" id={x.id as string} />}
                     </div>
                   </li>
                 );
@@ -136,7 +145,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                 <Kosong>Belum ada penawaran.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Penawaran", "Total (termasuk PPN)", "Margin", "Status", ""]} kanan={[1, 2]}>
                   {q.map((x) => {
                     const [l, n] = lb(QT, x.status);
@@ -157,7 +166,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
-                            <TombolUnduh href={`/api/dokumen/penawaran/${x.id}`} jenis="pdf" label="Surat PDF" kecil />
+                            <TombolUnduh href={`/api/dokumen/penawaran/${x.id}`} jenis="pdf" label="PDF" />
                             {x.status === "draf" && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: x.perlu_direktur ? "menunggu_direktur" : "dikirim" }} label={x.perlu_direktur ? "Ajukan ke direktur" : "Tandai terkirim"} />}
                             {x.status === "menunggu_direktur" && dir && <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "dikirim" }} label="Setujui dan kirim" tahan />}
                             {x.status === "dikirim" && (
@@ -166,6 +175,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                                 <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" />
                               </>
                             )}
+                            {(x.status === "draf" || x.status === "menunggu_direktur") && bolehKelola(ctx, "penawaran") && <Kelola jenis="penawaran" id={x.id as string} />}
                           </span>
                         </Sel>
                       </tr>

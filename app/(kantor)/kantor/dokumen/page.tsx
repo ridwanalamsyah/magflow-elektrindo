@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { UnggahDokumen } from "@/components/kantor/unggah-dokumen";
@@ -22,7 +24,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Kepala judul="Dokumen" keterangan="Legalitas perusahaan, sertifikat karyawan, dan template form uji yang dipakai aplikasi." aksi={<TombolUnduh href="/api/kantor/ekspor/dokumen" />} />
+      <Kepala judul="Dokumen" keterangan="Legalitas perusahaan, sertifikat karyawan, dan template form uji yang dipakai aplikasi." aksi={<TombolUnduh href={tab === "surat" ? "/api/kantor/ekspor/surat" : "/api/kantor/ekspor/dokumen"} />} />
       <Tab
         aktif={tab}
         item={[
@@ -53,7 +55,7 @@ async function Perusahaan({ ctx, status, kelola }: { ctx: Ctx; status: FnStatus;
             <Kosong>Belum ada dokumen perusahaan.</Kosong>
           </div>
         ) : (
-          <div className="px-5 pt-2">
+          <div className="px-5">
             <Tabel kepala={["Dokumen", "Kategori", "Berlaku sampai", "Status", ""]}>
               {(data ?? []).map((d) => {
                 const [l, n] = status(d.berlaku_sampai as string | null);
@@ -64,26 +66,24 @@ async function Perusahaan({ ctx, status, kelola }: { ctx: Ctx; status: FnStatus;
                       <Sub>{d.nomor as string}</Sub>
                     </Sel>
                     <Sel>{d.kategori as string}</Sel>
-                    <Sel>{d.berlaku_sampai ? formatTanggalPendek(d.berlaku_sampai as string) : "—"}</Sel>
+                    <Sel>{d.berlaku_sampai ? formatTanggalPendek(d.berlaku_sampai as string) : "–"}</Sel>
                     <Sel>
                       <Lencana nada={n}>{l}</Lencana>
                     </Sel>
                     <Sel kanan>
-                      <span className="inline-flex flex-wrap items-center justify-end gap-3">
+                      <span className="inline-flex flex-wrap items-center justify-end gap-2">
                         {d.file_url ? (
                           <a href={`/api/kantor/berkas?path=${encodeURIComponent(d.file_url as string)}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
                             Buka berkas
                           </a>
-                        ) : (
-                          <span className="text-[12px] text-samar">Belum ada berkas</span>
-                        )}
+                        ) : null}
                         {kelola && (
                           <>
-                            <UnggahDokumen id={d.id as string} label={d.file_url ? "Ganti berkas" : "Lampirkan berkas"} />
+                            <UnggahDokumen id={d.id as string} label={d.file_url ? "Ganti berkas" : "Lampirkan"} />
                             <TombolAksi
                               aksi="dokumen_perbarui"
                               payload={{ id: d.id }}
-                              label="Perbarui masa berlaku"
+                              label="Perpanjang"
                               alasan={{ label: "Berlaku sampai", wajib: true, tipe: "tanggal" }}
                               kunciAlasan="berlakuSampai"
                             />
@@ -121,7 +121,7 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
           <Kosong>Belum ada sertifikat.</Kosong>
         </div>
       ) : (
-        <div className="px-5 pt-2">
+        <div className="px-5">
           <Tabel kepala={["Karyawan", "Sertifikat", "Berlaku sampai", "Status", ""]}>
             {(data ?? []).map((c) => {
               const [l, n] = status(c.berlaku_sampai as string | null);
@@ -136,12 +136,12 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
                     {c.jenis as string}
                     <Sub>{(c.nomor as string) ?? ""}</Sub>
                   </Sel>
-                  <Sel>{c.berlaku_sampai ? formatTanggalPendek(c.berlaku_sampai as string) : "—"}</Sel>
+                  <Sel>{c.berlaku_sampai ? formatTanggalPendek(c.berlaku_sampai as string) : "–"}</Sel>
                   <Sel>
                     <Lencana nada={n}>{l}</Lencana>
                   </Sel>
                   <Sel kanan>
-                    <span className="inline-flex flex-wrap items-center justify-end gap-3">
+                    <span className="inline-flex flex-wrap items-center justify-end gap-2">
                     <Link href={`/kantor/tim/${c.employee_id}`} className="text-label font-medium text-aksen hover:underline">
                       Kelola
                     </Link>
@@ -166,6 +166,12 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
   const { data } = await ctx.sb.from("test_templates").select("id, nama, deskripsi, batas_galat, kolom, status, dipakai").order("status").order("nama");
   return (
     <div className="space-y-4">
+      {bolehKelola(ctx, "template_uji") && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-xl text-label text-teks-2">Template baru tersimpan sebagai draf. Aktifkan agar muncul di aplikasi teknisi.</p>
+          <Kelola jenis="template_uji" label="Buat template uji" utama />
+        </div>
+      )}
       {(data ?? []).length === 0 ? (
         <Kosong>Belum ada template.</Kosong>
       ) : (
@@ -180,6 +186,7 @@ async function Template({ ctx, kelola }: { ctx: Ctx; kelola: boolean }) {
                 <span className="flex items-center gap-2">
                   <Lencana nada={t.status === "aktif" ? "baik" : "netral"}>{t.status === "aktif" ? "Aktif di aplikasi" : "Draf"}</Lencana>
                   {kelola && <TombolAksi aksi="template_status" payload={{ id: t.id, status: t.status === "aktif" ? "draf" : "aktif" }} label={t.status === "aktif" ? "Jadikan draf" : "Aktifkan"} />}
+                  {kelola && !Number(t.dipakai) && bolehKelola(ctx, "template_uji") && <Kelola jenis="template_uji" id={t.id as string} />}
                 </span>
               }
             >

@@ -314,6 +314,18 @@ body {
   .tabel-tumpuk td:empty, .tabel-tumpuk td:has(> .isi-sel:empty) { display: none; }
 }
 
+/* Layar lebar: tombol di kolom aksi sebaris, kepala tabel mengikuti sudut kartu. */
+@media (min-width: 640px) {
+  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel { white-space: nowrap; }
+  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel > .flex-wrap { flex-wrap: nowrap; justify-content: flex-end; }
+  .tabel-tumpuk td[data-label=""]:last-child:not(:first-child) { text-align: right; }
+  [data-polos] > div > .tabel-tumpuk:first-child,
+  [data-polos] > .tabel-tumpuk:first-child { border-radius: calc(var(--radius-kartu) - 1px); }
+}
+
+/* Tabel penutup kartu berjudul rata sampai tepi bawah kartu, sama seperti kartu tanpa judul. */
+.kartu.p-5 > .tabel-tumpuk:last-child { margin-bottom: -1.25rem; border-radius: 0 0 calc(var(--radius-kartu) - 1px) calc(var(--radius-kartu) - 1px); }
+
 /* Deret tab yang bisa digeser: pudar di tepi kanan sebagai tanda masih ada isi. */
 @media (max-width: 767px) {
   .geser-pudar {
@@ -321,6 +333,7 @@ body {
     mask-image: linear-gradient(90deg, #000 85%, transparent);
     scrollbar-width: none;
   }
+  .geser-pudar[data-ujung] { -webkit-mask-image: none; mask-image: none; }
   .geser-pudar::-webkit-scrollbar { display: none; }
 }
 
@@ -421,41 +434,13 @@ body {
   transform: scaleY(1);
 }
 
-/* Kepala sambutan: pola garis miring 31° dari logo, bergeser pelan. */
-.sambutan {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(59, 108, 255, 0.28), transparent 55%),
-    radial-gradient(90% 120% at 100% 100%, rgba(182, 48, 42, 0.16), transparent 60%),
-    linear-gradient(135deg, #0b1430 0%, #0a1024 55%, #070b18 100%);
-  color: #fff;
-  box-shadow: 0 18px 40px -24px rgba(11, 20, 48, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.sambutan::before {
-  content: "";
-  position: absolute;
-  inset: -40px -40px -40px 45%;
-  background-image: repeating-linear-gradient(-59deg, rgba(255, 255, 255, 0.06) 0 14px, transparent 14px 34px);
-  mask-image: linear-gradient(90deg, transparent, #000 40%);
-  animation: garis-geser 18s linear infinite;
-}
-.sambutan::after {
-  content: "";
-  position: absolute;
-  right: -60px;
-  top: -80px;
-  width: 280px;
-  height: 280px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(91, 140, 255, 0.45), transparent 70%);
-  filter: blur(8px);
-  animation: aurora-melayang 14s ease-in-out infinite alternate;
-}
-@keyframes aurora-melayang {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-120px, 60px) scale(1.25); }
-  100% { transform: translate(-260px, 20px) scale(0.9); }
+/* Portal Klien di ponsel: tiap tab menu bawah hanya menampilkan isinya sendiri. */
+@media (max-width: 1023px) {
+  [data-portal="ringkasan"] [data-kel]:not([data-kel="ringkasan"]),
+  [data-portal="kabar"] [data-kel]:not([data-kel="kabar"]),
+  [data-portal="tagihan"] [data-kel]:not([data-kel="tagihan"]),
+  [data-portal="dokumen"] [data-kel]:not([data-kel="dokumen"]),
+  [data-portal="bantuan"] [data-kel]:not([data-kel="bantuan"]) { display: none; }
 }
 
 /* Sidebar Panel Kantor: kaca gelap senada halaman login */
@@ -500,8 +485,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .halaman-masuk > *,
   .bertahap > *,
-  .sambutan::before,
-  .sambutan::after,
   .panel-sisi > .panel-sisi-aurora {
     animation: none;
   }
@@ -701,3 +684,99 @@ body {
 .asisten-panel { animation: asisten-muncul 0.18s ease-out; transform-origin: bottom right; }
 @keyframes asisten-muncul { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .asisten-tombol, .asisten-panel { animation: none; transition: none; } }
+
+/* ===== Panel Kantor: kepala berfoto dan lembar putih ===== */
+.panel {
+  --hk: 56px;
+  --lp: 100vw;
+  overflow-x: clip;
+  background: var(--color-kartu);
+}
+@media (min-width: 768px) {
+  .panel { --hk: 64px; --lp: calc(100vw - 248px); }
+}
+
+.panel:not([data-polos]) .kepala-foto {
+  position: relative;
+  margin: calc(-1 * (var(--hk) + 28px)) calc(50% - var(--lp) / 2) 6px;
+  padding: calc(var(--hk) + 24px) calc(var(--lp) / 2 - 50%) 50px;
+  color: #fff;
+  background:
+    linear-gradient(90deg, rgba(8, 20, 44, 0.9) 0%, rgba(8, 20, 44, 0.68) 48%, rgba(8, 20, 44, 0.42) 100%),
+    var(--foto, url("/assets/judul/panel.webp")) 50% 45% / cover #0e1a33;
+}
+@media (max-width: 639px) {
+  .panel:not([data-polos]) .kepala-foto { background-image: linear-gradient(180deg, rgba(8, 20, 44, 0.7), rgba(8, 20, 44, 0.84)), var(--foto, url("/assets/judul/panel.webp")); }
+}
+/* Tepi atas lembar putih yang naik ke atas foto. */
+.panel:not([data-polos]) .kepala-foto::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 23px;
+  border-radius: 22px 22px 0 0;
+  background: var(--color-kartu);
+}
+.panel:not([data-polos]) .kepala-ket { color: rgba(255, 255, 255, 0.8); }
+.panel:not([data-polos]) .kepala-atas { color: rgba(255, 255, 255, 0.75); }
+.panel:not([data-polos]) .kepala-atas a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+.kepala-angka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin-top: 24px; }
+@media (min-width: 640px) { .kepala-angka { display: flex; flex-wrap: wrap; gap: 18px 52px; } }
+.kepala-angka > .angka { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; transform: none; }
+.kepala-angka .angka-label { order: 2; min-height: 0; margin-top: 7px; }
+.kepala-angka .angka-label > span { display: none; }
+.panel:not([data-polos]) .kepala-angka .angka-label > p { color: rgba(255, 255, 255, 0.82); }
+.kepala-angka .angka-nilai { order: 1; margin: 0; }
+.panel:not([data-polos]) .kepala-angka .angka-nilai { color: #fff; }
+.panel:not([data-polos]) .kepala-angka .angka-nilai[data-nada="bahaya"] { color: #ffb4ab; }
+.panel:not([data-polos]) .kepala-angka .angka-nilai[data-nada="peringatan"] { color: #ffd591; }
+.kepala-angka .angka-ket { order: 3; margin-top: 2px; }
+.panel:not([data-polos]) .kepala-angka .angka-ket { color: rgba(255, 255, 255, 0.66); }
+.panel:not([data-polos]) .kepala-angka > a.angka:hover .angka-label > p { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Tombol di atas foto: satu putih penuh, sisanya kaca. */
+.panel:not([data-polos]) .kepala-aksi .tombol { border-color: transparent; }
+.panel:not([data-polos]) .kepala-aksi .tombol-kedua { color: #fff; border-color: rgba(255, 255, 255, 0.34); background: rgba(8, 20, 44, 0.36); }
+.panel:not([data-polos]) .kepala-aksi .tombol-kedua:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.6); background: rgba(8, 20, 44, 0.6); }
+.panel:not([data-polos]) .kepala-aksi .tombol-kedua svg { color: inherit; }
+.panel:not([data-polos]) .kepala-aksi .tombol-utama { color: #0e1a33; background: #fff; }
+.panel:not([data-polos]) .kepala-aksi .tombol-utama:hover:not(:disabled) { background: #e8eefa; }
+.panel:not([data-polos]) .kepala-aksi .bg-aksen { color: #0e1a33; background: #fff; }
+.panel:not([data-polos]) .kepala-aksi .bg-aksen > span:first-child { background: rgba(21, 74, 160, 0.2); }
+
+/* Bilah atas bening selama masih di atas foto. */
+[data-bilah] { transition: background-color 160ms ease, border-color 160ms ease; }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) { border-color: transparent; background: transparent; backdrop-filter: none; color: #fff; }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) :is(nav span, .bilah-antrean) { color: #fff; }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) .bilah-logo { display: none; }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir])  .bilah-cari { color: #fff; border-color: rgba(255, 255, 255, 0.3); background: rgba(8, 20, 44, 0.34); }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) .bilah-cari kbd { color: #fff; border-color: rgba(255, 255, 255, 0.3); background: transparent; }
+.panel:not([data-polos]):has(.kepala-foto) [data-bilah]:not([data-gulir]) :is(.bilah-baru, .bilah-akun) { color: #0e1a33; background: #fff; }
+
+/* Halaman tanpa foto: kepala polos di atas lembar putih. */
+.panel[data-polos] .kepala-foto { padding-bottom: 22px; margin-bottom: 0; }
+.panel[data-polos] :is(.kepala-ket, .kepala-atas) { color: var(--color-teks-2); }
+.panel[data-polos] .kepala-atas a:hover { color: var(--color-aksen); }
+
+/* Isi panel: bagian tanpa kotak, dipisah garis tipis. */
+.panel section.kartu { margin-inline: -20px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.panel .space-y-5 > section.kartu:not(:first-child)::before { content: ""; display: block; height: 1px; margin: 0 20px 24px; background: var(--color-garis); }
+.panel .space-y-5 > section.kartu.p-5:not(:first-child)::before { margin: -4px 0 24px; }
+.panel .grid:has(> section.kartu, > div > section.kartu, > aside > section.kartu) { column-gap: 48px; }
+.panel :is(a, div).kartu { border: 0; background: #f5f7fa; }
+.panel .kepala-angka > .angka { background: none; }
+.panel a.kartu:hover { background: #eef3fb; box-shadow: none; }
+.panel .tabel-tumpuk thead tr { background: none; }
+
+/* Hari ini: saringan daftar keputusan. */
+.daftar-putusan[data-saring="orang"] > li:not([data-kel="orang"]),
+.daftar-putusan[data-saring="uang"] > li:not([data-kel="uang"]),
+.daftar-putusan[data-saring="lapangan"] > li:not([data-kel="lapangan"]) { display: none; }
+@media (max-width: 767px) {
+  .daftar-putusan .aksi-putusan > span { flex: 1 1 0; }
+  .daftar-putusan .aksi-putusan > span > .tombol { width: 100%; min-height: 44px !important; }
+}
+
+/* Tombol asisten tidak menutupi lembar menu yang sedang terbuka. */
+body:has(.lembar-latar) .asisten-tombol { display: none; }

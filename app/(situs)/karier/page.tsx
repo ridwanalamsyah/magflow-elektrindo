@@ -99,11 +99,11 @@ export default function HalamanKarier() {
               {isEn ? "Open Positions" : "Posisi Terbuka"}
             </h2>
             {memuatDaftar ? (
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14px] text-[#243247] rounded-[14px] overflow-hidden">
+              <div className="border border-[#15499A]/16 bg-[#F4F7FC] p-6 text-[14px] text-[#243247] rounded-[14px] overflow-hidden">
                 {isEn ? "Loading open positions…" : "Memuat daftar lowongan aktif…"}
               </div>
             ) : lowongan.length === 0 ? (
-              <div className="border border-[#15499A]/16 bg-[#F6F5F0] p-6 text-[14.5px] leading-[1.55] text-[#243247] rounded-[14px] overflow-hidden">
+              <div className="border border-[#15499A]/16 bg-[#F4F7FC] p-6 text-[14.5px] leading-[1.55] text-[#243247] rounded-[14px] overflow-hidden">
                 {isEn
                   ? "No specific project openings are listed today. Submit a general field engineering application using the form on the right."
                   : "Belum ada lowongan proyek spesifik hari ini. Kirimkan profil lamaran umum Anda melalui formulir di samping untuk jadwal mobilisasi berikutnya."}
@@ -121,7 +121,7 @@ export default function HalamanKarier() {
                       setLowonganId(l.id);
                       setTerkirim(false);
                     }}
-                    className={`w-full cursor-pointer border p-6 text-left transition-colors ${
+                    className={`w-full cursor-pointer rounded-[14px] border p-6 text-left transition-colors ${
                       aktif
                         ? "border-[#15499A] bg-[#EBF3FC]"
                         : "border-[#15499A]/16 bg-white hover:border-[#15499A]/55"
@@ -129,7 +129,7 @@ export default function HalamanKarier() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="u-pilat-20 text-[#0B192F]">{l.judul}</h3>
-                      <span className="shrink-0 bg-[#15499A] px-2.5 py-1 text-[12px] font-medium text-white">
+                      <span className="shrink-0 rounded-[6px] bg-[#15499A] px-2.5 py-1 text-[12px] font-medium text-white">
                         {l.kuota}
                       </span>
                     </div>
@@ -146,7 +146,7 @@ export default function HalamanKarier() {
           <aside className="lg:col-span-5">
             <form
               onSubmit={kirimLamaran}
-              className="relative space-y-5 border border-[#15499A]/18 bg-[#F6F5F0] p-6 sm:p-8 rounded-[14px] overflow-hidden"
+              className="relative space-y-5 border border-[#15499A]/18 bg-[#F4F7FC] p-6 sm:p-8 rounded-[14px] overflow-hidden"
             >
               <input
                 type="text"
@@ -276,7 +276,7 @@ export default function HalamanKarier() {
               {galat && (
                 <p
                   role="alert"
-                  className="border border-red-300 bg-red-50 p-3.5 text-[13.5px] font-medium text-red-800"
+                  className="rounded-[10px] border border-red-300 bg-red-50 p-3.5 text-[13.5px] font-medium text-red-800"
                 >
                   {galat}
                 </p>

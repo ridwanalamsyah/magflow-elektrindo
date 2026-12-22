@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { UnggahBerkas } from "@/components/kantor/unggah-berkas";
@@ -26,14 +28,16 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
             <TombolUnduh href={`/api/kantor/ekspor/jurnal?bulan=${bulanLalu}`} label="Jurnal bulan lalu" />
           </>
         }
-      />
-      <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-4">
+        angka={
+          <>
           <Angka label="Arus bersih 6 bulan" nilai={formatRupiahRingkas(a.saldoBersih6Bulan)} nada={a.saldoBersih6Bulan < 0 ? "bahaya" : "baik"} ikon="uang" />
           <Angka label="Piutang belum lunas" nilai={formatRupiahRingkas(a.piutangTerbuka)} ikon="uang" />
           <Angka label="Hutang vendor terbuka" nilai={formatRupiahRingkas(a.hutangTerbuka)} ikon="uang" />
           <Angka label="Rata-rata payroll" nilai={formatRupiahRingkas(a.payrollRata)} ket="Dari 3 periode terakhir" ikon="uang" />
-        </div>
+          </>
+        }
+      />
+      <div className="space-y-5">
 
         <Bagian judul="Realisasi per bulan">
           <Tabel kepala={["Bulan", "Masuk", "Keluar", "Bersih", ""]} kanan={[1, 2, 3]}>
@@ -45,7 +49,7 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
                 <Sel kanan>
                   <span className={r.masuk - r.keluar < 0 ? "text-bahaya" : "text-baik"}>{formatRupiah(r.masuk - r.keluar)}</span>
                 </Sel>
-                <Sel lebar="w-48">
+                <Sel lebar="sm:w-48">
                   <Batang masuk={r.masuk} keluar={r.keluar} maks={maks} />
                 </Sel>
               </tr>
@@ -61,7 +65,7 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
                 <tr key={r.awal}>
                   <Sel>
                     {r.label}
-                    <Sub>mulai {formatTanggalPendek(r.awal)}</Sub>
+                    <Sub>mulai&nbsp;{formatTanggalPendek(r.awal)}</Sub>
                   </Sel>
                   <Sel kanan>
                     {formatRupiah(r.masuk)}
@@ -74,7 +78,7 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
                   <Sel kanan>
                     <span className={saldo < 0 ? "font-medium text-bahaya" : ""}>{formatRupiah(saldo)}</span>
                   </Sel>
-                  <Sel lebar="w-48">
+                  <Sel lebar="sm:w-48">
                     <Batang masuk={r.masuk} keluar={r.keluar} maks={maks} />
                   </Sel>
                 </tr>
@@ -89,7 +93,7 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
               <span className="block text-label text-teks-2">Bulan</span>
               <input type="month" name="bulan" defaultValue={bulanLalu} required className="h-10 rounded-lg border border-garis bg-white px-3 text-isi" />
             </label>
-            <button type="submit" className="tombol tombol-utama !min-h-10 text-label">
+            <button type="submit" className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
               Unduh jurnal (Excel)
             </button>
           </form>
@@ -136,15 +140,17 @@ export async function Jaminan({ ctx }: { ctx: Ctx }) {
         judul="Jaminan dan asuransi"
         keterangan="Bank garansi dan polis proyek. Finance diingatkan otomatis 30 hari sebelum berakhir."
         aksi={<TombolUnduh href="/api/kantor/ekspor/jaminan" />}
-      />
-      <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-3">
+        angka={
+          <>
           <Angka label="Jaminan aktif" nilai={aktif.length} ikon="pengajuan" />
           <Angka label="Nilai dijamin" nilai={formatRupiahRingkas(aktif.reduce((s, r) => s + Number(r.nilai), 0))} ikon="uang" />
           <Angka label="Berakhir ≤ 30 hari" nilai={aktif.filter((r) => String(r.sampai) <= sebulan).length} nada={aktif.some((r) => String(r.sampai) <= sebulan) ? "peringatan" : "baik"} />
-        </div>
+          </>
+        }
+      />
+      <div className="space-y-5">
         <Bagian rapat>
-          <div className="px-5 pt-2">
+          <div className="px-5">
             {rows.length === 0 ? (
               <div className="py-5">
                 <Kosong>Belum ada jaminan atau polis.</Kosong>
@@ -190,6 +196,7 @@ export async function Jaminan({ ctx }: { ctx: Ctx }) {
                               <TombolAksi aksi="jaminan_status" payload={{ id: r.id as string, status: "diklaim" }} label="Diklaim" varian="bahaya" tahan />
                             </>
                           )}
+                          {bolehKelola(ctx, "jaminan") && <Kelola jenis="jaminan" id={r.id as string} />}
                         </div>
                       </Sel>
                     </tr>
@@ -243,7 +250,7 @@ export async function NomorSurat({ ctx }: { ctx: Ctx }) {
   const { data: emp } = await ctx.admin.from("employees").select("id, nama");
   const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
   return (
-    <Bagian judul="Penomoran surat keluar" keterangan={`Nomor urut otomatis per kode per tahun, format 001/MEP/KODE/bulan romawi/${tahun}. Nomor yang sudah diambil tidak bisa dipakai dua kali.`} aksi={<TombolUnduh href="/api/kantor/ekspor/surat" kecil />}>
+    <Bagian judul="Penomoran surat keluar" keterangan={`Nomor urut otomatis per kode per tahun, format 001/MEP/KODE/bulan romawi/${tahun}. Nomor yang sudah diambil tidak bisa dipakai dua kali.`}>
       <FormAksi
         aksi="surat_nomor"
         bisaTutup="Ambil nomor surat"
@@ -261,7 +268,7 @@ export async function NomorSurat({ ctx }: { ctx: Ctx }) {
         {(data ?? []).length === 0 ? (
           <Kosong>Belum ada nomor surat.</Kosong>
         ) : (
-          <Tabel kepala={["Nomor", "Tanggal", "Perihal", "Tujuan", "Dibuat"]}>
+          <Tabel kepala={["Nomor", "Tanggal", "Perihal", "Tujuan", "Dibuat", ""]}>
             {((data ?? []) as R[]).map((s) => (
               <tr key={s.id as string}>
                 <Sel>
@@ -274,6 +281,7 @@ export async function NomorSurat({ ctx }: { ctx: Ctx }) {
                 </Sel>
                 <Sel>{s.tujuan as string}</Sel>
                 <Sel>{nama.get(s.dibuat_oleh as string) ?? "–"}</Sel>
+                <Sel kanan>{bolehKelola(ctx, "nomor_surat") && <Kelola jenis="nomor_surat" id={s.id as string} />}</Sel>
               </tr>
             ))}
           </Tabel>

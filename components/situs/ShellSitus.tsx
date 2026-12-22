@@ -22,18 +22,18 @@ const NAV_GRUP: GrupNav[] = [
       { href: "/kalkulator", idn: "Tenaga surya (PLTS)", en: "Solar power (PV)", ket: "Hitung penghematan listrik Anda", ketEn: "See how much you could save" },
     ],
   },
-  { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
   {
     id: "perusahaan",
-    href: "/tentang",
+    href: "/karier",
     idn: "Perusahaan",
     en: "Company",
     anak: [
-      { href: "/tentang", idn: "Tentang kami", en: "About us", ket: "Siapa kami dan cara kami bekerja", ketEn: "Who we are and how we work" },
       { href: "/karier", idn: "Karier", en: "Careers", ket: "Lowongan engineer & teknisi", ketEn: "Engineer & technician openings" },
       { href: "/unduhan", idn: "Unduhan", en: "Downloads", ket: "Company profile & aplikasi", ketEn: "Company profile & apps" },
     ],
   },
+  { id: "proyek", href: "/proyek", idn: "Proyek", en: "Projects" },
+  { id: "tentang", href: "/tentang", idn: "Tentang", en: "About" },
 ];
 
 const KONTAK_AWAL = { wa: WA_NUMBER, telepon: "+62 812-1061-6143", email: "magflow.e.persada@gmail.com", alamat: "Jl. Cangkuang Cikalong, Kab. Bandung, Jawa Barat" };
@@ -321,7 +321,7 @@ export function ShellSitus({
                       </Link>
                     )}
                     {g.anak && (
-                      <div data-buka={terbuka} className="mf-turun absolute top-full left-1/2 w-[300px] -translate-x-1/2 pt-3">
+                      <div data-buka={terbuka} className="mf-turun absolute top-full left-1/2 w-[300px] pt-3">
                         <div className="mf-kaca-panel rounded-2xl p-2">
                           {g.anak.map((a) => (
                             <Link key={a.href} href={a.href} tabIndex={terbuka ? 0 : -1} className="group/anak flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-white transition-colors hover:bg-white/10">
@@ -425,9 +425,6 @@ export function ShellSitus({
           </ul>
 
           <div className="mf-menu-baris mt-6 flex flex-col gap-1 text-[16px] text-[#0b192f]/70" style={{ animationDelay: "320ms" }}>
-            <Link href="/unduhan" className="flex min-h-[44px] items-center">
-              {isEn ? "Downloads" : "Unduhan"}
-            </Link>
             <Link href="/portal-masuk" className="flex min-h-[44px] items-center">
               {isEn ? "Client & staff login" : "Masuk portal klien & kantor"}
             </Link>

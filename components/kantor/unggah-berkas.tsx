@@ -78,10 +78,10 @@ export function UnggahBerkas({ tetap, isian = [], label = "Unggah berkas", tombo
       </label>
       {galat && <p className="text-label text-bahaya">{galat}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-10 text-label">
+        <button type="submit" disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
           {sibuk ? "Mengunggah…" : tombol}
         </button>
-        <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua !min-h-10 text-label">
+        <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
           Batal
         </button>
       </div>

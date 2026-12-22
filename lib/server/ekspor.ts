@@ -1,4 +1,5 @@
 import { GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
+import { namaInsiden } from "@/lib/kontrak/hp";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
 import { AKUN, muatArusKas, muatJurnal } from "@/lib/server/keuangan-lanjutan";
@@ -1088,7 +1089,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
           lembar(
             "Insiden",
             [{ judul: "Waktu", tipe: "waktu" }, { judul: "Site" }, { judul: "Jenis" }, { judul: "Cedera" }, { judul: "Kronologi", lebar: 50 }, { judul: "Tindakan", lebar: 40 }, { judul: "Pelapor" }, { judul: "Status" }],
-            (ins ?? []).map((i) => [i.created_at as string, namaSite.get(i.site_id as string), i.jenis as string, ya(i.cedera), i.kronologi as string, i.tindakan_diambil as string, nama.get(i.pelapor_id as string), label(L_INSIDEN, i.status)]),
+            (ins ?? []).map((i) => [i.created_at as string, namaSite.get(i.site_id as string), namaInsiden(i.jenis), ya(i.cedera), i.kronologi as string, i.tindakan_diambil as string, nama.get(i.pelapor_id as string), label(L_INSIDEN, i.status)]),
           ),
           lembar(
             "SOS",

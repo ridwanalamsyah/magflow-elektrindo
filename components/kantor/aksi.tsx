@@ -40,7 +40,8 @@ const KABAR_LABEL: Record<string, string> = {
   "Mulai selidiki": "Penyelidikan dimulai",
   Tutup: "Ditutup",
   Hapus: "Dihapus",
-  "Perbarui masa berlaku": "Masa berlaku diperbarui",
+  Perpanjang: "Masa berlaku diperbarui",
+  "Bagikan ke klien": "Laporan uji dibagikan ke klien",
   "Perbarui kalibrasi": "Kalibrasi diperbarui",
   "Jadwalkan saksi": "Saksi dijadwalkan",
   Lulus: "Ditandai lulus",
@@ -235,7 +236,7 @@ function IsiFormAksi({
             {sukses}
           </p>
         )}
-        <button type="button" onClick={() => { setBuka(true); setSukses(null); }} className="tombol tombol-kedua !min-h-10 text-label">
+        <button type="button" onClick={() => { setBuka(true); setSukses(null); }} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
           {bisaTutup}
         </button>
       </div>
@@ -329,7 +330,7 @@ function IsiFormAksi({
             </TombolTahan>
           </div>
         ) : (
-          <button type="submit" disabled={!lengkap || sibuk} className="tombol tombol-utama !min-h-10 text-label">
+          <button type="submit" disabled={!lengkap || sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
             {sibuk ? "Menyimpan…" : tombol}
           </button>
         )}

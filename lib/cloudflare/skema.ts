@@ -196,7 +196,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     autoUuid: true,
     booleans: ["lulus"],
     jsons: ["hasil_json"],
-    timestamptz: ["created_at"],
+    timestamptz: ["created_at", "ditinjau_at"],
   },
   itp_items: {
     pk: "id",
@@ -206,7 +206,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   bast_handovers: {
     pk: "id",
     autoUuid: true,
-    timestamptz: ["diajukan_at", "ditandatangani_at"],
+    timestamptz: ["diajukan_at", "ditandatangani_at", "revisi_at"],
   },
   profil_perusahaan: {
     pk: "id",

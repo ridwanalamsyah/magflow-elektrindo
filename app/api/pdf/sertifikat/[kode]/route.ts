@@ -1,22 +1,24 @@
+import { rapikanTanggal } from "@/lib/format";
 import { NextResponse } from "next/server";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
 import { urlDasarSitus } from "@/lib/cloudflare/env";
+import { normalisasiKolom, type HasilKolom } from "@/lib/kontrak/uji";
+import { buatDokumenResmi, namaPdf, responsPdf, type Blok } from "@/lib/server/pdf-dokumen";
+import type { Profil } from "@/lib/server/pdf-tagihan";
+
+const angka = (v: unknown) => (typeof v === "number" ? v.toLocaleString("id-ID", { maximumFractionDigits: 3 }) : String(v ?? "-"));
 
 /**
  * GET /api/pdf/sertifikat/[kode]
- * Menghasilkan dokumen PDF resmi A4 PT. Magflow Elektrindo Persada lengkap dengan
- * QR verifikasi keaslian dari tabel test_records di Cloudflare D1.
+ * Laporan hasil uji berkop resmi, satu template dengan dokumen perusahaan lain,
+ * dengan QR ke halaman verifikasi publik. Tanpa cap/tanda tangan perusahaan karena rute ini publik.
  */
-export async function GET(
-  req: Request,
-  context: { params: Promise<{ kode: string }> },
-) {
+export async function GET(req: Request, context: { params: Promise<{ kode: string }> }) {
   const { kode } = await context.params;
   const kodeBersih = decodeURIComponent(kode).trim();
   if (!kodeBersih || kodeBersih.length > 80) {
-    return NextResponse.json({ galat: "Kode sertifikat tidak valid." }, { status: 400 });
+    return NextResponse.json({ galat: "Kode laporan tidak valid." }, { status: 400 });
   }
 
   let admin;
@@ -26,174 +28,93 @@ export async function GET(
     return NextResponse.json({ galat: "Layanan belum siap." }, { status: 503 });
   }
 
-  const { data: rec } = await admin
-    .from("test_records")
-    .select("id, kode_verif, judul, alat_ukur, saksi_klien, lulus, tanggal, hasil_json, sites(nama)")
-    .eq("kode_verif", kodeBersih)
-    .maybeSingle();
+  const [{ data: rec }, { data: profil }] = await Promise.all([
+    admin
+      .from("test_records")
+      .select("kode_verif, template_id, judul, alat_ukur, saksi_klien, lulus, tanggal, hasil_json, sites(nama)")
+      .eq("kode_verif", kodeBersih)
+      .maybeSingle(),
+    admin.from("profil_perusahaan").select("*").maybeSingle(),
+  ]);
+  if (!rec) return NextResponse.json({ galat: "Laporan uji tidak ditemukan." }, { status: 404 });
+  if (!profil) return NextResponse.json({ galat: "Profil perusahaan belum diisi." }, { status: 500 });
 
-  if (!rec) {
-    return NextResponse.json({ galat: "Sertifikat tidak ditemukan." }, { status: 404 });
-  }
+  const { data: tpl } = rec.template_id
+    ? await admin.from("test_templates").select("kolom, batas_galat").eq("id", rec.template_id as string).maybeSingle()
+    : { data: null };
+  const kolom = new Map(normalisasiKolom(tpl?.kolom, Number(tpl?.batas_galat ?? 0.5)).map((k) => [k.kode, k]));
 
-  const siteRel = rec.sites as unknown as { nama?: string } | { nama?: string }[] | null;
-  const namaSite = Array.isArray(siteRel) ? siteRel[0]?.nama ?? "Gardu Induk" : siteRel?.nama ?? "Gardu Induk";
+  const relasi = rec.sites as unknown as { nama?: string } | { nama?: string }[] | null;
+  const lokasi = (Array.isArray(relasi) ? relasi[0]?.nama : relasi?.nama) ?? "-";
+  const nomor = rec.kode_verif as string;
   const tanggal = rec.tanggal
-    ? new Intl.DateTimeFormat("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Jakarta",
-      }).format(new Date(rec.tanggal as string))
+    ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(rec.tanggal as string))
     : "-";
-  const kodeQr = (rec.kode_verif as string) || kodeBersih;
-  const siteBase = urlDasarSitus(req);
-  const domainLabel = siteBase.replace(/^https?:\/\//, "");
-  const verifUrl = `${siteBase}/verifikasi/${encodeURIComponent(kodeQr)}`;
 
-  const pdf = await PDFDocument.create();
-  const page = pdf.addPage([595.28, 841.89]); // A4
-  const fontReg = await pdf.embedFont(StandardFonts.Helvetica);
-  const fontSemi = await pdf.embedFont(StandardFonts.HelveticaBold);
-
-  const navy = rgb(0.055, 0.102, 0.2);
-  const blue = rgb(0.082, 0.286, 0.604);
-  const ink = rgb(0.094, 0.094, 0.106);
-  const muted = rgb(0.443, 0.443, 0.478);
-  const line = rgb(0.894, 0.894, 0.906);
-  const green = rgb(0.082, 0.502, 0.239);
-  const red = rgb(0.725, 0.11, 0.11);
-
-  page.drawRectangle({ x: 0, y: 742, width: 595.28, height: 100, color: navy });
-  page.drawText("PT. MAGFLOW ELEKTRINDO PERSADA", {
-    x: 44,
-    y: 804,
-    size: 14,
-    font: fontSemi,
-    color: rgb(1, 1, 1),
-  });
-  page.drawText("Sertifikat & Laporan Hasil Pengujian Testing & Commissioning", {
-    x: 44,
-    y: 782,
-    size: 11,
-    font: fontReg,
-    color: rgb(0.82, 0.87, 0.95),
-  });
-  page.drawText("ISO 9001:2015  |  ISO 14001  |  ISO 45001  |  SBU Transmisi Tenaga Listrik", {
-    x: 44,
-    y: 760,
-    size: 8.5,
-    font: fontReg,
-    color: rgb(0.66, 0.74, 0.86),
-  });
-
-  page.drawText(`Nomor Laporan: ${kodeQr}`, {
-    x: 44,
-    y: 710,
-    size: 12,
-    font: fontSemi,
-    color: ink,
-  });
-  page.drawText(`Status Pengujian: ${rec.lulus ? "LULUS STANDAR & SAH" : "PERLU TINDAK LANJUT"}`, {
-    x: 44,
-    y: 690,
-    size: 10.5,
-    font: fontSemi,
-    color: rec.lulus ? green : red,
-  });
-
-  const qrPngBuf = await QRCode.toBuffer(verifUrl, { width: 140, margin: 1 });
-  const qrImg = await pdf.embedPng(qrPngBuf);
-  page.drawImage(qrImg, { x: 445, y: 616, width: 106, height: 106 });
-  page.drawText("Pindai QR untuk verifikasi", {
-    x: 445,
-    y: 602,
-    size: 8,
-    font: fontReg,
-    color: muted,
-  });
-
-  const rows: [string, string][] = [
-    ["Kode Verifikasi", kodeQr],
-    ["Judul Pengujian", String(rec.judul ?? "-")],
-    ["Lokasi / Gardu Induk", namaSite],
-    ["Alat Uji Terkalibrasi", String(rec.alat_ukur ?? "-")],
-    ["Pengawas / Saksi Klien", String(rec.saksi_klien ?? "-")],
-    ["Tanggal Pengujian", tanggal],
+  const json = (rec.hasil_json && typeof rec.hasil_json === "object" ? rec.hasil_json : {}) as Record<string, unknown>;
+  const blok: Blok[] = [
+    {
+      tipe: "ringkasan",
+      item: [
+        { label: "Hasil", nilai: rec.lulus ? "Lulus" : "Perlu tindak lanjut" },
+        { label: "Tanggal uji", nilai: tanggal },
+        { label: "Lokasi", nilai: lokasi },
+      ],
+    },
+    {
+      tipe: "kv",
+      baris: [
+        ["Pengujian", String(rec.judul ?? "-")],
+        ["Alat uji", rapikanTanggal(String(rec.alat_ukur ?? "-"))],
+        ["Saksi klien", String(rec.saksi_klien ?? "-")],
+      ],
+    },
+    { tipe: "judul", teks: "Hasil pengukuran" },
   ];
 
-  let y = 656;
-  for (const [k, v] of rows) {
-    page.drawText(k, { x: 44, y, size: 9, font: fontReg, color: muted });
-    page.drawText(v.slice(0, 56), { x: 180, y, size: 9.5, font: fontSemi, color: ink });
-    page.drawLine({ start: { x: 44, y: y - 7 }, end: { x: 430, y: y - 7 }, thickness: 0.6, color: line });
-    y -= 24;
-  }
-
-  y -= 18;
-  page.drawText("Ringkasan Hasil Pengukuran Lapangan", {
-    x: 44,
-    y,
-    size: 11,
-    font: fontSemi,
-    color: blue,
-  });
-  y -= 18;
-
-  const nilaiObj =
-    rec.hasil_json && typeof rec.hasil_json === "object"
-      ? (rec.hasil_json as Record<string, unknown>)
-      : {};
-  const entries = Object.entries(nilaiObj).slice(0, 14);
-  if (entries.length === 0) {
-    page.drawText("Seluruh parameter pengujian primer & sekunder telah diperiksa sesuai standar IEC / SPLN.", {
-      x: 44,
-      y,
-      size: 9.5,
-      font: fontReg,
-      color: ink,
+  if (Array.isArray(json.hasil)) {
+    blok.push({
+      tipe: "tabel",
+      kolom: [
+        { judul: "No", lebar: 26, tengah: true },
+        { judul: "Butir uji", lebar: 180 },
+        { judul: "Nilai terukur", lebar: 90, kanan: true },
+        { judul: "Penilaian", lebar: 150 },
+        { judul: "Hasil", lebar: 60 },
+      ],
+      baris: (json.hasil as HasilKolom[]).map((h, i) => {
+        const satuan = kolom.get(h.kode)?.satuan;
+        return [String(i + 1), h.label, `${angka(h.nilai)}${satuan ? ` ${satuan}` : ""}`, h.keterangan, h.lulus ? "Lulus" : "Tidak lulus"];
+      }),
     });
   } else {
-    for (const [keyParam, valParam] of entries) {
-      const valStr = typeof valParam === "object" ? JSON.stringify(valParam) : String(valParam);
-      page.drawText(keyParam.replace(/_/g, " "), { x: 44, y, size: 9, font: fontReg, color: muted });
-      page.drawText(valStr.slice(0, 66), { x: 210, y, size: 9, font: fontReg, color: ink });
-      page.drawLine({ start: { x: 44, y: y - 6 }, end: { x: 551, y: y - 6 }, thickness: 0.5, color: line });
-      y -= 20;
-      if (y < 140) break;
-    }
+    // Catatan lama hanya menyimpan pasangan nama dan nilai.
+    blok.push({
+      tipe: "tabel",
+      kolom: [
+        { judul: "No", lebar: 26, tengah: true },
+        { judul: "Butir uji", lebar: 300 },
+        { judul: "Nilai", lebar: 120, kanan: true },
+      ],
+      baris: Object.entries(json).map(([k, v], i) => {
+        const nama = kolom.get(k)?.label ?? k.replace(/_/g, " ");
+        return [String(i + 1), nama.charAt(0).toUpperCase() + nama.slice(1), angka(v)];
+      }),
+      kosong: "Rincian nilai pengukuran tidak tercatat.",
+    });
   }
 
-  page.drawLine({ start: { x: 44, y: 116 }, end: { x: 551, y: 116 }, thickness: 0.8, color: line });
-  page.drawText("Diterbitkan secara digital oleh PT. Magflow Elektrindo Persada.", {
-    x: 44,
-    y: 96,
-    size: 8.5,
-    font: fontReg,
-    color: muted,
-  });
-  page.drawText(`Verifikasi publik: ${verifUrl}`, {
-    x: 44,
-    y: 82,
-    size: 8.5,
-    font: fontReg,
-    color: muted,
-  });
-  page.drawText(`Cangkuang, Kab. Bandung, Jawa Barat  |  +62 812-1061-6143  |  ${domainLabel}`, {
-    x: 44,
-    y: 44,
-    size: 8,
-    font: fontReg,
-    color: muted,
-  });
-
-  const bytes = await pdf.save();
-  return new NextResponse(Buffer.from(bytes), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="Sertifikat-Magflow-${kodeQr.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf"`,
-      "Cache-Control": "no-store",
+  const tautan = `${urlDasarSitus(req)}/verifikasi/${encodeURIComponent(nomor)}`;
+  blok.push(
+    { tipe: "jarak", tinggi: 6 },
+    {
+      tipe: "qr",
+      gambar: new Uint8Array(await QRCode.toBuffer(tautan, { width: 300, margin: 0 })),
+      judul: "Periksa keaslian laporan",
+      teks: `Pindai kode ini, lalu cocokkan isinya dengan catatan kami.\n${tautan}`,
     },
-  });
+  );
+
+  const isi = await buatDokumenResmi({ profil: profil as unknown as Profil, judul: "Laporan Hasil Uji", nomor, blok });
+  return responsPdf(isi, namaPdf("Laporan-uji", nomor), true);
 }

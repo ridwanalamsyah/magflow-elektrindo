@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
@@ -40,7 +42,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                 <Kosong>Belum ada alat terdaftar.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Alat", "Posisi", "Kalibrasi", "Serah terima terakhir", ""]}>
                   {(alat ?? []).map((a) => {
                     const [l, n] = lb(ALAT, a.status);
@@ -71,26 +73,13 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                               </Sub>
                             </>
                           ) : (
-                            <span className="text-samar">—</span>
+                            <span className="text-samar">–</span>
                           )}
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap items-start justify-end gap-2">
                             <TombolAksi aksi="alat_kalibrasi" payload={{ id: a.id }} label="Perbarui kalibrasi" alasan={{ label: "Kalibrasi berlaku sampai", wajib: true, tipe: "tanggal" }} kunciAlasan="sampai" />
-                            <span className="block text-left">
-                              <FormAksi
-                                aksi="alat_ubah"
-                                tetap={{ id: a.id }}
-                                bisaTutup="Ubah"
-                                tombol="Simpan"
-                                berhasil="Data alat tersimpan"
-                                isian={[
-                                  { nama: "nama", label: "Nama alat", wajib: true, bawaan: a.nama as string, lebar: "penuh" },
-                                  { nama: "kodeAset", label: "Kode aset", wajib: true, bawaan: a.kode_aset as string, lebar: "penuh" },
-                                  { nama: "lokasi", label: "Lokasi simpan", wajib: true, bawaan: (a.lokasi as string) ?? "Gudang", lebar: "penuh" },
-                                ]}
-                              />
-                            </span>
+                            {bolehKelola(ctx, "alat") && <Kelola jenis="alat" id={a.id as string} />}
                           </span>
                         </Sel>
                       </tr>
@@ -134,7 +123,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                 <Kosong>Belum ada sewa alat.</Kosong>
               </div>
             ) : (
-              <div className="px-5 pt-2">
+              <div className="px-5">
                 <Tabel kepala={["Alat", "Penyewa", "Periode", "Nilai sewa", "Status", ""]} kanan={[3]}>
                   {(sewa ?? []).map((s) => {
                     const a = s.equipment_assets as unknown as { kode_aset: string; nama: string } | null;
@@ -158,7 +147,14 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <Sel>
                           <Lencana nada={lewat ? "bahaya" : s.status === "aktif" ? "aksen" : "baik"}>{lewat ? "Lewat jadwal kembali" : s.status === "aktif" ? "Disewa" : "Kembali"}</Lencana>
                         </Sel>
-                        <Sel kanan>{s.status === "aktif" && kelolaSewa && <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />}</Sel>
+                        <Sel kanan>
+                          {s.status === "aktif" && kelolaSewa && (
+                            <span className="inline-flex flex-wrap justify-end gap-2">
+                              <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />
+                              <Kelola jenis="sewa" id={s.id as string} />
+                            </span>
+                          )}
+                        </Sel>
                       </tr>
                     );
                   })}
@@ -202,7 +198,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
               <Kosong>Belum ada surat jalan.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Surat jalan", "Isi", "Status", ""]}>
                 {(sj ?? []).map((s) => {
                   const [l, n] = lb(SJ, s.status);
@@ -219,9 +215,12 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" kecil />{" "}
+                        <div className="flex flex-wrap items-center gap-2">
+                        <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" />
                         {s.status === "draf" && <TombolAksi aksi="surat_jalan_kirim" payload={{ id: s.id }} label="Kirim" varian="utama" />}
+                        {s.status === "draf" && bolehKelola(ctx, "surat_jalan") && <Kelola jenis="surat_jalan" id={s.id as string} />}
                         {s.status === "dikirim" && <TombolAksi aksi="surat_jalan_terima" payload={{ id: s.id }} label="Sudah diterima" />}
+                        </div>
                       </Sel>
                     </tr>
                   );

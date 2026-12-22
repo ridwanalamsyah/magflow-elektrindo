@@ -5,7 +5,8 @@ import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
-import { Kinerja, Pelatihan, Pengumuman, TabSdm } from "./lanjutan";
+import { Kelola } from "@/components/kantor/kelola";
+import { Kinerja, Pelatihan, Pengajuan, Pengumuman } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: 
 export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string; tab?: string; periode?: string }> }) {
   const ctx = await konteksKantor();
   const { q, nonaktif, tab, periode } = await searchParams;
+  if (tab === "pengajuan") return punya(ctx, ["pm", "hr", "direktur"]) ? <Pengajuan ctx={ctx} /> : <TanpaAkses />;
   if (tab === "pelatihan") return punya(ctx, ["pm", "hr", "hse", "direktur"]) ? <Pelatihan ctx={ctx} /> : <TanpaAkses />;
   if (tab === "kinerja") return punya(ctx, ["pm", "hr", "direktur"]) ? <Kinerja ctx={ctx} periode={periode} /> : <TanpaAkses />;
   if (tab === "pengumuman") return punya(ctx, ["pm", "hr", "hse", "finance", "direktur"]) ? <Pengumuman ctx={ctx} /> : <TanpaAkses />;
@@ -22,7 +24,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
-  let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif").eq("jenis", "internal").order("nama");
+  let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif, auth_user_id").eq("jenis", "internal").order("nama");
   if (!nonaktif) qe = qe.eq("aktif", true);
   if (q) qe = qe.or(`nama.ilike.%${q.replace(/[%,()]/g, "")}%,nik.ilike.%${q.replace(/[%,()]/g, "")}%,jabatan.ilike.%${q.replace(/[%,()]/g, "")}%`);
   const [{ data: emp }, { data: sert }, { data: tugas }, { data: hadir }, { data: peran }] = await Promise.all([
@@ -38,7 +40,6 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   return (
     <>
       <Kepala judul="Karyawan" keterangan={`${daftar.length} karyawan ${nonaktif ? "termasuk nonaktif" : "aktif"}. Sertifikat yang habis dalam 30 hari ditandai. Klik nama untuk mengubah data dan sertifikat.`} aksi={<TombolUnduh href="/api/kantor/ekspor/karyawan" />} />
-      <TabSdm aktif="karyawan" />
       <form className="mb-5 flex flex-wrap items-center gap-3" role="search">
         <input
           name="q"
@@ -51,7 +52,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
           <input type="checkbox" name="nonaktif" value="1" defaultChecked={Boolean(nonaktif)} className="size-4 accent-[#18181b]" />
           Tampilkan yang nonaktif
         </label>
-        <button className="tombol tombol-kedua !min-h-10 text-label">Terapkan</button>
+        <button className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">Terapkan</button>
       </form>
       <Bagian rapat>
         {daftar.length === 0 ? (
@@ -59,14 +60,14 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
             <Kosong>Tidak ada karyawan yang cocok.</Kosong>
           </div>
         ) : (
-          <div className="px-5 pt-2">
+          <div className="px-5">
             <Tabel kepala={["Karyawan", "Kontrak", "Penugasan", "Sertifikat", hr ? "Peran" : "Cuti", ""]}>
               {daftar.map((e) => {
                 const s = (sert ?? []).filter((c) => c.employee_id === e.id);
                 const t = (tugas ?? []).filter((a) => a.employee_id === e.id).map((a) => (a.sites as unknown as { nama: string } | null)?.nama).filter(Boolean);
                 const pr = (peran ?? []).filter((r) => r.employee_id === e.id).map((r) => LABEL_PERAN[r.role as Peran]);
                 return (
-                  <tr key={e.id as string} className={`group/baris ${e.aktif ? "" : "opacity-60"}`}>
+                  <tr key={e.id as string} className={e.aktif ? "" : "opacity-60"}>
                     <Sel>
                       <Link href={`/kantor/tim/${e.id}`} className="font-medium text-teks hover:text-aksen hover:underline">
                         {e.nama as string}
@@ -74,7 +75,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                       <Sub>{[e.nik, e.jabatan, e.no_hp].filter(Boolean).join(" · ")}</Sub>
                     </Sel>
                     <Sel>
-                      {KONTRAK[e.status_kontrak as string] ?? "—"}
+                      {KONTRAK[e.status_kontrak as string] ?? "–"}
                       {e.kontrak_sampai ? <Sub>sampai {formatTanggalPendek(e.kontrak_sampai as string)}</Sub> : null}
                     </Sel>
                     <Sel>
@@ -101,10 +102,9 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                         Kelola
                       </Link>
                       {hr && e.id !== ctx.pegawai.id && (
-                        <span className="inline-block transition-opacity md:opacity-0 md:group-hover/baris:opacity-100 md:focus-within:opacity-100">
                         <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
-                        </span>
                       )}
+                      {hr && !e.auth_user_id && <Kelola jenis="karyawan" id={e.id as string} label="Hapus" />}
                       </span>
                     </Sel>
                   </tr>

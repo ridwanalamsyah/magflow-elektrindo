@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
@@ -42,7 +44,8 @@ export async function Perawatan({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
                 <Sel>{m.sampai ? formatTanggalPendek(m.sampai as string) : "Tanpa batas"}</Sel>
                 <Sel kanan>{Number(m.nilai_per_kunjungan) ? formatRupiah(Number(m.nilai_per_kunjungan)) : "–"}</Sel>
                 <Sel>
-                  <TombolAksi aksi="perawatan_aktif" payload={{ id: m.id as string, aktif: !m.aktif }} label={m.aktif ? "Hentikan" : "Aktifkan"} varian="kedua" />
+                  <TombolAksi aksi="perawatan_aktif" payload={{ id: m.id as string, aktif: !m.aktif }} label={m.aktif ? "Hentikan" : "Aktifkan"} varian="kedua" />{" "}
+                  {bolehKelola(ctx, "perawatan", m.project_id as string) && <Kelola jenis="perawatan" id={m.id as string} />}
                 </Sel>
               </tr>
             ))}
@@ -130,7 +133,7 @@ export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
                   <Sel>
                     <div className="flex flex-wrap justify-end gap-2">
                       <TombolAksi aksi="aset_uji" payload={{ assetId: a.id as string }} label="Tautkan uji" varian="kedua" alasan={{ label: "Kode verifikasi laporan uji", wajib: true }} kunciAlasan="kodeVerif" />
-                      <TombolAksi aksi="aset_hapus" payload={{ id: a.id as string }} label="Hapus" varian="bahaya" tahan />
+                      {bolehKelola(ctx, "aset", a.project_id as string) && <Kelola jenis="aset" id={a.id as string} />}
                     </div>
                   </Sel>
                 </tr>

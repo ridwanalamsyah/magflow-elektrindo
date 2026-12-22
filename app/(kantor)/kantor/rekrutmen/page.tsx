@@ -1,3 +1,5 @@
+import { Kelola } from "@/components/kantor/kelola";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
@@ -48,7 +50,7 @@ export default async function Rekrutmen() {
                         <Sub>{formatTanggalPendek(l.created_at as string)}</Sub>
                       </Sel>
                       <Sel>
-                        {((l.pengalaman as string | null) ?? "").replace(/^\[[^\]]*\]\s*/, "") || <span className="text-samar">—</span>}
+                        {((l.pengalaman as string | null) ?? "").replace(/^\[[^\]]*\]\s*/, "") || <span className="text-samar">–</span>}
                         {l.punya_ak3 ? <Sub>Punya sertifikat AK3</Sub> : null}
                       </Sel>
                       <Sel>
@@ -63,6 +65,7 @@ export default async function Rekrutmen() {
                               <TombolAksi aksi="pelamar_status" payload={{ id: l.id, status: "ditolak" }} label="Tolak" varian="bahaya" />
                             </>
                           )}
+                          {bolehKelola(ctx, "pelamar") && <Kelola jenis="pelamar" id={l.id as string} />}
                         </span>
                       </Sel>
                     </tr>
@@ -90,6 +93,7 @@ export default async function Rekrutmen() {
                   <div className="flex items-center gap-3">
                     <Lencana nada={l.aktif ? "baik" : "netral"}>{l.aktif ? "Tayang" : "Ditutup"}</Lencana>
                     <TombolAksi aksi="lowongan_aktif" payload={{ id: l.id, aktif: !l.aktif }} label={l.aktif ? "Tutup" : "Tayangkan lagi"} />
+                    {bolehKelola(ctx, "lowongan") && <Kelola jenis="lowongan" id={l.id as string} />}
                   </div>
                 </li>
               ))}

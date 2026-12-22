@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FormAksi } from "@/components/kantor/aksi";
 import { FormKontrak, UnggahArsip, UnggahTtd } from "@/components/kantor/penagihan";
-import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
+import { Angka, Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { proyekSaya, type konteksKantor } from "@/lib/server/kantor";
 import { JENIS_ARSIP, totalKontrak } from "@/lib/tagihan";
@@ -33,13 +33,15 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
       <Kepala
         judul="Kontrak klien"
         keterangan="Catat PO, SPK, atau WO dari klien. Tiap tagihan progres menerbitkan Invoice, Surat Permohonan Pembayaran, dan Payment Receipt, lalu digabung dengan PO, faktur pajak, dan BAPP yang diunggah menjadi satu paket PDF."
-      />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
         <Angka label="Kontrak berjalan" nilai={berjalan.length} />
         <Angka label="Nilai kontrak berjalan" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total, 0))} ket="sebelum pajak" />
         <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total - r.ditagih, 0))} />
         <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(rows.reduce((n, r) => n + r.piutang, 0))} />
-      </div>
+          </>
+        }
+      />
       <div className="space-y-5">
         <Bagian rapat>
           {rows.length === 0 ? (
@@ -47,7 +49,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
               <Kosong>Belum ada kontrak klien. Mulai dengan mencatat PO yang sudah diterima.</Kosong>
             </div>
           ) : (
-            <div className="px-5 pt-2">
+            <div className="px-5">
               <Tabel kepala={["Kontrak", "PO", "Nilai PO", "Ditagih", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const persen = r.total ? Math.round((r.ditagih / r.total) * 1000) / 10 : 0;
@@ -107,24 +109,18 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
         keterangan="PO klien, faktur pajak, BAPP bertanda tangan, bukti transfer, dan dokumen penagihan lain. Unggah dari halaman kontrak agar terhubung ke tagihan dan ikut ke paket PDF."
         aksi={<UnggahArsip jenis={["lainnya", "surat", "kontrak", "bukti_transfer", "faktur_pajak"]} label="Unggah dokumen lepas" />}
       />
-      <nav aria-label="Saring jenis" className="geser-pudar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        {filter.map(([k, l]) => (
-          <Link prefetch={false}
-            key={k}
-            href={k ? `/kantor/keuangan?tab=arsip&jenis=${k}` : "/kantor/keuangan?tab=arsip"}
-            className={`shrink-0 rounded-[8px] border px-3 py-1.5 text-label whitespace-nowrap ${(jenis ?? "") === k ? "border-aksen bg-[#EAF0F9] text-aksen" : "border-garis bg-kartu text-teks-2 hover:text-teks"}`}
-          >
-            {l}
-          </Link>
-        ))}
-      </nav>
+      <Saring
+        label="Saring jenis"
+        aktif={jenis ?? ""}
+        item={filter.map(([k, l]) => ({ id: k, label: l, href: k ? `/kantor/keuangan?tab=arsip&jenis=${k}` : "/kantor/keuangan?tab=arsip" }))}
+      />
       <Bagian rapat>
         {(data ?? []).length === 0 ? (
           <div className="p-5">
             <Kosong>Belum ada dokumen di arsip.</Kosong>
           </div>
         ) : (
-          <div className="px-5 pt-2">
+          <div className="px-5">
             <Tabel kepala={["Dokumen", "Jenis", "Kontrak", "Tanggal", ""]}>
               {(data ?? []).map((a) => {
                 const k = a.kontrak_klien as unknown as { klien_nama: string; nomor_po: string } | null;
@@ -142,7 +138,7 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
                           {k.klien_nama}
                         </Link>
                       ) : (
-                        "—"
+                        "–"
                       )}
                       <Sub>{inv?.nomor ?? (k ? `PO ${k.nomor_po}` : "")}</Sub>
                     </Sel>

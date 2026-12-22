@@ -43,7 +43,7 @@ export function FormSertifikat({
 
   if (!buka) {
     return (
-      <button type="button" onClick={() => setBuka(true)} className={`tombol ${awal ? "tombol-kedua !min-h-9 !px-3.5" : "tombol-kedua !min-h-10"} text-label`}>
+      <button type="button" onClick={() => setBuka(true)} className={`tombol ${awal ? "tombol-kedua !min-h-9 !px-3.5" : "tombol-kedua !min-h-9 !px-3.5"} text-label`}>
         {label}
       </button>
     );
@@ -87,10 +87,10 @@ export function FormSertifikat({
         </p>
       )}
       <div className="flex gap-2">
-        <button disabled={sibuk} className="tombol tombol-utama !min-h-10 text-label disabled:opacity-50">
+        <button disabled={sibuk} className="tombol tombol-utama !min-h-9 !px-3.5 text-label disabled:opacity-50">
           {sibuk ? "Menyimpan…" : "Simpan sertifikat"}
         </button>
-        <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua !min-h-10 text-label">
+        <button type="button" onClick={() => setBuka(false)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
           Batal
         </button>
       </div>

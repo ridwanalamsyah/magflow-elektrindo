@@ -13,3 +13,15 @@ Semua foto dari Unsplash (https://unsplash.com), Unsplash License: boleh dipakai
 | karier.jpg | photo-1581091226825-a6a2a5aee158 |
 | unduhan.jpg | photo-1611365892117-00ac5ef43c90 |
 | aplikasi.jpg | photo-1517420704952-d9f39e95b43e |
+
+Foto kepala Panel Kantor (folder `panel/`):
+
+| Berkas | ID foto Unsplash |
+|---|---|
+| panel/proyek.webp | photo-1504307651254-35680f356dfd |
+| panel/penjualan.webp | photo-1521791136064-7986c2920216 |
+| panel/layanan.webp | photo-1621905251918-48416bd8575a |
+| panel/keuangan.webp | photo-1554224154-26032ffc0d07 |
+| panel/gudang.webp | photo-1553413077-190dd305871c |
+| panel/k3.webp | photo-1589939705384-5185137a7f0f |
+| panel/karyawan.webp | photo-1541888946425-d81bb19240f5 |

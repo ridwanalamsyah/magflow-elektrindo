@@ -11,13 +11,14 @@ export function TombolUnduh({
   href,
   label,
   jenis = "xlsx",
-  kecil = false,
+  besar = false,
   buka = false,
 }: {
   href: string;
   label?: string;
   jenis?: "xlsx" | "pdf";
-  kecil?: boolean;
+  /** Tinggi 40 px, untuk Portal Klien. */
+  besar?: boolean;
   /** PDF: buka di tab baru alih-alih mengunduh. */
   buka?: boolean;
 }) {
@@ -68,7 +69,7 @@ export function TombolUnduh({
       href={href}
       onClick={unduh}
       aria-busy={sibuk}
-      className={`tombol tombol-kedua inline-flex items-center gap-2 whitespace-nowrap ${kecil ? "!min-h-9 !px-3 text-label" : "!min-h-10 text-label"}`}
+      className={`tombol tombol-kedua inline-flex items-center gap-2 whitespace-nowrap ${besar ? "!min-h-10" : "!min-h-9 !px-3.5"} text-label`}
     >
       {sibuk ? (
         <span className="size-4 animate-spin rounded-full border-2 border-garis border-t-aksen" aria-hidden />

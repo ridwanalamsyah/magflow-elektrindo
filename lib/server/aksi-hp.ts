@@ -1,5 +1,6 @@
+import { formatTanggalPendek } from "@/lib/format";
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
-import { BUTIR_PADAM, hitungLemburJam, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
+import { BUTIR_PADAM, hitungLemburJam, namaInsiden, type AksiHp, type DataAksi } from "@/lib/kontrak/hp";
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
 import { galatDb, GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
@@ -333,7 +334,7 @@ const insiden: Penangan<"insiden"> = async (ctx, d) => {
   await kabari(
     ctx, hse, "k3",
     d.cedera ? "Insiden dengan cedera" : "Laporan insiden",
-    `${site.nama}: ${d.jenis.replaceAll("_", " ")}.${d.cedera ? " Wajib dilaporkan ke Disnaker dalam 2×24 jam." : ""}`,
+    `${site.nama}: ${namaInsiden(d.jenis).toLowerCase()}.${d.cedera ? " Wajib dilaporkan ke Disnaker dalam 2×24 jam." : ""}`,
     "/kantor/k3",
   );
   return { id: data.id };
@@ -507,6 +508,9 @@ const temuan_selesai: Penangan<"temuan_selesai"> = async (ctx, d) => {
   return { id: d.id };
 };
 
+/** Jumlah hari cuti termasuk hari pertama dan terakhir; akhir hari boleh tersimpan sebagai 23.59. */
+export const hitungHariCuti = (mulai: string, selesai: string) => Math.floor((Date.parse(selesai) - Date.parse(mulai)) / 86_400_000) + 1;
+
 const pengajuan: Penangan<"pengajuan"> = async (ctx, d) => {
   let jam: number | null = null;
   let mulai = `${d.mulai}T00:00:00+07:00`;
@@ -530,7 +534,7 @@ const pengajuan: Penangan<"pengajuan"> = async (ctx, d) => {
     selesai = jp;
   }
   if (d.jenis === "cuti") {
-    const hari = Math.round((Date.parse(d.selesai ?? d.mulai) - Date.parse(d.mulai)) / 86_400_000) + 1;
+    const hari = hitungHariCuti(d.mulai, d.selesai ?? d.mulai);
     if (hari > (ctx.pegawai.sisa_cuti ?? 0)) {
       throw new GalatApi(422, `Sisa cuti ${ctx.pegawai.sisa_cuti ?? 0} hari, pengajuan ${hari} hari.`, "cuti_kurang");
     }
@@ -603,7 +607,7 @@ const putuskan: Penangan<"putuskan"> = async (ctx, d) => {
   if (d.objek === "requests" && d.keputusan === "disetujui") {
     const { data: rq } = await ctx.admin.from("requests").select("jenis, mulai, selesai, employee_id").eq("id", d.id).single();
     if (rq?.jenis === "cuti") {
-      const hari = Math.round((Date.parse(String(rq.selesai ?? rq.mulai)) - Date.parse(String(rq.mulai))) / 86_400_000) + 1;
+      const hari = hitungHariCuti(String(rq.mulai), String(rq.selesai ?? rq.mulai));
       const { data: e } = await ctx.admin.from("employees").select("sisa_cuti").eq("id", rq.employee_id).single();
       await ctx.admin.from("employees").update({ sisa_cuti: Math.max(0, Number(e?.sisa_cuti ?? 0) - hari) }).eq("id", rq.employee_id);
     }
@@ -714,7 +718,7 @@ const uji: Penangan<"uji"> = async (ctx, d) => {
     project_id: site.project_id,
     site_id: site.id,
     judul: `${tpl.nama} — ${site.nama}`,
-    alat_ukur: `${alat.nama} (${alat.kode_aset} · kalibrasi s.d. ${alat.kalibrasi_sampai})`,
+    alat_ukur: `${alat.nama} (${alat.kode_aset} · kalibrasi s.d. ${formatTanggalPendek(String(alat.kalibrasi_sampai))})`,
     hasil_json: { versi: 2, hasil: nilai.hasil },
     lulus: nilai.lulus,
     teknisi_id: ctx.pegawai.id,
@@ -722,6 +726,8 @@ const uji: Penangan<"uji"> = async (ctx, d) => {
   });
   if (error) galatDb(error, "Hasil uji gagal disimpan.");
   await ctx.admin.from("test_templates").update({ dipakai: Number(tpl.dipakai ?? 0) + 1 }).eq("id", tpl.id);
+  const pemeriksa = await penerimaProyek(ctx.admin, site.project_id as string, ["pm"]);
+  await kabari(ctx, pemeriksa, "tugas", "Laporan uji perlu diperiksa", `${tpl.nama} di ${site.nama}: ${nilai.lulus ? "lulus" : "tidak lulus"}. Klien melihatnya setelah Anda bagikan.`, `/kantor/proyek/${site.project_id}?tab=mutu`);
   return { kode, lulus: nilai.lulus, hasil: nilai.hasil };
 };
 

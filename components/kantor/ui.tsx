@@ -5,14 +5,34 @@ import { Children, cloneElement, Fragment, isValidElement } from "react";
 
 /** Primitif tata letak Panel Kantor (server-safe). */
 
-export function Kepala({ judul, keterangan, aksi }: { judul: string; keterangan?: React.ReactNode; aksi?: React.ReactNode }) {
+/**
+ * Kepala halaman berfoto. Foto menerus sampai ke balik bilah atas, lalu isi halaman naik sebagai lembar putih.
+ * `angka` diisi deret <Angka>, `atas` untuk jejak halaman induk.
+ */
+export function Kepala({
+  judul,
+  keterangan,
+  aksi,
+  angka,
+  atas,
+}: {
+  judul: string;
+  keterangan?: React.ReactNode;
+  aksi?: React.ReactNode;
+  angka?: React.ReactNode;
+  atas?: React.ReactNode;
+}) {
   return (
-    <div className="mb-6 grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="min-w-0">
-        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] text-teks sm:text-judul sm:leading-10">{judul}</h1>
-        {keterangan && <p className="mt-1 max-w-3xl text-label text-pretty text-teks-2">{keterangan}</p>}
+    <div className="kepala-foto">
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div className="min-w-0">
+          {atas && <p className="kepala-atas mb-1.5 text-label">{atas}</p>}
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-balance sm:text-[32px]">{judul}</h1>
+          {keterangan && <p className="mt-1.5 max-w-2xl text-label text-pretty text-white/80">{keterangan}</p>}
+        </div>
+        {aksi && <div className="kepala-aksi flex flex-wrap items-start gap-2 sm:justify-end">{aksi}</div>}
       </div>
-      {aksi && <div className="flex flex-wrap items-start gap-2 sm:justify-end">{aksi}</div>}
+      {angka && <div className="kepala-angka">{angka}</div>}
     </div>
   );
 }
@@ -204,24 +224,24 @@ export function Angka({
   ikon ??= tebakIkon(label);
   const isi = (
     <>
-      <div className="flex min-h-9 items-center gap-2.5">
+      <div className="angka-label flex min-h-9 items-center gap-2.5">
         <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${CIP_NADA[nada ?? "aksen"]}`}>
           <IkonPanel nama={ikon} className="size-[17px]" />
         </span>
         <p className="min-w-0 text-label leading-tight text-teks-2">{label}</p>
       </div>
-      <p className={`mt-3 text-[22px] leading-none whitespace-nowrap sm:text-[26px] font-semibold tracking-tight tabular-nums ${warna}`}>
+      <p data-nada={nada} className={`angka-nilai mt-3 text-[22px] leading-none whitespace-nowrap sm:text-[26px] font-semibold tracking-tight tabular-nums ${warna}`}>
         {typeof nilai === "string" || typeof nilai === "number" ? <Hitung teks={String(nilai)} /> : nilai}
       </p>
-      {ket && <p className="mt-2 text-[12px] text-samar">{ket}</p>}
+      {ket && <p className="angka-ket mt-2 text-[12px] text-samar">{ket}</p>}
     </>
   );
   return href ? (
-    <Link prefetch={true} href={href} className="kartu kartu-angkat group block p-4 sm:p-5">
+    <Link prefetch={true} href={href} className="angka kartu kartu-angkat group block p-4 sm:p-5">
       {isi}
     </Link>
   ) : (
-    <div className="kartu p-4 sm:p-5">{isi}</div>
+    <div className="angka kartu p-4 sm:p-5">{isi}</div>
   );
 }
 
@@ -244,7 +264,7 @@ export function Saring({ item, aktif, label = "Saring" }: { item: { id: string; 
           scroll={false}
           aria-current={s.id === aktif ? "true" : undefined}
           className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-label whitespace-nowrap transition-colors ${
-            s.id === aktif ? "border-aksen/40 bg-[#EAF0F9] font-medium text-aksen" : "border-garis bg-kartu text-teks-2 hover:border-aksen/30 hover:text-teks"
+            s.id === aktif ? "border-transparent bg-[#EAF0F9] font-medium text-aksen" : "border-transparent bg-latar text-teks-2 hover:text-teks"
           }`}
         >
           {s.label}

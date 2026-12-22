@@ -21,7 +21,7 @@ export default async function LayoutKantor({ children }: { children: React.React
     "Ringkas kondisi proyek yang sedang berjalan.",
   ].slice(0, 3);
   return (
-    <div className="min-h-dvh bg-latar">
+    <div className="panel min-h-dvh">
       <Suspense fallback={null}>
         <ProgresNavigasi />
       </Suspense>
@@ -29,7 +29,7 @@ export default async function LayoutKantor({ children }: { children: React.React
         <NavKantor menu={menu} nama={ctx.pegawai.nama} jabatan={ctx.pegawai.jabatan} antrean={antrean} />
       </Suspense>
       <div className="md:ml-[248px]">
-        <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 md:pb-28 lg:px-8">
+        <main className="mx-auto max-w-7xl px-5 pt-7 pb-[calc(88px+env(safe-area-inset-bottom))] sm:px-6 md:pb-28 lg:px-8">
           <HalamanMasuk>{children}</HalamanMasuk>
         </main>
       </div>

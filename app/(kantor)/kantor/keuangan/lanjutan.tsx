@@ -28,14 +28,16 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
             <TombolUnduh href={`/api/kantor/ekspor/jurnal?bulan=${bulanLalu}`} label="Jurnal bulan lalu" />
           </>
         }
-      />
-      <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
           <Angka label="Arus bersih 6 bulan" nilai={formatRupiahRingkas(a.saldoBersih6Bulan)} nada={a.saldoBersih6Bulan < 0 ? "bahaya" : "baik"} ikon="uang" />
           <Angka label="Piutang belum lunas" nilai={formatRupiahRingkas(a.piutangTerbuka)} ikon="uang" />
           <Angka label="Hutang vendor terbuka" nilai={formatRupiahRingkas(a.hutangTerbuka)} ikon="uang" />
           <Angka label="Rata-rata payroll" nilai={formatRupiahRingkas(a.payrollRata)} ket="Dari 3 periode terakhir" ikon="uang" />
-        </div>
+          </>
+        }
+      />
+      <div className="space-y-5">
 
         <Bagian judul="Realisasi per bulan">
           <Tabel kepala={["Bulan", "Masuk", "Keluar", "Bersih", ""]} kanan={[1, 2, 3]}>
@@ -138,13 +140,15 @@ export async function Jaminan({ ctx }: { ctx: Ctx }) {
         judul="Jaminan dan asuransi"
         keterangan="Bank garansi dan polis proyek. Finance diingatkan otomatis 30 hari sebelum berakhir."
         aksi={<TombolUnduh href="/api/kantor/ekspor/jaminan" />}
-      />
-      <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>:last-child]:max-lg:col-span-2">
+        angka={
+          <>
           <Angka label="Jaminan aktif" nilai={aktif.length} ikon="pengajuan" />
           <Angka label="Nilai dijamin" nilai={formatRupiahRingkas(aktif.reduce((s, r) => s + Number(r.nilai), 0))} ikon="uang" />
           <Angka label="Berakhir ≤ 30 hari" nilai={aktif.filter((r) => String(r.sampai) <= sebulan).length} nada={aktif.some((r) => String(r.sampai) <= sebulan) ? "peringatan" : "baik"} />
-        </div>
+          </>
+        }
+      />
+      <div className="space-y-5">
         <Bagian rapat>
           <div className="px-5">
             {rows.length === 0 ? (

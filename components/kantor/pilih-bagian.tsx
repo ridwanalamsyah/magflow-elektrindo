@@ -15,7 +15,7 @@ export interface ItemBagian {
  * Pengganti deret tab yang harus digeser di ponsel: satu tombol berisi bagian yang sedang dibuka,
  * lalu semua pilihan tampil sekaligus di lembar bawah.
  */
-export function PilihBagian({ item, aktif, judul, className = "" }: { item: ItemBagian[]; aktif?: string; judul: string; className?: string }) {
+export function PilihBagian({ item, aktif, judul, className = "", ringkas = false }: { item: ItemBagian[]; aktif?: string; judul: string; className?: string; /** Hanya judul dan panah, untuk bilah atas ponsel. */ ringkas?: boolean }) {
   const [buka, setBuka] = useState(false);
   const kini = item.find((i) => i.id === aktif) ?? item[0];
 
@@ -40,12 +40,12 @@ export function PilihBagian({ item, aktif, judul, className = "" }: { item: Item
         aria-expanded={buka}
         aria-label={`${judul}: ${typeof kini?.label === "string" ? kini.label : ""}. Ganti`}
         onClick={() => setBuka(true)}
-        className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-garis bg-kartu px-4 text-left active:bg-latar"
+        className={ringkas ? "flex min-h-11 items-center gap-1 text-left" : "flex min-h-11 w-full items-center gap-2 rounded-xl border border-garis bg-kartu px-4 text-left active:bg-latar"}
       >
-        <span className="min-w-0 flex-1 truncate text-isi font-semibold text-teks">{kini?.label}</span>
-        {kini?.jumlah ? <span className="text-label text-samar tabular-nums">{kini.jumlah}</span> : null}
-        <span className="shrink-0 text-label text-teks-2">Ganti</span>
-        <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 text-teks-2">
+        <span className={ringkas ? "text-isi font-semibold" : "min-w-0 flex-1 truncate text-isi font-semibold text-teks"}>{ringkas ? judul : kini?.label}</span>
+        {!ringkas && kini?.jumlah ? <span className="text-label text-samar tabular-nums">{kini.jumlah}</span> : null}
+        {!ringkas && <span className="shrink-0 text-label text-teks-2">Ganti</span>}
+        <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 ${ringkas ? "" : "text-teks-2"}`}>
           <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>

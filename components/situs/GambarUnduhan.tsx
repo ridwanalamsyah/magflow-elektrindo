@@ -10,17 +10,14 @@ export function GambarCompro({ alt }: { alt: string }) {
   );
 }
 
-/** Tangkapan layar asli dari aplikasi yang diunduh. */
+/** Rancangan baru FieldOps di iPhone 18 Pro Max. Ketiga HP tampil utuh, tidak terpotong tepi gambar. */
 export function GambarAplikasi({ alt }: { alt: string }) {
-  const bingkai = "absolute overflow-hidden rounded-[22px] border-[5px] border-[#0B192F] bg-white shadow-[0_26px_50px_-20px_rgba(11,25,47,0.65)]";
+  const hp = "absolute w-[25.5%] drop-shadow-[0_20px_22px_rgba(11,25,47,0.28)]";
   return (
     <div role="img" aria-label={alt} className="relative aspect-[4/3] overflow-hidden bg-[#DCE5F1]">
-      <div className={`${bingkai} top-[20%] right-[9%] w-[34%]`}>
-        <img src="/assets/unduhan/aplikasi-laporan.webp" alt="" className="block w-full" />
-      </div>
-      <div className={`${bingkai} top-[9%] left-[22%] w-[37%]`}>
-        <img src="/assets/unduhan/aplikasi-beranda.webp" alt="" className="block w-full" />
-      </div>
+      <img src="/assets/unduhan/hp-absen.webp" alt="" className={`${hp} top-[17%] left-[9%]`} />
+      <img src="/assets/unduhan/hp-laporan.webp" alt="" className={`${hp} top-[17%] right-[9%]`} />
+      <img src="/assets/unduhan/hp-beranda.webp" alt="" className="absolute top-[7%] left-1/2 w-[31%] -translate-x-1/2 drop-shadow-[0_26px_28px_rgba(11,25,47,0.38)]" />
     </div>
   );
 }

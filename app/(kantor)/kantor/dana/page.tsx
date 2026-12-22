@@ -48,13 +48,16 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Kepala judul="Dana operasional site" keterangan="Permintaan dana dari site: disetujui PM atau Finance, dicairkan Finance, lalu ditutup dengan realisasi dan nota." aksi={<TombolUnduh href="/api/kantor/ekspor/dana" />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kepala judul="Dana operasional site" keterangan="Permintaan dana dari site: disetujui PM atau Finance, dicairkan Finance, lalu ditutup dengan realisasi dan nota." aksi={<TombolUnduh href="/api/kantor/ekspor/dana" />}
+        angka={
+          <>
         <Angka label="Menunggu persetujuan" nilai={formatRupiahRingkas(jumlah("menunggu"))} nada={jumlah("menunggu") ? "peringatan" : undefined} />
         <Angka label="Disetujui, belum cair" nilai={formatRupiahRingkas(jumlah("disetujui"))} />
         <Angka label="Cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
         <Angka label="Selesai" nilai={formatRupiahRingkas((dana ?? []).filter((d) => d.status === "selesai").reduce((x, d) => x + n(d.realisasi), 0))} ket="nilai realisasi" />
-      </div>
+          </>
+        }
+      />
       <Tab
         aktif={tab}
         item={[

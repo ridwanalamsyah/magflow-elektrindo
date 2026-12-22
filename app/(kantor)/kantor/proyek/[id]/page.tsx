@@ -70,13 +70,13 @@ export default async function DetailProyek({ params, searchParams }: { params: P
 
   return (
     <>
-      <p className="mb-2 text-label">
-        <Link prefetch={false} href="/kantor/proyek" className="text-teks-2 hover:text-teks">
-          Proyek
-        </Link>
-        <span className="text-samar"> / {p.kode as string}</span>
-      </p>
       <Kepala
+        atas={
+          <>
+            <Link prefetch={false} href="/kantor/proyek">Proyek</Link>
+            <span> / {p.kode as string}</span>
+          </>
+        }
         judul={p.nama as string}
         keterangan={[
           p.klien,

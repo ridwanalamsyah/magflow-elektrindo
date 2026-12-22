@@ -34,13 +34,16 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href={tab === "tender" ? "/api/kantor/ekspor/tender" : "/api/kantor/ekspor/penjualan"} />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kepala judul="Penjualan" keterangan="Prospek dari website, telepon, atau WhatsApp, dan penawaran yang sedang berjalan." aksi={<TombolUnduh href={tab === "tender" ? "/api/kantor/ekspor/tender" : "/api/kantor/ekspor/penjualan"} />}
+        angka={
+          <>
         <Angka label="Prospek baru" nilai={p.filter((x) => x.status === "baru").length} nada={p.some((x) => x.status === "baru") ? "peringatan" : undefined} />
         <Angka label="Penawaran berjalan" nilai={formatRupiahRingkas(q.filter((x) => x.status === "dikirim").reduce((n, x) => n + Number(x.total), 0))} ket={`${q.filter((x) => x.status === "dikirim").length} penawaran`} />
         <Angka label="Nilai menang" nilai={formatRupiahRingkas(menang.reduce((n, x) => n + Number(x.total), 0))} />
         <Angka label="Rasio menang" nilai={tertutup.length ? `${Math.round((menang.length / tertutup.length) * 100)}%` : "–"} ket={`${tertutup.length} penawaran selesai`} />
-      </div>
+          </>
+        }
+      />
       <Tab
         aktif={tab}
         item={[

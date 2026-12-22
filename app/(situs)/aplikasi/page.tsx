@@ -48,7 +48,7 @@ export default function HalamanAplikasi() {
           <div className="lg:col-span-4">
             <h2 className="u-h3 text-[#0B192F]">Cara memasang</h2>
             <div className="mt-6 overflow-hidden rounded-[14px]">
-              <GambarAplikasi alt="Layar Beranda dan Laporan aplikasi FieldOps" />
+              <GambarAplikasi alt="Layar Absen, Beranda, dan Laporan aplikasi FieldOps" />
             </div>
           </div>
           <div className="lg:col-span-8">

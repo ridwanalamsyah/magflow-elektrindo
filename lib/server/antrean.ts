@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { namaInsiden } from "@/lib/kontrak/hp";
 import type { Konteks } from "@/lib/server/konteks";
 import { proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 
@@ -198,7 +199,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
       judul: "Insiden K3 terbuka",
       butir: D<R>(ins).map((r) => ({
         id: r.id as string,
-        judul: `${s(r.site_id)} · ${r.jenis}${r.cedera ? " · ada cedera" : ""}`,
+        judul: `${s(r.site_id)} · ${namaInsiden(r.jenis)}${r.cedera ? " · ada cedera" : ""}`,
         rincian: `${r.status === "diselidiki" ? "Sedang diselidiki" : "Baru dilaporkan"}${r.kronologi ? ` · ${r.kronologi}` : ""}`,
         waktu: tgl(r.created_at as string),
       })),

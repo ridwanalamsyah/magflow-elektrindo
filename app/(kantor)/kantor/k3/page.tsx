@@ -46,13 +46,16 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
 
   return (
     <>
-      <Kepala judul="K3" keterangan="Laporan dari aplikasi lapangan: insiden, SOS, izin kerja, toolbox meeting, dan cek kesiapan kerja." aksi={<TombolUnduh href="/api/kantor/ekspor/k3" />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kepala judul="K3" keterangan="Laporan dari aplikasi lapangan: insiden, SOS, izin kerja, toolbox meeting, dan cek kesiapan kerja." aksi={<TombolUnduh href="/api/kantor/ekspor/k3" />}
+        angka={
+          <>
         <Angka label="Hari tanpa cedera" nilai={hariAman ?? "–"} ket={hariAman === null ? "Belum ada cedera tercatat" : `sejak ${formatTanggalPendek(cederaTerakhir!.created_at as string)}`} />
         <Angka label="Insiden terbuka" nilai={(insiden ?? []).filter((i) => i.status !== "ditutup").length} nada={(insiden ?? []).some((i) => i.status === "dilaporkan") ? "peringatan" : undefined} />
         <Angka label="SOS aktif" nilai={(sos ?? []).filter((s) => s.status === "terkirim" || s.status === "ditangani").length} nada={(sos ?? []).some((s) => s.status === "terkirim") ? "bahaya" : undefined} />
         <Angka label="Insiden 30 hari" nilai={(insiden ?? []).filter((i) => Date.parse(i.created_at as string) > Date.now() - 30 * 86_400_000).length} />
-      </div>
+          </>
+        }
+      />
       <Tab
         aktif={tab}
         item={[

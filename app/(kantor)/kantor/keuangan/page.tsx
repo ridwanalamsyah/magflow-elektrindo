@@ -49,13 +49,15 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               </Link>
             </>
           }
-        />
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
           <Angka label="Draf siap dikirim" nilai={rows.filter((r) => r.status === "draf").length} />
           <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(piutang.reduce((n, r) => n + Number(r.nominal), 0))} ket={`${piutang.length} tagihan`} />
           <Angka label="Lewat jatuh tempo" nilai={formatRupiahRingkas(rows.filter((r) => r.lewat).reduce((n, r) => n + Number(r.nominal), 0))} nada={rows.some((r) => r.lewat) ? "bahaya" : undefined} ket={`${rows.filter((r) => r.lewat).length} tagihan`} />
           <Angka label="Sudah lunas" nilai={formatRupiahRingkas(rows.filter((r) => r.status === "lunas").reduce((n, r) => n + Number(r.nominal), 0))} />
-        </div>
+          </>
+        }
+      />
         <Bagian rapat>
           {rows.length === 0 ? (
             <div className="p-5">

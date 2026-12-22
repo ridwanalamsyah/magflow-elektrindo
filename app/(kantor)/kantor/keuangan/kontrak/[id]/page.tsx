@@ -89,12 +89,13 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <nav className="mb-3 text-label">
-        <Link prefetch={false} href="/kantor/keuangan?tab=kontrak" className="text-teks-2 hover:text-teks">
-          ← Kontrak klien
-        </Link>
-      </nav>
       <Kepala
+        atas={
+          <>
+            <Link prefetch={false} href="/kantor/keuangan?tab=kontrak">Kontrak klien</Link>
+            <span> / {k.nomor_po as string}</span>
+          </>
+        }
         judul={k.klien_nama as string}
         keterangan={
           <>
@@ -102,7 +103,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
             {proyek && (
               <>
                 {" · "}
-                <Link prefetch={false} href={`/kantor/proyek/${k.project_id}`} className="text-aksen hover:underline">
+                <Link prefetch={false} href={`/kantor/proyek/${k.project_id}`} className="underline underline-offset-4">
                   {proyek.kode}
                 </Link>
               </>
@@ -119,14 +120,15 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
           )}
           </>
         }
-      />
-
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
         <Angka label="Nilai PO" nilai={formatRupiahRingkas(total)} ket="sebelum pajak" />
         <Angka label="Sudah ditagih" nilai={`${persenTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`} ket={formatRupiah(ditagih)} />
         <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} />
         <Angka label="Sudah dibayar" nilai={formatRupiahRingkas(lunas)} ket="termasuk PPN" />
-      </div>
+          </>
+        }
+      />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">

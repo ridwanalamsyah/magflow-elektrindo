@@ -27,7 +27,7 @@ export default function HalamanUnduhan() {
       kedua: { href: URL_COMPRO, teks: isEn ? "View" : "Lihat dulu" },
     },
     {
-      gambar: <GambarAplikasi alt={isEn ? "Home and report screens of the FieldOps app" : "Layar Beranda dan Laporan aplikasi FieldOps"} />,
+      gambar: <GambarAplikasi alt={isEn ? "Attendance, home and report screens of the FieldOps app" : "Layar Absen, Beranda, dan Laporan aplikasi FieldOps"} />,
       label: "Android",
       judul: "Magflow FieldOps",
       isi: isEn ? "App for Magflow field teams: attendance, daily reports and safety." : "Aplikasi untuk tim lapangan Magflow: absen, laporan harian, dan K3.",

@@ -33,13 +33,15 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
       <Kepala
         judul="Kontrak klien"
         keterangan="Catat PO, SPK, atau WO dari klien. Tiap tagihan progres menerbitkan Invoice, Surat Permohonan Pembayaran, dan Payment Receipt, lalu digabung dengan PO, faktur pajak, dan BAPP yang diunggah menjadi satu paket PDF."
-      />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        angka={
+          <>
         <Angka label="Kontrak berjalan" nilai={berjalan.length} />
         <Angka label="Nilai kontrak berjalan" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total, 0))} ket="sebelum pajak" />
         <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(berjalan.reduce((n, r) => n + r.total - r.ditagih, 0))} />
         <Angka label="Piutang berjalan" nilai={formatRupiahRingkas(rows.reduce((n, r) => n + r.piutang, 0))} />
-      </div>
+          </>
+        }
+      />
       <div className="space-y-5">
         <Bagian rapat>
           {rows.length === 0 ? (

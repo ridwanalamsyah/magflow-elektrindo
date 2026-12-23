@@ -5,6 +5,7 @@ import { buatKlienAdmin } from "@/lib/cloudflare/client";
 import { urlDasarSitus } from "@/lib/cloudflare/env";
 import { normalisasiKolom, type HasilKolom } from "@/lib/kontrak/uji";
 import { buatDokumenResmi, namaPdf, responsPdf, type Blok } from "@/lib/server/pdf-dokumen";
+import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import type { Profil } from "@/lib/server/pdf-tagihan";
 
 const angka = (v: unknown) => (typeof v === "number" ? v.toLocaleString("id-ID", { maximumFractionDigits: 3 }) : String(v ?? "-"));
@@ -19,6 +20,10 @@ export async function GET(req: Request, context: { params: Promise<{ kode: strin
   const kodeBersih = decodeURIComponent(kode).trim();
   if (!kodeBersih || kodeBersih.length > 80) {
     return NextResponse.json({ galat: "Kode laporan tidak valid." }, { status: 400 });
+  }
+
+  if (!(await cekBatasLajuPersisten(`sertifikat:${ipDari(req)}`, 30))) {
+    return NextResponse.json({ galat: "Terlalu banyak permintaan. Tunggu 10 menit." }, { status: 429 });
   }
 
   let admin;

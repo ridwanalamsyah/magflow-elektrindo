@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienPengguna } from "@/lib/cloudflare/client";
 import { normalisasiHp, validasiHpIndonesia } from "@/lib/keamanan";
-import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import { buatAdmin, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
 import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 
@@ -22,7 +22,7 @@ const Masuk = z.object({
  * (satu HP aktif per akun; HP baru menunggu persetujuan HR).
  */
 export const POST = tangani(async (req: Request) => {
-  const parsed = Masuk.safeParse(await req.json().catch(() => null));
+  const parsed = Masuk.safeParse(await bacaJson(req));
   if (!parsed.success) {
     throw new GalatApi(400, "Isi nomor HP dan kata sandi (minimal 8 karakter).", "isian_tidak_lengkap");
   }

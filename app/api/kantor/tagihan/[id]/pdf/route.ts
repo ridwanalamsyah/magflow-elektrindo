@@ -14,7 +14,7 @@ export const GET = tangani(async (req: Request, context: { params: Promise<{ id:
   wajibInternal(ctx);
   wajibPeran(ctx, ["finance", "direktur"]);
   const { id } = await context.params;
-  if (!z.string().uuid().safeParse(id).success) throw new GalatApi(400, "Tagihan tidak valid.", "data_tidak_valid");
+  if (!z.guid().safeParse(id).success) throw new GalatApi(400, "Tagihan tidak valid.", "data_tidak_valid");
   const u = new URL(req.url);
   const dok = DOK.safeParse(u.searchParams.get("dok") ?? "paket");
   if (!dok.success) throw new GalatApi(400, "Jenis dokumen tidak dikenal.", "data_tidak_valid");

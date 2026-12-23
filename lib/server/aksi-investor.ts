@@ -14,7 +14,7 @@ import { galatDb, GalatApi, punyaPeranGlobal, wajibInternal, type Konteks } from
  * SQL bersama penyimpanannya, sehingga dua permintaan bersamaan tidak bisa sama-sama lolos.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
 const opsi = (n: number) => z.string().trim().max(n).optional().nullable();
 const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((t) => !Number.isNaN(Date.parse(t)), "Tanggal tidak valid.");

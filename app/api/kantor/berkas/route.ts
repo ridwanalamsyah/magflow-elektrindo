@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { bacaKonteks, GalatApi, PERAN_KANTOR, punyaPeranGlobal, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
+import { bolehBukaBerkas } from "@/lib/server/izin-berkas";
+import { bacaKonteks, GalatApi, PERAN_KANTOR, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +10,7 @@ export const GET = tangani(async (req: Request) => {
   wajibInternal(ctx);
   wajibPeran(ctx, PERAN_KANTOR);
   const path = new URL(req.url).searchParams.get("path") ?? "";
-  if (!path || path.includes("..") || path.startsWith("/")) throw new GalatApi(400, "Berkas tidak valid.", "data_tidak_valid");
-  if (path.startsWith("investor") && !punyaPeranGlobal(ctx, ["finance", "direktur"])) throw new GalatApi(403, "Berkas ini hanya untuk bagian keuangan.", "tanpa_hak");
+  if (!bolehBukaBerkas(path, ctx.peran)) throw new GalatApi(403, "Anda tidak punya hak membuka berkas ini.", "tanpa_hak");
   const { data, error } = await ctx.admin.storage.from("fieldops-media").createSignedUrl(path, 300);
   if (error || !data?.signedUrl) throw new GalatApi(404, "Berkas tidak ditemukan.", "tidak_ada");
   return NextResponse.redirect(new URL(data.signedUrl, req.url), 302);

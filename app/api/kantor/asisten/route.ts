@@ -44,6 +44,10 @@ export const POST = tangani(async (req: Request) => {
   if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 30)))
     throw new GalatApi(429, "Terlalu banyak pertanyaan dalam 10 menit. Coba lagi sebentar lagi.", "batas_laju");
 
+  // Batas harian: biaya AI tidak bisa membengkak walau satu akun disalahgunakan.
+  if (!(await cekBatasLajuPersisten(`asisten-hari:${ctx.pegawai.id}`, 150, 24 * 60 * 60_000)))
+    throw new GalatApi(429, "Batas pertanyaan hari ini sudah tercapai. Coba lagi besok.", "batas_laju");
+
   const data = await muatKonteksAsisten(ctx);
 
   let res: Response;

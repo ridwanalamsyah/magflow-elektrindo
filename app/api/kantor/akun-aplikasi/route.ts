@@ -34,7 +34,7 @@ export const GET = tangani(async (req: Request) => {
 });
 
 const Terbit = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   sandi: z
     .string()
     .min(10, "Kata sandi minimal 10 karakter")

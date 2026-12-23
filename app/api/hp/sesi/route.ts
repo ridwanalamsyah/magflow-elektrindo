@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { bacaJson } from "@/lib/server/batas-laju";
 import { buatAdmin, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
 
 /** POST /api/hp/sesi — memperbarui token sesi HP dengan refresh token. */
 export const POST = tangani(async (req: Request) => {
-  const parsed = z.object({ refreshToken: z.string().min(10) }).safeParse(await req.json().catch(() => null));
+  const parsed = z.object({ refreshToken: z.string().min(10) }).safeParse(await bacaJson(req));
   if (!parsed.success) throw new GalatApi(400, "Sesi tidak valid.", "sesi_berakhir");
   const anon = await buatAnon(req);
   const { data, error } = await anon.auth.refreshSession({ refresh_token: parsed.data.refreshToken });

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { config } from "zod";
+import { id as bahasaIndonesia } from "zod/locales";
 import {
   buatKlienAdmin,
   buatKlienAnon,
@@ -21,6 +23,9 @@ import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
  * `sb` menerapkan seluruh kontrol akses berbasis peran (`lib/cloudflare/akses.ts`).
  * `admin` dipakai untuk operasi yang sudah diotorisasi secara eksplisit di server.
  */
+
+// Pesan validasi bawaan ikut berbahasa Indonesia.
+config(bahasaIndonesia());
 
 export class GalatApi extends Error {
   constructor(

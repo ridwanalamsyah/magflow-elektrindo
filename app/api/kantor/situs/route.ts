@@ -33,7 +33,7 @@ const KONTEN = z.discriminatedUnion("kunci", [
   z.object({ kunci: z.literal("kontak"), nilai: z.object({ wa: z.string().trim().regex(/^\d{9,15}$/, "Nomor WA hanya angka, mis. 6281210616143").optional().or(z.literal("")), telepon: teks(40).optional(), email: teks(120).optional(), alamat: teks(300).optional() }) }),
 ]);
 const PROYEK = z.object({
-  id: z.string().uuid().optional().or(z.literal("")),
+  id: z.guid().optional().or(z.literal("")),
   kategori: z.enum(["hv", "solar", "maint", "install", "ongoing"]),
   judulId: z.string().trim().min(3).max(200),
   judulEn: teks(200).optional().nullable(),
@@ -52,7 +52,7 @@ const PROYEK = z.object({
   bawaanId: z.enum(["", ...PROYEK_LIST.map((x) => x.id)] as [string, ...string[]]).optional(),
 });
 const ISI = z.object({
-  id: z.string().uuid().optional().or(z.literal("")),
+  id: z.guid().optional().or(z.literal("")),
   jenis: z.enum(["kabar", "tim", "kutipan"]),
   judul: z.string().trim().min(2, "Isi minimal 2 huruf.").max(160),
   isi: teks(600).optional(),
@@ -63,11 +63,11 @@ const ISI = z.object({
 const AKSI = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("konten"), data: KONTEN }),
   z.object({ aksi: z.literal("proyek_simpan"), data: PROYEK }),
-  z.object({ aksi: z.literal("proyek_hapus"), data: z.object({ id: z.string().uuid() }) }),
-  z.object({ aksi: z.literal("proyek_tampil"), data: z.object({ id: z.string().uuid(), tampil: z.boolean() }) }),
+  z.object({ aksi: z.literal("proyek_hapus"), data: z.object({ id: z.guid() }) }),
+  z.object({ aksi: z.literal("proyek_tampil"), data: z.object({ id: z.guid(), tampil: z.boolean() }) }),
   z.object({ aksi: z.literal("isi_simpan"), data: ISI }),
-  z.object({ aksi: z.literal("isi_hapus"), data: z.object({ id: z.string().uuid() }) }),
-  z.object({ aksi: z.literal("isi_tampil"), data: z.object({ id: z.string().uuid(), tampil: z.boolean() }) }),
+  z.object({ aksi: z.literal("isi_hapus"), data: z.object({ id: z.guid() }) }),
+  z.object({ aksi: z.literal("isi_tampil"), data: z.object({ id: z.guid(), tampil: z.boolean() }) }),
   z.object({ aksi: z.literal("konten_reset"), data: z.object({ kunci: z.enum(["hero", "pernyataan", "kontak", "dokumen"]) }) }),
 ]);
 

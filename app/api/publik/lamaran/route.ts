@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
-import { cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
 import { kirimNotifikasiLamaran } from "@/lib/server/notifikasi-instan";
 
 /** Mengambil daftar lowongan aktif langsung dari tabel job_openings di Cloudflare D1. */
@@ -34,7 +34,7 @@ export async function GET() {
 }
 
 const Lamaran = z.object({
-  openingId: z.string().uuid().optional(),
+  openingId: z.guid().optional(),
   posisi: z.string().trim().max(160).optional(),
   nama: z.string().trim().min(2, "Nama wajib diisi.").max(120),
   noHp: z
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, galat: "Terlalu banyak kiriman. Coba lagi nanti." }, { status: 429 });
   }
 
-  const mentah = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const mentah = (await bacaJson(request)) as Record<string, unknown> | null;
   const antiSpam = await verifikasiAntiSpamPublik(request, mentah);
   if (!antiSpam.lolos) {
     return NextResponse.json({ ok: false, galat: antiSpam.pesan ?? "Permintaan ditolak." }, { status: 422 });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten } from "@/lib/server/batas-laju";
 import { bacaKonteks, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export const POST = tangani(async (req: Request) => {
   if (!(await cekBatasLajuPersisten(`ganti-sandi:${ctx.pegawai.id}`, 5))) {
     throw new GalatApi(429, "Terlalu banyak percobaan. Coba lagi 10 menit lagi.", "terlalu_sering");
   }
-  const p = Isian.safeParse(await req.json().catch(() => null));
+  const p = Isian.safeParse(await bacaJson(req));
   if (!p.success) throw new GalatApi(422, p.error.issues[0]?.message ?? "Isian belum lengkap.", "data_tidak_valid");
   const { lama, baru } = p.data;
   if (lama === baru) throw new GalatApi(422, "Kata sandi baru harus berbeda dari yang sekarang.", "data_tidak_valid");

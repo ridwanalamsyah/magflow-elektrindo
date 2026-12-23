@@ -26,15 +26,15 @@ function cocokIsi(b: Uint8Array, mime: string) {
 const SKEMA = z.discriminatedUnion("tujuan", [
   z.object({
     tujuan: z.literal("dokproyek"),
-    projectId: z.string().uuid(),
+    projectId: z.guid(),
     jenis: z.enum(["as_built", "gambar", "manual", "sertifikat", "lainnya"]),
     judul: z.string().trim().min(2).max(200),
     tampilKlien: z.enum(["ya", ""]).optional(),
   }),
-  z.object({ tujuan: z.literal("jaminan"), id: z.string().uuid() }),
-  z.object({ tujuan: z.literal("investor-perjanjian"), id: z.string().uuid() }),
-  z.object({ tujuan: z.literal("investor-setoran"), id: z.string().uuid() }),
-  z.object({ tujuan: z.literal("investor-bagi"), id: z.string().uuid() }),
+  z.object({ tujuan: z.literal("jaminan"), id: z.guid() }),
+  z.object({ tujuan: z.literal("investor-perjanjian"), id: z.guid() }),
+  z.object({ tujuan: z.literal("investor-setoran"), id: z.guid() }),
+  z.object({ tujuan: z.literal("investor-bagi"), id: z.guid() }),
 ]);
 
 /**

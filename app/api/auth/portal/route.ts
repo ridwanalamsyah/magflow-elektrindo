@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
 import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
-import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import { cocokkanKode, hashKodeCadangan } from "@/lib/server/totp";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
@@ -59,7 +59,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
+    const body = (await bacaJson(request)) as {
       email?: string;
       sandi?: string;
       kode?: string;

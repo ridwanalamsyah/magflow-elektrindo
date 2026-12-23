@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
-import { cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
 import { kirimNotifikasiProspek } from "@/lib/server/notifikasi-instan";
 
 const Prospek = z.object({
@@ -17,7 +17,7 @@ const Prospek = z.object({
   layanan: z.string().trim().max(120).optional(),
   ringkasan: z.string().trim().min(3).max(300),
   estimasiNilai: z.number().int().min(0).max(1e13).optional(),
-  detail: z.record(z.union([z.string().max(500), z.number(), z.boolean()])).optional(),
+  detail: z.record(z.string().max(60), z.union([z.string().max(500), z.number(), z.boolean()])).optional(),
 });
 
 /** POST — permintaan konsultasi/penawaran dari website. Masuk ke Penjualan di Panel Kantor + notifikasi HP instan. */
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const mentah = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const mentah = (await bacaJson(request)) as Record<string, unknown> | null;
   const antiSpam = await verifikasiAntiSpamPublik(request, mentah);
   if (!antiSpam.lolos) {
     return NextResponse.json({ ok: false, galat: antiSpam.pesan ?? "Permintaan ditolak." }, { status: 422 });

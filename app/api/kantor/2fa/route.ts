@@ -14,7 +14,7 @@ const AKSI = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("aktifkan"), kode }),
   z.object({ aksi: z.literal("matikan"), kode }),
   z.object({ aksi: z.literal("cadangan"), kode }),
-  z.object({ aksi: z.literal("reset"), employeeId: z.string().uuid() }),
+  z.object({ aksi: z.literal("reset"), employeeId: z.guid() }),
 ]);
 
 async function audit(ctx: Konteks, aksi: string, data: unknown) {

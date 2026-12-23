@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 const MAKS_BYTE = 10 * 1024 * 1024;
 const MAKS_FOTO_TIKET = 4;
 const SKEMA = z.discriminatedUnion("tujuan", [
-  z.object({ tujuan: z.literal("bukti"), invoiceId: z.string().uuid(), tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
-  z.object({ tujuan: z.literal("tiket"), tiketId: z.string().uuid() }),
+  z.object({ tujuan: z.literal("bukti"), invoiceId: z.guid(), tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  z.object({ tujuan: z.literal("tiket"), tiketId: z.guid() }),
 ]);
 
 function jenisBerkas(b: Uint8Array): { ext: "jpg" | "png" | "pdf"; mime: string } | null {

@@ -125,3 +125,32 @@ export function ipDari(req: Request): string {
     "lokal"
   );
 }
+
+/** Membaca JSON dengan batas ukuran sungguhan (bukan hanya content-length); terlalu besar atau rusak menjadi null. */
+export async function bacaJson(req: Request, maksByte = 64 * 1024): Promise<unknown> {
+  if (Number(req.headers.get("content-length") ?? 0) > maksByte || !req.body) return null;
+  const pembaca = req.body.getReader();
+  const bagian: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await pembaca.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > maksByte) {
+      await pembaca.cancel().catch(() => undefined);
+      return null;
+    }
+    bagian.push(value);
+  }
+  const semua = new Uint8Array(n);
+  let o = 0;
+  for (const b of bagian) {
+    semua.set(b, o);
+    o += b.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(semua));
+  } catch {
+    return null;
+  }
+}

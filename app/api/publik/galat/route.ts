@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ambilBinding } from "@/lib/cloudflare/env";
-import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
+import { bacaJson, cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import { catatGalat } from "@/lib/server/galat";
 
 const Isi = z.object({
@@ -15,8 +15,7 @@ const Isi = z.object({
 /** POST — laporan galat dari browser dan aplikasi. Tidak menerima data akun; isinya disamarkan sebelum disimpan. */
 export async function POST(request: Request) {
   const diam = () => new NextResponse(null, { status: 204 });
-  if (Number(request.headers.get("content-length") ?? 0) > 16_000) return diam();
-  const parsed = Isi.safeParse(await request.json().catch(() => null));
+  const parsed = Isi.safeParse(await bacaJson(request, 16_000));
   if (!parsed.success) return NextResponse.json({ ok: false }, { status: 422 });
   if (!(await cekBatasLajuPersisten(`galat:${ipDari(request)}`, 30, 60 * 60_000))) return diam();
   try {

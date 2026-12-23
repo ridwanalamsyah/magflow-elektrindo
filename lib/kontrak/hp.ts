@@ -10,7 +10,7 @@ import { z } from "zod";
  * Nama field di sini wajib sama persis dengan `HpKontrak.kt` di aplikasi Android.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const teks = (maks: number) => z.string().trim().min(1).max(maks);
 const iso = z.string().datetime({ offset: true });
 const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -154,7 +154,7 @@ export const SKEMA_AKSI = {
     siteId: uuid,
     alatKode: teks(40),
     saksi: teks(120),
-    nilai: z.record(z.union([z.number(), z.string(), z.record(z.union([z.number(), z.string()]))])),
+    nilai: z.record(z.string(), z.union([z.number(), z.string(), z.record(z.string(), z.union([z.number(), z.string()]))])),
   }),
   alat_pinjam: z.object({ kode: teks(40) }),
   alat_kembali: z.object({ kode: teks(40), kondisi: z.enum(["baik", "rusak", "perlu_kalibrasi"]), fotoPath: pathFoto }),
@@ -213,7 +213,7 @@ export type DataAksi<A extends AksiHp> = z.infer<(typeof SKEMA_AKSI)[A]>;
 
 export const AMPLOP_KIRIM = z.object({
   aksi: z.string(),
-  idKlien: z.string().uuid(),
+  idKlien: z.guid(),
   data: z.unknown(),
 });
 

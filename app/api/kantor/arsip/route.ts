@@ -11,7 +11,7 @@ const JENIS_BERKAS = new Map([
   ["image/png", "png"],
 ]);
 const JENIS_ARSIP = z.enum(["po_klien", "faktur_pajak", "bapp", "progres", "bukti_transfer", "kontrak", "surat", "lainnya", "ttd"]);
-const uuidOpsional = z.union([z.string().uuid(), z.literal("")]).transform((v) => v || null);
+const uuidOpsional = z.union([z.guid(), z.literal("")]).transform((v) => v || null);
 
 /** Cek isi berkas sesuai jenisnya (tidak percaya Content-Type dari peramban). */
 function cocokIsi(b: Uint8Array, mime: string) {
@@ -113,7 +113,7 @@ export const GET = tangani(async (req: Request) => {
   wajibInternal(ctx);
   wajibPeran(ctx, ["pm", "finance", "direktur"]);
   const id = new URL(req.url).searchParams.get("id") ?? "";
-  if (!z.string().uuid().safeParse(id).success) throw new GalatApi(400, "Dokumen tidak valid.", "data_tidak_valid");
+  if (!z.guid().safeParse(id).success) throw new GalatApi(400, "Dokumen tidak valid.", "data_tidak_valid");
   const { data: a } = await ctx.admin.from("arsip_dokumen").select("file_url, project_id").eq("id", id).maybeSingle();
   if (!a) throw new GalatApi(404, "Dokumen tidak ditemukan.", "tidak_ada");
   // PM hanya membuka arsip proyek yang dipegangnya.

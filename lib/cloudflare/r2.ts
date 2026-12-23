@@ -1,4 +1,5 @@
 import type { R2Bucket } from "@cloudflare/workers-types";
+import { bersihkanFoto } from "./bersih-foto.ts";
 import { tandaTanganiMedia } from "./jwt.ts";
 
 export interface OpsiUnggahR2 {
@@ -38,12 +39,8 @@ class R2BucketAdapter {
           return { data: null, error: { message: "Berkas dengan path tersebut sudah ada." } };
         }
       }
-      const bytes =
-        isi instanceof Blob
-          ? await isi.arrayBuffer()
-          : isi instanceof Uint8Array
-            ? (isi.buffer.slice(isi.byteOffset, isi.byteOffset + isi.byteLength) as ArrayBuffer)
-            : isi;
+      const mentah = bersihkanFoto(isi instanceof Uint8Array ? isi : new Uint8Array(isi instanceof Blob ? await isi.arrayBuffer() : isi));
+      const bytes = mentah.buffer.slice(mentah.byteOffset, mentah.byteOffset + mentah.byteLength) as ArrayBuffer;
       await this.media.put(bersih, bytes, {
         httpMetadata: { contentType: opsi?.contentType ?? tebakMime(bersih) },
       });
@@ -81,6 +78,8 @@ class R2BucketAdapter {
   ): Promise<{ data: { signedUrl: string } | null; error: { message: string } | null }> {
     try {
       const bersih = path.replace(/^\/+/, "");
+      // Cadangan database hanya keluar lewat /api/kantor/backup, tidak pernah lewat tautan berkas.
+      if (bersih.startsWith("backup/")) return { data: null, error: { message: "Berkas tidak ditemukan." } };
       const ada = await this.media.head(bersih);
       if (!ada) {
         return { data: null, error: { message: "Berkas tidak ditemukan." } };

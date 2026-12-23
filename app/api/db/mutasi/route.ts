@@ -20,7 +20,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
 const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 

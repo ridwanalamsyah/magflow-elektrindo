@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const exp = Number(url.searchParams.get("exp") ?? "0");
   const sig = (url.searchParams.get("sig") ?? "").trim();
 
-  if (!path || path.includes("..") || path.startsWith("/") || !sig || !Number.isFinite(exp)) {
+  if (!path || path.includes("..") || path.startsWith("/") || path.startsWith("backup/") || !sig || !Number.isFinite(exp)) {
     return NextResponse.json({ ok: false, galat: "Tautan berkas tidak valid." }, { status: 400 });
   }
 

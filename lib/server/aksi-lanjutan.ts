@@ -10,7 +10,7 @@ import { bulanRomawi } from "@/lib/tagihan";
  * Dipanggil oleh POST /api/db/mutasi bila nama aksinya ada di SKEMA_LANJUTAN.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
 const opsi = (n: number) => z.string().trim().max(n).optional().nullable();
 const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

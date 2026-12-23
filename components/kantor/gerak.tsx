@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { TautanSiap } from "@/components/kantor/tautan-siap";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PilihBagian } from "@/components/kantor/pilih-bagian";
 
@@ -175,8 +175,7 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
         {item.map((t) => {
           const ini = t.id === aktifTampil;
           return (
-            <Link
-              prefetch={true}
+            <TautanSiap
               key={t.id}
               data-tab={t.id}
               href={t.href}
@@ -192,7 +191,7 @@ export function TabGeser({ item, aktif }: { item: { id: string; label: string; h
             >
               {t.label}
               {t.jumlah ? <span className={`ml-1.5 tabular-nums ${ini ? "text-aksen" : "text-samar"}`}>{t.jumlah}</span> : null}
-            </Link>
+            </TautanSiap>
           );
         })}
       </div>

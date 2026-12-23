@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TautanSiap } from "@/components/kantor/tautan-siap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
@@ -182,13 +183,13 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
     <>
       {/* Sidebar (desktop): putih bersih di atas kanvas cool-slate, biru hanya aksen tipis menu aktif */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-garis bg-kartu text-teks md:flex">
-        <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" aria-label="Panel Kantor, halaman Hari ini">
+        <TautanSiap href="/kantor"  onClick={tandaiKlik("/kantor")} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-garis px-5" title="Halaman Hari ini">
           <Logo className="h-5 w-auto shrink-0" />
           <span className="leading-tight">
             <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow Elektrindo</span>
             <span className="block text-[11px] text-samar">Panel Kantor</span>
           </span>
-        </Link>
+        </TautanSiap>
         <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 py-4">
           <div className="relative" ref={daftarRef}>
             {sorot && (
@@ -201,15 +202,14 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             <div className="space-y-5">
               {terkelompok.map((grup) => (
                 <div key={grup.judul}>
-                  <p className="px-3 pb-1.5 text-[10.5px] font-semibold tracking-wider text-samar/80 uppercase">{grup.judul}</p>
+                  <p className="px-3 pb-1.5 text-[10.5px] font-semibold tracking-wider text-samar uppercase">{grup.judul}</p>
                   <ul className="space-y-0.5">
                     {grup.items.map((m) => {
                       const ini = aktif?.id === m.id;
                       const punyaSub = m.sub && m.sub.length > 1;
                       return (
                         <li key={m.id}>
-                          <Link
-                            prefetch={true}
+                          <TautanSiap
                             href={m.href}
                             onClick={tandaiKlik(m.href)}
                             data-menu={m.id}
@@ -226,15 +226,14 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                                 <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
                               </svg>
                             )}
-                          </Link>
+                          </TautanSiap>
                           {ini && punyaSub && (
                             <ul className="bertahap mt-1 mb-1.5 ml-[20px] space-y-0.5 border-l border-garis pl-3">
                               {m.sub!.map((s) => {
                                 const a = subAktif(s);
                                 return (
                                   <li key={s.href}>
-                                    <Link
-                                      prefetch={true}
+                                    <TautanSiap
                                       href={s.href}
                                       onClick={tandaiKlik(s.href)}
                                       scroll={false}
@@ -244,7 +243,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                                       }`}
                                     >
                                       {s.label}
-                                    </Link>
+                                    </TautanSiap>
                                   </li>
                                 );
                               })}
@@ -260,13 +259,13 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
           </div>
         </nav>
         <div className="shrink-0 border-t border-garis p-3">
-          <Link href="/kantor/akun" prefetch={true} title="Akun saya dan keamanan" className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-latar">
+          <TautanSiap href="/kantor/akun"  title="Akun saya dan keamanan" className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-latar">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-latar text-[11.5px] font-semibold text-teks ring-1 ring-garis">{inisial(nama)}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-label font-medium text-teks">{nama}</p>
               <p className="truncate text-[11.5px] text-samar">{jabatan ? `${jabatan} · ` : ""}Akun saya</p>
             </div>
-          </Link>
+          </TautanSiap>
           <TombolKeluar className="mt-1 w-full rounded-lg px-3 py-1.5 text-left text-samar hover:bg-latar hover:text-teks" />
         </div>
       </aside>
@@ -275,9 +274,9 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
       <header data-bilah data-gulir={gulir ? "" : undefined} className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md md:ml-[248px]">
         <div className="flex h-14 items-center justify-between gap-4 px-5 sm:px-6 md:h-16 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link href="/kantor" prefetch={true} onClick={tandaiKlik("/kantor")} className="bilah-logo shrink-0 md:hidden" aria-label="Panel Kantor, halaman Hari ini">
+            <TautanSiap href="/kantor"  onClick={tandaiKlik("/kantor")} className="bilah-logo shrink-0 md:hidden" title="Halaman Hari ini">
               <Logo className="h-6 w-auto" />
-            </Link>
+            </TautanSiap>
             {aktif?.sub && aktif.sub.length > 1 && (
               <PilihBagian ringkas judul={aktif.label} aktif={subTerpilih?.href} item={aktif.sub.map((x) => ({ id: x.href, label: x.label, href: x.href }))} className="md:hidden" />
             )}
@@ -301,7 +300,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             <button
               type="button"
               onClick={bukaPalet}
-              aria-label="Cari (Ctrl+K)"
+              aria-label="Cari apa saja… Ctrl K"
               className="bilah-cari group flex min-h-9 items-center gap-2 rounded-lg border border-garis bg-latar/60 px-2.5 py-1.5 text-label text-samar transition-colors hover:border-aksen/35 hover:bg-kartu hover:text-teks md:w-60 md:px-3"
             >
               <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] shrink-0">
@@ -356,15 +355,14 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
               </div>
             )}
             {antrean > 0 && (
-              <Link
+              <TautanSiap
                 href="/kantor"
-                prefetch={true}
                 onClick={tandaiKlik("/kantor")}
                 className="bilah-antrean hidden items-center gap-1.5 text-[13px] font-medium text-peringatan underline-offset-4 transition-colors hover:underline sm:inline-flex"
               >
                 <span className="tabular-nums font-semibold">{antrean}</span>
                 menunggu keputusan
-              </Link>
+              </TautanSiap>
             )}
             <button
               type="button"
@@ -391,8 +389,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             const ini = aktif?.id === m.id;
             return (
               <li key={m.id}>
-                <Link
-                  prefetch={true}
+                <TautanSiap
                   href={m.href}
                   onClick={tandaiKlik(m.href)}
                   aria-current={ini ? "page" : undefined}
@@ -401,7 +398,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                   <Ikon id={m.id} />
                   <span className="max-w-full truncate px-1">{m.label}</span>
                   {lencanaAntrean(m.id, "absolute top-1 left-1/2 ml-3")}
-                </Link>
+                </TautanSiap>
               </li>
             );
           })}
@@ -450,7 +447,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                         const ini = aktif?.id === m.id;
                         return (
                           <li key={m.id}>
-                            <Link prefetch={true} href={m.href} onClick={tandaiKlik(m.href)} aria-current={ini ? "page" : undefined} className="flex min-h-[60px] items-center gap-3.5 py-2 active:opacity-60">
+                            <TautanSiap  href={m.href} onClick={tandaiKlik(m.href)} aria-current={ini ? "page" : undefined} className="flex min-h-[60px] items-center gap-3.5 py-2 active:opacity-60">
                               <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${ini ? "bg-aksen text-white" : "bg-[#eef3fb] text-aksen"}`}>
                                 <Ikon id={m.id} />
                               </span>
@@ -461,7 +458,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                               <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 text-samar">
                                 <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
                               </svg>
-                            </Link>
+                            </TautanSiap>
                           </li>
                         );
                       })}

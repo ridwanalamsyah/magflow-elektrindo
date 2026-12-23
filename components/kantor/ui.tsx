@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TautanSiap } from "@/components/kantor/tautan-siap";
 import { Hitung, TabGeser } from "@/components/kantor/gerak";
 import { PilihBagian } from "@/components/kantor/pilih-bagian";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
@@ -237,9 +238,9 @@ export function Angka({
     </>
   );
   return href ? (
-    <Link prefetch={true} href={href} className="angka kartu kartu-angkat group block p-4 sm:p-5">
+    <TautanSiap  href={href} className="angka kartu kartu-angkat group block p-4 sm:p-5">
       {isi}
-    </Link>
+    </TautanSiap>
   ) : (
     <div className="angka kartu p-4 sm:p-5">{isi}</div>
   );
@@ -280,9 +281,9 @@ export function TanpaAkses() {
     <div className="kartu mx-auto max-w-md space-y-2 p-6 text-center">
       <h1 className="text-isi-lg font-semibold text-teks">Halaman ini bukan untuk peran Anda</h1>
       <p className="text-label text-teks-2">Minta HR atau direktur menambahkan peran bila Anda perlu membuka halaman ini.</p>
-      <Link prefetch={true} href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
+      <TautanSiap  href="/kantor" className="inline-block pt-2 text-label font-medium text-aksen hover:underline">
         Kembali ke Hari ini
-      </Link>
+      </TautanSiap>
     </div>
   );
 }

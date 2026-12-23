@@ -87,7 +87,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         {punyaHp ? (
                           <>
                             {" · "}
-                            <a href={wa(x.no_hp as string)} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                            <a href={wa(x.no_hp as string)} target="_blank" rel="noreferrer" className="text-aksen underline underline-offset-2">
                               {String(x.no_hp).replace(/^\+62/, "0")}
                             </a>
                           </>
@@ -97,7 +97,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         {x.email ? (
                           <>
                             {" · "}
-                            <a href={`mailto:${x.email}`} className="text-aksen hover:underline">
+                            <a href={`mailto:${x.email}`} className="text-aksen underline underline-offset-2">
                               {x.email as string}
                             </a>
                           </>

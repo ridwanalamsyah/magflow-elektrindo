@@ -40,7 +40,7 @@ export function DiDalamTrafo({ proyek }: { proyek: ProyekItem[] }) {
         </div>
       </section>
 
-      <section className="bg-[#2F6BFF] py-16 text-white sm:py-24">
+      <section className="bg-[#2560F0] py-16 text-white sm:py-24">
         <div className="ant-section grid items-end gap-8 lg:grid-cols-12">
           <p data-muncul className="text-[28px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[42px] lg:col-span-9 lg:text-[52px]">
             {isEn ? "A transformer rarely fails without warning. The skill is in noticing early." : "Kerusakan trafo hampir selalu bisa dicegah bila tandanya dikenali lebih awal."}

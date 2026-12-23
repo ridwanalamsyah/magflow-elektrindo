@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useBahasa } from "./BahasaContext";
 import { DaftarTanya, KartuProyek, Panah, TautanPanah } from "./Bagian";
 import { FormProspek } from "./FormProspek";
-import { AntoraBtn, AntoraPageHeader, ShellSitus } from "./ShellSitus";
+import { AntoraBtn, AntoraPageHeader, ShellSitus, ukuranFotoJudul } from "./ShellSitus";
 import type { ProyekItem } from "./data";
 import { type IsiLayanan, LAYANAN } from "./isi-layanan";
 import { CekTrafo } from "./layanan/CekTrafo";
@@ -275,7 +275,7 @@ function Pemeliharaan({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
             <h1 className="max-w-[13ch] text-[40px] leading-[1.03] font-semibold tracking-[-0.035em] text-[#0B192F] sm:text-[52px] lg:text-[60px]">{x.judul[L]}</h1>
             <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.55] text-[#243247] sm:text-[19px]">{x.ringkas[L]}</p>
             <p className="mt-6 max-w-[42ch] text-[17px] leading-[1.55] font-medium text-[#0B192F]">{L ? "Does your transformer need a check? Answer five questions." : "Apakah trafo Anda perlu diperiksa? Jawab lima pertanyaan."}</p>
-            <img src={x.foto} alt="" width={1000} height={560} className="mt-8 hidden aspect-[16/9] w-full rounded-[18px] object-cover lg:block" />
+            <img src={x.foto} srcSet={ukuranFotoJudul(x.foto)} sizes="(min-width: 1024px) 1100px, 100vw" alt="" width={1000} height={560} className="mt-8 hidden aspect-[16/9] w-full rounded-[18px] object-cover lg:block" />
           </div>
           <div className="lg:col-span-6">
             <CekTrafo L={L} />
@@ -328,7 +328,7 @@ function Otomasi({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
               <TombolTanya L={L} terang={false} />
             </div>
           </div>
-          <img src={x.foto} alt="" width={2000} height={900} className="mt-10 aspect-[4/3] w-full rounded-t-[18px] object-cover sm:aspect-[21/9] lg:mt-14" />
+          <img src={x.foto} srcSet={ukuranFotoJudul(x.foto)} sizes="(min-width: 1024px) 1100px, 100vw" alt="" width={2000} height={900} className="mt-10 aspect-[4/3] w-full rounded-t-[18px] object-cover sm:aspect-[21/9] lg:mt-14" />
         </div>
       </section>
       <LayarGardu L={L} />

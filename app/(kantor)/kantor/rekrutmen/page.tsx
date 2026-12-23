@@ -40,7 +40,7 @@ export default async function Rekrutmen() {
                       <Sel>
                         {l.nama as string}
                         <Sub>
-                          <a href={`https://wa.me/${String(l.no_hp).replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="text-aksen hover:underline">
+                          <a href={`https://wa.me/${String(l.no_hp).replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="text-aksen underline underline-offset-2">
                             {hp(l.no_hp as string)}
                           </a>{" "}
                           · {l.domisili as string}

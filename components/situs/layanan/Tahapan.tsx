@@ -9,7 +9,7 @@ const TAHAP: { t: Dwi; d: Dwi; anda: Dwi; img: string }[] = [
     t: ["Lahan dan rencana", "Land and plan"],
     d: ["Kami melihat lahan, akses alat berat, dan titik sambung, lalu menyiapkan gambar, jadwal, dan biaya.", "We look at the land, heavy-equipment access and connection point, then prepare drawings, a schedule and a price."],
     anda: ["Gambar rencana dan penawaran", "Drawings and a quotation"],
-    img: "/assets/judul/kontak.jpg",
+    img: "/assets/judul/kontak-900.webp",
   },
   {
     t: ["Pondasi dan pembumian", "Foundations and earthing"],
@@ -33,7 +33,7 @@ const TAHAP: { t: Dwi; d: Dwi; anda: Dwi; img: string }[] = [
     t: ["Uji, lalu menyala", "Tested, then switched on"],
     d: ["Semua peralatan diuji bersama Anda. Listrik dinyalakan bertahap setelah hasilnya memenuhi syarat.", "Everything is tested with you present. Power comes on in stages once the results pass."],
     anda: ["Laporan uji dan berita acara serah terima", "Test report and signed handover"],
-    img: "/assets/judul/gardu-induk.jpg",
+    img: "/assets/judul/gardu-induk-900.webp",
   },
 ];
 

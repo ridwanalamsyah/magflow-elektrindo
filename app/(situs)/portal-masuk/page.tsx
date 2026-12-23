@@ -28,12 +28,16 @@ function FormPortalMasuk() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, sandi, ...(perluKode ? { kode } : {}) }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
         tujuan?: string;
         galat?: string;
         perluKode?: boolean;
-      };
+      } | null;
+      if (!data) {
+        setGalat("Server sedang terganggu. Coba lagi sebentar.");
+        return;
+      }
       if (data.perluKode) {
         setPerluKode(true);
         setKode("");
@@ -59,7 +63,7 @@ function FormPortalMasuk() {
 
       <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-5 py-10">
         <div className="masuk-kartu w-full max-w-[430px]">
-          <Link href="/" aria-label="Beranda Magflow" className="mb-7 flex justify-center">
+          <Link href="/" className="mb-7 flex justify-center">
             <MagflowBrandLockup mode="original" size="footer" />
           </Link>
 

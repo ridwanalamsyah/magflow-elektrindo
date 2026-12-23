@@ -1,3 +1,4 @@
+import { judulTab } from "@/lib/judul-tab";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const p = (await muat()).find((x) => x.id === id);
   if (!p) return { title: "Proyek tidak ditemukan", robots: { index: false } };
-  return { title: p.idText.title, description: p.idText.desc.slice(0, 160), openGraph: { title: p.idText.title, description: p.idText.desc.slice(0, 160), images: [p.img] } };
+  return { title: judulTab(p.idText.title), description: p.idText.desc.slice(0, 160), openGraph: { title: p.idText.title, description: p.idText.desc.slice(0, 160), images: [p.img] } };
 }
 
 /** Satu halaman per proyek: foto besar, fakta singkat, cerita, dan proyek sejenis. */

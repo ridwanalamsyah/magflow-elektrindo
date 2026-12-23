@@ -170,7 +170,7 @@ export function KalkulatorPltsEnterprise({
               className="mf-geser mt-6 w-full"
               style={{ ["--isi" as string]: `${persenGeser}%` }}
             />
-            <div className="mt-2 flex justify-between text-[12px] text-[#243247]/60 tabular-nums">
+            <div className="mt-2 flex justify-between text-[12px] text-[#243247]/75 tabular-nums">
               <span>Rp500 rb</span>
               <span>Rp100 jt</span>
             </div>
@@ -186,7 +186,7 @@ export function KalkulatorPltsEnterprise({
                     aria-selected={sysType === opt.id}
                     onClick={() => ubahSistem(opt.id)}
                     className={`-mb-px border-b-2 pb-2.5 text-[15px] font-medium transition-colors ${
-                      sysType === opt.id ? "border-[#15499A] text-[#0B192F]" : "border-transparent text-[#243247]/55 hover:text-[#0B192F]"
+                      sysType === opt.id ? "border-[#15499A] text-[#0B192F]" : "border-transparent text-[#243247]/75 hover:text-[#0B192F]"
                     }`}
                   >
                     {opt.label}
@@ -397,7 +397,7 @@ export function KalkulatorPltsEnterprise({
               </svg>
               {isEn ? "Save this result as a PDF" : "Simpan hasil ini sebagai PDF"}
             </a>
-            <p className="text-[12.5px] text-[#243247]/60">
+            <p className="text-[12.5px] text-[#243247]/75">
               {isEn ? "Indicative estimate. Final figures follow a site survey." : "Perkiraan awal. Angka final mengikuti survei lokasi."}
             </p>
           </div>

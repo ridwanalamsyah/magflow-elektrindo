@@ -186,6 +186,12 @@ export function AntoraBtn({
   );
 }
 
+/** Foto judul bawaan punya versi ringan 900 dan 1800 piksel; foto lain dipakai apa adanya. */
+export function ukuranFotoJudul(foto: string): string | undefined {
+  const m = /^(\/assets\/judul\/[a-z-]+)\.jpg$/.exec(foto);
+  return m ? `${m[1]}-900.webp 900w, ${m[1]}-1800.webp 1800w` : undefined;
+}
+
 /** Subpage Architectural Header on Deep Magflow Electrical Navy with Line-Masked Entrance. */
 /** Judul halaman: foto latar bergradasi, label kecil, judul besar, satu kalimat ringkas. */
 export function AntoraPageHeader({
@@ -204,7 +210,7 @@ export function AntoraPageHeader({
   return (
     <section className="mf-judul relative isolate overflow-hidden bg-[#0B1A33] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+      <img src={foto} srcSet={ukuranFotoJudul(foto)} sizes="100vw" fetchPriority="high" alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(11,26,51,0.94)_0%,rgba(11,26,51,0.78)_40%,rgba(11,26,51,0.15)_100%)]" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0B1A33]/50 to-transparent" />
       <div className="ant-section pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-24 lg:pb-20">
@@ -306,7 +312,7 @@ export function ShellSitus({
         }}
       >
         <div className="mx-auto flex h-[60px] max-w-[1264px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
-          <Link href="/" aria-label={isEn ? "Home" : "Beranda"} className="relative z-10 flex min-h-[44px] shrink-0 items-center">
+          <Link href="/" aria-label={`PT. Magflow Elektrindo Persada, ${isEn ? "home" : "beranda"}`} className="relative z-10 flex min-h-[44px] shrink-0 items-center">
             <MagflowBrandLockup mode={terang ? "original" : "hero-top"} size="header" />
           </Link>
 

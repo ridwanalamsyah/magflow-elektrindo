@@ -44,14 +44,21 @@ async function satu<T>(db: D1Database, sql: string, ...p: unknown[]): Promise<T 
   return (await db.prepare(sql).bind(...p).first<T>()) ?? null;
 }
 
-async function kabari(db: D1Database, ke: string[], kategori: Kategori, judul: string, isi: string, tautan: string | null = null) {
-  const unik = [...new Set(ke)].filter(Boolean);
-  for (const id of unik) {
-    // Jangan kirim notifikasi berjudul sama dua kali di hari yang sama.
-    const ada = await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM notifications WHERE employee_id = ? AND judul = ? AND created_at >= ?", id, judul, awalHariUtc(wib().tanggal));
-    if (Number(ada?.n ?? 0) > 0) continue;
-    await db.prepare("INSERT INTO notifications (id, employee_id, kategori, judul, isi, tautan) VALUES (?, ?, ?, ?, ?, ?)").bind(crypto.randomUUID(), id, kategori, judul, isi, tautan).run();
+/** Mengirim notifikasi dan mengembalikan siapa yang baru saja diberi tahu; yang sudah menerima hari ini dilewati. */
+async function kabari(db: D1Database, ke: string[], kategori: Kategori, judul: string, isi: string, tautan: string | null = null): Promise<Set<string>> {
+  const baru = new Set<string>();
+  for (const id of new Set(ke.filter(Boolean))) {
+    // Diperiksa dan disimpan dalam satu perintah, jadi tugas yang berjalan dua kali tidak mengirim dua kali.
+    const r = await db
+      .prepare(
+        `INSERT INTO notifications (id, employee_id, kategori, judul, isi, tautan)
+         SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE employee_id = ? AND judul = ? AND created_at >= ?)`,
+      )
+      .bind(crypto.randomUUID(), id, kategori, judul, isi, tautan, id, judul, awalHariUtc(wib().tanggal))
+      .run();
+    if (r.meta?.changes) baru.add(id);
   }
+  return baru;
 }
 
 const kirimWa = (o: Opsi, noHp: string[], pesan: string) => kirimPesanWa(o.wa ?? null, noHp, pesan);
@@ -98,8 +105,8 @@ export async function pengingatLaporan(db: D1Database, o: Opsi) {
     awalHariUtc(tanggal),
     tanggal,
   );
-  await kabari(db, belum.map((b) => b.id), "tugas", "Laporan harian belum dikirim", "Kirim laporan harian sebelum pukul 18.00 dari menu Laporan.");
-  for (const b of belum) await kirimWa(o, [b.no_hp], `Halo ${b.nama.split(" ")[0]}, laporan harian ${b.site} hari ini belum masuk. Mohon kirim dari aplikasi Magflow sebelum 18.00. Terima kasih.`);
+  const baru = await kabari(db, belum.map((b) => b.id), "tugas", "Laporan harian belum dikirim", "Kirim laporan harian sebelum pukul 18.00 dari menu Laporan.");
+  for (const b of belum) if (baru.has(b.id)) await kirimWa(o, [b.no_hp], `Halo ${b.nama.split(" ")[0]}, laporan harian ${b.site} hari ini belum masuk. Mohon kirim dari aplikasi Magflow sebelum 18.00. Terima kasih.`);
   return belum.length;
 }
 
@@ -132,8 +139,8 @@ export async function ringkasanHarian(db: D1Database, o: Opsi) {
     `Kas hari ini: masuk ${rp(isi.kasMasuk)}, keluar ${rp(isi.kasKeluar)}`,
   ].join("\n");
   const dir = await peran(db, ["direktur"]);
-  await kabari(db, dir.map((d) => d.id), "sistem", `Ringkasan harian ${tanggal}`, teks.split("\n").slice(1).join(" · "), "/kantor");
-  await kirimWa(o, dir.map((d) => d.no_hp), `${teks}\n${o.siteUrl}/kantor`);
+  const baru = await kabari(db, dir.map((d) => d.id), "sistem", `Ringkasan harian ${tanggal}`, teks.split("\n").slice(1).join(" · "), "/kantor");
+  await kirimWa(o, dir.filter((d) => baru.has(d.id)).map((d) => d.no_hp), `${teks}\n${o.siteUrl}/kantor`);
   return isi;
 }
 
@@ -356,8 +363,8 @@ export async function ringkasanMingguan(db: D1Database, o: Opsi): Promise<Ringka
     `${isi.orangHari} orang-hari kerja, ${isi.laporan} laporan`,
     isi.insiden ? `${isi.insiden} insiden K3` : "tanpa insiden K3",
   ].join("; ");
-  await kabari(db, dir.map((d) => d.id), "sistem", `Ringkasan minggu ${mulai}`, `${pokok}.`, `/kantor/mingguan?minggu=${mulai}`);
-  await kirimWa(o, dir.map((d) => d.no_hp), `Ringkasan Magflow ${mulai} sampai ${sampai}\n${pokok}.\n${o.siteUrl}/kantor/mingguan?minggu=${mulai}`);
+  const baru = await kabari(db, dir.map((d) => d.id), "sistem", `Ringkasan minggu ${mulai}`, `${pokok}.`, `/kantor/mingguan?minggu=${mulai}`);
+  await kirimWa(o, dir.filter((d) => baru.has(d.id)).map((d) => d.no_hp), `Ringkasan Magflow ${mulai} sampai ${sampai}\n${pokok}.\n${o.siteUrl}/kantor/mingguan?minggu=${mulai}`);
   return isi;
 }
 

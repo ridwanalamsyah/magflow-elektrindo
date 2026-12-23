@@ -257,7 +257,7 @@ export default async function HariIni() {
 
         <aside className="min-w-0 space-y-5">
           <Bagian judul="Angka hari ini">
-            <dl className="text-label">
+            <ul className="text-label">
               {(
                 [
                   ["Sudah absen masuk", jumlahTugas ? `${hadirTugas} dari ${jumlahTugas} orang${tanpaTugas ? `, ${tanpaTugas} tanpa penugasan` : ""}` : `${jumlahHadir} orang`, punya(ctx, ["pm", "hr", "direktur"]) ? "/kantor/tim/absensi" : null],
@@ -265,21 +265,21 @@ export default async function HariIni() {
                   ...(lihatUang && tempo.data ? [["Jatuh tempo 7 hari", formatRupiahRingkas(tempo.data.reduce((n, r) => n + Number(r.nominal), 0)), "/kantor/keuangan"]] : []),
                 ] as [string, string, string | null][]
               ).map(([k, v, href]) => (
-                <div key={k} className="border-b border-garis last:border-0">
+                <li key={k} className="border-b border-garis last:border-0">
                   {href ? (
                     <Link prefetch={false} href={href} className="group flex items-baseline justify-between gap-4 py-2.5">
-                      <dt className="text-teks-2 group-hover:text-aksen">{k}</dt>
-                      <dd className="text-right font-semibold text-teks tabular-nums">{v}</dd>
+                      <span className="text-teks-2 group-hover:text-aksen">{k}</span>
+                      <span className="text-right font-semibold text-teks tabular-nums">{v}</span>
                     </Link>
                   ) : (
                     <div className="flex items-baseline justify-between gap-4 py-2.5">
-                      <dt className="text-teks-2">{k}</dt>
-                      <dd className="text-right font-semibold text-teks tabular-nums">{v}</dd>
+                      <span className="text-teks-2">{k}</span>
+                      <span className="text-right font-semibold text-teks tabular-nums">{v}</span>
                     </div>
                   )}
-                </div>
+                </li>
               ))}
-            </dl>
+            </ul>
           </Bagian>
           {jalan.length > 0 && (
             <Bagian judul="Proyek berjalan" aksi={<Link href="/kantor/proyek" className="text-label text-aksen hover:underline">Semua</Link>}>

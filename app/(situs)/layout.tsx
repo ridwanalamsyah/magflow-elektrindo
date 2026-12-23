@@ -6,6 +6,8 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow.ridwanala
 
 export const metadata: Metadata = {
  metadataBase: new URL(SITE_URL),
+ // "./" mengikuti alamat halaman masing-masing, tanpa parameter seperti ?utm.
+ alternates: { canonical: "./" },
  title: {
  absolute: "PT. Magflow Elektrindo Persada: Gardu Induk, Pengujian & PLTS",
  template: "%s · PT. Magflow Elektrindo Persada",

@@ -79,7 +79,7 @@ export function DaftarProyek({
                     className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-[15px] font-medium transition-colors ${
                       filter === f.k
                         ? "border-[#15499A] text-[#0B192F]"
-                        : "border-transparent text-[#243247]/55 hover:text-[#0B192F]"
+                        : "border-transparent text-[#243247]/75 hover:text-[#0B192F]"
                     }`}
                   >
                     {isEn ? f.en : f.id}

@@ -132,18 +132,3 @@ export function evaluasiLokasi(
 
   return { valid: true, jarakM, sudutRad, dalamArea };
 }
-
-/** Hitung selisih jam server vs jam HP (ms). */
-export async function ambilOffsetJamServer(): Promise<{ offsetMs: number; dariServer: boolean }> {
-  try {
-    const t0 = Date.now();
-    const res = await fetch("/api/waktu", { cache: "no-store" });
-    if (!res.ok) return { offsetMs: 0, dariServer: false };
-    const data = (await res.json()) as { epoch_ms: number };
-    const t1 = Date.now();
-    const rttSetengah = Math.round((t1 - t0) / 2);
-    return { offsetMs: data.epoch_ms - (t0 + rttSetengah), dariServer: true };
-  } catch {
-    return { offsetMs: 0, dariServer: false };
-  }
-}

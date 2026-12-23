@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useBahasa } from "./BahasaContext";
 import { Ajakan, DaftarTanya, Panah, TautanPanah } from "./Bagian";
-import { AntoraPageHeader, ShellSitus } from "./ShellSitus";
+import { AntoraPageHeader, ShellSitus, ukuranFotoJudul } from "./ShellSitus";
 import type { ProyekItem } from "./data";
 import { SEKTOR, TANYA_JAWAB } from "./isi-layanan";
 import { PANDUAN, type IsiPanduan } from "./isi-panduan";
@@ -18,7 +18,7 @@ export function KartuPanduan({ isi }: { isi: IsiPanduan[] }) {
       {isi.map((x) => (
         <Link key={x.slug} href={`/panduan/${x.slug}`} data-muncul className="group block">
           <div className="overflow-hidden rounded-[14px] bg-[#EBF3FC]">
-            <img src={x.foto} alt="" loading="lazy" width={800} height={560} className="ant-photo-zoom aspect-[10/7] w-full object-cover" />
+            <img src={x.foto} srcSet={ukuranFotoJudul(x.foto)} sizes="(min-width: 1024px) 1100px, 100vw" alt="" loading="lazy" width={800} height={560} className="ant-photo-zoom aspect-[10/7] w-full object-cover" />
           </div>
           <h3 className="mt-5 text-[21px] leading-[1.25] font-medium tracking-[-0.01em] text-balance text-[#0B192F] group-hover:text-[#15499A]">{x.judul[L]}</h3>
           <p className="mt-2 text-[16px] leading-[1.5] text-[#4A5568]">{x.ringkas[L]}</p>
@@ -62,7 +62,7 @@ export function BacaPanduan({ slug }: { slug: string }) {
             <p className="mt-5 max-w-[56ch] text-[19px] leading-[1.5] text-[#4A5568] sm:text-[21px]">{x.ringkas[L]}</p>
             <p className="mt-4 text-[15px] text-[#4A5568]">{isEn ? `${x.menit} minute read` : `Dibaca ${x.menit} menit`}</p>
           </div>
-          <img src={x.foto} alt="" width={1400} height={700} className="mx-auto mt-10 aspect-[4/3] w-full max-w-[1100px] rounded-[14px] object-cover sm:mt-14 sm:aspect-[2/1]" />
+          <img src={x.foto} srcSet={ukuranFotoJudul(x.foto)} sizes="(min-width: 1024px) 1100px, 100vw" alt="" width={1400} height={700} className="mx-auto mt-10 aspect-[4/3] w-full max-w-[1100px] rounded-[14px] object-cover sm:mt-14 sm:aspect-[2/1]" />
           <div className="mx-auto mt-12 max-w-[680px] sm:mt-16">
             {x.bagian.map((b) => (
               <section key={b.t[0]} className="mb-12">
@@ -147,7 +147,7 @@ export function HalamanSektor({ proyek }: { proyek: ProyekItem[] }) {
           <section key={s.id} id={s.id} className="scroll-mt-16 py-14 first:pt-20 last:pb-24 sm:py-20 sm:first:pt-28">
             <div className="ant-section grid items-center gap-8 lg:grid-cols-12 lg:gap-14">
               <div data-muncul className={`overflow-hidden rounded-[14px] lg:col-span-7 ${i % 2 ? "lg:order-2" : ""}`}>
-                <img src={s.foto} alt="" loading={i ? "lazy" : "eager"} width={1100} height={760} className="aspect-[4/3] w-full object-cover" />
+                <img src={s.foto} srcSet={ukuranFotoJudul(s.foto)} sizes="(min-width: 1024px) 560px, 100vw" alt="" loading={i ? "lazy" : "eager"} width={1100} height={760} className="aspect-[4/3] w-full object-cover" />
               </div>
               <div className="lg:col-span-5">
                 <h2 data-muncul className="u-h3 text-[#0B192F]">

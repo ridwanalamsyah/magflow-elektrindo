@@ -250,6 +250,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
     ? "PT. Magflow Elektrindo Persada executes 70–500 kV substation installations, calibrated IEC and SPLN protection testing, and industrial solar plants across Indonesia on schedule."
     : "PT. Magflow Elektrindo Persada melaksanakan instalasi gardu induk 70–500 kV, pengujian proteksi terkalibrasi standar IEC dan SPLN, serta pembangkit surya industri di seluruh Indonesia tepat jadwal.";
   const h = konten?.hero;
+  const videoSendiri = h?.video && h.video !== "/assets/hero-gardu.mp4" ? h.video : undefined;
   const daftarKataTesis = kalimatTesis.split(" ");
 
   function geser(ref: React.RefObject<HTMLDivElement | null>, arah: -1 | 1) {
@@ -271,7 +272,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           {(!h || h.poster) && <img src={h?.poster ?? "/assets/hero-gardu.jpg"} alt="" fetchPriority="high" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center" />}
           <video
             ref={videoHeroRef}
-            src={h?.video || "/assets/hero-gardu.mp4"}
+            src={videoSendiri}
             autoPlay
             muted
             loop
@@ -279,7 +280,15 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             preload="auto"
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${videoJalan ? "opacity-100" : "opacity-0"}`}
-          />
+          >
+            {!videoSendiri && (
+              <>
+                {/* HP tegak hanya memperlihatkan bagian tengah, jadi berkasnya cukup bagian itu. */}
+                <source media="(max-aspect-ratio: 2/3)" src="/assets/hero-gardu-hp.mp4" type="video/mp4" />
+                <source src="/assets/hero-gardu.mp4" type="video/mp4" />
+              </>
+            )}
+          </video>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/80" />
 
           <div className="relative z-10 mx-auto w-full max-w-[1264px] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-9">
@@ -300,7 +309,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               </p>
               <Link
                 href={h?.kartu_tautan || "/tc"}
-                className="group block w-full max-w-[340px] rounded-[14px] bg-[#2F6BFF] p-4 text-white transition-transform duration-300 hover:-translate-y-0.5"
+                className="group block w-full max-w-[340px] rounded-[14px] bg-[#2560F0] p-4 text-white transition-transform duration-300 hover:-translate-y-0.5"
               >
                 <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase">
                   <span className="size-1.5 rounded-full bg-white" /> {h ? (isEn ? h.kartu_judul_en : h.kartu_judul_id) : isEn ? "Explore testing" : "Lihat pengujian"}
@@ -316,7 +325,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
 
         {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
         <div className="relative z-10">
-          <section className="on-panel rounded-t-[18px] bg-[#2F6BFF] px-7 pt-[30vh] pb-12 text-white sm:px-12 sm:pb-16 lg:px-10 lg:pt-[38vh]">
+          <section className="on-panel rounded-t-[18px] bg-[#2560F0] px-7 pt-[30vh] pb-12 text-white sm:px-12 sm:pb-16 lg:px-10 lg:pt-[38vh]">
             <div className="mx-auto w-full max-w-[1200px]">
             <p ref={statementRef} className="max-w-[1000px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
               {daftarKataTesis.map((kata, idx) => (

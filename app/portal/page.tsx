@@ -112,7 +112,7 @@ export default async function PortalKlien({
     <>
       <header className="sticky top-0 z-30 border-b border-garis bg-kartu/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/portal" className="flex min-w-0 items-center gap-2.5" aria-label="Portal Klien">
+          <Link href="/portal" className="flex min-w-0 items-center gap-2.5">
             <Logo className="h-6 w-auto shrink-0" />
             <span className="leading-tight">
               <span className="block text-[13px] font-semibold tracking-tight text-teks">Magflow</span>

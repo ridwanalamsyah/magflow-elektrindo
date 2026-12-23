@@ -1,3 +1,4 @@
+import { judulTab } from "@/lib/judul-tab";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BacaPanduan } from "@/components/situs/HalamanInfo";
@@ -9,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const x = PANDUAN.find((p) => p.slug === slug);
   if (!x) return { title: "Panduan tidak ditemukan", robots: { index: false } };
-  return { title: x.judul[0], description: x.ringkas[0], openGraph: { type: "article", title: x.judul[0], description: x.ringkas[0], images: [x.foto] } };
+  return { title: judulTab(x.judul[0]), description: x.ringkas[0], openGraph: { type: "article", title: x.judul[0], description: x.ringkas[0], images: [x.foto] } };
 }
 
 export default async function HalamanBacaPanduan({ params }: Props) {

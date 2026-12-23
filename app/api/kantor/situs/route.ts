@@ -111,7 +111,17 @@ export const POST = tangani(async (req: Request) => {
     const { error: eUp } = await ctx.admin.storage.from("fieldops-media").upload(path, isi, { contentType: berkas.type });
     if (eUp) throw new GalatApi(500, "Berkas gagal diunggah.", "simpan_gagal");
 
-    if (tujuan === "hero_video") await simpanKonten(ctx, "hero", { video: path });
+    if (tujuan === "hero_video") {
+      // Gambar awal ikut diganti dengan bingkai pertama video baru; bila tidak ada, dikosongkan agar tidak menampilkan gambar video lama.
+      const bingkai = f.get("bingkai");
+      let poster = "";
+      if (bingkai instanceof File && bingkai.size && bingkai.size <= 8 * 1024 * 1024) {
+        const b = new Uint8Array(await bingkai.arrayBuffer());
+        const p = `situs/${randomUUID()}.jpg`;
+        if (cocokIsi(b, "image/jpeg") && !(await ctx.admin.storage.from("fieldops-media").upload(p, b, { contentType: "image/jpeg" })).error) poster = p;
+      }
+      await simpanKonten(ctx, "hero", { video: path, poster });
+    }
     else if (tujuan === "hero_poster") await simpanKonten(ctx, "hero", { poster: path });
     else if (tujuan === "compro") await simpanKonten(ctx, "dokumen", { compro: path });
     else if (tujuan === "proyek" || tujuan === "proyek_sebelum" || tujuan === "isi") {

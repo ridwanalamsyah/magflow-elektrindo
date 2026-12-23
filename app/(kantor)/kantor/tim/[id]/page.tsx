@@ -5,7 +5,7 @@ import { FormSertifikat } from "@/components/kantor/form-sertifikat";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
-import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
+import { bolehBukaKaryawan, bolehBukaProyek, konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: 
 
 export default async function DetailKaryawan({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await konteksKantor();
-  if (!punya(ctx, ["pm", "hr", "hse", "direktur"])) return <TanpaAkses />;
+  if (!bolehBukaKaryawan(ctx)) return <TanpaAkses />;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const kelolaData = punyaGlobal(ctx, ["hr", "direktur"]);
@@ -51,7 +51,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
           </>
         }
         aksi={
-          <Link href={klien ? "/kantor/akses?tab=klien" : "/kantor/tim"} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+          <Link href={klien ? "/kantor/akses?tab=klien" : punya(ctx, ["pm", "hr", "direktur"]) ? "/kantor/tim" : "/kantor/dokumen?tab=sertifikat"} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
             Kembali ke daftar
           </Link>
         }
@@ -201,16 +201,27 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
               <p className="text-label text-samar">Di kantor, tidak sedang ditugaskan.</p>
             ) : (
               <ul className="space-y-2">
-                {daftarTugas.map((t) => (
-                  <li key={t.id}>
-                    <Link href={`/kantor/proyek/${t.sites?.project_id}?tab=tim`} className="block rounded-lg border border-garis px-3 py-2 transition-colors hover:border-aksen/40 hover:bg-latar/60">
+                {daftarTugas.map((t) => {
+                  const isi = (
+                    <>
                       <span className="block text-label font-medium text-teks">{t.sites?.nama}</span>
                       <span className="block text-[12px] text-samar">
                         {t.sites?.projects?.kode} · sejak {formatTanggalPendek(t.tanggal_mulai)}
                       </span>
-                    </Link>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={t.id}>
+                      {bolehBukaProyek(ctx, t.sites?.project_id) ? (
+                        <Link href={`/kantor/proyek/${t.sites?.project_id}?tab=tim`} className="block rounded-lg border border-garis px-3 py-2 transition-colors hover:border-aksen/40 hover:bg-latar/60">
+                          {isi}
+                        </Link>
+                      ) : (
+                        <div className="block rounded-lg border border-garis px-3 py-2">{isi}</div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Bagian>

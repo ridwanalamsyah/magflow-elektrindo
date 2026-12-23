@@ -89,6 +89,8 @@ export async function muatKontenSitus(db: KlienCloudflare): Promise<KontenSitus>
   }
   // Gambar awal lama berasio lain dari videonya sehingga tampak melompat; pakai bingkai pertama video itu sendiri.
   if (hasil.hero.video === KONTEN_BAWAAN.hero.video && hasil.hero.poster === "/assets/generated/img-e58d3287bac51485.jpg") hasil.hero.poster = KONTEN_BAWAAN.hero.poster;
+  // Video sudah diganti tetapi gambar awalnya belum: jangan tampilkan gambar milik video bawaan.
+  if (hasil.hero.video !== KONTEN_BAWAAN.hero.video && hasil.hero.poster === KONTEN_BAWAAN.hero.poster) hasil.hero.poster = "";
   hasil.hero.video = urlMediaSitus(hasil.hero.video);
   hasil.hero.poster = urlMediaSitus(hasil.hero.poster);
   hasil.dokumen.compro = urlMediaSitus(hasil.dokumen.compro);

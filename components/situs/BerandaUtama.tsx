@@ -268,7 +268,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         <div className="relative z-0 -mb-[100svh] h-[200svh]">
         <section className="on-hero sticky top-0 z-0 flex h-[100svh] w-full flex-col justify-end overflow-hidden bg-black text-white">
           {/* Gambar bingkai pertama tampil lebih dulu dan sudah pas; video baru muncul di atasnya setelah benar-benar berputar. */}
-          <img src={h?.poster || "/assets/hero-gardu.jpg"} alt="" fetchPriority="high" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center" />
+          {(!h || h.poster) && <img src={h?.poster ?? "/assets/hero-gardu.jpg"} alt="" fetchPriority="high" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center" />}
           <video
             ref={videoHeroRef}
             src={h?.video || "/assets/hero-gardu.mp4"}

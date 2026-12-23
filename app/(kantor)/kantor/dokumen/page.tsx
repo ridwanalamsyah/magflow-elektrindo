@@ -5,7 +5,7 @@ import { TombolAksi } from "@/components/kantor/aksi";
 import { UnggahDokumen } from "@/components/kantor/unggah-dokumen";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
-import { konteksKantor, punya } from "@/lib/server/kantor";
+import { bolehBukaKaryawan, konteksKantor, punya } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { NomorSurat } from "../keuangan/lanjutan";
 
@@ -128,9 +128,13 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
               return (
                 <tr key={c.id as string}>
                   <Sel>
-                    <Link href={`/kantor/tim/${c.employee_id}`} className="font-medium text-teks hover:text-aksen hover:underline">
-                      {nama.get(c.employee_id as string)}
-                    </Link>
+                    {bolehBukaKaryawan(ctx) ? (
+                      <Link href={`/kantor/tim/${c.employee_id}`} className="font-medium text-teks hover:text-aksen hover:underline">
+                        {nama.get(c.employee_id as string)}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-teks">{nama.get(c.employee_id as string)}</span>
+                    )}
                   </Sel>
                   <Sel>
                     {c.jenis as string}
@@ -142,9 +146,11 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
                   </Sel>
                   <Sel kanan>
                     <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                    <Link href={`/kantor/tim/${c.employee_id}`} className="text-label font-medium text-aksen hover:underline">
-                      Kelola
-                    </Link>
+                    {punya(ctx, ["hr", "hse", "direktur"]) && (
+                      <Link href={`/kantor/tim/${c.employee_id}`} className="text-label font-medium text-aksen hover:underline">
+                        Kelola
+                      </Link>
+                    )}
                     {c.file_url ? (
                       <a href={`/api/kantor/berkas?path=${encodeURIComponent(c.file_url as string)}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
                         Buka berkas

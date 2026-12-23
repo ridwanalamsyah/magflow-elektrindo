@@ -35,6 +35,16 @@ export function proyekSaya(ctx: Konteks): string[] | null {
   return [...new Set(ctx.peran.filter((p) => p.project_id).map((p) => p.project_id as string))];
 }
 
+/** Boleh membuka halaman proyek ini. Pakai sebelum memasang tautan, supaya tidak ada tautan yang berujung ditolak. */
+export function bolehBukaProyek(ctx: Konteks, projectId: string | null | undefined): boolean {
+  if (!projectId || !punya(ctx, ["hse", "pm", "finance", "direktur"])) return false;
+  const ids = proyekSaya(ctx);
+  return !ids || ids.includes(projectId);
+}
+
+/** Boleh membuka halaman detail karyawan. */
+export const bolehBukaKaryawan = (ctx: Konteks) => punya(ctx, ["pm", "hr", "hse", "direktur"]);
+
 export interface MenuKantor {
   id: string;
   label: string;

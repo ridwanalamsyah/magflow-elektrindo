@@ -66,6 +66,32 @@ export function FormKonten({ kunci, isian, nilai, judulTombol = "Simpan perubaha
   );
 }
 
+/** Bingkai pertama video sebagai JPG, dipakai sebagai gambar awal supaya hero tidak melompat saat video mulai. */
+async function bingkaiPertama(f: File): Promise<Blob | null> {
+  const url = URL.createObjectURL(f);
+  const v = document.createElement("video");
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  try {
+    const siap = new Promise<boolean>((ok) => {
+      v.onloadeddata = () => ok(true);
+      v.onerror = () => ok(false);
+      setTimeout(() => ok(false), 6000);
+    });
+    v.src = url;
+    v.load();
+    if (!(await siap) || !v.videoWidth) return null;
+    const k = document.createElement("canvas");
+    k.width = v.videoWidth;
+    k.height = v.videoHeight;
+    k.getContext("2d")?.drawImage(v, 0, 0);
+    return await new Promise((ok) => k.toBlob(ok, "image/jpeg", 0.82));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Tombol unggah foto/video dengan pratinjau sebelum dikirim. */
 export function UnggahMedia({ tujuan, id, label, video = false, saatIni }: { tujuan: "hero_video" | "hero_poster" | "proyek" | "proyek_sebelum" | "isi"; id?: string; label: string; video?: boolean; saatIni?: string }) {
   const router = useRouter();
@@ -83,6 +109,10 @@ export function UnggahMedia({ tujuan, id, label, video = false, saatIni }: { tuj
     fd.set("tujuan", tujuan);
     if (id) fd.set("id", id);
     fd.set("berkas", berkas);
+    if (tujuan === "hero_video") {
+      const b = await bingkaiPertama(berkas).catch(() => null);
+      if (b) fd.set("bingkai", b, "bingkai.jpg");
+    }
     const res = await fetch("/api/kantor/situs", { method: "POST", body: fd }).catch(() => null);
     const d = (await res?.json().catch(() => null)) as { ok?: boolean; galat?: string } | null;
     setSibuk(false);
@@ -290,8 +320,8 @@ export function FormProyek({ awal, onSelesai }: { awal?: ProyekForm; onSelesai?:
         <details className="sm:col-span-2">
           <summary className="cursor-pointer text-label text-aksen">Versi bahasa Inggris (opsional)</summary>
           <div className="mt-3 grid gap-4">
-            <input className={kelasInput} value={d.judulEn} onChange={ubah("judulEn")} placeholder="Project title (English)" />
-            <textarea rows={3} className={kelasInput} value={d.deskEn} onChange={ubah("deskEn")} placeholder="Short description (English)" />
+            <input className={kelasInput} value={d.judulEn} onChange={ubah("judulEn")} aria-label="Judul proyek dalam bahasa Inggris" placeholder="Project title (English)" />
+            <textarea rows={3} className={kelasInput} value={d.deskEn} onChange={ubah("deskEn")} aria-label="Keterangan proyek dalam bahasa Inggris" placeholder="Short description (English)" />
           </div>
         </details>
         <label className="flex items-center gap-2">

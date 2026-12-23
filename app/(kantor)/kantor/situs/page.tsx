@@ -24,7 +24,7 @@ import {
 } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
-import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
+import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import {
   KONTEN_BAWAAN,
   muatKontenSitus,
@@ -378,13 +378,15 @@ async function Pesan({ ctx }: { ctx: Ctx }) {
       judul="Pesan masuk dari situs"
       keterangan="Isian formulir kontak, kalkulator PLTS, dan estimator T&C. Tindak lanjut (dihubungi, jadi penawaran) dilakukan di menu Penjualan."
       aksi={
-        <Link
-          prefetch={false}
-          href="/kantor/penjualan"
-          className="tombol tombol-kedua !min-h-9 !px-3.5 text-label"
-        >
-          Buka Penjualan
-        </Link>
+        punya(ctx, ["pm", "finance", "direktur"]) ? (
+          <Link
+            prefetch={false}
+            href="/kantor/penjualan"
+            className="tombol tombol-kedua !min-h-9 !px-3.5 text-label"
+          >
+            Buka Penjualan
+          </Link>
+        ) : undefined
       }
     >
       {(data ?? []).length === 0 ? (

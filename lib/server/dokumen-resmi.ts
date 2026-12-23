@@ -1,4 +1,4 @@
-import { GalatApi, punyaPeranGlobal, type Konteks } from "@/lib/server/konteks";
+import { GalatApi, punyaPeranGlobal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import type { Blok, Dokumen } from "@/lib/server/pdf-dokumen";
 import type { Profil } from "@/lib/server/pdf-tagihan";
@@ -98,7 +98,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
     async muat(ctx, id, _q, a) {
       const { data: qt } = await ctx.admin.from("quotations").select("*").eq("id", id).maybeSingle();
       if (!qt) throw new GalatApi(404, "Penawaran tidak ditemukan.", "tidak_ada");
-      wajibProyek(ctx, null, DOKUMEN.penawaran);
+      wajibPeran(ctx, DOKUMEN.penawaran.peran); // tidak terikat proyek: sama dengan yang melihat halaman Penjualan
       const pid = (qt.prospect_id as string) ?? null;
       const { data: pr } = pid ? await ctx.admin.from("prospects").select("*").eq("id", pid).maybeSingle() : await ctx.admin.from("prospects").select("*").eq("quotation_id", id).maybeSingle();
       const sub = n(qt.subtotal);
@@ -305,7 +305,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
     async muat(ctx, id, _q, a) {
       const { data: sj } = await ctx.admin.from("delivery_notes").select("*").eq("id", id).maybeSingle();
       if (!sj) throw new GalatApi(404, "Surat jalan tidak ditemukan.", "tidak_ada");
-      wajibProyek(ctx, null, DOKUMEN.surat_jalan);
+      wajibPeran(ctx, DOKUMEN.surat_jalan.peran); // tidak terikat proyek: sama dengan yang melihat halaman Gudang
       const { data: m } = sj.mutation_id ? await ctx.admin.from("stock_mutations").select("dibuat_oleh").eq("id", sj.mutation_id as string).maybeSingle() : { data: null };
       const pembuat = await namaPegawai(ctx, m?.dibuat_oleh);
       const barang = String(sj.isi ?? "")

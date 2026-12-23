@@ -8,6 +8,7 @@ import { jalankanTugasJam } from "../lib/server/tugas-terjadwal.ts";
 import { catatGalat } from "../lib/server/galat.ts";
 import { konfigWa } from "../lib/server/wa.ts";
 import { konfigLuar, salinKeLuar } from "../lib/server/cadangan-luar.ts";
+import { AWALAN_SKRIP, sajikanSkrip } from "../lib/cloudflare/aset.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
 
 export { MagflowSqliteDO };
@@ -73,6 +74,10 @@ const catatTugasGagal = (db: Parameters<typeof catatGalat>[0]) => async (e: unkn
 
 const worker = {
   fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
+    if (new URL(request.url).pathname.startsWith(AWALAN_SKRIP)) {
+      const aset = (env as unknown as { ASSETS: { fetch: (r: Request) => Promise<Response> } }).ASSETS;
+      return sajikanSkrip(request, (r) => aset.fetch(r));
+    }
     return handler.fetch(request, env, ctx);
   },
   async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext) {

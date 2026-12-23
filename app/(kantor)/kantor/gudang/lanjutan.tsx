@@ -1,10 +1,10 @@
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
-import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { proyekSaya, punya, type konteksKantor } from "@/lib/server/kantor";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
@@ -28,10 +28,10 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
   let q = ctx.sb
     .from("material_requests")
     .select("id, nomor, project_id, dibutuhkan, barang, catatan, status, alasan, po_id, created_at, projects(kode, nama), sites(nama), employees(nama), vendor_quotes(id, vendor, nilai, waktu_hari, catatan, dipilih)")
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .order("created_at", { ascending: false });
+  // Yang masih berjalan tampil semua; riwayat cukup yang terbaru.
   if (filter === "aktif") q = q.in("status", ["menunggu", "disetujui", "dipesan"]);
-  if (filter === "selesai") q = q.in("status", ["diterima", "ditolak", "dibatalkan"]);
+  if (filter === "selesai") q = q.in("status", ["diterima", "ditolak", "dibatalkan"]).limit(100); // batas-ok: riwayat
   if (ids) q = q.in("project_id", ids.length ? ids : [KOSONG]);
   let pq = ctx.sb.from("projects").select("id, kode, nama").in("status", ["rencana", "berjalan"]).order("kode");
   if (ids) pq = pq.in("id", ids.length ? ids : [KOSONG]);
@@ -185,7 +185,7 @@ export async function Kendaraan({ ctx }: { ctx: Ctx }) {
   const duaMinggu = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
   const [{ data: ken }, { data: log }, { data: emp }, { data: proyek }] = await Promise.all([
     ctx.sb.from("vehicles").select("id, nopol, nama, pajak_sampai, kir_sampai, servis_km, km, dipegang_oleh, status").order("nopol"),
-    ctx.sb.from("vehicle_logs").select("id, vehicle_id, employee_id, project_id, tanggal, tujuan, km_awal, km_akhir, bbm_rp").order("created_at", { ascending: false }).limit(100),
+    terbukaDanTerbaru(() => ctx.sb.from("vehicle_logs").select("id, vehicle_id, employee_id, project_id, tanggal, tujuan, km_awal, km_akhir, bbm_rp").order("created_at", { ascending: false }), (q) => q.is("km_akhir", null), 100),
     ctx.admin.from("employees").select("id, nama"),
     ctx.sb.from("projects").select("id, kode, nama").in("status", ["rencana", "berjalan"]).order("kode"),
   ]);

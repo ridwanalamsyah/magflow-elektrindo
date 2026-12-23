@@ -23,6 +23,7 @@ import {
   TanpaAkses,
 } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import {
   KONTEN_BAWAAN,
@@ -366,13 +367,12 @@ async function Kontak({ ctx }: { ctx: Ctx }) {
 }
 
 async function Pesan({ ctx }: { ctx: Ctx }) {
-  const { data } = await ctx.admin
+  const { data } = await terbukaDanTerbaru(() => ctx.admin
     .from("prospects")
     .select(
       "id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, status, created_at",
     )
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .order("created_at", { ascending: false }), (q) => q.eq("status", "baru"), 100);
   return (
     <Bagian
       judul="Pesan masuk dari situs"

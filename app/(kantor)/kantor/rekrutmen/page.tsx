@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
@@ -15,7 +16,7 @@ export default async function Rekrutmen() {
   if (!punyaGlobal(ctx, ["hr", "direktur"])) return <TanpaAkses />;
   const [{ data: low }, { data: lamaran }] = await Promise.all([
     ctx.sb.from("job_openings").select("id, judul, lokasi, jenis_kontrak, kuota, syarat_ak3, aktif, created_at").order("aktif", { ascending: false }).order("created_at", { ascending: false }),
-    ctx.sb.from("daily_worker_applications").select("id, opening_id, nama, no_hp, domisili, pengalaman, punya_ak3, status, created_at").order("created_at", { ascending: false }).limit(200),
+    terbukaDanTerbaru(() => ctx.sb.from("daily_worker_applications").select("id, opening_id, nama, no_hp, domisili, pengalaman, punya_ak3, status, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["baru", "seleksi"]), 200),
   ]);
   const judul = new Map((low ?? []).map((l) => [l.id as string, l.judul as string]));
   const hp = (n: string) => n.replace(/^\+?62/, "0");

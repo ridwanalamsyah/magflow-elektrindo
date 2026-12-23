@@ -4,7 +4,7 @@ import { DaftarPutusan, type KelompokPutusan } from "@/components/kantor/daftar-
 import { SapaanLangit, waktuHari, type LokasiCuaca } from "@/components/kantor/sapaan-langit";
 import { Bagian, IkonPanel, type NamaIkon } from "@/components/kantor/ui";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
-import { muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
+import { hitungAntrean, muatAntrean, type GrupAntrean } from "@/lib/server/antrean";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { progresProyek } from "@/lib/server/proyek";
 
@@ -158,12 +158,15 @@ export default async function HariIni() {
   const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
   const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
+  // Cakupan sama dengan halaman Proyek: PM dan HSE hanya menghitung proyek yang dipegang.
+  const ids = proyekSaya(ctx);
+  const hitungProyek = ctx.sb.from("projects").select("id", { count: "exact", head: true }).eq("status", "berjalan");
   const lihatRingkasan = punyaGlobal(ctx, ["direktur", "finance", "hr"]);
   const [antrean, hadir, ditugaskan, proyek, tempo, ringkasan, umum, lokasi] = await Promise.all([
     muatAntrean(ctx),
     ctx.sb.from("attendance").select("employee_id, waktu_server").eq("jenis", "masuk").gte("waktu_server", `${hari7[0]}T00:00:00+07:00`),
-    ctx.sb.from("assignments").select("employee_id").is("tanggal_selesai", null),
-    ctx.sb.from("projects").select("id", { count: "exact", head: true }).eq("status", "berjalan"),
+    ctx.sb.from("assignments").select("employee_id").lte("tanggal_mulai", hariIni).or(`tanggal_selesai.is.null,tanggal_selesai.gte.${hariIni}`),
+    ids ? hitungProyek.in("id", ids.length ? ids : [""]) : hitungProyek,
     lihatUang
       ? ctx.sb.from("invoices").select("nominal").in("status", ["terkirim", "lewat_tempo"]).lte("jatuh_tempo", tujuhHari)
       : Promise.resolve({ data: null }),
@@ -181,8 +184,12 @@ export default async function HariIni() {
   const grafik = hari7.map((h) => ({ label: namaHari.format(new Date(`${h}T12:00:00+07:00`)).replace(".", ""), nilai: perHari.get(h)!.size, hariIni: h === hariIni }));
   const rataMentah = grafik.slice(0, 6).reduce((n, d) => n + d.nilai, 0) / 6;
   const rataRata = rataMentah > 0 && rataMentah < 10 ? rataMentah.toLocaleString("id-ID", { maximumFractionDigits: 1 }) : String(Math.round(rataMentah));
-  const jumlahTugas = new Set((ditugaskan.data ?? []).map((r) => r.employee_id)).size;
-  const total = antrean.reduce((n, g) => n + g.butir.length, 0);
+  // Pembilang hanya yang ditugaskan, supaya "x dari y" tidak pernah lebih besar dari y.
+  const tugasIds = new Set((ditugaskan.data ?? []).map((r) => r.employee_id as string));
+  const jumlahTugas = tugasIds.size;
+  const hadirTugas = [...(perHari.get(hariIni) ?? [])].filter((id) => tugasIds.has(id)).length;
+  const tanpaTugas = jumlahHadir - hadirTugas;
+  const total = hitungAntrean(antrean);
   const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
   const jam = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
   const sapa = `Selamat ${waktuHari(jam)}`;
@@ -253,16 +260,23 @@ export default async function HariIni() {
             <dl className="text-label">
               {(
                 [
-                  ["Sudah absen masuk", jumlahTugas ? `${jumlahHadir} dari ${jumlahTugas} orang` : `${jumlahHadir} orang`, "/kantor/tim/absensi"],
-                  ["Proyek berjalan", String(proyek.count ?? 0), "/kantor/proyek"],
+                  ["Sudah absen masuk", jumlahTugas ? `${hadirTugas} dari ${jumlahTugas} orang${tanpaTugas ? `, ${tanpaTugas} tanpa penugasan` : ""}` : `${jumlahHadir} orang`, punya(ctx, ["pm", "hr", "direktur"]) ? "/kantor/tim/absensi" : null],
+                  ["Proyek berjalan", String(proyek.count ?? 0), punya(ctx, ["hse", "pm", "finance", "direktur"]) ? "/kantor/proyek" : null],
                   ...(lihatUang && tempo.data ? [["Jatuh tempo 7 hari", formatRupiahRingkas(tempo.data.reduce((n, r) => n + Number(r.nominal), 0)), "/kantor/keuangan"]] : []),
-                ] as [string, string, string][]
+                ] as [string, string, string | null][]
               ).map(([k, v, href]) => (
                 <div key={k} className="border-b border-garis last:border-0">
-                  <Link prefetch={false} href={href} className="group flex items-baseline justify-between gap-4 py-2.5">
-                    <dt className="text-teks-2 group-hover:text-aksen">{k}</dt>
-                    <dd className="font-semibold text-teks tabular-nums">{v}</dd>
-                  </Link>
+                  {href ? (
+                    <Link prefetch={false} href={href} className="group flex items-baseline justify-between gap-4 py-2.5">
+                      <dt className="text-teks-2 group-hover:text-aksen">{k}</dt>
+                      <dd className="text-right font-semibold text-teks tabular-nums">{v}</dd>
+                    </Link>
+                  ) : (
+                    <div className="flex items-baseline justify-between gap-4 py-2.5">
+                      <dt className="text-teks-2">{k}</dt>
+                      <dd className="text-right font-semibold text-teks tabular-nums">{v}</dd>
+                    </div>
+                  )}
                 </div>
               ))}
             </dl>

@@ -5,6 +5,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { proyekSaya, punya, punyaGlobal, type konteksKantor } from "@/lib/server/kantor";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
@@ -30,14 +31,15 @@ const STATUS_LATIH: Record<string, readonly [string, N]> = {
 
 export async function Pelatihan({ ctx }: { ctx: Ctx }) {
   const kelola = punya(ctx, ["hr", "hse", "direktur"]);
-  const [{ data }, karyawan] = await Promise.all([
-    ctx.sb.from("trainings").select("id, employee_id, judul, jadwal, penyelenggara, biaya, sumber, status, certificate_id, created_at, employees(nama, jabatan)").order("created_at", { ascending: false }).limit(200),
+  const [{ data: biaya }, { data }, karyawan] = await Promise.all([
+    ctx.sb.from("trainings").select("biaya").neq("status", "batal"),
+    terbukaDanTerbaru(() => ctx.sb.from("trainings").select("id, employee_id, judul, jadwal, penyelenggara, biaya, sumber, status, certificate_id, created_at, employees(nama, jabatan)").order("created_at", { ascending: false }), (q) => q.in("status", ["direncanakan", "terjadwal"]), 200),
     kelola ? opsiKaryawan(ctx) : Promise.resolve([]),
   ]);
   const rows = (data ?? []) as R[];
   const aktif = rows.filter((r) => r.status === "direncanakan" || r.status === "terjadwal");
   const lalu = rows.filter((r) => r.status === "selesai" || r.status === "batal");
-  const total = rows.filter((r) => r.status !== "batal").reduce((a, r) => a + Number(r.biaya ?? 0), 0);
+  const total = (biaya ?? []).reduce((a, r) => a + Number(r.biaya ?? 0), 0);
 
   const tabel = (daftar: R[]) => (
     <Tabel kepala={["Karyawan", "Pelatihan", "Jadwal", "Biaya", "Status", ""]} kanan={[3]}>
@@ -222,6 +224,7 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
   let pq = ctx.sb.from("projects").select("id, kode, nama").in("status", ["rencana", "berjalan"]).order("kode");
   if (ids) pq = pq.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
   const [{ data }, { data: proyek }, { data: emp }] = await Promise.all([
+    // batas-ok: pengumuman terbaru
     ctx.sb.from("announcements").select("id, judul, isi, penting, project_id, sampai, dibuat_oleh, created_at, projects(kode, nama)").order("created_at", { ascending: false }).limit(60),
     pq,
     ctx.admin.from("employees").select("id, nama"),
@@ -294,7 +297,7 @@ const JENIS_PENGAJUAN: Record<string, string> = { cuti: "Cuti", izin: "Izin atau
 /** Cuti, izin, lembur, dan perjalanan dinas: dari aplikasi atau dicatat HR atas nama karyawan. */
 export async function Pengajuan({ ctx }: { ctx: Ctx }) {
   const [{ data }, { data: emp }] = await Promise.all([
-    ctx.sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, status, created_at").order("created_at", { ascending: false }).limit(200),
+    terbukaDanTerbaru(() => ctx.sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, status, created_at").order("created_at", { ascending: false }), (q) => q.eq("status", "menunggu"), 200),
     ctx.admin.from("employees").select("id, nama, jabatan, sisa_cuti"),
   ]);
   const nama = new Map((emp ?? []).map((e) => [e.id as string, e]));

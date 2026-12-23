@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { Kendaraan, Permintaan } from "./lanjutan";
@@ -28,7 +29,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
   if (tab === "alat") {
     const [{ data: alat }, { data: riwayat }, { data: emp }] = await Promise.all([
       ctx.sb.from("equipment_assets").select("id, kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").order("kode_aset"),
-      ctx.sb.from("equipment_handovers").select("asset_id, employee_id, arah, kondisi, waktu").order("waktu", { ascending: false }).limit(200),
+      ctx.sb.from("equipment_handovers").select("asset_id, employee_id, arah, kondisi, waktu").order("waktu", { ascending: false }),
       ctx.admin.from("employees").select("id, nama"),
     ]);
     const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
@@ -187,7 +188,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
     );
   }
 
-  const { data: sj } = await ctx.sb.from("delivery_notes").select("id, nomor, tujuan, isi, status, created_at").order("created_at", { ascending: false }).limit(100);
+  const { data: sj } = await terbukaDanTerbaru(() => ctx.sb.from("delivery_notes").select("id, nomor, tujuan, isi, status, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "dikirim"]), 100);
   return (
     <>
       <Kepala judul="Surat jalan" keterangan="Setiap pengiriman barang dari gudang mendapat nomor surat jalan otomatis." aksi={<TombolUnduh href="/api/kantor/ekspor/gudang" />} />

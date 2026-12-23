@@ -98,6 +98,7 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
     .from("arsip_dokumen")
     .select("id, jenis, judul, nomor, tanggal, ukuran, created_at, kontrak_id, kontrak_klien(klien_nama, nomor_po), invoices(nomor)")
     .order("created_at", { ascending: false })
+    // batas-ok: arsip terbaru, saring per jenis untuk yang lama
     .limit(300);
   if (jenis && jenis in JENIS_ARSIP) q = q.eq("jenis", jenis);
   const { data } = await q;

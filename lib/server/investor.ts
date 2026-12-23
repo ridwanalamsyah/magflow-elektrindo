@@ -3,6 +3,7 @@ import { statusTagihan } from "@/lib/format";
 import { investorMasuk } from "@/lib/server/aksi-investor";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
 import { susunJadwalKlien } from "@/lib/server/jadwal-klien";
+import { laporanTerakhir, rataProgres } from "@/lib/server/proyek";
 import { bacaKonteks, GalatApi, punyaPeranGlobal, type Konteks } from "@/lib/server/konteks";
 
 /**
@@ -119,18 +120,17 @@ async function muatProyek(ctx: Konteks, id: string, modal: number, tampilNilai: 
   if (site.size) {
     const { data } = await db
       .from("daily_reports")
-      .select("site_id, tanggal, progres_persen, uraian, foto_progres, foto_sesudah")
+      .select("site_id, tanggal, uraian, foto_progres, foto_sesudah")
       .in("site_id", [...site.keys()])
       .eq("status", "diterima")
       .lte("tanggal", sampai)
       .order("tanggal", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(60); // batas-ok: hanya untuk foto terbaru, progres dari laporanTerakhir
     lap = (data ?? []) as B[];
   }
-  const terbaru = new Map<string, number>();
-  for (const l of lap) if (!terbaru.has(l.site_id as string)) terbaru.set(l.site_id as string, n(l.progres_persen));
-  const progres = terbaru.size ? Math.round([...terbaru.values()].reduce((a, b) => a + b, 0) / terbaru.size) : null;
+  const terbaru = await laporanTerakhir(db, [...site.keys()], sampai);
+  const progres = rataProgres([...terbaru.values()].map((l) => l.progres));
 
   const berfoto = lap
     .flatMap((l) => {
@@ -212,8 +212,8 @@ export async function muatInvestor(ctx: Konteks, investorId: string, o: { sampai
     milik("investor_allocations").order("tanggal", { ascending: false }),
     milik("investor_moves").order("created_at", { ascending: false }),
     milik("investor_payouts").order("jadwal", { ascending: false }),
-    milik("investor_questions").order("created_at", { ascending: false }).limit(50),
-    db.from("investor_news").select("id, judul, isi, project_id, investor_id, created_at").order("created_at", { ascending: false }).limit(200),
+    milik("investor_questions").order("created_at", { ascending: false }).limit(50), // batas-ok: riwayat tanya jawab milik investor sendiri
+    db.from("investor_news").select("id, judul, isi, project_id, investor_id, created_at").order("created_at", { ascending: false }).limit(200), // batas-ok: kabar terbaru
     db.from("investor_fund_use").select("kelompok, nominal, tanggal").lte("tanggal", sampai),
     db.from("investor_project_hidden").select("project_id"),
     db.from("projects").select("id, nama"),

@@ -165,10 +165,10 @@ export const GET = tangani(async (req: Request) => {
   if (lead || punyaPeran(ctx, ["hr", "direktur", "finance"])) {
     const timIds = [...namaTim.keys()].filter((id) => id !== saya);
     const [rq, att, rb, lap] = await Promise.all([
-      sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, created_at, employees(nama)").eq("status", "menunggu").neq("employee_id", saya).limit(40),
-      site ? sb.from("attendance").select("id, employee_id, jenis, waktu_server, jarak_m, alasan_luar_area, employees(nama)").eq("site_id", siteId).eq("status", "menunggu").limit(40) : Promise.resolve({ data: [] }),
-      sb.from("reimbursements").select("id, employee_id, kategori, tanggal, nominal, keterangan, struk_url, employees(nama)").eq("status", "menunggu").neq("employee_id", saya).limit(40),
-      site && lead ? sb.from("daily_reports").select("id, employee_id, tanggal, progres_persen, uraian, foto_sebelum, foto_progres, foto_sesudah, employees(nama)").eq("site_id", siteId).eq("status", "dikirim").in("employee_id", timIds.length ? timIds : [saya]).order("tanggal", { ascending: false }).limit(40) : Promise.resolve({ data: [] }),
+      sb.from("requests").select("id, employee_id, jenis, mulai, selesai, jam, alasan, created_at, employees(nama)").eq("status", "menunggu").neq("employee_id", saya).order("created_at").limit(200),
+      site ? sb.from("attendance").select("id, employee_id, jenis, waktu_server, jarak_m, alasan_luar_area, employees(nama)").eq("site_id", siteId).eq("status", "menunggu").order("waktu_server").limit(200) : Promise.resolve({ data: [] }),
+      sb.from("reimbursements").select("id, employee_id, kategori, tanggal, nominal, keterangan, struk_url, employees(nama)").eq("status", "menunggu").neq("employee_id", saya).order("created_at").limit(200),
+      site && lead ? sb.from("daily_reports").select("id, employee_id, tanggal, progres_persen, uraian, foto_sebelum, foto_progres, foto_sesudah, employees(nama)").eq("site_id", siteId).eq("status", "dikirim").in("employee_id", timIds.length ? timIds : [saya]).order("tanggal", { ascending: false }).limit(200) : Promise.resolve({ data: [] }),
     ]);
     const nm = (r: Baris) => ((r.employees as Baris | null)?.nama as string) ?? "Karyawan";
     for (const r of (rq.data ?? []) as Baris[]) {

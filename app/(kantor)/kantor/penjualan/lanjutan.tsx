@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kosong, Lencana, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import type { konteksKantor } from "@/lib/server/kantor";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
@@ -27,14 +28,17 @@ const LANJUT: Record<string, { ke: string; label: string }[]> = {
 };
 
 export async function Tender({ ctx }: { ctx: Ctx }) {
-  const { data } = await ctx.sb.from("tenders").select("id, nama, pemberi, nilai_hps, batas, status, catatan, created_at").order("batas", { ascending: true }).limit(200);
+  const [{ data }, { data: tutup }] = await Promise.all([
+    terbukaDanTerbaru(() => ctx.sb.from("tenders").select("id, nama, pemberi, nilai_hps, batas, status, catatan, created_at").order("batas", { ascending: false }), (q) => q.in("status", ["pantau", "daftar", "submit"]), 200),
+    ctx.sb.from("tenders").select("status").in("status", ["menang", "kalah"]),
+  ]);
   const rows = (data ?? []) as R[];
   const kini = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const seminggu = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-  const aktif = rows.filter((r) => ["pantau", "daftar", "submit"].includes(r.status as string));
+  const aktif = rows.filter((r) => ["pantau", "daftar", "submit"].includes(r.status as string)).sort((a, b) => String(a.batas ?? "").localeCompare(String(b.batas ?? "")));
   const selesai = rows.filter((r) => !["pantau", "daftar", "submit"].includes(r.status as string));
-  const menang = selesai.filter((r) => r.status === "menang");
-  const tertutup = selesai.filter((r) => r.status === "menang" || r.status === "kalah");
+  const tertutup = tutup ?? [];
+  const menang = tertutup.filter((r) => r.status === "menang");
 
   const tabel = (daftar: R[], bisaUbah: boolean) => (
     <Tabel kepala={["Paket", "Nilai HPS", "Batas pemasukan", "Status", ""]} kanan={[1]}>
@@ -108,6 +112,7 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
 /** Survei atap PLTS yang dikirim teknisi dari aplikasi, bahan untuk membuat penawaran. */
 export async function SurveiAtap({ ctx }: { ctx: Ctx }) {
   const [{ data }, { data: emp }] = await Promise.all([
+    // batas-ok: riwayat survei terbaru
     ctx.sb.from("roof_surveys").select("id, nama_lokasi, klien, lat, lng, luas_atap_m2, jenis_atap, orientasi, kemiringan_deg, catatan, foto_url, surveyor_id, created_at").order("created_at", { ascending: false }).limit(200),
     ctx.admin.from("employees").select("id, nama"),
   ]);

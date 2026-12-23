@@ -4,6 +4,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/format";
 import { STATUS_PTKP } from "@/lib/pajak";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
@@ -47,7 +48,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
     ctx.sb.from("salary_components").select("*"),
     ctx.admin.from("sites").select("id, nama, projects(nama, status)").order("nama"),
     ctx.admin.from("profil_perusahaan").select("payroll_mulai_tanggal").maybeSingle(),
-    ctx.sb.from("kasbon").select("id, employee_id, tanggal, nominal, tenor_bulan, cicilan, alasan, status, catatan_penyetuju, created_at").order("created_at", { ascending: false }).limit(200),
+    terbukaDanTerbaru(() => ctx.sb.from("kasbon").select("id, employee_id, tanggal, nominal, tenor_bulan, cicilan, alasan, status, catatan_penyetuju, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["menunggu", "disetujui"]), 200),
     ctx.sb.rpc("periode_payroll", { p_bulan: `${bulan}-01` }).single(),
   ]);
   const { data: baris } = periode

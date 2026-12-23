@@ -1,5 +1,7 @@
 import { bacaKonteks, GalatApi, type Konteks } from "@/lib/server/konteks";
 import { investorMasuk } from "@/lib/server/aksi-investor";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
+import { laporanTerakhir, rataProgres } from "@/lib/server/proyek";
 import { statusTagihan } from "@/lib/format";
 import { susunJadwalKlien, type JadwalKlien } from "@/lib/server/jadwal-klien";
 
@@ -132,8 +134,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .select("kode_verif, judul, tanggal, lulus")
       .eq("project_id", pid)
       .not("ditinjau_at", "is", null) // hanya yang sudah diperiksa PM
-      .order("tanggal", { ascending: false })
-      .limit(30),
+      .order("tanggal", { ascending: false }),
     db
       .from("bast_handovers")
       .select("id, nomor, judul, termin_persen, nilai_termin, status, penandatangan, ditandatangani_at, diajukan_at, revisi_catatan, revisi_at")
@@ -145,12 +146,11 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .eq("project_id", pid)
       .neq("status", "draf")
       .order("jatuh_tempo", { ascending: false }),
-    db
-      .from("service_tickets")
-      .select("id, judul, status, batas_respons, teknisi_nama, created_at, foto")
-      .eq("project_id", pid)
-      .order("created_at", { ascending: false })
-      .limit(20),
+    terbukaDanTerbaru(
+      () => db.from("service_tickets").select("id, judul, status, batas_respons, teknisi_nama, created_at, foto").eq("project_id", pid).order("created_at", { ascending: false }),
+      (q) => q.neq("status", "selesai"),
+      20,
+    ),
     db
       .from("plts_monthly_reports")
       .select("bulan, produksi_kwh, target_kwh, penghematan_rp, co2_ton")
@@ -182,7 +182,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       .eq("status", "diterima")
       .order("tanggal", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(60);
+      .limit(60); // batas-ok: hanya kabar terbaru, progres dari laporanTerakhir
     laporan = (data ?? []) as unknown as typeof laporan;
   }
 
@@ -197,11 +197,9 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
   const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus, ditinjau_at)").in("asset_id", asetIds) : { data: [] };
 
   // Progres per site = laporan diterima terbaru; progres proyek = rata-rata site yang sudah melapor.
-  const terbaru = new Map<string, (typeof laporan)[number]>();
-  for (const l of laporan) if (!terbaru.has(l.site_id)) terbaru.set(l.site_id, l);
-  const sitesProgres = sites.map((s) => ({ id: s.id, nama: s.nama, progres: terbaru.get(s.id)?.progres_persen ?? null }));
-  const dilapor = sitesProgres.filter((s) => s.progres !== null);
-  const progres = dilapor.length ? Math.round(dilapor.reduce((n, s) => n + (s.progres ?? 0), 0) / dilapor.length) : null;
+  const terbaru = await laporanTerakhir(db, siteIds);
+  const sitesProgres = sites.map((s) => ({ id: s.id, nama: s.nama, progres: terbaru.get(s.id)?.progres ?? null }));
+  const progres = rataProgres([...terbaru.values()].map((l) => l.progres));
   const progresDiperbarui = laporan[0]?.created_at ?? null;
 
   const kabarMentah = laporan.slice(0, 6);

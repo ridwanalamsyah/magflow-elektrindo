@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { SurveiAtap, Tender } from "./lanjutan";
@@ -21,16 +22,18 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const { tab: t, dari } = await searchParams;
   const tab = t === "penawaran" || t === "tender" || t === "survei" ? t : "prospek";
   const dir = punyaGlobal(ctx, ["direktur"]);
-  const [{ data: prospek }, { data: qt }] = await Promise.all([
-    ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }).limit(200),
-    ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at").order("created_at", { ascending: false }).limit(200),
+  const [{ data: prospek }, { data: qt }, { data: tutup }] = await Promise.all([
+    terbukaDanTerbaru(() => ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }), (q) => q.in("status", ["baru", "dihubungi", "penawaran"]), 200),
+    terbukaDanTerbaru(() => ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "menunggu_direktur", "dikirim"]), 200),
+    // Nilai menang dan rasionya dari seluruh penawaran, bukan hanya yang tampil di daftar.
+    ctx.sb.from("quotations").select("total, status").in("status", ["menang", "kalah"]),
   ]);
   const p = prospek ?? [];
   const q = qt ?? [];
   const dariProspek = dari ? p.find((x) => x.id === dari) : undefined;
   const wa = (n: string) => `https://wa.me/${n.replace(/\D/g, "").replace(/^0/, "62")}`;
-  const menang = q.filter((x) => x.status === "menang");
-  const tertutup = q.filter((x) => x.status === "menang" || x.status === "kalah");
+  const tertutup = tutup ?? [];
+  const menang = tertutup.filter((x) => x.status === "menang");
 
   return (
     <>

@@ -3,6 +3,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { kalimatBagiHasil, LABEL_KELOMPOK_UMUM, posisiModal, UMUM, type PeriodeBagi, type SkemaBagi } from "@/lib/investor";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { hariIniWib } from "@/lib/server/investor";
 import { isianPerjanjian } from "./isian";
@@ -25,7 +26,7 @@ export default async function Investor({ searchParams }: { searchParams: Promise
     sb.from("investor_allocations").select("investor_id, project_id, nominal, status"),
     sb.from("investor_moves").select("investor_id, dari_project, ke_project, nominal, status"),
     sb.from("investor_payouts").select("investor_id, nominal, pajak, jadwal, status"),
-    sb.from("investor_questions").select("*").order("created_at", { ascending: false }).limit(100),
+    terbukaDanTerbaru(() => sb.from("investor_questions").select("*").order("created_at", { ascending: false }), (q) => q.is("jawab", null), 100),
     sb.from("projects").select("id, nama, status, nilai_kontrak").order("kode"),
   ]);
   const investor = (iv.data ?? []).map((i) => {
@@ -179,6 +180,7 @@ type Opsi = { nilai: string; label: string }[];
 
 async function Kabar({ proyek, investor, nama, namaProyek }: { proyek: Opsi; investor: Opsi; nama: Map<string, string>; namaProyek: Map<string, string> }) {
   const ctx = await konteksKantor();
+  // batas-ok: kabar terbaru
   const { data } = await ctx.sb.from("investor_news").select("*").order("created_at", { ascending: false }).limit(50);
   return (
     <>

@@ -51,6 +51,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
     ctx.sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, status, aktif, didaftarkan").order("didaftarkan", { ascending: false }),
     ctx.sb.from("projects").select("id, kode, nama").order("kode"),
     tab === "riwayat"
+      // batas-ok: riwayat perubahan terbaru
       ? ctx.sb.from("audit_log").select("id, aktor_id, aksi, tabel, data_lama, data_baru, waktu").in("tabel", ["user_roles", "employees", "devices", "semua_tabel", "employee_totp"]).order("waktu", { ascending: false }).limit(60)
       : Promise.resolve({ data: [] }),
     // Hanya status aktif (bukan rahasia) yang dibaca, lewat klien admin karena tabel ini tertutup untuk klien biasa.
@@ -314,7 +315,7 @@ const NAMA_SUMBER: Record<string, string> = { situs: "Situs", panel: "Panel Kant
 
 /** Galat yang tercatat otomatis dari situs, panel, portal, server, dan aplikasi. */
 async function Gangguan({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> }) {
-  const { data } = await ctx.sb.from("galat_log").select("kunci, sumber, pesan, lokasi, rincian, versi, jumlah, pertama, terakhir").eq("selesai", false).order("terakhir", { ascending: false }).limit(50);
+  const { data } = await ctx.sb.from("galat_log").select("kunci, sumber, pesan, lokasi, rincian, versi, jumlah, pertama, terakhir").eq("selesai", false).order("terakhir", { ascending: false });
   const daftar = (data ?? []) as Record<string, string | number>[];
   return (
     <>

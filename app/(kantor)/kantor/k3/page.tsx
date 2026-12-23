@@ -4,6 +4,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatJam, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { BuktiSmk3 } from "./smk3";
 import { TombolUnduh } from "@/components/kantor/unduh";
@@ -37,11 +38,13 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
   const nama = new Map((emp ?? []).map((e) => [e.id as string, e.nama as string]));
   const kelola = punya(ctx, ["hse", "direktur"]);
 
-  const [{ data: insiden }, { data: sos }] = await Promise.all([
-    ctx.sb.from("incidents").select("id, site_id, jenis, cedera, kronologi, foto_url, pelapor_id, status, tindakan_diambil, created_at").in("site_id", sidQ).order("created_at", { ascending: false }).limit(100),
-    ctx.sb.from("sos_events").select("id, employee_id, site_id, jenis, lat, lng, waktu, status").order("waktu", { ascending: false }).limit(50),
+  const sebulanLalu = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const [{ data: cederaTerakhir }, { data: sebulan }, { data: insiden }, { data: sos }] = await Promise.all([
+    ctx.sb.from("incidents").select("created_at").in("site_id", sidQ).eq("cedera", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ctx.sb.from("incidents").select("id").in("site_id", sidQ).gte("created_at", sebulanLalu),
+    terbukaDanTerbaru(() => ctx.sb.from("incidents").select("id, site_id, jenis, cedera, kronologi, foto_url, pelapor_id, status, tindakan_diambil, created_at").in("site_id", sidQ).order("created_at", { ascending: false }), (q) => q.neq("status", "ditutup"), 100),
+    terbukaDanTerbaru(() => ctx.sb.from("sos_events").select("id, employee_id, site_id, jenis, lat, lng, waktu, status").order("waktu", { ascending: false }), (q) => q.in("status", ["terkirim", "ditangani"]), 50),
   ]);
-  const cederaTerakhir = (insiden ?? []).find((i) => i.cedera);
   const hariAman = cederaTerakhir ? Math.floor((Date.now() - Date.parse(cederaTerakhir.created_at as string)) / 86_400_000) : null;
 
   return (
@@ -52,7 +55,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
         <Angka label="Hari tanpa cedera" nilai={hariAman ?? "–"} ket={hariAman === null ? "Belum ada cedera tercatat" : `sejak ${formatTanggalPendek(cederaTerakhir!.created_at as string)}`} />
         <Angka label="Insiden terbuka" nilai={(insiden ?? []).filter((i) => i.status !== "ditutup").length} nada={(insiden ?? []).some((i) => i.status === "dilaporkan") ? "peringatan" : undefined} />
         <Angka label="SOS aktif" nilai={(sos ?? []).filter((s) => s.status === "terkirim" || s.status === "ditangani").length} nada={(sos ?? []).some((s) => s.status === "terkirim") ? "bahaya" : undefined} />
-        <Angka label="Insiden 30 hari" nilai={(insiden ?? []).filter((i) => Date.parse(i.created_at as string) > Date.now() - 30 * 86_400_000).length} />
+        <Angka label="Insiden 30 hari" nilai={(sebulan ?? []).length} />
           </>
         }
       />
@@ -174,8 +177,8 @@ async function Izin({
   sites: { id: string; nama: string }[];
 }) {
   const [{ data: izin }, { data: padam }] = await Promise.all([
-    ctx.sb.from("work_permits").select("id, site_id, nomor, jenis, pemasang_id, mulai, selesai, status").in("site_id", sidQ).order("mulai", { ascending: false }).limit(60),
-    ctx.sb.from("outage_windows").select("id, site_id, nomor_izin, batas_padam, cek_orang_1, cek_orang_2, siap_energize, dilaporkan_at").in("site_id", sidQ).order("batas_padam", { ascending: false }).limit(30),
+    terbukaDanTerbaru(() => ctx.sb.from("work_permits").select("id, site_id, nomor, jenis, pemasang_id, mulai, selesai, status").in("site_id", sidQ).order("mulai", { ascending: false }), (q) => q.eq("status", "aktif").gte("selesai", new Date().toISOString()), 60),
+    terbukaDanTerbaru(() => ctx.sb.from("outage_windows").select("id, site_id, nomor_izin, batas_padam, cek_orang_1, cek_orang_2, siap_energize, dilaporkan_at").in("site_id", sidQ).order("batas_padam", { ascending: false }), (q) => q.eq("siap_energize", false), 30),
   ]);
   const ck = (c: unknown) => (c as { nama?: string } | null)?.nama;
   return (
@@ -261,6 +264,7 @@ async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[];
   const [{ data: tbm }, { data: ftw }, { data: insp }] = await Promise.all([
     ctx.sb.from("toolbox_meetings").select("id, site_id, tanggal, topik, pemimpin_id, peserta, nomor_izin, loto_terpasang, pembumian_terpasang").in("site_id", sidQ).gte("tanggal", tujuh).order("tanggal", { ascending: false }),
     ctx.sb.from("fit_to_work_checks").select("id, employee_id, site_id, tanggal, tidur_cukup, tidak_sakit, tidak_obat_kantuk, siap_ketinggian, perlu_perhatian_hse").in("site_id", sidQ).gte("tanggal", tujuh).eq("perlu_perhatian_hse", true).order("tanggal", { ascending: false }),
+    // batas-ok: riwayat terbaru, tidak ada yang perlu diputuskan
     ctx.sb.from("inspections").select("id, site_id, jenis, butir, catatan, petugas_id, created_at").in("site_id", sidQ).order("created_at", { ascending: false }).limit(20),
   ]);
   const JENIS: Record<string, string> = { k3: "Inspeksi K3", tamu: "Tamu proyek", limbah_b3: "Limbah B3" };

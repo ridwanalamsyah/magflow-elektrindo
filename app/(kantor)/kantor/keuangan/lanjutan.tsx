@@ -244,6 +244,7 @@ export const KODE_SURAT = [
 export async function NomorSurat({ ctx }: { ctx: Ctx }) {
   const tahun = Number(new Date().toISOString().slice(0, 4));
   const [{ data }, { data: proyek }] = await Promise.all([
+    // batas-ok: riwayat nomor surat terbaru
     ctx.sb.from("letter_numbers").select("id, nomor, kode, tanggal, perihal, tujuan, project_id, dibuat_oleh, projects(kode)").order("created_at", { ascending: false }).limit(100),
     ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode"),
   ]);

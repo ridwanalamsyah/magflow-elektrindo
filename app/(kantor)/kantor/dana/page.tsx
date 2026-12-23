@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { TombolUnduh } from "@/components/kantor/unduh";
@@ -27,12 +28,12 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
   const tab = TAB.includes(t as (typeof TAB)[number]) ? (t as (typeof TAB)[number]) : "aktif";
   const keuangan = punyaGlobal(ctx, ["finance", "direktur"]);
 
-  const [{ data: dana }, { data: sites }, { data: emp }] = await Promise.all([
-    ctx.sb
+  const [{ data: ditutup }, { data: dana }, { data: sites }, { data: emp }] = await Promise.all([
+    ctx.sb.from("dana_operasional").select("realisasi").eq("status", "selesai"),
+    terbukaDanTerbaru(() => ctx.sb
       .from("dana_operasional")
       .select("id, site_id, diajukan_oleh, tanggal, keperluan, rincian, nominal, status, catatan_penyetuju, dicairkan_at, realisasi, created_at")
-      .order("created_at", { ascending: false })
-      .limit(300),
+      .order("created_at", { ascending: false }), (q) => q.in("status", ["menunggu", "disetujui", "dicairkan"]), 300),
     ctx.sb.from("sites").select("id, nama, project_id, projects(nama, status)").order("nama"),
     ctx.admin.from("employees").select("id, nama"),
   ]);
@@ -54,7 +55,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
         <Angka label="Menunggu persetujuan" nilai={formatRupiahRingkas(jumlah("menunggu"))} nada={jumlah("menunggu") ? "peringatan" : undefined} />
         <Angka label="Disetujui, belum cair" nilai={formatRupiahRingkas(jumlah("disetujui"))} />
         <Angka label="Cair, belum dilaporkan" nilai={formatRupiahRingkas(jumlah("dicairkan"))} />
-        <Angka label="Selesai" nilai={formatRupiahRingkas((dana ?? []).filter((d) => d.status === "selesai").reduce((x, d) => x + n(d.realisasi), 0))} ket="nilai realisasi" />
+        <Angka label="Selesai" nilai={formatRupiahRingkas((ditutup ?? []).reduce((x, d) => x + n(d.realisasi), 0))} ket="nilai realisasi" />
           </>
         }
       />

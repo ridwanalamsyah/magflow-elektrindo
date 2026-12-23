@@ -26,6 +26,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
   const namaP = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
   const [{ data: tiket }, { data: plts }, { data: teknisi }] = await Promise.all([
     ctx.sb.from("service_tickets").select("id, klien, judul, batas_respons, eskalasi_pm, teknisi_nama, status, created_at, project_id, foto").in("project_id", pid.length ? pid : kosong).order("status").order("batas_respons"),
+    // batas-ok: laporan bulanan terbaru
     ctx.sb.from("plts_monthly_reports").select("id, project_id, bulan, produksi_kwh, target_kwh, penghematan_rp, co2_ton").in("project_id", pid.length ? pid : kosong).order("bulan", { ascending: false }).limit(60),
     ctx.admin.from("user_roles").select("employees(nama)").in("role", ["teknisi", "site_lead"]),
   ]);

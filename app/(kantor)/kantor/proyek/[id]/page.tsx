@@ -6,6 +6,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek, statusTagihan, rapikanTanggal } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
@@ -386,14 +387,13 @@ async function Tim({ ctx, id, sites, siteIds, emp, kelola }: { ctx: Ctx; id: str
 }
 
 async function Laporan({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteIds: string[]; namaSite: Map<string, string>; namaEmp: Map<string, string> }) {
-  const { data } = await ctx.sb
+  const { data } = await terbukaDanTerbaru(() => ctx.sb
     .from("daily_reports")
     .select("id, employee_id, site_id, tanggal, progres_persen, uraian, status, alasan, foto_sebelum, foto_progres, foto_sesudah")
     .in("site_id", siteIds)
     .order("tanggal", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(60);
-  const daftar = data ?? [];
+    .order("created_at", { ascending: false }), (q) => q.eq("status", "dikirim"), 60);
+  const daftar = data;
   const timesheet = <Timesheet ctx={ctx} siteIds={siteIds} namaSite={namaSite} namaEmp={namaEmp} />;
   if (!daftar.length)
     return (
@@ -770,7 +770,7 @@ async function Timesheet({ ctx, siteIds, namaSite, namaEmp }: { ctx: Ctx; siteId
     .select("id, site_id, tanggal, uraian, jam_mulai, jam_selesai, jumlah_personel, pengawas_nama, ttd_url, dibuat_oleh, created_at")
     .in("site_id", siteIds)
     .order("tanggal", { ascending: false })
-    .limit(60);
+    .limit(60); // batas-ok: riwayat timesheet terbaru
   const daftar = data ?? [];
   return (
     <Bagian judul="Timesheet" keterangan="Jam kerja tim yang ditandatangani pengawas klien di aplikasi." rapat={daftar.length > 0}>

@@ -15,7 +15,7 @@
     "db:seed:local": "wrangler d1 execute magflow-db --local --file=cloudflare/seed.sql",
     "db:migrate:remote": "wrangler d1 migrations apply magflow-db --remote",
     "db:seed:remote": "wrangler d1 execute magflow-db --remote --file=cloudflare/seed.sql",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {

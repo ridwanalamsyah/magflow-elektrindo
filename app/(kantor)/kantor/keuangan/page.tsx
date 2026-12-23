@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
 import { ArusKasHalaman, Jaminan } from "./lanjutan";
@@ -217,11 +218,13 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
 
   if (tab === "po") {
     const ids = proyekSaya(ctx);
-    let q = ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at, project_id, projects(kode, nama)").order("created_at", { ascending: false }).limit(100);
-    if (ids) q = q.in("project_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    const buatQ = () => {
+      const q = ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at, project_id, projects(kode, nama)").order("created_at", { ascending: false });
+      return ids ? q.in("project_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]) : q;
+    };
     let qp = ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode");
     if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-    const [{ data }, { data: proyek }] = await Promise.all([q, qp]);
+    const [{ data }, { data: proyek }] = await Promise.all([terbukaDanTerbaru(buatQ, (q) => q.in("status", ["menunggu", "menunggu_direktur"]), 100), qp]);
     const dir = punyaGlobal(ctx, ["direktur"]);
     return (
       <>
@@ -292,7 +295,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
     );
   }
 
-  const { data } = await ctx.sb.from("bank_transactions").select("id, tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no, status").order("tanggal", { ascending: false }).limit(200);
+  const { data } = await terbukaDanTerbaru(() => ctx.sb.from("bank_transactions").select("id, tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no, status").order("tanggal", { ascending: false }), (q) => q.eq("status", "perlu_cek"), 200);
   const rows = data ?? [];
   return (
     <>
@@ -364,7 +367,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
 
 /** Opname subkon: dicatat PM, disetujui PM/direktur, lalu otomatis menjadi hutang vendor. */
 async function Opname({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> }) {
-  const { data } = await ctx.sb.from("subcon_opnames").select("id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status").order("created_at", { ascending: false }).limit(60);
+  const { data } = await terbukaDanTerbaru(() => ctx.sb.from("subcon_opnames").select("id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status").order("created_at", { ascending: false }), (q) => q.eq("status", "menunggu"), 60);
   const boleh = bolehKelola(ctx, "opname");
   if (!boleh && !(data ?? []).length) return null;
   return (

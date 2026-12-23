@@ -1,4 +1,5 @@
 import { bacaKonteks, GalatApi, type Konteks } from "@/lib/server/konteks";
+import { investorMasuk } from "@/lib/server/aksi-investor";
 import { statusTagihan } from "@/lib/format";
 import { susunJadwalKlien, type JadwalKlien } from "@/lib/server/jadwal-klien";
 
@@ -83,6 +84,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     if (e instanceof GalatApi) throw e;
     throw new GalatApi(401, "Sesi berakhir. Silakan masuk lagi.", "sesi_berakhir");
   }
+  if (await investorMasuk(ctx)) throw new GalatApi(403, "Akun ini memakai Portal Investor.", "investor");
   const [daftar, { data: notif }] = await Promise.all([
     proyekDiizinkan(ctx),
     ctx.pegawai.jenis === "klien"

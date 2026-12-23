@@ -447,6 +447,15 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   galat_log: { pk: "kunci", autoUuid: false, booleans: ["selesai"], timestamptz: ["pertama", "terakhir"] },
   daily_summaries: { pk: "tanggal", autoUuid: false, jsons: ["isi"], timestamptz: ["dibuat_at"] },
   employee_totp: { pk: "employee_id", autoUuid: false, jsons: ["kode_cadangan"], booleans: ["aktif"], timestamptz: ["created_at"], audit: true },
+  investors: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  investor_deposits: { pk: "id", autoUuid: true, timestamptz: ["diputus_at", "created_at"], audit: true },
+  investor_allocations: { pk: "id", autoUuid: true, timestamptz: ["diputus_at", "created_at"], audit: true },
+  investor_payouts: { pk: "id", autoUuid: true, timestamptz: ["diputus_at", "created_at"], audit: true },
+  investor_moves: { pk: "id", autoUuid: true, timestamptz: ["diputus_at", "investor_at", "created_at"], audit: true },
+  investor_questions: { pk: "id", autoUuid: true, timestamptz: ["dijawab_at", "created_at"], audit: true },
+  investor_news: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  investor_fund_use: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  investor_project_hidden: { pk: "project_id", autoUuid: false, timestamptz: ["created_at"], audit: true },
   site_content: { pk: "kunci", autoUuid: false, jsons: ["nilai"], timestamptz: ["updated_at"], audit: true },
   site_isi: { pk: "id", autoUuid: true, booleans: ["tampil"], timestamptz: ["created_at"], audit: true },
   site_projects: { pk: "id", autoUuid: true, jsons: ["tags"], booleans: ["tampil", "sorotan"], timestamptz: ["created_at"], audit: true },
@@ -562,6 +571,7 @@ const RELASI_0002: Record<string, Record<string, RelasiMeta>> = {
   certificates: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   performance_reviews: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   announcements: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  investors: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   asset_tests: { test_records: { target: "test_records", jenis: "m2o", kolomAsal: "test_record_id", kolomTarget: "id" } },
 };
 Object.assign(RELASI_TABEL, RELASI_0002);

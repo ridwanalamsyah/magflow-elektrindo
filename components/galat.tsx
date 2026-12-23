@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 type Sumber = "situs" | "panel" | "portal";
-const sumberDari = (jalur: string): Sumber => (jalur.startsWith("/kantor") ? "panel" : jalur.startsWith("/portal") && !jalur.startsWith("/portal-masuk") ? "portal" : "situs");
+const sumberDari = (jalur: string): Sumber => (jalur.startsWith("/kantor") ? "panel" : jalur.startsWith("/investor") || (jalur.startsWith("/portal") && !jalur.startsWith("/portal-masuk")) ? "portal" : "situs");
 
 /** Bukan kesalahan kami: ekstensi browser, koneksi putus, dan pemberitahuan ukuran dari browser. */
 const ABAIKAN = /ResizeObserver|^Script error|Failed to fetch|NetworkError|Load failed|network error|AbortError|extension:\/\//i;

@@ -12,7 +12,7 @@ const cocok = (pathname: string, akar: string) => pathname === akar || pathname.
 
 /**
  * Memverifikasi JWT cookie `magflow_sesi` secara lokal memakai Web Crypto (tanpa perjalanan jaringan)
- * dan melindungi halaman `/kantor/*` serta `/portal/*`.
+ * dan melindungi halaman `/kantor/*`, `/portal/*`, serta `/investor/*`.
  */
 export async function perbaruiSesi(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -25,7 +25,7 @@ export async function perbaruiSesi(request: NextRequest) {
   }
 
   const butuhKantor = cocok(pathname, "/kantor");
-  const butuhPortal = cocok(pathname, "/portal");
+  const butuhPortal = cocok(pathname, "/portal") || cocok(pathname, "/investor");
   if (!butuhKantor && !butuhPortal) {
     return NextResponse.next({ request });
   }

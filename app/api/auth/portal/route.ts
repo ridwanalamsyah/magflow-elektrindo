@@ -161,7 +161,8 @@ export async function POST(request: Request) {
       ? emp.user_roles.map((r: { role: string }) => r.role)
       : [];
 
-    const tujuan = emp.jenis === "klien" ? "/portal" : "/kantor";
+    const { data: investor } = emp.jenis === "klien" ? await admin.from("investors").select("id").eq("employee_id", emp.id).maybeSingle() : { data: null };
+    const tujuan = investor ? "/investor" : emp.jenis === "klien" ? "/portal" : "/kantor";
     const res = NextResponse.json({
       ok: true,
       tujuan,

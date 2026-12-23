@@ -102,6 +102,7 @@ export default async function PortalKlien({
     d = await muatPortal(proyek);
   } catch (e) {
     if (e instanceof GalatApi && e.kode === "perlu_dua_langkah") redirect("/pengaman");
+    if (e instanceof GalatApi && e.kode === "investor") redirect("/investor");
     if (e instanceof GalatApi && (e.status === 401 || e.status === 403))
       redirect("/portal-masuk?tab=klien");
     throw e;

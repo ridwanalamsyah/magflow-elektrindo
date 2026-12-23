@@ -6,6 +6,7 @@ import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
 import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
 import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
+import { jagaAkunInvestor, jalankanInvestor, SKEMA_INVESTOR, type AksiInvestor } from "@/lib/server/aksi-investor";
 import {
   bacaKonteks,
   galatDb,
@@ -836,6 +837,8 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const butuhProyek = ["pm", "site_lead", "teknisi", "klien"].includes(d.role);
       if (butuhProyek && !d.projectId) throw new GalatApi(422, "Pilih proyek untuk peran ini.", "isian_tidak_lengkap");
       const e = await ambil(ctx, "employees", d.employeeId, "id, jenis, nama");
+      const { data: inv } = await ctx.admin.from("investors").select("id").eq("employee_id", d.employeeId).maybeSingle();
+      if (inv) throw new GalatApi(422, "Akun investor tidak ditautkan ke proyek sebagai klien. Atur modalnya di Keuangan, Investor.", "peran_tidak_cocok");
       if ((d.role === "klien") !== (e.jenis === "klien")) {
         throw new GalatApi(422, d.role === "klien" ? "Peran klien hanya untuk akun klien." : "Akun klien hanya dapat diberi peran klien.", "peran_tidak_cocok");
       }
@@ -895,6 +898,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       wajibPeran(ctx, ["hr", "direktur"]);
       const d = data as D<"karyawan_ubah">;
       const lama = await ambil(ctx, "employees", d.id, "id, jenis, email, auth_user_id");
+      await jagaAkunInvestor(ctx, d.id);
       const hp = d.noHp.startsWith("+") ? d.noHp : d.noHp.startsWith("0") ? `+62${d.noHp.slice(1)}` : `+${d.noHp}`;
       const email = d.email?.toLowerCase() || null;
       if (lama.jenis === "klien" && !email) throw new GalatApi(422, "Akun klien wajib memakai email.", "isian_tidak_lengkap");
@@ -1040,6 +1044,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       wajibPeran(ctx, ["hr", "direktur"]);
       const d = data as D<"karyawan_aktif">;
       if (d.id === ctx.pegawai.id) throw new GalatApi(409, "Anda tidak dapat menonaktifkan akun sendiri.", "akun_sendiri");
+      await jagaAkunInvestor(ctx, d.id);
       const e = await ambil(ctx, "employees", d.id, "id, auth_user_id");
       const { error } = await ctx.admin.from("employees").update({ aktif: d.aktif }).eq("id", d.id);
       if (error) galatDb(error, "Status akun gagal diubah.");
@@ -1714,6 +1719,14 @@ export const POST = tangani(async (req: Request) => {
       throw new GalatApi(422, isu.message && !isu.message.startsWith("Invalid") && !isu.message.startsWith("Expected") && !isu.message.startsWith("Required") ? isu.message : `Isian belum lengkap: ${isu.path.join(".") || "data"}.`, "data_tidak_valid");
     }
     return NextResponse.json({ ok: true, ...(await jalankanLanjutan(ctx, nama as AksiLanjutan, p.data)) });
+  }
+  if (nama && Object.hasOwn(SKEMA_INVESTOR, nama)) {
+    const p = SKEMA_INVESTOR[nama as AksiInvestor].safeParse(body?.payload);
+    if (!p.success) {
+      const isu = p.error.issues[0];
+      throw new GalatApi(422, /^(Invalid|Expected|Required|String|Number)/.test(isu.message) ? `Isian belum lengkap: ${isu.path.join(".") || "data"}.` : isu.message, "data_tidak_valid");
+    }
+    return NextResponse.json({ ok: true, ...(await jalankanInvestor(ctx, nama as AksiInvestor, p.data)) });
   }
   const aksi = nama as Aksi | undefined;
   if (!aksi || !Object.hasOwn(SKEMA, aksi)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");

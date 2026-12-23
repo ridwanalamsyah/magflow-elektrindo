@@ -89,6 +89,7 @@ const IKON_GRUP: Record<GrupAntrean["id"], NamaIkon> = {
   tiket: "pengajuan",
   bast: "pengajuan",
   uji: "laporan",
+  investor: "uang",
 };
 const GRUP_DARURAT = new Set<GrupAntrean["id"]>(["sos", "insiden"]);
 
@@ -106,6 +107,7 @@ const KELOMPOK: Record<GrupAntrean["id"], KelompokPutusan> = {
   tiket: "lapangan",
   bast: "lapangan",
   uji: "lapangan",
+  investor: "uang",
 };
 
 /** Grafik batang kehadiran 7 hari (SVG murni, tanpa pustaka). */

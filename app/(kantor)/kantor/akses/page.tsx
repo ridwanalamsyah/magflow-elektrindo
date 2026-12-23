@@ -45,7 +45,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
   if (t === "cadangan" && direktur) return <Cadangan />;
   if (t === "gangguan" && direktur) return <Gangguan ctx={ctx} />;
 
-  const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }] = await Promise.all([
+  const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }, { data: investor }] = await Promise.all([
     ctx.sb.from("employees").select("id, nama, jabatan, email, no_hp, jenis, auth_user_id").eq("aktif", true).order("nama"),
     ctx.sb.from("user_roles").select("id, employee_id, role, project_id"),
     ctx.sb.from("devices").select("id, employee_id, nama_perangkat, alasan_pindah, status, aktif, didaftarkan").order("didaftarkan", { ascending: false }),
@@ -55,6 +55,8 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
       : Promise.resolve({ data: [] }),
     // Hanya status aktif (bukan rahasia) yang dibaca, lewat klien admin karena tabel ini tertutup untuk klien biasa.
     ctx.admin.from("employee_totp").select("employee_id").eq("aktif", true),
+    // Akun investor diatur di Keuangan, Investor; tidak ikut daftar klien.
+    ctx.admin.from("investors").select("employee_id"),
   ]);
   const totpAktif = new Set((totp ?? []).map((t) => t.employee_id as string));
   const namaProyek = new Map((proyek ?? []).map((p) => [p.id as string, `${p.kode}`]));
@@ -65,7 +67,8 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
     return (isi.nama as string) ?? namaEmp.get((isi.employee_id ?? isi.employeeId ?? isi.id) as string) ?? null;
   };
   const tunggu = (dev ?? []).filter((d) => d.status === "menunggu");
-  const daftar = (emp ?? []).filter((e) => (tab === "klien" ? e.jenis === "klien" : e.jenis === "internal"));
+  const akunInvestor = new Set((investor ?? []).map((i) => i.employee_id as string));
+  const daftar = (emp ?? []).filter((e) => !akunInvestor.has(e.id as string)).filter((e) => (tab === "klien" ? e.jenis === "klien" : e.jenis === "internal"));
   const opsiPeran = PERAN.filter((r) => (tab === "klien" ? r === "klien" : r !== "klien" && (direktur || r !== "direktur")));
 
   return (

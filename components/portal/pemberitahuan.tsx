@@ -80,7 +80,7 @@ export function PemberitahuanPortal({ daftar }: { daftar: Butir[] }) {
                 const kelas = `block px-4 py-3 ${b.dibaca ? "" : "bg-[#F3F6FB]"}`;
                 return (
                   <li key={b.id}>
-                    {b.tautan?.startsWith("/portal") ? (
+                    {b.tautan && /^\/(portal|investor)/.test(b.tautan) ? (
                       <a href={b.tautan} onClick={() => setBuka(false)} className={`${kelas} transition-colors hover:bg-latar`}>
                         {isi}
                       </a>

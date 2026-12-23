@@ -141,6 +141,18 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
     case "vendor_quotes":
       return internal && adaPeran(aktor, ["pm", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
+    // Data investor: finance dan direktur saja. Portal Investor membaca lewat lib/server/investor.ts.
+    case "investors":
+    case "investor_deposits":
+    case "investor_allocations":
+    case "investor_moves":
+    case "investor_payouts":
+    case "investor_questions":
+    case "investor_news":
+    case "investor_fund_use":
+    case "investor_project_hidden":
+      return internal && adaPeranGlobal(aktor, ["finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
+
     case "weekly_summaries":
     case "galat_log":
       return internal && adaPeranGlobal(aktor, ["direktur"]) ? null : { sql: "0 = 1", params: [] };
@@ -358,6 +370,15 @@ export function cekIzinTulis(
     case "daily_summaries":
     case "weekly_summaries":
     case "galat_log":
+    case "investors":
+    case "investor_deposits":
+    case "investor_allocations":
+    case "investor_moves":
+    case "investor_payouts":
+    case "investor_questions":
+    case "investor_news":
+    case "investor_fund_use":
+    case "investor_project_hidden":
     case "site_content":
     case "site_projects":
     case "site_isi":

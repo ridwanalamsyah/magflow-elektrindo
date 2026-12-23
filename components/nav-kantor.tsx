@@ -113,6 +113,8 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
   const aktif =
     menu.find((m) => m.sub?.some((s) => s.href.split("?")[0] === pathname)) ??
     [...menu].sort((a, b) => b.href.length - a.href.length).find((m) => pathname === m.href || (m.href !== "/kantor" && pathname.startsWith(m.href.split("?")[0]))) ??
+    // Halaman turunan submenu di luar jalur induknya (mis. /kantor/investor/[id] di bawah Keuangan).
+    menu.find((m) => m.sub?.some((s) => pathname.startsWith(`${s.href.split("?")[0]}/`))) ??
     // Ringkasan mingguan dibuka dari halaman Hari ini.
     (pathname === "/kantor/mingguan" ? menu.find((m) => m.href === "/kantor") : undefined);
 

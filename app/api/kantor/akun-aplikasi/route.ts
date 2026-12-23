@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { jagaAkunInvestor } from "@/lib/server/aksi-investor";
 import { bacaKonteks, GalatApi, tangani, wajibPeran } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ export const POST = tangani(async (req: Request) => {
     .eq("id", employeeId)
     .maybeSingle();
   if (!e || !e.aktif) throw new GalatApi(404, "Akun aktif tidak ditemukan.", "tidak_ada");
+  await jagaAkunInvestor(ctx, e.id as string);
   if (e.jenis === "klien" && !e.email) throw new GalatApi(422, "Akun klien perlu email untuk masuk portal.", "isian_tidak_lengkap");
 
   if (e.auth_user_id) {

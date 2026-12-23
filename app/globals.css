@@ -434,12 +434,15 @@ body {
   transform: scaleY(1);
 }
 
-/* Portal Klien di ponsel: tiap tab menu bawah hanya menampilkan isinya sendiri. */
+/* Portal Klien dan Portal Investor di ponsel: tiap tab menu bawah hanya menampilkan isinya sendiri. */
 @media (max-width: 1023px) {
   [data-portal="ringkasan"] [data-kel]:not([data-kel="ringkasan"]),
   [data-portal="kabar"] [data-kel]:not([data-kel="kabar"]),
   [data-portal="tagihan"] [data-kel]:not([data-kel="tagihan"]),
   [data-portal="dokumen"] [data-kel]:not([data-kel="dokumen"]),
+  [data-portal="proyek"] [data-kel]:not([data-kel="proyek"]),
+  [data-portal="hasil"] [data-kel]:not([data-kel="hasil"]),
+  [data-portal="tanya"] [data-kel]:not([data-kel="tanya"]),
   [data-portal="bantuan"] [data-kel]:not([data-kel="bantuan"]) { display: none; }
 }
 

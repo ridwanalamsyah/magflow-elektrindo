@@ -17,9 +17,26 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Layanan",
     en: "Services",
     anak: [
-      { href: "/layanan", idn: "Gardu induk & instalasi", en: "Substations & installation", ket: "Dari perencanaan sampai siap beroperasi", ketEn: "From planning to energised" },
-      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning", ket: "Memastikan peralatan aman sebelum menyala", ketEn: "Making sure equipment is safe to energise" },
-      { href: "/kalkulator", idn: "Tenaga surya (PLTS)", en: "Solar power (PV)", ket: "Hitung penghematan listrik Anda", ketEn: "See how much you could save" },
+      { href: "/layanan/gardu-induk", idn: "Gardu induk", en: "Substations" },
+      { href: "/tc", idn: "Pengujian & komisioning", en: "Testing & commissioning" },
+      { href: "/layanan/instalasi-listrik", idn: "Instalasi listrik", en: "Electrical installation" },
+      { href: "/layanan/plts", idn: "Tenaga surya (PLTS)", en: "Solar power" },
+      { href: "/layanan/pemeliharaan", idn: "Pemeliharaan", en: "Maintenance" },
+      { href: "/layanan/otomasi-gardu", idn: "Otomasi gardu", en: "Substation automation" },
+      { href: "/kalkulator", idn: "Kalkulator PLTS", en: "Solar calculator" },
+      { href: "/layanan", idn: "Semua layanan", en: "All services" },
+    ],
+  },
+  {
+    id: "jelajahi",
+    href: "/panduan",
+    idn: "Jelajahi",
+    en: "Explore",
+    anak: [
+      { href: "/perjalanan-listrik", idn: "Perjalanan listrik", en: "How power reaches you", ket: "Dari pembangkit sampai mesin Anda", ketEn: "From the plant to your machines" },
+      { href: "/di-dalam-trafo", idn: "Di dalam trafo", en: "Inside a transformer", ket: "Buka dan lihat isinya dalam 3D", ketEn: "Open one up in 3D" },
+      { href: "/panduan", idn: "Panduan", en: "Guides", ket: "Merawat, menghemat, dan bersiap", ketEn: "Care, savings and preparation" },
+      { href: "/tanya-jawab", idn: "Tanya jawab", en: "Questions", ket: "Yang sering ditanyakan calon klien", ketEn: "What new clients ask" },
     ],
   },
   {
@@ -28,6 +45,7 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Perusahaan",
     en: "Company",
     anak: [
+      { href: "/sektor", idn: "Sektor yang kami layani", en: "Sectors we serve", ket: "Pabrik, PLN, energi surya, dan migas", ketEn: "Factories, PLN, solar, oil and gas" },
       { href: "/karier", idn: "Karier", en: "Careers", ket: "Lowongan engineer & teknisi", ketEn: "Engineer & technician openings" },
       { href: "/unduhan", idn: "Unduhan", en: "Downloads", ket: "Company profile & aplikasi", ketEn: "Company profile & apps" },
     ],
@@ -302,7 +320,7 @@ export function ShellSitus({
                 style={sorot ? { left: sorot.x, width: sorot.w, opacity: 1 } : { opacity: 0 }}
               />
               {NAV_GRUP.map((g) => {
-                const aktif = g.anak ? g.anak.some((a) => pathname.startsWith(a.href)) : pathname.startsWith(g.href);
+                const aktif = g.anak ? g.anak.some((a) => pathname === a.href || pathname.startsWith(`${a.href}/`)) : pathname.startsWith(g.href);
                 const terbuka = turun === g.id;
                 const masuk = (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>) => {
                   arahkan(e.currentTarget);
@@ -488,16 +506,20 @@ export function ShellSitus({
                 {
                   judul: isEn ? "Services" : "Layanan",
                   isi: [
-                    { href: "/layanan", label: isEn ? "Substation & installation" : "Gardu induk & instalasi" },
+                    { href: "/layanan/gardu-induk", label: isEn ? "Substations" : "Gardu induk" },
                     { href: "/tc", label: isEn ? "Testing & commissioning" : "Pengujian & komisioning" },
-                    { href: "/kalkulator", label: isEn ? "Solar PV calculator" : "Kalkulator PLTS" },
-                    { href: "/proyek", label: isEn ? "Projects" : "Proyek" },
+                    { href: "/layanan/instalasi-listrik", label: isEn ? "Electrical installation" : "Instalasi listrik" },
+                    { href: "/layanan/plts", label: isEn ? "Solar power" : "Tenaga surya" },
+                    { href: "/layanan/pemeliharaan", label: isEn ? "Maintenance" : "Pemeliharaan" },
+                    { href: "/layanan/otomasi-gardu", label: isEn ? "Automation" : "Otomasi gardu" },
                   ],
                 },
                 {
                   judul: isEn ? "Company" : "Perusahaan",
                   isi: [
                     { href: "/tentang", label: isEn ? "About" : "Tentang kami" },
+                    { href: "/proyek", label: isEn ? "Projects" : "Proyek" },
+                    { href: "/sektor", label: isEn ? "Sectors" : "Sektor" },
                     { href: "/karier", label: isEn ? "Careers" : "Karier" },
                     { href: "/kontak", label: isEn ? "Contact" : "Kontak" },
                   ],
@@ -505,6 +527,9 @@ export function ShellSitus({
                 {
                   judul: isEn ? "Resources" : "Sumber",
                   isi: [
+                    { href: "/panduan", label: isEn ? "Guides" : "Panduan" },
+                    { href: "/tanya-jawab", label: isEn ? "Questions" : "Tanya jawab" },
+                    { href: "/kalkulator", label: isEn ? "Solar calculator" : "Kalkulator PLTS" },
                     { href: "/unduhan", label: isEn ? "Downloads" : "Unduhan" },
                     { href: URL_COMPRO, label: isEn ? "Company profile (PDF)" : "Company profile (PDF)", unduh: true },
                     { href: "/portal-masuk", label: isEn ? "Client & staff portal" : "Portal klien & staf" },

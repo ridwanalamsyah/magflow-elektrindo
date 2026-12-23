@@ -6,8 +6,8 @@ export interface LayananItem {
   no: string;
   img: string;
   href: string;
-  id: { judul: string; deskripsi: string; cta: string };
-  en: { judul: string; deskripsi: string; cta: string };
+  id: { judul: string; deskripsi: string };
+  en: { judul: string; deskripsi: string };
 }
 
 export interface ProyekItem {
@@ -53,18 +53,16 @@ export const LAYANAN_LIST: LayananItem[] = [
   {
     no: "01",
     img: "/assets/generated/img-c5772c64764fdec8.jpg",
-    href: "#contact-sec",
+    href: "/layanan/instalasi-listrik",
     id: {
       judul: "Instalasi Listrik",
       deskripsi:
         "Panel, kabel, dan sistem kelistrikan pabrik atau gedung, dipasang rapi dan aman sesuai standar.",
-      cta: "Konsultasi",
     },
     en: {
       judul: "Electrical & Mechanical Installation",
       deskripsi:
         "Panels, cabling and power systems for factories and buildings, installed neatly and safely.",
-      cta: "Discuss Installation",
     },
   },
   {
@@ -75,81 +73,71 @@ export const LAYANAN_LIST: LayananItem[] = [
       judul: "Testing & Commissioning",
       deskripsi:
         "Kami pastikan setiap peralatan bekerja benar sebelum dinyalakan, lengkap dengan laporan hasilnya.",
-      cta: "Selengkapnya",
     },
     en: {
       judul: "Testing & Commissioning",
       deskripsi:
         "We make sure every piece of equipment works before it is switched on, with a full report.",
-      cta: "Learn more",
     },
   },
   {
     no: "03",
     img: "/assets/generated/img-13f06096ee3641a2.jpg",
-    href: "#contact-sec",
+    href: "/layanan/gardu-induk",
     id: {
       judul: "Gardu Induk",
       deskripsi:
         "Pembangunan dan perluasan gardu induk untuk PLN maupun kawasan industri.",
-      cta: "Konsultasi",
     },
     en: {
       judul: "Substations",
       deskripsi:
         "Building and expanding substations for PLN and industrial estates.",
-      cta: "Discuss Substation Scope",
     },
   },
   {
     no: "04",
     img: "/assets/generated/img-5272f6841272ec39.jpg",
-    href: "#kalkulator-plts",
+    href: "/layanan/plts",
     id: {
       judul: "PLTS / Tenaga Surya",
       deskripsi:
         "PLTS atap dan terapung yang memangkas tagihan listrik, dari desain sampai perawatan.",
-      cta: "Hitung penghematan",
     },
     en: {
       judul: "Solar PV & Floating Arrays",
       deskripsi:
         "Rooftop and floating solar that cuts your power bill, from design to maintenance.",
-      cta: "Calculate savings",
     },
   },
   {
     no: "05",
     img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
-    href: "#contact-sec",
+    href: "/layanan/pemeliharaan",
     id: {
       judul: "Pemeliharaan",
       deskripsi:
         "Perawatan berkala agar peralatan awet dan listrik tidak padam mendadak.",
-      cta: "Jadwalkan",
     },
     en: {
       judul: "Preventive Maintenance & Overhaul",
       deskripsi:
         "Scheduled maintenance so equipment lasts and power doesn't fail unexpectedly.",
-      cta: "Schedule Maintenance",
     },
   },
   {
     no: "06",
     img: "/assets/generated/img-347402af3b67d3ea.jpg",
-    href: "#contact-sec",
+    href: "/layanan/otomasi-gardu",
     id: {
       judul: "Otomasi Gardu",
       deskripsi:
         "Sistem pemantauan dan kendali jarak jauh agar gardu lebih mudah diawasi.",
-      cta: "Konsultasi",
     },
     en: {
       judul: "Substation Automation",
       deskripsi:
         "Remote monitoring and control so substations are easier to supervise.",
-      cta: "Discuss SCADA Upgrade",
     },
   },
 ];
@@ -356,7 +344,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     badge: "T&C",
     year: "2018",
     client: "PT. Mitratek",
-    img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
+    img: "/assets/generated/img-90a3ead39b922445.jpg",
     ratio: "short",
     tags: ["150 kV", "Kalimantan"],
     idText: {
@@ -375,7 +363,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     badge: "Pemeliharaan",
     year: "2023",
     client: "PT. PLN (Persero) UPT Jawa Barat",
-    img: "/assets/generated/img-347402af3b67d3ea.jpg",
+    img: "/assets/generated/img-0814ae070b6a2ae6.jpg",
     ratio: "mid",
     tags: ["Relay", "Jawa Barat", "8 GI"],
     idText: {
@@ -468,7 +456,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     badge: "Instalasi",
     year: "2019",
     client: "PT. ABB Sakti Industri",
-    img: "/assets/generated/img-32ae3cdc287f6d2e.jpg",
+    img: "/assets/generated/img-55f1d0b21cf73983.jpg",
     ratio: "short",
     tags: ["Grounding", "IEC 61936"],
     idText: {
@@ -513,29 +501,6 @@ export const MITRA_LIST: MitraItem[] = [
   { name: "Krakatau Steel", img: "/assets/generated/img-6daf2323d3d96e6f.jpg" },
   { name: "Pertamina", img: "/assets/generated/img-d52538d0ec118e5c.jpg" },
   { name: "Pelindo", img: "/assets/generated/img-7368ab1369167b21.png" },
-];
-
-export const SEKTOR_LIST = [
-  {
-    id: { title: "Pembangkit Listrik", desc: "Instalasi dan komisioning sistem kelistrikan pembangkit termal, hidro, dan surya." },
-    en: { title: "Power Generation", desc: "Electrical installation and commissioning for thermal, hydro, and solar plants." },
-  },
-  {
-    id: { title: "Gardu Induk 70–500 kV", desc: "Ereksi bay, pengujian primer-sekunder, GIS, dan pemeliharaan gardu induk tegangan tinggi." },
-    en: { title: "70–500 kV Substations", desc: "Bay erection, primary-secondary testing, GIS, and high-voltage switchyard maintenance." },
-  },
-  {
-    id: { title: "Minyak, Gas & Petrokimia", desc: "Kelistrikan area berbahaya dan sistem PLTS hybrid berpenyimpanan baterai di stasiun terpencil." },
-    en: { title: "Oil, Gas & Petrochemical", desc: "Hazardous-area electrical systems and battery-backed solar hybrids for remote stations." },
-  },
-  {
-    id: { title: "Manufaktur & Kawasan Industri", desc: "Panel distribusi MV/LV, overhaul trafo 60 MVA, dan PLTS atap pabrik." },
-    en: { title: "Industrial Manufacturing", desc: "MV/LV switchgear, 60 MVA transformer overhauls, and factory rooftop solar." },
-  },
-  {
-    id: { title: "Utilitas & BUMN Strategis", desc: "Mitra pelaksana lapangan untuk PLN, Pertamina, Pelindo, dan kontraktor EPC global." },
-    en: { title: "Utilities & Strategic SOEs", desc: "Field execution partner for PLN, Pertamina, Pelindo, and global EPC contractors." },
-  },
 ];
 
 export const WILAYAH_PSH = [

@@ -127,6 +127,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import id.magflow.fieldops.util.BacaStruk
+import id.magflow.fieldops.util.Struk
 import java.io.File
 
 // ----------------------------------------------------------------------------- Reimburse
@@ -146,6 +148,28 @@ fun LayarReimburse() {
     var nominal by remember { mutableStateOf("") }
     var ket by remember { mutableStateOf("") }
     val struk = remember { androidx.compose.runtime.mutableStateListOf<File>() }
+    val ctx = LocalContext.current
+    val cakupan = rememberCoroutineScope()
+    val hariIni = Waktu.tanggalIso(w.sesi.waktuSekarang(), b.site?.zonaWaktu)
+    var tugasBaca by remember { mutableStateOf<Job?>(null) }
+    var terbaca by remember { mutableStateOf<Struk?>(null) }
+
+    // Hanya isian yang masih kosong atau berasal dari struk sebelumnya yang diganti; ketikan karyawan tidak disentuh.
+    fun isikan(s: Struk?) {
+        val lama = terbaca
+        if (nominal.isEmpty() || nominal == lama?.nominal?.toString()) nominal = s?.nominal?.toString().orEmpty()
+        if (tanggal == hariIni || tanggal == lama?.tanggal?.toString()) tanggal = s?.tanggal?.toString() ?: hariIni
+        if (kategori == null || kategori == lama?.kategori) kategori = s?.kategori
+        if (ket.isBlank() || ket == lama?.toko) ket = s?.toko.orEmpty()
+        terbaca = s
+    }
+    fun potret() = kamera.buka("Foto struk dengan jelas, tidak terlipat") { f ->
+        struk.add(f)
+        tugasBaca = cakupan.launch {
+            isikan(BacaStruk.baca(ctx, f, java.time.LocalDate.parse(hariIni)))
+            tugasBaca = null
+        }
+    }
 
     pengirim.idKlien?.let { id ->
         SuksesKiriman(id, "Reimburse diajukan", "${Waktu.rupiah(nominal.toLongOrNull() ?: 0)}, menunggu persetujuan", onSelesai = nav::kembali)
@@ -155,23 +179,30 @@ fun LayarReimburse() {
     if (baru) {
         val n = nominal.toLongOrNull()
         LayarGulir("Ajukan reimburse", kembali = { baru = false }, bawah = {
-            TombolTahan("Tahan untuk ajukan", aktif = kategori != null && n != null && n >= 1000 && ket.trim().length >= 3 && struk.isNotEmpty(), onSelesai = {
+            TombolTahan("Tahan untuk ajukan", aktif = kategori != null && n != null && n >= 1000 && ket.trim().length >= 3 && struk.isNotEmpty() && tugasBaca == null, onSelesai = {
                 pengirim.kirim("reimburse", "Reimburse ${Waktu.rupiah(n!!)}", buildJsonObject {
                     b.site?.projectId?.let { put("projectId", it) }
                     put("kategori", kategori!!); put("tanggal", tanggal); put("nominal", n); put("keterangan", ket.trim())
                 }, fotoTunggal = mapOf("strukPath" to struk.first()), folder = "reimburse")
             })
         }) {
-            DaftarPilih(KATEGORI_REIMBURSE, kategori, { kategori = it })
+            DeretFoto("Foto struk", struk, 1, onTambah = ::potret, onHapus = { tugasBaca?.cancel(); tugasBaca = null; isikan(null); struk.remove(it); it.delete() })
+            val s = terbaca
+            when {
+                tugasBaca != null -> Pesan("Membaca struk…")
+                s?.nominal != null -> Pesan("Terisi dari struk. Periksa nominal dan tanggalnya sebelum mengajukan.", Nada.AMAN)
+                s != null -> Pesan("Nominal di struk tidak terbaca jelas. Isi sendiri, atau foto ulang di tempat terang.", Nada.WASPADA)
+                struk.isEmpty() -> Text("Foto struk dulu, isian di bawah akan terisi sendiri.", style = MaterialTheme.typography.bodySmall, color = Warna.TeksSamar)
+            }
             IsianNominal(nominal, { nominal = it.take(9) })
+            DaftarPilih(KATEGORI_REIMBURSE, kategori, { kategori = it })
             IsianTanggal(tanggal, { tanggal = it }, "Tanggal pengeluaran")
             Isian(ket, { ket = it }, "Keterangan", petunjuk = "Contoh: Tol Cikampek ke Bandung")
-            DeretFoto("Foto struk", struk, 1, onTambah = { kamera.buka("Foto struk dengan jelas, tidak terlipat") { struk.add(it) } }, onHapus = { struk.remove(it); it.delete() })
         }
         return
     }
-    Layar("Reimburse", kembali = nav::kembali, bawah = { TombolUtama("Ajukan reimburse", onClick = { baru = true; kategori = null; nominal = ""; ket = ""; struk.clear() }) }) {
-        if (b.reimburseSaya.isEmpty()) item { Kosong("Belum ada pengajuan reimburse") }
+    Layar("Reimburse", kembali = nav::kembali, bawah = { TombolUtama("Foto struk", onClick = { baru = true; terbaca = null; kategori = null; tanggal = hariIni; nominal = ""; ket = ""; struk.clear(); potret() }) }) {
+        if (b.reimburseSaya.isEmpty()) item { Kosong("Belum ada reimburse", "Foto struknya, nominal dan tanggal terisi sendiri.") }
         items(b.reimburseSaya, key = { it.id }) { r ->
             Kartu {
                 Row(verticalAlignment = Alignment.CenterVertically) {

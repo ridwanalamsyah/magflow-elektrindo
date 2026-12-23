@@ -6,6 +6,10 @@ import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
 import { Kisah3D } from "./Kisah3D";
+import { Panah, TautanPanah } from "./Bagian";
+import { KartuPanduan } from "./HalamanInfo";
+import { FOTO_3D } from "./isi-layanan";
+import { PANDUAN } from "./isi-panduan";
 import { KabarLapangan } from "./IsiBerkala";
 import { PanduKebutuhan } from "./PanduKebutuhan";
 import { PetaProyek } from "./PetaProyek";
@@ -14,31 +18,37 @@ import type { IsiSitus, KontenSitus } from "@/lib/server/situs-konten";
 
 const SEKTOR_MARQUEE = [
   {
+    href: "/layanan/gardu-induk",
     img: "/assets/generated/img-13f06096ee3641a2.jpg",
     id: "Gardu Induk 70–500 kV",
     en: "70–500 kV Substations",
   },
   {
+    href: "/layanan/plts",
     img: "/assets/generated/img-69238ca7f2343e93.jpg",
     id: "PLTS Skala Utilitas",
     en: "Utility-Scale Solar PV",
   },
   {
+    href: "/layanan/instalasi-listrik",
     img: "/assets/generated/img-c5772c64764fdec8.jpg",
     id: "Panel MV/LV & Proteksi",
     en: "MV/LV Switchgear & Relays",
   },
   {
+    href: "/sektor#manufaktur",
     img: "/assets/generated/img-5272f6841272ec39.jpg",
     id: "Manufaktur & Kawasan Industri",
     en: "Industrial Manufacturing",
   },
   {
+    href: "/layanan/pemeliharaan",
     img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
     id: "Overhaul Trafo Daya",
     en: "Power Transformer Overhaul",
   },
   {
+    href: "/layanan/otomasi-gardu",
     img: "/assets/generated/img-347402af3b67d3ea.jpg",
     id: "SCADA & Otomasi Gardu",
     en: "SCADA & Substation Automation",
@@ -301,7 +311,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}
         <section id="intro" className="ant-section ant-mb scroll-mt-24 pt-16 sm:pt-24 lg:pt-32">
-          <div className="mb-10 grid items-start gap-5 sm:mb-[80px] sm:gap-8 lg:grid-cols-12">
+          <div className="mb-10 grid items-start gap-5 sm:mb-14 sm:gap-8 lg:grid-cols-12">
             <h2 data-muncul className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
                 <>
@@ -388,7 +398,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
 
               <div className="flex flex-1 flex-col gap-[16px] lg:flex-row">
                 <Link
-                  href="/layanan"
+                  href="/layanan/gardu-induk"
                   data-touch-card
                   className="ant-card-ice group flex flex-1 flex-col p-[24px] text-[#0B192F] lg:min-h-[300px]"
                 >
@@ -442,7 +452,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             3. SEAMLESS ON.ENERGY X-RAY 3D HARDWARE STAGE (Identical on Mobile & Desktop)
             ================================================================= */}
-        <Kisah3D isEn={isEn} />
+        <Kisah3D isEn={isEn} label={["Cara kami bekerja", "How we deliver"]} foto={FOTO_3D.gardu} />
 
         {/* =================================================================
             4. NOTCHED FLAGSHIP DEPLOYMENT — Dealt Moment #2 (GPU photo reveal)
@@ -503,8 +513,8 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                       : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
                   </p>
                   <div className="mt-6 sm:mt-[32px]">
-                    <AntoraBtn href="/proyek" variant="white-solid">
-                      {isEn ? "View project portfolio" : "Lihat Portofolio Proyek"}
+                    <AntoraBtn href="/proyek/cirata" variant="white-solid">
+                      {isEn ? "Read the story" : "Baca ceritanya"}
                     </AntoraBtn>
                   </div>
                 </div>
@@ -584,7 +594,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             6. "TERUJI DI BERBAGAI SEKTOR" (44px Mobile Tap-Safe Pill Controls)
             ================================================================= */}
         <section className="ant-mb">
-          <div className="ant-section mb-8 flex flex-wrap items-center justify-between gap-4 sm:mb-[104px]">
+          <div className="ant-section mb-8 flex flex-wrap items-center justify-between gap-4 sm:mb-14">
             <h2 data-muncul className="u-h3 text-[#0B192F] sm:w-8/12">
               {isEn ? "Built for Every Sector" : "Teruji di Berbagai Sektor"}
             </h2>
@@ -615,7 +625,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           {SEKTOR_MARQUEE.map((s) => (
             <Link
               key={s.id}
-              href="/layanan"
+              href={s.href}
               className="group w-[72vw] shrink-0 sm:w-[42vw] lg:w-[calc(25vw-6px)]"
             >
               <div className="mb-[16px] aspect-square w-full overflow-hidden rounded-[14px] bg-[#EBF3FC] outline-1 -outline-offset-1 outline-black/10">
@@ -642,7 +652,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           7. "DI LAPANGAN & GARDU INDUK" (3-Photo Field Collage + Film-Develop)
           ================================================================= */}
       <section className="ant-section ant-mb">
-        <div className="mb-12 grid grid-cols-12 items-start border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
+        <div className="mb-12 grid grid-cols-12 items-start border-t border-[#15499A]/16 pt-[24px] sm:mb-14">
           <h2 data-muncul className="u-h3 col-span-12 text-[#0B192F] sm:col-span-8 lg:col-span-7">
             {isEn ? (
               <>
@@ -706,7 +716,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           8. RECENT PROJECTS SLIDER
           ================================================================= */}
       <section className="ant-section ant-mb overflow-hidden">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#15499A]/16 pt-[24px] sm:mb-[104px]">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#15499A]/16 pt-[24px] sm:mb-14">
           <h2 data-muncul className="u-h3 text-[#0B192F]">{isEn ? "Selected Projects" : "Pekerjaan Terbaru"}</h2>
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:gap-6">
             <div className="flex items-center gap-[8px]">
@@ -771,16 +781,51 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         </div>
       </section>
 
+      {/* Jelajahi: dua halaman bergerak */}
+      <section className="ant-section ant-mb">
+        <h2 data-muncul className="u-h3 mb-10 max-w-[16ch] text-[#0B192F] sm:mb-14">
+          {isEn ? "See how power works" : "Lihat cara listrik bekerja"}
+        </h2>
+        <div className="grid gap-5 lg:grid-cols-12">
+          {[
+            { href: "/di-dalam-trafo", img: "/assets/jelajah-trafo.webp", j: isEn ? "Open up a transformer" : "Buka isi trafo", d: isEn ? "Scroll to lift the lid and see what is inside." : "Gulir untuk mengangkat tutupnya dan lihat isinya.", k: "lg:col-span-5" },
+            { href: "/perjalanan-listrik", img: "/assets/jelajah-perjalanan.webp", j: isEn ? "Follow the power" : "Ikuti perjalanan listrik", d: isEn ? "From the power plant to the machines in your factory." : "Dari pembangkit sampai mesin di pabrik Anda.", k: "lg:col-span-7" },
+          ].map((x) => (
+            <Link key={x.href} href={x.href} data-muncul className={`group relative isolate block h-[440px] overflow-hidden rounded-[18px] bg-[#0A1220] text-white sm:h-[560px] ${x.k}`}>
+              <img src={x.img} alt="" loading="lazy" className="ant-photo-zoom absolute inset-0 -z-20 h-full w-full object-cover" />
+              <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#071021] via-[#071021]/25 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-6 sm:p-9">
+                <span>
+                  <span className="block text-[28px] leading-[1.08] font-light tracking-[-0.015em] sm:text-[38px]">{x.j}</span>
+                  <span className="mt-2 block text-[16px] leading-[1.5] text-white/80">{x.d}</span>
+                </span>
+                <Panah className="mb-2 scale-150 transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <KabarLapangan kabar={kabar} />
 
       <PanduKebutuhan />
+
+      <section className="ant-section ant-mb">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4 sm:mb-14">
+          <h2 data-muncul className="u-h3 text-[#0B192F]">
+            {isEn ? "Useful guides" : "Panduan untuk Anda"}
+          </h2>
+          <TautanPanah href="/panduan">{isEn ? "All guides" : "Semua panduan"}</TautanPanah>
+        </div>
+        <KartuPanduan isi={PANDUAN.slice(0, 3)} />
+      </section>
 
       {/* =================================================================
           9. LOGO KLIEN
           ================================================================= */}
       <section id="verifikasi" className="ant-section ant-mb scroll-mt-20">
-        <div className="border-t border-[#15499A]/16 pt-16 sm:pt-[104px]">
-          <h3 className="u-pilat-15 mb-10 text-center text-[#15499A] sm:mb-[104px]">
+        <div className="border-t border-[#15499A]/16 pt-16 sm:pt-20">
+          <h3 className="u-pilat-15 mb-10 text-center text-[#15499A] sm:mb-14">
             {isEn
               ? "Trusted by Utilities, Global EPCs & Industrial Leaders"
               : "Dipercaya Utilitas Kelistrikan, EPC Global & Pemilik Industri"}

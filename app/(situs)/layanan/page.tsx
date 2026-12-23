@@ -8,6 +8,7 @@ import {
   ShellSitus,
 } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
+import { Panah } from "@/components/situs/Bagian";
 import { LAYANAN_LIST, TC_STEPS } from "@/components/situs/data";
 
 export default function HalamanLayanan() {
@@ -35,56 +36,24 @@ export default function HalamanLayanan() {
       </AntoraPageHeader>
 
       {/* 6 Layanan Utama */}
-      <section className="border-b border-[#15499A]/12 bg-white py-16 sm:py-24 lg:py-28">
+      <section className="bg-white py-16 sm:py-24 lg:py-28">
         <div className="ant-shell">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 sm:gap-y-16">
             {LAYANAN_LIST.map((item) => {
               const txt = isEn ? item.en : item.id;
-              const targetHref =
-                item.href === "#kalkulator-plts"
-                  ? "/kalkulator"
-                  : item.href.startsWith("/")
-                    ? item.href
-                    : "/kontak";
-              const isSolar = item.no === "04";
               return (
-                <div
-                  key={item.no}
-                  className={`group flex flex-col overflow-hidden rounded-[14px] border border-[#15499A]/14 transition-colors hover:border-[#15499A]/45 ${
-                    "bg-[#F7FAFE]"
-                  }`}
-                >
-                  <div className="aspect-[16/10] overflow-hidden border-b border-[#15499A]/14 bg-[#0B1A33]">
-                    <img
-                      src={item.img}
-                      alt={txt.judul}
-                      width={800}
-                      height={500}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
+                <Link key={item.no} href={item.href} data-muncul className="group block">
+                  <div className="overflow-hidden rounded-[14px] bg-[#0B1A33]">
+                    <img src={item.img} alt="" width={1000} height={640} loading="lazy" className="ant-photo-zoom aspect-[16/10] w-full object-cover" />
                   </div>
-                  <div className="flex flex-1 flex-col justify-between p-6">
+                  <div className="mt-5 flex items-start justify-between gap-6">
                     <div>
-                      <h2 className="u-pilat-20 text-[#0B192F]">{txt.judul}</h2>
-                      <p className="mt-3 text-[15px] leading-[1.55] text-[#243247]">
-                        {txt.deskripsi}
-                      </p>
+                      <h2 className="text-[24px] leading-[1.15] font-medium tracking-[-0.015em] text-[#0B192F] group-hover:text-[#15499A] sm:text-[30px]">{txt.judul}</h2>
+                      <p className="mt-2 max-w-[46ch] text-[16px] leading-[1.55] text-[#243247]">{txt.deskripsi}</p>
                     </div>
-                    <Link
-                      href={targetHref}
-                      className="mt-6 inline-flex min-h-[44px] items-center justify-between border-t border-[#15499A]/15 pt-4 text-[14px] font-medium text-[#15499A]"
-                    >
-                      <span>{txt.cta}</span>
-                      <span
-                        className="transition-transform group-hover:translate-x-1"
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
-                    </Link>
+                    <Panah className="mt-2.5 text-[#15499A] transition-transform duration-200 group-hover:translate-x-1" />
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -133,8 +102,8 @@ export default function HalamanLayanan() {
                 : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
             </p>
             <div className="pt-2">
-              <AntoraBtn href="/kalkulator" variant="solid-ink">
-                {isEn ? "Calculate your savings" : "Hitung penghematan Anda"}
+              <AntoraBtn href="/layanan/plts" variant="solid-ink">
+                {isEn ? "See our solar work" : "Lihat layanan PLTS"}
               </AntoraBtn>
             </div>
           </div>

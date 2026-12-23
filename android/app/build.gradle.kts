@@ -115,10 +115,10 @@ dependencies {
     implementation("androidx.camera:camera-view:$cameraX")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
-    // ML Kit lewat Google Play services: model diunduh sistem, APK tanpa pustaka native.
-    // Model ML Kit dibundel di APK: wajah & QR jalan di HP tanpa Google Play services.
+    // Model ML Kit dibundel di APK: wajah, QR, dan baca struk jalan tanpa sinyal dan tanpa Google Play services.
     implementation("com.google.mlkit:face-detection:16.1.7")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     val room = "2.6.1"
     implementation("androidx.room:room-runtime:$room")

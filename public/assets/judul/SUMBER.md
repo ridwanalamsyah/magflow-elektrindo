@@ -13,6 +13,14 @@ Semua foto dari Unsplash (https://unsplash.com), Unsplash License: boleh dipakai
 | karier.jpg | photo-1581091226825-a6a2a5aee158 |
 | unduhan.jpg | photo-1611365892117-00ac5ef43c90 |
 | aplikasi.jpg | photo-1517420704952-d9f39e95b43e |
+| gardu-induk.jpg | photo-1777734794648-2bd10e93f0b2 |
+| instalasi-listrik.jpg | photo-1780034766312-73825064806c |
+| pemeliharaan.jpg | photo-1509390144018-eeaf65052242 |
+| otomasi-gardu.jpg | photo-1639313521811-fdfb1c040ddb |
+| sektor-manufaktur.jpg | photo-1717386255773-1e3037c81788 |
+| sektor.jpg | photo-1647427060118-4911c9821b82 |
+| panduan.jpg | photo-1413882353314-73389f63b6fd |
+| tanya-jawab.jpg | photo-1555963966-b7ae5404b6ed |
 
 Foto kepala Panel Kantor (folder `panel/`):
 

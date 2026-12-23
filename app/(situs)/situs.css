@@ -237,13 +237,13 @@
 
   @media (min-width: 640px) {
     .ant-mb {
-      margin-bottom: 128px;
+      margin-bottom: 96px;
     }
   }
 
   @media (min-width: 1024px) {
     .ant-mb {
-      margin-bottom: 208px;
+      margin-bottom: 128px;
     }
   }
 
@@ -850,19 +850,29 @@
   transition: opacity 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.6s;
   pointer-events: none;
 }
-.kisah3d[data-bab="0"] .kisah3d-bab[data-i="0"],
-.kisah3d[data-bab="1"] .kisah3d-bab[data-i="1"],
-.kisah3d[data-bab="2"] .kisah3d-bab[data-i="2"] {
+.kisah3d .kisah3d-bab--aktif {
   opacity: 1;
   transform: none;
   filter: none;
   pointer-events: auto;
 }
-.kisah3d .kisah3d-garis { width: calc(var(--p, 0) * 100%); }
-.kisah3d .kisah3d-adegan { transform: scale(calc(1 + var(--p, 0) * 0.12)); transform-origin: 60% 50%; }
+.kisah3d .kisah3d-garis { width: 100%; transform: scaleX(var(--p, 0)); transform-origin: left; }
 @media (prefers-reduced-motion: reduce) {
-  .kisah3d .kisah3d-bab { transition: none; filter: none; }
-  .kisah3d .kisah3d-adegan { transform: none; }
+  .kisah3d .kisah3d-bab { transition: none; filter: none; transform: none; }
+}
+
+/* ---------- Perjalanan listrik: panorama bergeser ke samping mengikuti gulir ---------- */
+.jalan-pita { height: 110%; width: auto; transform: translate3d(calc(var(--p, 0) * (100vw - 100%)), 0, 0); will-change: transform; }
+@media (min-width: 1024px) { .jalan-pita { height: 114%; } }
+.jalan-arus { stroke-dasharray: 5 19; animation: jalan-arus 1.1s linear infinite; }
+@keyframes jalan-arus { to { stroke-dashoffset: -48; } }
+.jalan-baling { transform-box: fill-box; transform-origin: 50% 100%; animation: jalan-baling 9s linear infinite; }
+@keyframes jalan-baling { to { transform: rotate(360deg); } }
+.jalan-asap { animation: jalan-asap 6s ease-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes jalan-asap { 0% { opacity: 0; transform: translateY(14px) scale(0.7); } 30% { opacity: 0.55; } 100% { opacity: 0; transform: translate(34px, -70px) scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .jalan-arus, .jalan-baling { animation: none; }
+  .jalan-asap { animation: none; opacity: 0.3; }
 }
 
 /* ---------- Gaya ON.energy: hero tersemat + panel naik ---------- */
@@ -984,9 +994,7 @@
 .mf-tombol-kaca:hover { background: rgba(255, 255, 255, 0.2); }
 .mf-tombol-kaca:active { transform: scale(0.97); }
 .mf-kaca-panel {
-  background: rgba(10, 16, 30, 0.72);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-  backdrop-filter: blur(28px) saturate(170%);
+  background: #0f1728;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px -20px rgba(0, 0, 0, 0.6);
 }
 .mf-turun { opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms; }
@@ -1027,7 +1035,7 @@
 }
 .mf-nav--terang .mf-tombol-kaca:hover { background: rgba(11, 25, 47, 0.09); }
 .mf-nav--terang .mf-kaca-panel {
-  background: rgba(255, 255, 255, 0.9);
+  background: #fff;
   box-shadow: inset 0 0 0 1px rgba(11, 25, 47, 0.08), 0 24px 60px -24px rgba(11, 25, 47, 0.35);
 }
 .mf-nav--terang .mf-kaca-panel a { color: #0b192f; }
@@ -1137,11 +1145,13 @@
   .situs-magflow :is(.ant-button--white-outline, .ant-button--black-outline) :is(.ant-button-text, .ant-button-icon) { height: 56px; min-height: 56px; }
 }
 
-/* Peta proyek. Di layar lebar tampil utuh; di HP diperbesar ke daerah terpilih. */
-.mf-peta { --s: 1; --tx: 0; --ty: 0; }
-@media (max-width: 639px) { .mf-peta { --s: var(--zs); --tx: var(--zx); --ty: var(--zy); background: #f4f6f9; } }
-.mf-peta-darat { transform: translate(calc(var(--tx) * 1px), calc(var(--ty) * 1px)) scale(var(--s)); transition: transform 620ms cubic-bezier(0.4, 0, 0.1, 1); }
-.mf-peta-titik { cursor: pointer; transform: translate(calc((var(--x) * var(--s) + var(--tx)) * 1px), calc((var(--y) * var(--s) + var(--ty)) * 1px)); transition: transform 620ms cubic-bezier(0.4, 0, 0.1, 1); }
+/* Peta proyek: bisa digeser, dicubit, dan bergerak ke daerah terpilih. Gulir halaman tetap jalan di HP. */
+.mf-peta { background: #f1f4f9; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.mf-peta[data-seret] { cursor: grabbing; }
+.mf-peta-darat { transform-origin: 0 0; transition: transform 900ms cubic-bezier(0.45, 0, 0.15, 1); }
+.mf-peta-titik { cursor: pointer; transition: transform 900ms cubic-bezier(0.45, 0, 0.15, 1); }
+.mf-peta[data-seret] :is(.mf-peta-darat, .mf-peta-titik) { transition: none; }
+.mf-peta-nama { font-size: 13px; font-weight: 600; fill: #0b192f; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .mf-peta-inti { fill: #15499a; stroke: #fff; stroke-width: 1.5; transition: fill 160ms ease; }
 .mf-peta-cincin { fill: #d02f2a; opacity: 0; transition: opacity 160ms ease; }
 .mf-peta-titik[data-aktif] .mf-peta-inti { fill: #d02f2a; }

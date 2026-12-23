@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-import { TITIK_3D, type Mode3D, type TitikSpek3D } from "./data3d";
+import { BIDIKAN, TITIK_3D, type Mode3D, type TitikSpek3D } from "./data3d";
+
+import { bangunTrafo } from "./trafo3d";
 
 export { TITIK_3D, type Mode3D, type TitikSpek3D };
 
@@ -153,6 +155,10 @@ interface HasilBangun {
   garisXray: THREE.LineBasicMaterial[];
   pulsa: JalurPulsa[];
   animEkstra?: (t: number) => void;
+  /** Dipanggil dengan kemajuan gulir 0..1 pada mode latar. */
+  gulir?: (p: number) => void;
+  /** Menggeser posisi titik sentuh mengikuti bagian yang bergerak. */
+  titik?: (id: string, v: THREE.Vector3) => void;
 }
 
 /** 1) GARDU INDUK 500 kV & TRAFO DAYA X-RAY (Beranda & Layanan) */
@@ -167,13 +173,6 @@ function bangunGarduXray(): HasilBangun {
   const bajaGelap = new THREE.MeshStandardMaterial({ color: 0x1c2b45, metalness: 0.82, roughness: 0.28 });
   const bajaTerang = new THREE.MeshStandardMaterial({ color: 0xaab6c8, metalness: 0.86, roughness: 0.24 });
   const beton = new THREE.MeshStandardMaterial({ color: 0x162338, metalness: 0.2, roughness: 0.82 });
-  const tembaga = new THREE.MeshStandardMaterial({
-    color: 0xd97706,
-    emissive: 0x92400e,
-    emissiveIntensity: 0.45,
-    metalness: 0.88,
-    roughness: 0.2,
-  });
   const keramik = new THREE.MeshStandardMaterial({ color: 0xdbe7f8, metalness: 0.15, roughness: 0.22 });
   const biruKobalt = new THREE.MeshStandardMaterial({
     color: 0x15499a,
@@ -190,78 +189,11 @@ function bangunGarduXray(): HasilBangun {
   tambahGarisCad(padUtama, padUtama.geometry, 0x3b82f6, 0.35);
   g.add(padUtama);
 
-  // === TRAFO DAYA 500 kV X-RAY ===
-  const trafo = new THREE.Group();
-  trafo.position.set(-2.15, 0, 0.35);
-
-  const alasTrafo = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.24, 1.85), bajaGelap);
-  alasTrafo.position.y = 0.12;
-  tambahGarisCad(alasTrafo, alasTrafo.geometry, 0x60a5fa, 0.35);
-  trafo.add(alasTrafo);
-
-  // Inti besi & 3 kumparan tembaga HV/LV di dalam tangki (terlihat menembus X-Ray!)
-  const yokeBawah = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.16, 0.48), bajaTerang);
-  yokeBawah.position.set(0, 0.42, 0);
-  const yokeAtas = yokeBawah.clone();
-  yokeAtas.position.y = 1.62;
-  trafo.add(yokeBawah, yokeAtas);
-
-  for (let i = 0; i < 3; i++) {
-    const cx = -0.54 + i * 0.54;
-    const kumparan = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 1.06, 24), tembaga);
-    kumparan.position.set(cx, 1.02, 0);
-    // Cincin spacer isolasi presisi pada kumparan
-    for (let r = -2; r <= 2; r++) {
-      const cincin = new THREE.Mesh(new THREE.TorusGeometry(0.236, 0.012, 8, 24), keramik);
-      cincin.rotation.x = Math.PI / 2;
-      cincin.position.set(cx, 1.02 + r * 0.2, 0);
-      trafo.add(cincin);
-    }
-    trafo.add(kumparan);
-  }
-
-  // Dinding tangki luar X-Ray semi-transparan + garis CAD
-  const matTangkiXray = new THREE.MeshStandardMaterial({
-    color: 0x16325c,
-    metalness: 0.78,
-    roughness: 0.22,
-    transparent: true,
-    opacity: 0.2,
-    depthWrite: false,
-  });
-  cangkangXray.push(matTangkiXray);
-  const geomTangki = new THREE.BoxGeometry(2.12, 1.56, 1.44);
-  const tangki = new THREE.Mesh(geomTangki, matTangkiXray);
-  tangki.position.y = 1.02;
-  const garisTangki = tambahGarisCad(tangki, geomTangki, 0x7fb3ff, 0.72);
-  garisXray.push(garisTangki.material as THREE.LineBasicMaterial);
-  trafo.add(tangki);
-
-  // Bank sirip radiator pendingin di sisi depan & belakang
-  for (const sisiZ of [-0.88, 0.88]) {
-    for (let i = 0; i < 7; i++) {
-      const sirip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.24, 0.28), bajaGelap);
-      sirip.position.set(-0.84 + i * 0.28, 1.02, sisiZ);
-      tambahGarisCad(sirip, sirip.geometry, 0x60a5fa, 0.28);
-      trafo.add(sirip);
-    }
-  }
-
-  // Tangki konservator atas + pipa Buchholz
-  const konservator = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.55, 22), bajaTerang);
-  konservator.rotation.z = Math.PI / 2;
-  konservator.position.set(-0.1, 2.18, -0.48);
-  trafo.add(konservator);
-  const pipaBuchholz = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 10), bajaTerang);
-  pipaBuchholz.position.set(0.2, 1.92, -0.32);
-  pipaBuchholz.rotation.x = 0.35;
-  trafo.add(pipaBuchholz);
-
-  // 3 Bushing HV utama + 3 Bushing sekunder
-  for (let i = 0; i < 3; i++) {
-    trafo.add(isolatorShed(keramik, bajaTerang, -0.54 + i * 0.54, 1.8, 0.22, 0.92, 0));
-    trafo.add(isolatorShed(keramik, bajaTerang, -0.54 + i * 0.54, 1.8, -0.18, 0.55, 0));
-  }
+  // Trafo yang sama dengan halaman "Di dalam trafo"; isolatornya tepat di titik sambung kabel (jarak 0,54 m).
+  const mesinTrafo = bangunTrafo();
+  const trafo = mesinTrafo.grup;
+  trafo.scale.setScalar(0.635);
+  trafo.position.set(-2.02, 0, 0.3);
   g.add(trafo);
 
   // === BAY 3-FASA: PMT SF6, CT, & PMS ===
@@ -372,7 +304,7 @@ function bangunGarduXray(): HasilBangun {
         new THREE.Vector3(2.9, 1.92, zBay),
         new THREE.Vector3(1.35, 2.12, zBay),
         new THREE.Vector3(-0.25, 1.72, zBay),
-        new THREE.Vector3(xBushing, 2.78, 0.57),
+        new THREE.Vector3(xBushing, 2.56, 0.66),
       ],
       0xffffff,
       0x60a5fa,
@@ -397,7 +329,7 @@ function bangunGarduXray(): HasilBangun {
     2,
   );
 
-  return { grup: g, cangkangXray, garisXray, pulsa };
+  return { grup: g, cangkangXray, garisXray, pulsa, animEkstra: mesinTrafo.animEkstra };
 }
 
 /** 2) KABINET MULTI-BAY PROTEKSI X-RAY ALA ON.ENERGY & INJEKSI OMICRON CMC 356 (/tc & /layanan) */
@@ -573,6 +505,28 @@ function bangunRelayOnEnergy(): HasilBangun {
   };
 }
 
+/** Pola sel panel surya: petak biru tua dengan garis perak tipis. */
+function teksturSelSurya() {
+  const c = document.createElement("canvas");
+  c.width = 192;
+  c.height = 256;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#6f8fc2";
+  x.fillRect(0, 0, 192, 256);
+  for (let b = 0; b < 8; b++)
+    for (let k = 0; k < 6; k++) {
+      x.fillStyle = (b + k) % 2 ? "#143670" : "#183f80";
+      x.fillRect(4 + k * 31, 4 + b * 31, 28.5, 28.5);
+      x.fillStyle = "rgba(150,180,225,0.4)";
+      x.fillRect(13 + k * 31, 4 + b * 31, 1, 28.5);
+      x.fillRect(22 + k * 31, 4 + b * 31, 1, 28.5);
+    }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 /** 3) PLTS TERAPUNG & INDUSTRI 145 MWac + SKID INVERTER MV X-RAY (/layanan) */
 function bangunPltsXray(): HasilBangun {
   const g = new THREE.Group();
@@ -587,8 +541,8 @@ function bangunPltsXray(): HasilBangun {
     new THREE.CircleGeometry(11.5, 64),
     new THREE.MeshStandardMaterial({
       color: 0x0a2246,
-      roughness: 0.16,
-      metalness: 0.72,
+      roughness: 0.55,
+      metalness: 0.15,
       transparent: true,
       opacity: 0.86,
     }),
@@ -599,11 +553,12 @@ function bangunPltsXray(): HasilBangun {
 
   const hdpe = new THREE.MeshStandardMaterial({ color: 0x1e3354, roughness: 0.55, metalness: 0.35 });
   const selPv = new THREE.MeshStandardMaterial({
-    color: 0x0f2c5c,
-    emissive: 0x0b2552,
+    map: teksturSelSurya(),
+    color: 0xffffff,
+    emissive: 0x0c2a66,
     emissiveIntensity: 0.35,
-    roughness: 0.16,
-    metalness: 0.78,
+    roughness: 0.42,
+    metalness: 0.12,
   });
   const bingkaiAlu = new THREE.MeshStandardMaterial({ color: 0xb8c4d6, metalness: 0.88, roughness: 0.22 });
   const tembaga = new THREE.MeshStandardMaterial({
@@ -744,12 +699,14 @@ const PEMBANGUN: Record<Mode3D, () => HasilBangun> = {
   gardu: bangunGarduXray,
   plts: bangunPltsXray,
   relay: bangunRelayOnEnergy,
+  trafo: bangunTrafo,
 };
 
 const KAMERA: Record<Mode3D, { pos: [number, number, number]; target: [number, number, number] }> = {
   gardu: { pos: [8.4, 5.4, 8.8], target: [0.35, 1.45, -0.15] },
   plts: { pos: [7.6, 5.1, 8.2], target: [0.1, 0.45, 0.3] },
   relay: { pos: [5.9, 3.3, 6.8], target: [0.15, 1.45, 0.05] },
+  trafo: { pos: [5.2, 3.2, 7.4], target: [0, 1.5, 0] },
 };
 
 function buangGrup(obj: THREE.Object3D) {
@@ -757,6 +714,7 @@ function buangGrup(obj: THREE.Object3D) {
     const m = o as THREE.Mesh;
     m.geometry?.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+    if (mat && !Array.isArray(mat)) (mat as THREE.MeshStandardMaterial).map?.dispose();
     if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
     else mat?.dispose();
   });
@@ -773,6 +731,8 @@ export interface Adegan3DProps {
   polos?: boolean;
   /** Pada mode latar: tampilkan titik kecil yang bisa disentuh. */
   titikAwam?: boolean;
+  /** Foto pengganti bila perangkat tidak mendukung 3D. */
+  fotoCadangan?: string;
 }
 
 /**
@@ -790,6 +750,7 @@ export default function Adegan3D({
   onPilih,
   polos = false,
   titikAwam = false,
+  fotoCadangan,
 }: Adegan3DProps) {
   const wadahRef = useRef<HTMLDivElement | null>(null);
   const titikRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -828,7 +789,7 @@ export default function Adegan3D({
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
+    renderer.toneMappingExposure = polos ? 1.55 : 1.16;
     renderer.domElement.className = "block h-full w-full select-none";
     renderer.domElement.style.touchAction = orbitSentuh ? "none" : "pan-y";
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -854,6 +815,9 @@ export default function Adegan3D({
       const pad = hasilBangun.grup.getObjectByName("pad-pondasi");
       if (pad) pad.visible = false;
       scene.fog = new THREE.Fog(0x000000, 9, 22);
+      const lampuDepan = new THREE.DirectionalLight(0xdbe9ff, 1.3);
+      lampuDepan.position.set(2, 4, 10);
+      scene.add(lampuDepan);
     }
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 90);
@@ -893,6 +857,8 @@ export default function Adegan3D({
     let jarakResponsif = jarakDasar;
     let jarakTujuan = jarakDasar;
     let sedangFokusTitik = false;
+    let bidikanAwal = true;
+    const tenang = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
     // Sudut dasar kamera untuk koreografi scroll + auto-orbit halus di HP & desktop
     const offsetAwal = new THREE.Vector3(...awal.pos).sub(new THREE.Vector3(...awal.target));
@@ -954,6 +920,13 @@ export default function Adegan3D({
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      if (polos) {
+        // HP: model menempati separuh atas layar karena teks berada di bawah. Sudut pandang dilebarkan agar tidak terpotong.
+        const tegak = camera.aspect < 0.9;
+        camera.fov = tegak ? 46 : 36;
+        if (tegak) camera.setViewOffset(w, h, 0, h * 0.17, w, h);
+        else camera.setViewOffset(w, h, -w * 0.13, -h * 0.03, w, h); // teks di kiri, model di kanan
+      }
       camera.updateProjectionMatrix();
       // Pastikan seluruh panggung 3D utuh & proporsional pada layar HP 360px–430px maupun desktop 1440px
       const skalaSempit = camera.aspect < 1.15 ? THREE.MathUtils.clamp(1.24 / Math.max(0.68, camera.aspect), 1.04, 1.48) : 1;
@@ -1006,8 +979,33 @@ export default function Adegan3D({
       // 3. Kamera mengikuti target, scroll halaman, & auto-orbit halus (identik di HP & desktop)
       controls.target.lerp(targetFokus, 0.09);
 
-      if (!sedangDrag && kini > jedaOtomatisSampai) {
-        azimutAuto += dt * (sedangFokusTitik ? 0.08 : polos ? 0.06 : 0.19);
+      if (polos) {
+        azimutAuto += dt * 0.35;
+        const p = progresScroll / 3.4 + 0.5;
+        hasilBangun.gulir?.(p);
+        const b = BIDIKAN[mode];
+        const f = p * (b.length - 1);
+        const i = Math.min(b.length - 2, Math.floor(f));
+        const u = THREE.MathUtils.smoothstep(f - i, 0.15, 0.85);
+        const antara = (k: "lebar" | "tinggi" | "putar" | "naik") => THREE.MathUtils.lerp(b[i][k], b[i + 1][k], u);
+        if (!sedangFokusTitik) targetFokus.set(...b[i].pusat).lerp(vektorArah.set(...b[i + 1].pusat), u);
+        // Jarak dihitung dari lebar dan tinggi yang harus muat, jadi pas di HP maupun layar lebar.
+        const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const ruang = camera.aspect < 0.9 ? 0.5 : 0.7;
+        const jarak = Math.max(antara("lebar") / (2 * tv * camera.aspect * (camera.aspect < 0.9 ? 1 : 0.72)), antara("tinggi") / (2 * tv * ruang)) * (sedangFokusTitik ? 0.8 : 1);
+        const sf = new THREE.Spherical().setFromVector3(vektorArah.copy(camera.position).sub(controls.target));
+        const lekas = bidikanAwal ? 1 : 0.09;
+        bidikanAwal = false;
+        if (lekas === 1) controls.target.copy(targetFokus);
+        sf.theta += (antara("putar") + (tenang ? 0 : Math.sin(azimutAuto) * 0.12) - sf.theta) * lekas;
+        sf.phi += (Math.PI / 2 - antara("naik") - sf.phi) * lekas;
+        sf.radius += (jarak - sf.radius) * lekas;
+        camera.position.setFromSpherical(sf).add(controls.target);
+        const kabut = scene.fog as THREE.Fog;
+        kabut.near = sf.radius * 1.05;
+        kabut.far = sf.radius * 2.4 + 4;
+      } else if (!sedangDrag && kini > jedaOtomatisSampai) {
+        azimutAuto += dt * (sedangFokusTitik ? 0.08 : 0.19);
         const thetaTarget = sferisDasar.theta + progresScroll * 0.62 + Math.sin(azimutAuto) * 0.28;
         const phiTarget = THREE.MathUtils.clamp(
           sferisDasar.phi - progresScroll * 0.14,
@@ -1018,9 +1016,7 @@ export default function Adegan3D({
         const sfKini = new THREE.Spherical().setFromVector3(vektorArah);
         sfKini.theta += (thetaTarget - sfKini.theta) * 0.06;
         sfKini.phi += (phiTarget - sfKini.phi) * 0.06;
-        // Mode latar: kamera mulai dekat lalu mundur memperlihatkan seluruh gardu seiring gulir.
-        const jarakAkhir = polos ? jarakTujuan * (0.62 + (progresScroll / 3.4 + 0.5) * 0.7) : jarakTujuan;
-        sfKini.radius += (jarakAkhir - sfKini.radius) * 0.08;
+        sfKini.radius += (jarakTujuan - sfKini.radius) * 0.08;
         vektorArah.setFromSpherical(sfKini);
         camera.position.copy(controls.target).add(vektorArah);
       } else {
@@ -1032,7 +1028,8 @@ export default function Adegan3D({
         }
       }
 
-      controls.update();
+      if (polos) camera.lookAt(controls.target);
+      else controls.update();
       renderer.render(scene, camera);
 
       // 4. Proyeksi pin hotspot 3D ke koordinat layar
@@ -1041,7 +1038,9 @@ export default function Adegan3D({
       TITIK_3D[mode].forEach((t, i) => {
         const el = titikRef.current[i];
         if (!el) return;
-        proyeksi.set(...t.pos).project(camera);
+        proyeksi.set(...t.pos);
+        hasilBangun.titik?.(t.id, proyeksi);
+        proyeksi.project(camera);
         const dalamLayar = proyeksi.z < 1 && proyeksi.x > -0.94 && proyeksi.x < 0.94 && proyeksi.y > -0.92 && proyeksi.y < 0.92;
         const sx = ((proyeksi.x + 1) / 2) * w;
         const sy = ((1 - proyeksi.y) / 2) * h;
@@ -1105,6 +1104,10 @@ export default function Adegan3D({
     apiRef.current?.fokus(t ? t.pos : null);
   }, [aktifId, daftar]);
 
+  if (gagal && fotoCadangan) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={fotoCadangan} alt="" className="h-full w-full object-cover opacity-60" />;
+  }
   if (gagal) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-xs text-white/60">

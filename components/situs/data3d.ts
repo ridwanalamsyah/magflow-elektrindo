@@ -1,4 +1,37 @@
-export type Mode3D = "gardu" | "plts" | "relay";
+export type Mode3D = "gardu" | "plts" | "relay" | "trafo";
+
+/** Satu bidikan kamera per bab cerita: titik pusat, ukuran yang harus muat, serta sudut putar dan naik (radian). */
+export interface Bidikan {
+  pusat: [number, number, number];
+  lebar: number;
+  tinggi: number;
+  putar: number;
+  naik: number;
+}
+
+export const BIDIKAN: Record<Mode3D, Bidikan[]> = {
+  gardu: [
+    { pusat: [-1.95, 1.35, 0.3], lebar: 4.2, tinggi: 3.5, putar: 0.55, naik: 0.3 },
+    { pusat: [1.2, 1.35, 1.6], lebar: 5, tinggi: 3.4, putar: 0.3, naik: 0.26 },
+    { pusat: [0.35, 1.9, -0.3], lebar: 10.4, tinggi: 6, putar: 0.72, naik: 0.42 },
+  ],
+  relay: [
+    { pusat: [-0.85, 1.55, -0.5], lebar: 5.9, tinggi: 4, putar: 0.35, naik: 0.16 },
+    { pusat: [1.6, 1.15, 0.9], lebar: 4.2, tinggi: 3.2, putar: 0.62, naik: 0.42 },
+    { pusat: [0.2, 1.5, 0.1], lebar: 6.6, tinggi: 4.4, putar: 0.7, naik: 0.32 },
+  ],
+  plts: [
+    { pusat: [-1, 0.4, -0.2], lebar: 6.2, tinggi: 3.6, putar: 0.35, naik: 0.5 },
+    { pusat: [3.3, 0.75, 1.4], lebar: 3.4, tinggi: 2.6, putar: 0.7, naik: 0.32 },
+    { pusat: [0.4, 0.4, 0.3], lebar: 9.6, tinggi: 5, putar: 0.62, naik: 0.62 },
+  ],
+  trafo: [
+    { pusat: [0, 1.75, 0], lebar: 5.5, tinggi: 4.4, putar: 0.6, naik: 0.2 },
+    { pusat: [0, 2.6, 0], lebar: 6.9, tinggi: 6.6, putar: 0.42, naik: 0.2 },
+    { pusat: [0, 1.95, 0], lebar: 6.1, tinggi: 5.2, putar: 0.16, naik: 0.12 },
+    { pusat: [0, 1.75, 0], lebar: 5.8, tinggi: 4.6, putar: -0.55, naik: 0.26 },
+  ],
+};
 
 export interface TitikSpek3D {
   id: string;
@@ -11,39 +44,6 @@ export interface TitikSpek3D {
   /** Nama dan penjelasan sehari-hari untuk pengunjung umum. */
   awam?: { nama: [string, string]; isi: [string, string] };
 }
-
-export const LABEL_MODE_3D: Record<
-  Mode3D,
-  { id: string; en: string; kode: string; sub: [string, string] }
-> = {
-  gardu: {
-    id: "Gardu 500 kV",
-    en: "500 kV Switchyard",
-    kode: "EHV-500KV",
-    sub: [
-      "Bay Trafo Daya, PMT SF6 3-Fasa & Proteksi IEC 61850",
-      "Power Transformer Bay, 3-Phase SF6 Breaker & IEC 61850 Relay",
-    ],
-  },
-  plts: {
-    id: "PLTS 145 MWac",
-    en: "145 MWac Solar",
-    kode: "FPV-145MW",
-    sub: [
-      "Matriks Surya Terapung, Skid Inverter Sentral & Feeder MV",
-      "Floating PV Matrix, Central Inverter Skid & MV Export Feeder",
-    ],
-  },
-  relay: {
-    id: "Proteksi Relay",
-    en: "Protection Rack",
-    kode: "IED-61850",
-    sub: [
-      "Rak Switchgear Multi-Bay X-Ray & Injeksi 6-Fasa CMC 356",
-      "Multi-Bay X-Ray Switchgear Rack & 6-Phase CMC 356 Injection",
-    ],
-  },
-};
 
 export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
   gardu: [
@@ -103,6 +103,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
   relay: [
     {
       id: "diff",
+      awam: { nama: ["Pelindung trafo", "Transformer protection"], isi: ["Membandingkan arus yang masuk dan keluar trafo. Begitu tidak sama, listrik diputus dalam sekejap.", "Compares the current going in and out of the transformer. The moment they differ, power is cut."] },
       kode: "RAK-01 · ANSI 87T",
       pos: [-2.15, 2.1, -0.45],
       judul: ["Proteksi Diferensial Trafo", "Transformer Differential 87T"],
@@ -115,6 +116,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "dist",
+      awam: { nama: ["Pelindung saluran", "Line protection"], isi: ["Memperkirakan letak gangguan di jaringan, lalu memutus bagian yang bermasalah saja.", "Estimates where a fault is on the line, then disconnects only the affected part."] },
       kode: "RAK-02 · ANSI 21",
       pos: [-0.85, 2.35, -0.45],
       judul: ["Relay Jarak Z1/Z2 & Teleproteksi", "Distance Z1/Z2 & Teleprotection"],
@@ -127,6 +129,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "cmc",
+      awam: { nama: ["Alat uji", "Test set"], isi: ["Meniru kondisi gangguan dengan arus kecil yang aman, untuk memastikan pelindung bekerja benar.", "Imitates a fault with a small, safe current to prove the protection reacts correctly."] },
       kode: "INJ-03 · CMC 356",
       pos: [2.35, 1.25, 1.35],
       judul: ["Injeksi Sekunder 6-Fasa", "6-Phase Secondary Injection"],
@@ -139,6 +142,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "goose",
+      awam: { nama: ["Jalur perintah", "Trip signal"], isi: ["Lewat jalur ini perintah putus dikirim dari pelindung ke pemutus listrik.", "This is the path the trip command takes from the protection to the breaker."] },
       kode: "BUS-04 · QR-VERIF",
       pos: [0.55, 1.75, -0.45],
       judul: ["Busbar Internal & Arsip QR", "Internal Bus & QR Dossier"],
@@ -153,6 +157,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
   plts: [
     {
       id: "modul",
+      awam: { nama: ["Panel surya", "Solar panels"], isi: ["Mengubah cahaya matahari menjadi listrik arus searah. Tidak ada bagian yang bergerak.", "Turn sunlight into direct-current electricity. There are no moving parts."] },
       kode: "PV-01 · ARRAY",
       pos: [-1.4, 0.9, -0.6],
       judul: ["Matriks Modul Surya Bifacial", "Bifacial Solar PV Matrix"],
@@ -165,6 +170,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "skid",
+      awam: { nama: ["Inverter dan trafo", "Inverter and transformer"], isi: ["Mengubah listrik panel menjadi listrik yang bisa dipakai pabrik, lalu menaikkan tegangannya.", "Converts panel output into power your plant can use, then steps up the voltage."] },
       kode: "INV-02 · MV SKID",
       pos: [3.25, 1.35, 1.35],
       judul: ["Skid Inverter Sentral & Trafo MV", "Central Inverter & MV Skid"],
@@ -177,6 +183,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "apung",
+      awam: { nama: ["Pelampung", "Floats"], isi: ["Menahan panel di atas air. Untuk atap pabrik, bagian ini diganti rangka penyangga.", "Hold the panels on water. On a factory roof, this part is a mounting frame instead."] },
       kode: "FLT-03 · HDPE",
       pos: [-3.2, 0.35, 2.1],
       judul: ["Struktur Apung & Tambatan", "HDPE Floats & Mooring"],
@@ -189,6 +196,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "ekspor",
+      awam: { nama: ["Kabel ke jaringan", "Cable to the grid"], isi: ["Menyalurkan listrik dari panel ke jaringan atau langsung ke fasilitas Anda.", "Carries power from the array to the grid or straight to your facility."] },
       kode: "EXP-04 · 150 kV",
       pos: [1.1, 0.45, 2.65],
       judul: ["Feeder Ekspor & Interkoneksi", "Export Feeder & Grid Tie"],
@@ -198,6 +206,37 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
         "Pengujian ketahanan kabel ekspor bawah air/tanah menuju switchyard gardu induk interkoneksi PLN.",
         "Subsea/underground MV export cable VLF withstand testing into the utility interconnection switchyard.",
       ],
+    },
+  ],  trafo: [
+    {
+      id: "isolator",
+      kode: "",
+      pos: [-1.05, 3.4, 0.5],
+      judul: ["Isolator", "Bushing"],
+      metrik: ["", ""],
+      alat: "",
+      isi: ["", ""],
+      awam: { nama: ["Isolator", "Bushing"], isi: ["Jalan masuk kabel bertegangan tinggi. Piringannya menjaga listrik tidak melompat ke badan trafo.", "The way in for the high-voltage cable. The discs keep electricity from jumping to the tank."] },
+    },
+    {
+      id: "sirip",
+      kode: "",
+      pos: [2.05, 1.5, 0.6],
+      judul: ["Sirip pendingin", "Radiator"],
+      metrik: ["", ""],
+      alat: "",
+      isi: ["", ""],
+      awam: { nama: ["Sirip pendingin", "Radiator"], isi: ["Minyak panas lewat di sini dan didinginkan udara, dibantu kipas saat beban tinggi.", "Hot oil passes through here and is cooled by air, with fans helping at high load."] },
+    },
+    {
+      id: "konservator",
+      kode: "",
+      pos: [1.25, 3.5, 0.3],
+      judul: ["Tangki cadangan minyak", "Conservator"],
+      metrik: ["", ""],
+      alat: "",
+      isi: ["", ""],
+      awam: { nama: ["Tangki cadangan minyak", "Oil conservator"], isi: ["Minyak memuai saat panas. Tangki kecil ini memberinya ruang supaya tangki utama selalu penuh.", "Oil expands when hot. This small tank gives it room so the main tank always stays full."] },
     },
   ],
 };

@@ -71,7 +71,7 @@ fun lapisanKamera(p: PengambilFoto, watermark: Boolean = true): Boolean {
         Box(Modifier.fillMaxSize().background(Warna.Navy), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(color = Color.White)
-                Text("Memberi cap waktu & lokasi…", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                Text(if (watermark) "Memberi cap waktu & lokasi…" else "Menyiapkan foto…", color = Color.White, style = MaterialTheme.typography.bodyMedium)
             }
         }
         return true

@@ -28,14 +28,14 @@ export const LAYANAN: IsiLayanan[] = [
     foto: "/assets/judul/gardu-induk.jpg",
     kartu: "/assets/generated/img-13f06096ee3641a2.jpg",
     nama: ["Gardu induk", "Substations"],
-    judul: ["Gardu induk, dari lahan kosong sampai menyala.", "Substations, from bare ground to switch-on."],
-    ringkas: ["Pembangunan dan perluasan gardu 70 sampai 500 kV untuk PLN dan kawasan industri.", "Building and extending 70 to 500 kV substations for PLN and industrial estates."],
+    judul: ["Gardu induk, dibangun tuntas sampai beroperasi.", "Substations, from bare ground to switch-on."],
+    ringkas: ["Pembangunan dan perluasan gardu 70 sampai 500 kV, ditangani satu tim dari perencanaan hingga serah terima.", "Building and extending 70 to 500 kV substations for PLN and industrial estates."],
     prospek: "Gardu Induk",
     mode: "gardu",
     bab: [
-      { t: ["Trafo, jantungnya gardu", "The transformer, heart of the site"], d: ["Menurunkan tegangan tinggi supaya bisa dipakai kota dan pabrik. Pemasangannya butuh pondasi, alat angkat, dan perhitungan yang tepat.", "Steps high voltage down for cities and factories. Installing one takes sound foundations, lifting gear and careful planning."] },
-      { t: ["Pemutus, pengamannya", "The breaker, its safeguard"], d: ["Saat terjadi gangguan, bagian ini memutus listrik sebelum merusak peralatan lain.", "When something goes wrong, this cuts the power before other equipment is damaged."] },
-      { t: ["Semuanya terhubung", "All of it connected"], d: ["Struktur baja, kabel, pembumian, dan panel kendali dirangkai menjadi satu gardu yang siap diuji.", "Steelwork, cables, earthing and control panels come together as one substation, ready for testing."] },
+      { t: ["Trafo, inti sebuah gardu", "The transformer, core of the substation"], d: ["Menurunkan tegangan tinggi supaya bisa dipakai kota dan pabrik. Pemasangannya butuh pondasi, alat angkat, dan perhitungan yang tepat.", "Steps high voltage down for cities and factories. Installing one takes sound foundations, lifting gear and careful planning."] },
+      { t: ["Pemutus, pengaman utama", "The breaker, its safeguard"], d: ["Saat terjadi gangguan, bagian ini memutus listrik sebelum merusak peralatan lain.", "When something goes wrong, this cuts the power before other equipment is damaged."] },
+      { t: ["Terhubung sebagai satu sistem", "All of it connected"], d: ["Struktur baja, kabel, pembumian, dan panel kendali dirangkai menjadi satu gardu yang siap diuji.", "Steelwork, cables, earthing and control panels come together as one substation, ready for testing."] },
     ],
     cocok: [
       ["Kawasan industri yang membutuhkan daya besar dari jaringan tegangan tinggi", "Industrial estates that need large amounts of power from the high-voltage grid"],
@@ -66,18 +66,18 @@ export const LAYANAN: IsiLayanan[] = [
     foto: "/assets/judul/instalasi-listrik.jpg",
     kartu: "/assets/generated/img-c5772c64764fdec8.jpg",
     nama: ["Instalasi listrik", "Electrical installation"],
-    judul: ["Instalasi yang rapi, mudah dirawat, dan aman.", "Neat installations that are safe and easy to maintain."],
-    ringkas: ["Panel, kabel, dan sistem kelistrikan untuk pabrik, gedung, dan fasilitas industri.", "Panels, cabling and power systems for factories, buildings and industrial sites."],
+    judul: ["Instalasi listrik yang menjaga produksi tetap berjalan.", "Neat installations that are safe and easy to maintain."],
+    ringkas: ["Panel, kabel, dan sistem kelistrikan untuk pabrik, gedung, dan fasilitas industri. Rapi, aman, dan mudah dirawat.", "Panels, cabling and power systems for factories, buildings and industrial sites."],
     prospek: "Instalasi",
     mode: "relay",
     bab: [
       { t: ["Panel sebagai pusat pembagi", "The panel shares out the power"], d: ["Listrik masuk ke sini, dibagi ke setiap mesin dan ruangan, dan dijaga agar tidak kelebihan beban.", "Power arrives here, is shared between machines and rooms, and is guarded against overload."] },
       { t: ["Setiap jalur diperiksa", "Every circuit is checked"], d: ["Sambungan, urutan kabel, dan pengamannya diuji sebelum panel ditutup.", "Joints, wiring order and protection are tested before the panel is closed."] },
-      { t: ["Siap dipakai, siap dirawat", "Ready to run, easy to maintain"], d: ["Kabel diberi label dan gambar akhirnya diserahkan, jadi teknisi Anda tahu isi setiap jalur.", "Cables are labelled and final drawings handed over, so your technicians know every circuit."] },
+      { t: ["Siap beroperasi, mudah dirawat", "Ready to run, easy to maintain"], d: ["Setiap kabel berlabel dan gambar akhir diserahkan, sehingga teknisi Anda dapat merawatnya dengan cepat.", "Cables are labelled and final drawings handed over, so your technicians know every circuit."] },
     ],
     cocok: [
       ["Pabrik baru atau pabrik yang menambah lini produksi", "New factories, or plants adding a production line"],
-      ["Gedung yang panelnya sudah tua atau sering turun", "Buildings with ageing panels or frequent trips"],
+      ["Gedung dengan panel lama atau pengaman yang sering bekerja", "Buildings with ageing panels or frequent trips"],
       ["Penarikan kabel tegangan menengah antar gedung", "Medium-voltage cable runs between buildings"],
     ],
     lingkup: [
@@ -104,13 +104,13 @@ export const LAYANAN: IsiLayanan[] = [
     foto: "/assets/judul/kalkulator.jpg",
     kartu: "/assets/generated/img-5272f6841272ec39.jpg",
     nama: ["Tenaga surya (PLTS)", "Solar power"],
-    judul: ["Atap pabrik Anda bisa ikut membayar tagihan.", "Let your factory roof help pay the bill."],
-    ringkas: ["PLTS atap, terapung, dan gabungan dengan genset, dari perencanaan sampai perawatan.", "Rooftop, floating and diesel-hybrid solar, from planning to maintenance."],
+    judul: ["Tekan biaya listrik dari atap pabrik Anda.", "Cut energy costs from your factory roof."],
+    ringkas: ["PLTS atap, terapung, dan hibrida dengan genset. Dirancang sesuai pola pemakaian Anda, dirawat setelah beroperasi.", "Rooftop, floating and diesel-hybrid solar, from planning to maintenance."],
     prospek: "PLTS",
     mode: "plts",
     bab: [
-      { t: ["Matahari menjadi listrik", "Sunlight becomes electricity"], d: ["Panel bekerja diam-diam sepanjang siang, tepat ketika mesin pabrik paling banyak dipakai.", "Panels work silently through the day, just when factory machines are busiest."] },
-      { t: ["Diubah agar bisa dipakai", "Converted for use"], d: ["Inverter mengubah listrik panel menjadi listrik yang sama dengan yang dipakai mesin Anda.", "Inverters turn panel output into the same kind of power your machines use."] },
+      { t: ["Listrik dari atap Anda", "Sunlight becomes electricity"], d: ["Panel berproduksi sepanjang siang, tepat saat kebutuhan listrik pabrik paling tinggi.", "Panels work silently through the day, just when factory machines are busiest."] },
+      { t: ["Siap dipakai mesin Anda", "Converted for use"], d: ["Inverter menyelaraskan listrik dari panel dengan jaringan di fasilitas Anda.", "Inverters turn panel output into the same kind of power your machines use."] },
       { t: ["Langsung ke fasilitas Anda", "Straight to your facility"], d: ["Listrik matahari dipakai lebih dulu, dan sisanya tetap diambil dari jaringan.", "Solar power is used first, and the rest still comes from the grid."] },
     ],
     cocok: [
@@ -142,18 +142,18 @@ export const LAYANAN: IsiLayanan[] = [
     foto: "/assets/judul/pemeliharaan.jpg",
     kartu: "/assets/generated/img-95ea868c93ba0fbe.jpg",
     nama: ["Pemeliharaan", "Maintenance"],
-    judul: ["Lebih murah dirawat daripada padam mendadak.", "Care costs less than a sudden outage."],
-    ringkas: ["Perawatan berkala dan perbaikan besar untuk trafo, panel, proteksi, dan PLTS.", "Scheduled care and major repairs for transformers, panels, protection and solar."],
+    judul: ["Cegah gangguan sebelum menghentikan produksi.", "Care costs less than a sudden outage."],
+    ringkas: ["Perawatan berkala dan perbaikan besar untuk trafo, panel, proteksi, dan PLTS, dengan jadwal yang mengikuti operasi Anda.", "Scheduled care and major repairs for transformers, panels, protection and solar."],
     prospek: "Pemeliharaan",
     mode: "trafo",
     bab: [
-      { t: ["Dari luar terlihat baik", "Looks fine from outside"], d: ["Banyak gangguan trafo tidak kelihatan dari luar. Karena itu pemeriksaan tidak cukup dengan melihat.", "Many transformer problems can't be seen from outside, so looking is not enough."] },
-      { t: ["Bagian dalam yang menentukan", "What matters is inside"], d: ["Inti dan kumparan tembaga bekerja tanpa henti. Kondisinya dibaca lewat pengukuran.", "The core and copper windings work without rest. Measurements reveal their condition."] },
-      { t: ["Minyak bercerita banyak", "The oil tells a story"], d: ["Contoh minyak bisa menunjukkan panas berlebih atau kelembapan sebelum menjadi kerusakan.", "An oil sample can show overheating or moisture before it becomes damage."] },
-      { t: ["Kembali bekerja", "Back to work"], d: ["Setelah diperbaiki dan diuji ulang, trafo dinyalakan lagi dengan catatan kondisi yang baru.", "Once repaired and retested, it returns to service with a fresh condition record."] },
+      { t: ["Kondisi luar belum cukup", "Outside checks are not enough"], d: ["Banyak gangguan trafo tidak tampak dari luar. Pengukuran memberi gambaran kondisi yang sebenarnya.", "Many transformer problems can't be seen from outside, so looking is not enough."] },
+      { t: ["Bagian dalam yang menentukan", "What matters is inside"], d: ["Inti dan kumparan tembaga bekerja terus-menerus. Kondisinya kami nilai lewat pengukuran.", "The core and copper windings work without rest. Measurements reveal their condition."] },
+      { t: ["Minyak menunjukkan kondisi trafo", "The oil tells a story"], d: ["Analisis minyak mengungkap panas berlebih atau kelembapan sebelum berkembang menjadi kerusakan.", "An oil sample can show overheating or moisture before it becomes damage."] },
+      { t: ["Kembali beroperasi", "Back in service"], d: ["Setelah diperbaiki dan diuji ulang, trafo dinyalakan lagi dengan catatan kondisi yang baru.", "Once repaired and retested, it returns to service with a fresh condition record."] },
     ],
     cocok: [
-      ["Fasilitas yang rugi besar bila listrik padam", "Sites where an outage is costly"],
+      ["Fasilitas dengan kerugian besar bila listrik padam", "Sites where an outage is costly"],
       ["Trafo atau panel yang sudah lama tidak diperiksa", "Transformers or panels that haven't been checked in a long time"],
       ["Perusahaan yang ingin jadwal perawatan tetap dalam satu kontrak", "Companies that want a fixed maintenance schedule in one contract"],
     ],
@@ -181,13 +181,13 @@ export const LAYANAN: IsiLayanan[] = [
     foto: "/assets/judul/otomasi-gardu.jpg",
     kartu: "/assets/generated/img-347402af3b67d3ea.jpg",
     nama: ["Otomasi gardu", "Substation automation"],
-    judul: ["Kondisi gardu terlihat dari satu layar.", "See your substation from one screen."],
-    ringkas: ["Pemantauan dan kendali jarak jauh, supaya gangguan cepat diketahui dan ditangani.", "Remote monitoring and control, so faults are noticed and handled quickly."],
+    judul: ["Kendali penuh atas gardu, dari satu layar.", "See your substation from one screen."],
+    ringkas: ["Pemantauan dan kendali jarak jauh, agar gangguan diketahui dan ditangani lebih cepat.", "Remote monitoring and control, so faults are noticed and handled quickly."],
     prospek: "Otomasi",
     mode: "gardu",
     bab: [
-      { t: ["Peralatan mulai bicara", "Equipment starts talking"], d: ["Suhu, arus, dan posisi peralatan dibaca terus-menerus, tidak menunggu petugas berkeliling.", "Temperature, current and switch positions are read constantly, without waiting for a patrol."] },
-      { t: ["Gangguan langsung ketahuan", "Faults show up at once"], d: ["Saat pemutus bekerja, petugas tahu bagian mana dan pukul berapa.", "When a breaker trips, operators know which one and exactly when."] },
+      { t: ["Data peralatan, setiap saat", "Equipment data, at all times"], d: ["Suhu, arus, dan posisi peralatan terpantau terus tanpa menunggu pemeriksaan keliling.", "Temperature, current and switch positions are read constantly, without waiting for a patrol."] },
+      { t: ["Gangguan langsung terdeteksi", "Faults show up at once"], d: ["Saat pemutus bekerja, petugas tahu bagian mana dan pukul berapa.", "When a breaker trips, operators know which one and exactly when."] },
       { t: ["Semua dari ruang kendali", "All from the control room"], d: ["Beberapa gardu bisa diawasi bersama dari satu tempat.", "Several substations can be supervised from one place."] },
     ],
     cocok: [
@@ -217,16 +217,16 @@ export const LAYANAN: IsiLayanan[] = [
 ];
 
 export const KISAH_UJI: Butir[] = [
-  { t: ["Pelindung yang selalu siaga", "Protection that never sleeps"], d: ["Panel ini mengawasi listrik setiap saat dan memutusnya begitu ada yang tidak beres.", "This panel watches the power every moment and cuts it as soon as something is wrong."] },
-  { t: ["Kami pura-pura membuat gangguan", "We stage a fault"], d: ["Alat uji mengirim arus kecil yang meniru gangguan sungguhan, tanpa membahayakan peralatan Anda.", "Test equipment sends a small current that imitates a real fault, without risk to your equipment."] },
-  { t: ["Terbukti memutus tepat waktu", "Proven to trip on time"], d: ["Waktu reaksinya dicatat. Kalau terlambat, kami perbaiki sebelum listrik dinyalakan.", "Reaction time is recorded. If it is slow, we fix it before the power goes on."] },
+  { t: ["Perlindungan yang selalu aktif", "Protection that is always active"], d: ["Panel proteksi mengawasi arus listrik setiap saat dan memutusnya begitu terjadi gangguan.", "This panel watches the power every moment and cuts it as soon as something is wrong."] },
+  { t: ["Simulasi gangguan yang terkendali", "A controlled fault simulation"], d: ["Alat uji menyimulasikan kondisi gangguan dengan arus kecil, sehingga peralatan Anda tetap aman.", "Test equipment sends a small current that imitates a real fault, without risk to your equipment."] },
+  { t: ["Terbukti memutus tepat waktu", "Proven to trip on time"], d: ["Waktu kerjanya diukur dan dicatat. Setiap penyimpangan diperbaiki sebelum listrik dinyalakan.", "Reaction time is recorded. If it is slow, we fix it before the power goes on."] },
 ];
 
 export const KISAH_TRAFO: Butir[] = [
-  { t: ["Kotak besi yang tidak pernah tidur", "The steel box that never sleeps"], d: ["Hampir semua listrik yang Anda pakai melewati trafo. Ia bekerja siang dan malam, sering kali belasan tahun tanpa dibuka.", "Almost all the electricity you use passes through one. It works day and night, often for years without being opened."] },
+  { t: ["Aset yang bekerja tanpa henti", "An asset that works nonstop"], d: ["Hampir semua listrik di fasilitas Anda melewati trafo. Perangkat ini beroperasi siang dan malam selama belasan tahun.", "Almost all the electricity you use passes through one. It works day and night, often for years without being opened."] },
   { t: ["Dua kumparan, satu inti besi", "Two windings, one iron core"], d: ["Kumparan luar dan dalam tidak saling menyentuh. Listrik berpindah lewat medan magnet di inti besi, dan jumlah lilitan menentukan tegangannya.", "The inner and outer windings never touch. Power crosses through the magnetic field in the core, and the number of turns sets the voltage."] },
-  { t: ["Minyak yang terus berputar", "Oil that keeps moving"], d: ["Minyak panas naik, mendingin di sirip samping, lalu turun lagi. Minyak yang sama juga mencegah listrik melompat di dalam.", "Hot oil rises, cools in the side fins and sinks again. The same oil also keeps electricity from jumping inside."] },
-  { t: ["Jaga, sebelum padam", "Care for it before it fails"], d: ["Memeriksa trafo jauh lebih murah daripada menunggu trafo pengganti.", "Checking a transformer costs far less than waiting for a replacement."] },
+  { t: ["Pendinginan yang terus bersirkulasi", "Oil that keeps moving"], d: ["Minyak panas naik, mendingin di sirip samping, lalu turun lagi. Minyak yang sama juga mencegah listrik melompat di dalam.", "Hot oil rises, cools in the side fins and sinks again. The same oil also keeps electricity from jumping inside."] },
+  { t: ["Lindungi investasi Anda", "Care for it before it fails"], d: ["Biaya pemeriksaan jauh lebih kecil daripada biaya penggantian trafo dan produksi yang terhenti.", "Checking a transformer costs far less than waiting for a replacement."] },
 ];
 
 export const FOTO_3D: Record<Mode3D, string> = {
@@ -269,7 +269,7 @@ export const SEKTOR: IsiSektor[] = [
     id: "energi-surya",
     foto: "/assets/generated/img-69238ca7f2343e93.jpg",
     nama: ["Pembangkit & tenaga surya", "Generation & solar"],
-    tantangan: ["Panel yang kotor atau rusak menurunkan hasil tanpa terlihat dari jauh.", "Dirty or damaged panels cut output without being obvious from afar."],
+    tantangan: ["Panel yang kotor atau rusak menurunkan produksi energi tanpa disadari.", "Dirty or damaged panels cut output without being obvious from afar."],
     bantuan: [["Pemeriksaan panas dan kinerja panel", "Thermal and performance checks"], ["Pemasangan PLTS atap dan terapung", "Rooftop and floating installation"], ["Sambungan ke jaringan", "Grid connection"]],
     proyek: ["cirata", "indofood"],
     layanan: "plts",
@@ -278,7 +278,7 @@ export const SEKTOR: IsiSektor[] = [
     id: "migas",
     foto: "/assets/generated/img-2d5e8b343abf1b48.jpg",
     nama: ["Minyak, gas & lokasi terpencil", "Oil, gas & remote sites"],
-    tantangan: ["Jauh dari jaringan, bergantung pada genset dan kiriman bahan bakar.", "Far from the grid, dependent on generators and fuel deliveries."],
+    tantangan: ["Lokasi jauh dari jaringan, dengan biaya bahan bakar yang tinggi.", "Far from the grid, dependent on generators and fuel deliveries."],
     bantuan: [["Gabungan surya, baterai, dan genset", "Solar, battery and generator hybrids"], ["Pekerjaan dengan izin kerja dan aturan keselamatan ketat", "Work under strict permits and safety rules"], ["Perawatan yang direncanakan sekali jalan", "Maintenance planned into single trips"]],
     proyek: ["pertamina-ep"],
     layanan: "plts",
@@ -309,8 +309,8 @@ export const TANYA_JAWAB: { judul: Dwi; isi: Butir[] }[] = [
     isi: [
       { t: ["Dokumen apa yang saya terima?", "What documents do I receive?"], d: ["Laporan hasil uji, berita acara serah terima, dan gambar akhir sesuai lingkup pekerjaan. Salinannya tersimpan di Portal Klien.", "Test reports, a handover record and final drawings according to the scope. Copies stay in the Client Portal."] },
       { t: ["Bagaimana dengan garansi?", "What about warranty?"], d: ["Lingkup dan masa garansi ditulis jelas di penawaran dan kontrak, karena berbeda menurut jenis pekerjaan dan peralatannya.", "Coverage and duration are written clearly in the quotation and contract, as they vary by type of work and equipment."] },
-      { t: ["Kalau ada masalah setelah serah terima, lapor ke mana?", "Where do I report a problem after handover?"], d: ["Buat laporan di Portal Klien supaya tercatat dan bisa dipantau, atau hubungi kami lewat WhatsApp bila mendesak.", "Raise a ticket in the Client Portal so it is recorded and tracked, or contact us on WhatsApp if it is urgent."] },
-      { t: ["Apakah bisa lanjut kontrak perawatan?", "Can we continue with a maintenance contract?"], d: ["Bisa. Data dari pekerjaan sebelumnya dipakai sebagai titik awal, jadi tidak mulai dari nol.", "Yes. Data from the completed work becomes the starting point, so nothing begins from zero."] },
+      { t: ["Bagaimana melaporkan kendala setelah serah terima?", "Where do I report a problem after handover?"], d: ["Buat laporan di Portal Klien supaya tercatat dan bisa dipantau, atau hubungi kami lewat WhatsApp bila mendesak.", "Raise a ticket in the Client Portal so it is recorded and tracked, or contact us on WhatsApp if it is urgent."] },
+      { t: ["Apakah bisa lanjut kontrak perawatan?", "Can we continue with a maintenance contract?"], d: ["Bisa. Data dari pekerjaan sebelumnya menjadi dasar program perawatannya.", "Yes. Data from the completed work becomes the starting point, so nothing begins from zero."] },
     ],
   },
 ];

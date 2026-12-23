@@ -26,7 +26,7 @@ export function DiDalamTrafo({ proyek }: { proyek: ProyekItem[] }) {
         <div className="ant-section grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 data-muncul className="u-h3 max-w-[14ch] text-[#0B192F] lg:sticky lg:top-28">
-              {isEn ? "Four parts that do the work" : "Empat bagian yang bekerja"}
+              {isEn ? "Four parts that do the work" : "Empat komponen utama"}
             </h2>
           </div>
           <dl className="lg:col-span-7">
@@ -43,7 +43,7 @@ export function DiDalamTrafo({ proyek }: { proyek: ProyekItem[] }) {
       <section className="bg-[#2F6BFF] py-16 text-white sm:py-24">
         <div className="ant-section grid items-end gap-8 lg:grid-cols-12">
           <p data-muncul className="text-[28px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[42px] lg:col-span-9 lg:text-[52px]">
-            {isEn ? "A transformer rarely fails without warning. The skill is in noticing early." : "Trafo jarang rusak tanpa tanda. Yang penting, tandanya dikenali lebih awal."}
+            {isEn ? "A transformer rarely fails without warning. The skill is in noticing early." : "Kerusakan trafo hampir selalu bisa dicegah bila tandanya dikenali lebih awal."}
           </p>
           <div className="lg:col-span-3 lg:justify-self-end">
             <TautanPanah href="/panduan/tanda-trafo-perlu-diperiksa" className="!text-white">

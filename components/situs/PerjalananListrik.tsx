@@ -11,14 +11,14 @@ import type { Dwi } from "./isi-layanan";
 const TAHAP: { tegangan: Dwi; t: Dwi; d: Dwi; bantu: Dwi; href: string }[] = [
   {
     tegangan: ["Belasan ribu volt", "Tens of thousands of volts"],
-    t: ["Lahir di pembangkit", "Born at the power plant"],
+    t: ["Dibangkitkan", "Generated"],
     d: ["Uap, air, angin, atau matahari diubah menjadi listrik. Dari sini perjalanannya bisa ratusan kilometer.", "Steam, water, wind or sunlight becomes electricity. From here it may travel hundreds of kilometres."],
     bantu: ["Memasang dan merawat pembangkit surya", "Installing and maintaining solar plants"],
     href: "/layanan/plts",
   },
   {
     tegangan: ["150.000–500.000 volt", "150,000–500,000 volts"],
-    t: ["Melaju di menara tinggi", "Racing along tall towers"],
+    t: ["Disalurkan lewat transmisi", "Carried by transmission lines"],
     d: ["Tegangannya dinaikkan setinggi mungkin. Semakin tinggi tegangan, semakin sedikit listrik yang hilang di jalan.", "Voltage is raised as high as practical. The higher it is, the less power is lost along the way."],
     bantu: ["Menguji pelindung jaringan sebelum dinyalakan", "Testing line protection before switch-on"],
     href: "/tc",
@@ -26,20 +26,20 @@ const TAHAP: { tegangan: Dwi; t: Dwi; d: Dwi; bantu: Dwi; href: string }[] = [
   {
     tegangan: ["Turun ke 20.000 volt", "Down to 20,000 volts"],
     t: ["Diturunkan di gardu induk", "Stepped down at the substation"],
-    d: ["Trafo besar menurunkan tegangan, dan pemutus berjaga kalau ada gangguan. Di sinilah tim kami paling sering bekerja.", "Large transformers lower the voltage while breakers stand guard. This is where our team works most."],
+    d: ["Trafo besar menurunkan tegangan, dan pemutus melindungi jaringan dari gangguan. Inilah bidang utama tim kami.", "Large transformers lower the voltage while breakers stand guard. This is where our team works most."],
     bantu: ["Membangun, menguji, dan mengotomasi gardu", "Building, testing and automating substations"],
     href: "/layanan/gardu-induk",
   },
   {
     tegangan: ["20.000 volt", "20,000 volts"],
-    t: ["Menyusuri jalan dan kawasan", "Along roads and estates"],
+    t: ["Didistribusikan ke kawasan industri", "Distributed to industrial estates"],
     d: ["Tiang dan kabel tanah membawa listrik ke kawasan industri. Trafo kecil di ujungnya menurunkan tegangan sekali lagi.", "Poles and underground cables carry it to industrial estates. A small transformer at the end lowers it once more."],
     bantu: ["Menarik kabel dan merawat trafo", "Laying cables and maintaining transformers"],
     href: "/layanan/pemeliharaan",
   },
   {
     tegangan: ["Sekitar 400 volt", "About 400 volts"],
-    t: ["Sampai di mesin Anda", "Arriving at your machines"],
+    t: ["Menggerakkan produksi Anda", "Powering your production"],
     d: ["Panel pabrik membagi listrik ke setiap mesin. Panel surya di atap bisa ikut memasok di siang hari.", "Your factory panel shares power between machines. Rooftop solar can help supply it during the day."],
     bantu: ["Memasang panel, kabel, dan PLTS atap", "Installing panels, cabling and rooftop solar"],
     href: "/layanan/instalasi-listrik",
@@ -332,8 +332,8 @@ export function PerjalananListrik() {
       </section>
 
       <Ajakan
-        judul={isEn ? "Look inside the part that does the hard work" : "Lihat isi bagian yang bekerja paling keras"}
-        isi={isEn ? "Open a transformer in 3D and see how it works." : "Buka trafo dalam 3D dan lihat cara kerjanya."}
+        judul={isEn ? "See how a power transformer works" : "Kenali cara kerja trafo daya"}
+        isi={isEn ? "Open a transformer in 3D and see how it works." : "Jelajahi bagian dalamnya dalam tampilan 3D."}
         href="/di-dalam-trafo"
         tombol={isEn ? "Open the transformer" : "Buka trafonya"}
         foto="/assets/judul/pemeliharaan.jpg"

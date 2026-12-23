@@ -19,7 +19,7 @@ export const PANDUAN: IsiPanduan[] = [
     ringkas: ["Hal-hal yang bisa dilihat, didengar, dan dicium oleh petugas tanpa alat khusus.", "Things your staff can see, hear and smell without special tools."],
     menit: 4,
     bagian: [
-      { t: ["Yang bisa diperhatikan dari jarak aman", "What to notice from a safe distance"], p: [["Trafo jarang rusak tanpa memberi tanda. Masalahnya, tanda itu sering dianggap biasa karena muncul perlahan. Biasakan petugas mencatat hal berikut setiap kali berkeliling.", "Transformers rarely fail without warning. The trouble is that the warnings appear slowly and start to look normal. Have your staff note the following on every round."]], daftar: [
+      { t: ["Yang bisa diperhatikan dari jarak aman", "What to notice from a safe distance"], p: [["Kerusakan trafo hampir selalu didahului tanda, tetapi tanda itu muncul perlahan sehingga sering terlewat. Minta petugas mencatat hal berikut pada setiap pemeriksaan.", "Transformers rarely fail without warning. The trouble is that the warnings appear slowly and start to look normal. Have your staff note the following on every round."]], daftar: [
         ["Suhu minyak lebih tinggi dari biasanya pada beban yang sama", "Oil temperature higher than usual at the same load"],
         ["Dengung berubah menjadi lebih keras atau bergetar", "The hum becomes louder or starts to rattle"],
         ["Ada rembesan minyak di sambungan, katup, atau lantai", "Oil seeping at joints, valves or on the floor"],
@@ -36,7 +36,7 @@ export const PANDUAN: IsiPanduan[] = [
   {
     slug: "sebelum-listrik-dinyalakan",
     foto: "/assets/generated/img-0814ae070b6a2ae6.jpg",
-    judul: ["Sebelum listrik dinyalakan, siapkan ini", "Get these ready before switch-on"],
+    judul: ["Persiapan sebelum listrik dinyalakan", "Get these ready before switch-on"],
     ringkas: ["Daftar persiapan untuk pemilik fasilitas menjelang hari penyalaan.", "A preparation list for facility owners ahead of switch-on day."],
     menit: 4,
     bagian: [
@@ -101,7 +101,7 @@ export const PANDUAN: IsiPanduan[] = [
     bagian: [
       { t: ["Singkatnya", "In short"], p: [["SLO adalah pengakuan resmi bahwa instalasi tenaga listrik sudah memenuhi persyaratan dan laik dioperasikan. Undang-Undang Ketenagalistrikan mewajibkan setiap instalasi tenaga listrik yang beroperasi untuk memilikinya.", "An SLO is formal recognition that an electrical installation meets requirements and is fit to operate. Indonesia's Electricity Law requires every operating installation to have one."]] },
       { t: ["Kapan perlu diurus lagi", "When you need a new one"], p: [["SLO tidak berlaku lagi bila kapasitas atau instalasinya berubah, atau bila peralatannya direkondisi atau dipindahkan. Jadi rencanakan pengurusannya sejak awal setiap kali Anda memperluas pabrik.", "An SLO is no longer valid if the capacity or installation changes, or if equipment is reconditioned or relocated. Plan for it from the start whenever you expand."]] },
-      { t: ["Yang mempercepat pemeriksaan", "What speeds up inspection"], daftar: [
+      { t: ["Dokumen yang mempercepat pemeriksaan", "What speeds up inspection"], daftar: [
         ["Gambar instalasi sesuai kondisi terakhir", "Drawings that match the current installation"],
         ["Hasil uji tahanan isolasi dan pembumian", "Insulation and earthing test results"],
         ["Daftar peralatan beserta spesifikasinya", "An equipment list with specifications"],
@@ -119,14 +119,14 @@ export const PANDUAN: IsiPanduan[] = [
     ringkas: ["Mulai dari peralatan yang paling merugikan bila rusak.", "Start with the equipment that would hurt most if it failed."],
     menit: 3,
     bagian: [
-      { t: ["Jangan mulai dari semua peralatan", "Don't start with everything"], p: [["Jadwal yang terlalu lengkap biasanya berhenti di bulan ketiga. Mulailah dengan pertanyaan sederhana: kalau alat ini mati sekarang, apa yang ikut berhenti?", "A schedule that covers everything usually stops by month three. Begin with a simple question: if this failed right now, what else would stop?"]] },
+      { t: ["Mulai dari peralatan terpenting", "Don't start with everything"], p: [["Jadwal yang terlalu lengkap biasanya berhenti di bulan ketiga. Mulailah dengan pertanyaan sederhana: kalau alat ini mati sekarang, apa yang ikut berhenti?", "A schedule that covers everything usually stops by month three. Begin with a simple question: if this failed right now, what else would stop?"]] },
       { t: ["Tiga kelompok sudah cukup", "Three groups are enough"], daftar: [
         ["Utama: bila rusak, seluruh fasilitas berhenti. Periksa paling sering dan siapkan suku cadang.", "Critical: failure stops the whole site. Check most often and keep spares."],
         ["Penting: bila rusak, sebagian produksi terganggu. Jadwalkan bersama henti produksi.", "Important: failure disrupts part of production. Align with planned stops."],
         ["Pendukung: ada cadangannya. Cukup diperiksa saat ada kesempatan.", "Supporting: there is a backup. Check when convenient."],
       ] },
       { t: ["Catat, lalu bandingkan", "Record, then compare"], p: [["Angka hari ini belum banyak berarti. Angka yang sama selama dua tahun akan menunjukkan arah. Simpan suhu, hasil ukur, dan foto di satu tempat yang bisa dibuka semua petugas.", "Today's number means little. The same number over two years shows a trend. Keep temperatures, readings and photos in one place all staff can open."]] },
-      { t: ["Tetapkan pemilik", "Give it an owner"], p: [["Setiap kegiatan perlu satu nama, satu tanggal, dan satu tempat melapor. Tanpa itu, jadwal hanya menjadi hiasan dinding.", "Each task needs one name, one date and one place to report. Without them a schedule is only wall decoration."]] },
+      { t: ["Tetapkan pemilik", "Give it an owner"], p: [["Setiap kegiatan perlu satu nama, satu tanggal, dan satu tempat melapor. Tanpa penanggung jawab yang jelas, jadwal sulit berjalan konsisten.", "Each task needs one name, one date and one place to report. Without a clear owner, a schedule rarely holds."]] },
     ],
     lanjut: { teks: ["Layanan pemeliharaan", "Maintenance service"], href: "/layanan/pemeliharaan" },
   },

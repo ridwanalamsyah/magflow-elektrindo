@@ -41,7 +41,7 @@ const SOAL: { t: Dwi; pilih: Pilih[] }[] = [
     ],
   },
   {
-    t: ["Kalau mendadak padam, apa akibatnya?", "What happens if it suddenly fails?"],
+    t: ["Apa dampaknya bila listrik mendadak padam?", "What happens if it suddenly fails?"],
     pilih: [
       { t: ["Masih bisa bekerja", "We can still work"], n: 0 },
       { t: ["Sebagian pekerjaan berhenti", "Some work stops"], n: 1 },
@@ -53,7 +53,7 @@ const SOAL: { t: Dwi; pilih: Pilih[] }[] = [
 const HASIL: { t: Dwi; d: Dwi }[] = [
   { t: ["Belum mendesak", "Not urgent"], d: ["Lanjutkan pemeriksaan berkala dan simpan catatannya.", "Keep up regular checks and keep the records."] },
   { t: ["Sebaiknya dijadwalkan", "Worth scheduling"], d: ["Rencanakan pemeriksaan pada jadwal padam berikutnya, sebelum menjadi gangguan.", "Plan a check at your next outage window, before it becomes a fault."] },
-  { t: ["Sebaiknya segera diperiksa", "Check it soon"], d: ["Ada tanda yang tidak baik ditunggu. Jangan membuka atau menyentuh trafo sendiri.", "There are signs that shouldn't wait. Don't open or touch the transformer yourself."] },
+  { t: ["Sebaiknya segera diperiksa", "Check it soon"], d: ["Ada tanda yang perlu segera ditangani. Demi keselamatan, jangan membuka atau menyentuh trafo.", "There are signs that shouldn't wait. Don't open or touch the transformer yourself."] },
 ];
 
 /** Lima pertanyaan singkat; hasilnya perkiraan awal, bukan diagnosis. */

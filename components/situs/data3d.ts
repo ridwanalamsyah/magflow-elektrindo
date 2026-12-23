@@ -56,7 +56,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       alat: "Omicron CPC 100 + TD1",
       awam: { nama: ["Trafo", "Transformer"], isi: ["Mengubah tegangan listrik yang sangat tinggi menjadi lebih rendah supaya bisa disalurkan ke kota dan pabrik.", "Steps very high voltage down so power can be sent on to cities and factories."] },
       isi: [
-        "Uji rasio belitan, faktor disipasi dielektrik bushing, tahanan belitan DC, serta SFRA sebelum energize.",
+        "Uji rasio belitan, faktor disipasi dielektrik bushing, tahanan belitan DC, serta SFRA sebelum penyalaan.",
         "Turns ratio, bushing dielectric dissipation factor, DC winding resistance, and SFRA verified prior to energization.",
       ],
     },
@@ -67,7 +67,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["PMT SF6 & Pemisah 3-Fasa", "3-Phase SF6 Circuit Breaker"],
       metrik: ["Kontak ≤ 50 µΩ · Δt ≤ 2 ms", "Contact ≤ 50 µΩ · Δt ≤ 2 ms"],
       alat: "Kocos ACTAS P260 · DLRO 200",
-      awam: { nama: ["Pemutus arus", "Circuit breaker"], isi: ["Sakelar raksasa. Saat ada gangguan, alat ini memutus aliran listrik dalam sekejap.", "A giant switch. When something goes wrong it cuts the power in an instant."] },
+      awam: { nama: ["Pemutus arus", "Circuit breaker"], isi: ["Memutus aliran listrik dalam hitungan milidetik saat terjadi gangguan.", "A giant switch. When something goes wrong it cuts the power in an instant."] },
       isi: [
         "Keserempakan buka-tutup kutub R-S-T, kurva perjalanan kontak, arus koil trip, dan tahanan kontak mikro-ohm.",
         "R-S-T pole open/close simultaneity, travel curve, trip coil current, and micro-ohm contact resistance.",
@@ -93,7 +93,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
       judul: ["Kabinet Proteksi IEC 61850", "IEC 61850 Protection Bay"],
       metrik: ["GOOSE < 3 ms · 100% Matrix", "GOOSE < 3 ms · 100% Matrix"],
       alat: "Omicron CMC 356",
-      awam: { nama: ["Ruang kendali", "Control cabinet"], isi: ["Otaknya gardu. Memantau semua peralatan dan memberi perintah ketika ada yang tidak normal.", "The brain of the substation. It watches every device and acts when something is off."] },
+      awam: { nama: ["Ruang kendali", "Control cabinet"], isi: ["Pusat kendali gardu. Memantau seluruh peralatan dan memberi perintah saat terjadi kondisi tidak normal.", "The brain of the substation. It watches every device and acts when something is off."] },
       isi: [
         "Injeksi sekunder proteksi diferensial (87T), jarak (21), interlock bay, dan integrasi sinyal SCADA ke pusat kendali.",
         "Secondary injection for differential (87T), distance (21), bay interlocks, and SCADA point-to-point verification.",
@@ -129,7 +129,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
     },
     {
       id: "cmc",
-      awam: { nama: ["Alat uji", "Test set"], isi: ["Meniru kondisi gangguan dengan arus kecil yang aman, untuk memastikan pelindung bekerja benar.", "Imitates a fault with a small, safe current to prove the protection reacts correctly."] },
+      awam: { nama: ["Alat uji", "Test set"], isi: ["Menyimulasikan kondisi gangguan dengan arus kecil yang aman untuk memastikan proteksi bekerja dengan benar.", "Imitates a fault with a small, safe current to prove the protection reacts correctly."] },
       kode: "INJ-03 · CMC 356",
       pos: [2.35, 1.25, 1.35],
       judul: ["Injeksi Sekunder 6-Fasa", "6-Phase Secondary Injection"],
@@ -157,7 +157,7 @@ export const TITIK_3D: Record<Mode3D, TitikSpek3D[]> = {
   plts: [
     {
       id: "modul",
-      awam: { nama: ["Panel surya", "Solar panels"], isi: ["Mengubah cahaya matahari menjadi listrik arus searah. Tidak ada bagian yang bergerak.", "Turn sunlight into direct-current electricity. There are no moving parts."] },
+      awam: { nama: ["Panel surya", "Solar panels"], isi: ["Mengubah cahaya matahari menjadi listrik arus searah, tanpa bagian yang bergerak.", "Turn sunlight into direct-current electricity. There are no moving parts."] },
       kode: "PV-01 · ARRAY",
       pos: [-1.4, 0.9, -0.6],
       judul: ["Matriks Modul Surya Bifacial", "Bifacial Solar PV Matrix"],

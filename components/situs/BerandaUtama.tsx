@@ -26,7 +26,7 @@ const SEKTOR_MARQUEE = [
   {
     href: "/layanan/plts",
     img: "/assets/generated/img-69238ca7f2343e93.jpg",
-    id: "PLTS Skala Utilitas",
+    id: "PLTS Skala Besar",
     en: "Utility-Scale Solar PV",
   },
   {
@@ -44,13 +44,13 @@ const SEKTOR_MARQUEE = [
   {
     href: "/layanan/pemeliharaan",
     img: "/assets/generated/img-95ea868c93ba0fbe.jpg",
-    id: "Overhaul Trafo Daya",
+    id: "Perbaikan Besar Trafo Daya",
     en: "Power Transformer Overhaul",
   },
   {
     href: "/layanan/otomasi-gardu",
     img: "/assets/generated/img-347402af3b67d3ea.jpg",
-    id: "SCADA & Otomasi Gardu",
+    id: "Otomasi Gardu",
     en: "SCADA & Substation Automation",
   },
 ];
@@ -239,7 +239,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
   const waUrl = `https://wa.me/${nomorWa}?text=${encodeURIComponent(
     isEn
       ? "Hello PT. Magflow Elektrindo Persada, I would like to consult on a substation, Testing & Commissioning, or solar PV project."
-      : "Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi mengenai proyek gardu induk, Testing & Commissioning, atau PLTS.",
+      : "Halo PT. Magflow Elektrindo Persada, saya ingin berkonsultasi mengenai proyek gardu induk, pengujian dan komisioning, atau PLTS.",
   )}`;
 
   const proyekSorotan = [...sorotanCms, ...ID_SOROTAN].slice(0, Math.max(4, sorotanCms.length)).map((id) => proyekList.find((p) => p.id === id)!).filter(
@@ -352,7 +352,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             <p className="text-[16px] leading-[1.5] text-[#0B192F]/75 lg:col-span-5 lg:col-start-8 lg:max-w-[460px] lg:justify-self-end">
               {isEn
                 ? "One accountable team from installation to energize: our own engineers, our own calibrated test fleet, and digital reports your auditors can verify."
-                : "Satu tim yang bertanggung jawab dari instalasi sampai energize: engineer sendiri, armada uji terkalibrasi sendiri, dan laporan digital yang bisa diverifikasi auditor Anda."}
+                : "Satu tim yang bertanggung jawab dari instalasi sampai listrik menyala: engineer sendiri, alat uji terkalibrasi sendiri, dan laporan digital yang siap diperiksa auditor Anda."}
             </p>
           </div>
 
@@ -532,11 +532,11 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   <p className="text-[15.5px] leading-[1.45] text-white/95 sm:text-[16px] sm:leading-[1.4]">
                     {isEn
                       ? "PT. PowerChina International Indonesia entrusted our engineers with onshore and offshore predictive maintenance at Southeast Asia's largest floating solar plant."
-                      : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
+                      : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif, di darat dan di atas air, pada PLTS terapung terbesar di Asia Tenggara."}
                   </p>
                   <div className="mt-6 sm:mt-[32px]">
                     <AntoraBtn href="/proyek/cirata" variant="white-solid">
-                      {isEn ? "Read the story" : "Baca ceritanya"}
+                      {isEn ? "See the project" : "Lihat proyeknya"}
                     </AntoraBtn>
                   </div>
                 </div>
@@ -568,7 +568,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
               <p className="mb-7 text-[16px] leading-[1.5] text-[#C7DCFA] sm:mb-8 sm:text-[17px]">
                 {isEn
                   ? "One team from design to switch-on, so you deal with fewer parties and fewer delays."
-                  : "Satu tim dari perencanaan sampai listrik menyala, jadi Anda berurusan dengan lebih sedikit pihak dan lebih sedikit penundaan."}
+                  : "Satu tim dari perencanaan sampai listrik menyala, dengan satu penanggung jawab dan jadwal yang lebih terkendali."}
               </p>
               <AntoraBtn href="/layanan" variant="white-outline">
                 {isEn ? "Our services" : "Lihat layanan"}
@@ -581,7 +581,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   j: isEn ? "Own equipment" : "Peralatan sendiri",
                   d: isEn
                     ? "Our own test equipment, ready to mobilise, so work isn't held up waiting for rentals."
-                    : "Alat uji milik sendiri yang siap berangkat, jadi pekerjaan tidak tertahan menunggu sewa.",
+                    : "Alat uji milik sendiri yang siap dikirim ke lokasi, sehingga jadwal Anda tetap terjaga.",
                 },
                 {
                   j: isEn ? "Reliable" : "Andal",
@@ -593,10 +593,10 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                   j: isEn ? "Clear reporting" : "Laporan jelas",
                   d: isEn
                     ? "Daily progress and complete test reports, so you always know where your project stands."
-                    : "Progres harian dan laporan uji lengkap, jadi Anda selalu tahu posisi proyek.",
+                    : "Progres harian dan laporan uji lengkap, sehingga Anda selalu tahu perkembangan proyek.",
                 },
                 {
-                  j: isEn ? "Any scale" : "Besar atau kecil",
+                  j: isEn ? "Any scale" : "Segala skala",
                   d: isEn
                     ? "From factory panels and rooftop solar to the largest national-grid substations."
                     : "Dari panel pabrik dan PLTS atap sampai gardu induk jaringan nasional.",
@@ -806,12 +806,12 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
       {/* Jelajahi: dua halaman bergerak */}
       <section className="ant-section ant-mb">
         <h2 data-muncul className="u-h3 mb-10 max-w-[16ch] text-[#0B192F] sm:mb-14">
-          {isEn ? "See how power works" : "Lihat cara listrik bekerja"}
+          {isEn ? "See how power works" : "Jelajahi sistem kelistrikan"}
         </h2>
         <div className="grid gap-5 lg:grid-cols-12">
           {[
-            { href: "/di-dalam-trafo", img: "/assets/jelajah-trafo.webp", j: isEn ? "Open up a transformer" : "Buka isi trafo", d: isEn ? "Scroll to lift the lid and see what is inside." : "Gulir untuk mengangkat tutupnya dan lihat isinya.", k: "lg:col-span-5" },
-            { href: "/perjalanan-listrik", img: "/assets/jelajah-perjalanan.webp", j: isEn ? "Follow the power" : "Ikuti perjalanan listrik", d: isEn ? "From the power plant to the machines in your factory." : "Dari pembangkit sampai mesin di pabrik Anda.", k: "lg:col-span-7" },
+            { href: "/di-dalam-trafo", img: "/assets/jelajah-trafo.webp", j: isEn ? "Inside a transformer" : "Di dalam trafo", d: isEn ? "See its parts and how it works in 3D." : "Kenali bagian dan cara kerjanya dalam 3D.", k: "lg:col-span-5" },
+            { href: "/perjalanan-listrik", img: "/assets/jelajah-perjalanan.webp", j: isEn ? "Follow the power" : "Ikuti perjalanan listrik", d: isEn ? "From the power plant to the machines in your factory." : "Dari pembangkit sampai lini produksi Anda.", k: "lg:col-span-7" },
           ].map((x) => (
             <Link key={x.href} href={x.href} data-muncul className={`group relative isolate block h-[440px] overflow-hidden rounded-[18px] bg-[#0A1220] text-white sm:h-[560px] ${x.k}`}>
               <img src={x.img} alt="" loading="lazy" className="ant-photo-zoom absolute inset-0 -z-20 h-full w-full object-cover" />
@@ -850,7 +850,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           <h3 className="u-pilat-15 mb-10 text-center text-[#15499A] sm:mb-14">
             {isEn
               ? "Trusted by Utilities, Global EPCs & Industrial Leaders"
-              : "Dipercaya Utilitas Kelistrikan, EPC Global & Pemilik Industri"}
+              : "Dipercaya PLN, Kontraktor Global & Pelaku Industri"}
           </h3>
 
           <div className="space-y-8 sm:space-y-12">
@@ -899,7 +899,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             <h2 className="u-h3 text-white">
               {isEn
                 ? "Have an Energization Schedule to Hit?"
-                : "Punya Target Tanggal Energize?"}
+                : "Sudah Punya Target Operasi?"}
             </h2>
             <p className="mt-4 text-[16px] leading-[1.55] text-white/80">
               {isEn

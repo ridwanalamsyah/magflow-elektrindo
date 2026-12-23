@@ -3,11 +3,12 @@
 
 import { useState } from "react";
 
-const UJI: [string, string, string, string][] = [
-  ["Perbandingan lilitan", "Turns ratio", "0,12%", "0,50%"],
-  ["Tahanan isolasi", "Insulation resistance", "4.850 MΩ", "1.000 MΩ"],
-  ["Tahanan kumparan", "Winding resistance", "0,8%", "2,0%"],
-  ["Kekuatan minyak", "Oil strength", "62 kV", "50 kV"],
+/** Uji, hasil, syarat, dan arah syaratnya: sebagian harus di bawah angka itu, sebagian harus di atasnya. */
+const UJI: [string, string, string, string, "maks" | "min"][] = [
+  ["Selisih perbandingan lilitan", "Turns ratio deviation", "0,12%", "0,50%", "maks"],
+  ["Tahanan isolasi", "Insulation resistance", "4.850 MΩ", "1.000 MΩ", "min"],
+  ["Selisih tahanan kumparan", "Winding resistance deviation", "0,8%", "2,0%", "maks"],
+  ["Kekuatan minyak", "Oil strength", "62 kV", "50 kV", "min"],
 ];
 
 function Laporan({ L }: { L: 0 | 1 }) {
@@ -19,7 +20,7 @@ function Laporan({ L }: { L: 0 | 1 }) {
         <p className="text-right text-[13px] leading-[1.45] text-[#4A5568]">
           UJI-CONTOH-001
           <br />
-          {L ? "Example, not a real result" : "Contoh, bukan hasil sebenarnya"}
+          {L ? "Sample report" : "Contoh laporan"}
         </p>
       </div>
       <h3 className="mt-5 text-[20px] leading-[1.2] font-semibold sm:text-[23px]">{L ? "Transformer test report" : "Laporan uji trafo"}</h3>
@@ -29,7 +30,8 @@ function Laporan({ L }: { L: 0 | 1 }) {
           <tr className="border-b border-[#0B192F]/15">
             <th className="py-2 pr-2 font-medium">{L ? "Test" : "Pengujian"}</th>
             <th className="py-2 pr-2 font-medium">{L ? "Result" : "Hasil"}</th>
-            <th className="py-2 pr-2 font-medium">{L ? "Limit" : "Batas"}</th>
+            <th className="py-2 pr-2 font-medium">{L ? "Requirement" : "Syarat"}</th>
+            <th className="py-2 font-medium"><span className="sr-only">Status</span></th>
           </tr>
         </thead>
         <tbody>
@@ -37,7 +39,14 @@ function Laporan({ L }: { L: 0 | 1 }) {
             <tr key={u[0]} className="border-b border-[#0B192F]/10">
               <td className="py-2.5 pr-2">{L ? u[1] : u[0]}</td>
               <td className="py-2.5 pr-2 font-medium whitespace-nowrap tabular-nums">{a(u[2])}</td>
-              <td className="py-2.5 pr-2 whitespace-nowrap text-[#4A5568] tabular-nums">{a(u[3])}</td>
+              <td className="py-2.5 pr-2 whitespace-nowrap text-[#4A5568] tabular-nums">
+                {u[4] === "min" ? "min." : L ? "max." : "maks."} {a(u[3])}
+              </td>
+              <td className="py-2.5 text-right text-[#177245]">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={L ? "Pass" : "Memenuhi syarat"} className="ml-auto h-5 w-5">
+                  <path d="m4 10.5 4 4 8-9" />
+                </svg>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -45,7 +54,7 @@ function Laporan({ L }: { L: 0 | 1 }) {
       <div className="mt-6 flex items-end justify-between gap-4">
         <div>
           <p className="text-[14px] text-[#4A5568]">{L ? "Conclusion" : "Kesimpulan"}</p>
-          <p className="mt-0.5 text-[18px] font-semibold text-[#177245]">{L ? "Fit for service" : "Layak beroperasi"}</p>
+          <p className="mt-0.5 text-[18px] font-semibold text-[#177245]">{L ? "Meets every requirement, fit for service" : "Memenuhi semua syarat, layak beroperasi"}</p>
         </div>
         <p className="max-w-[18ch] text-right text-[13px] leading-[1.45] text-[#4A5568]">{L ? "Signed by the tester and your representative" : "Ditandatangani penguji dan wakil Anda"}</p>
       </div>
@@ -74,7 +83,7 @@ function Portal({ L }: { L: 0 | 1 }) {
         </div>
         <div className="mt-7 grid gap-7 sm:grid-cols-5">
           <div className="sm:col-span-3">
-            <p className="text-[15px] font-semibold">{L ? "News from the site" : "Kabar dari lapangan"}</p>
+            <p className="text-[15px] font-semibold">{L ? "Project updates" : "Perkembangan proyek"}</p>
             <ul className="mt-2.5 space-y-2.5 text-[15px] leading-[1.4]">
               {kabar.map((k) => (
                 <li key={k[1]} className="flex gap-3">
@@ -102,8 +111,8 @@ function Portal({ L }: { L: 0 | 1 }) {
 export function ContohHasil({ L }: { L: 0 | 1 }) {
   const [p, setP] = useState(0);
   const isi = L
-    ? [["The report", "Results next to their limits, with a conclusion anyone can read."], ["The Client Portal", "Progress, site news and documents in one place, on your phone or laptop."]]
-    : [["Laporan uji", "Hasil di sebelah batas amannya, dengan kesimpulan yang mudah dibaca."], ["Portal Klien", "Kemajuan, kabar lapangan, dan dokumen di satu tempat, dari HP atau laptop."]];
+    ? [["The report", "Every result next to its requirement, with a clear conclusion."], ["The Client Portal", "Progress, site news and documents in one place, on your phone or laptop."]]
+    : [["Laporan uji", "Setiap hasil disandingkan dengan syaratnya, lengkap dengan kesimpulan yang jelas."], ["Portal Klien", "Kemajuan, kabar lapangan, dan dokumen di satu tempat, dari HP atau laptop."]];
   return (
     <section className="bg-[#DFE8F5] py-12 sm:py-16 lg:py-20">
       <div className="ant-section grid items-center gap-8 lg:grid-cols-12 lg:gap-14">
@@ -117,7 +126,7 @@ export function ContohHasil({ L }: { L: 0 | 1 }) {
               </button>
             ))}
           </div>
-          <p className="mt-4 text-[14px] text-[#4A5568]">{L ? "Shown with made-up data." : "Ditampilkan dengan data rekaan."}</p>
+          <p className="mt-4 text-[14px] text-[#4A5568]">{L ? "Sample format. Figures are illustrative." : "Contoh format. Angka hanya ilustrasi."}</p>
         </div>
         <div className="grid min-h-[430px] items-center lg:col-span-7 lg:min-h-[480px]">{p === 0 ? <Laporan L={L} /> : <Portal L={L} />}</div>
       </div>

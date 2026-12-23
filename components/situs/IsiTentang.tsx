@@ -31,7 +31,7 @@ const SEKTOR = [
   { img: "/assets/generated/img-13f06096ee3641a2.jpg", id: "Gardu induk", en: "Substations" },
   { img: "/assets/generated/img-69238ca7f2343e93.jpg", id: "Pembangkit & PLTS", en: "Power & solar" },
   { img: "/assets/generated/img-5272f6841272ec39.jpg", id: "Industri & manufaktur", en: "Industry" },
-  { img: "/assets/generated/img-347402af3b67d3ea.jpg", id: "Utilitas & BUMN", en: "Utilities & SOEs" },
+  { img: "/assets/generated/img-347402af3b67d3ea.jpg", id: "PLN & BUMN", en: "Utilities & SOEs" },
 ];
 
 const TESTIMONI = [
@@ -56,7 +56,7 @@ export function IsiTentang({ tim, kutipan }: { tim: IsiSitus[]; kutipan: IsiSitu
     <ShellSitus>
       <AntoraPageHeader
         eyebrow={isEn ? "About us" : "Tentang kami"}
-        title={isEn ? "Power that's built right." : "Listrik yang dikerjakan dengan benar."}
+        title={isEn ? "A power partner you can rely on." : "Mitra kelistrikan yang bisa Anda andalkan."}
         foto="/assets/judul/tentang.jpg"
         description={
           isEn

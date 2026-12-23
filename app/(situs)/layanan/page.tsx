@@ -9,6 +9,7 @@ import {
 } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { Panah } from "@/components/situs/Bagian";
+import { IkonLayanan } from "@/components/situs/IkonLayanan";
 import { ContohHasil } from "@/components/situs/layanan/ContohHasil";
 import { LAYANAN_LIST, TC_STEPS } from "@/components/situs/data";
 
@@ -39,21 +40,17 @@ export default function HalamanLayanan() {
       {/* 6 Layanan Utama */}
       <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
-          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 sm:gap-y-16">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {LAYANAN_LIST.map((item) => {
               const txt = isEn ? item.en : item.id;
               return (
-                <Link key={item.no} href={item.href} data-muncul className="group block">
-                  <div className="overflow-hidden rounded-[14px] bg-[#0B1A33]">
-                    <img src={item.img} alt="" width={1000} height={640} loading="lazy" className="ant-photo-zoom aspect-[16/10] w-full object-cover" />
+                <Link key={item.no} href={item.href} data-muncul className="group flex flex-col rounded-[18px] bg-[#F1F5FB] p-6 transition-colors duration-200 hover:bg-[#0B1A33] sm:p-7">
+                  <IkonLayanan href={item.href} className="h-14 w-14 text-[#15499A] transition-colors duration-200 group-hover:text-white" />
+                  <div className="mt-8 flex items-center justify-between gap-4 sm:mt-12">
+                    <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.015em] text-[#0B192F] transition-colors duration-200 group-hover:text-white sm:text-[24px]">{txt.judul}</h2>
+                    <Panah className="shrink-0 text-[#15499A] transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-white" />
                   </div>
-                  <div className="mt-5 flex items-start justify-between gap-6">
-                    <div>
-                      <h2 className="text-[24px] leading-[1.15] font-medium tracking-[-0.015em] text-[#0B192F] group-hover:text-[#15499A] sm:text-[30px]">{txt.judul}</h2>
-                      <p className="mt-2 max-w-[46ch] text-[16px] leading-[1.55] text-[#243247]">{txt.deskripsi}</p>
-                    </div>
-                    <Panah className="mt-2.5 text-[#15499A] transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
+                  <p className="mt-2 text-[16px] leading-[1.55] text-[#243247] transition-colors duration-200 group-hover:text-white/75">{txt.deskripsi}</p>
                 </Link>
               );
             })}
@@ -102,7 +99,7 @@ export default function HalamanLayanan() {
             <p className="text-[15.5px] leading-[1.55] text-[#243247]">
               {isEn
                 ? "PT. PowerChina International Indonesia entrusted our engineers with onshore and offshore predictive maintenance at Southeast Asia's largest floating solar plant."
-                : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif onshore dan offshore pada PLTS terapung terbesar di Asia Tenggara."}
+                : "PT. PowerChina International Indonesia mempercayakan tim kami menjalankan pemeliharaan prediktif, di darat dan di atas air, pada PLTS terapung terbesar di Asia Tenggara."}
             </p>
             <div className="pt-2">
               <AntoraBtn href="/layanan/plts" variant="solid-ink">

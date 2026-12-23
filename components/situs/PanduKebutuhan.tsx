@@ -9,7 +9,7 @@ import { FormProspek } from "./FormProspek";
 type Opsi = { id: string; t: [string, string] };
 const SOAL: { t: [string, string]; opsi: Opsi[] }[] = [
   {
-    t: ["Apa yang Anda butuhkan?", "What do you need?"],
+    t: ["Apa kebutuhan Anda?", "What do you need?"],
     opsi: [
       { id: "pasang", t: ["Memasang listrik atau gardu", "Install power or a substation"] },
       { id: "uji", t: ["Memastikan aman sebelum dinyalakan", "Make sure it is safe before switch-on"] },
@@ -18,7 +18,7 @@ const SOAL: { t: [string, string]; opsi: Opsi[] }[] = [
     ],
   },
   {
-    t: ["Untuk tempat seperti apa?", "For what kind of place?"],
+    t: ["Untuk fasilitas seperti apa?", "For what kind of place?"],
     opsi: [
       { id: "pabrik", t: ["Pabrik atau kawasan industri", "Factory or industrial estate"] },
       { id: "gedung", t: ["Gedung, kantor, atau toko", "Building, office or shop"] },
@@ -31,7 +31,7 @@ const SOAL: { t: [string, string]; opsi: Opsi[] }[] = [
     opsi: [
       { id: "segera", t: ["Secepatnya", "As soon as possible"] },
       { id: "3bulan", t: ["Dalam tiga bulan", "Within three months"] },
-      { id: "nanti", t: ["Masih mencari informasi", "Still looking around"] },
+      { id: "nanti", t: ["Masih tahap perencanaan", "Still looking around"] },
     ],
   },
 ];
@@ -54,7 +54,7 @@ const HASIL: Record<string, { layanan: string; t: [string, string]; d: [string, 
   surya: {
     layanan: "PLTS",
     t: ["Tenaga surya (PLTS)", "Solar power"],
-    d: ["Coba dulu kalkulatornya untuk melihat perkiraan hemat, lalu kami cek atap Anda.", "Try the calculator first to see the likely savings, then we survey your roof."],
+    d: ["Lihat perkiraan penghematannya di kalkulator, lalu tim kami menyurvei atap Anda.", "Try the calculator first to see the likely savings, then we survey your roof."],
     href: "/kalkulator",
     img: "/assets/generated/img-5272f6841272ec39.jpg",
   },

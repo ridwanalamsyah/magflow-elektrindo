@@ -46,7 +46,7 @@ export const ISO_CHIPS = [
   { color: "#60a5fa", id: "65+ Proyek Selesai", en: "65+ Projects Completed" },
   { color: "#f87171", id: "Berdiri Sejak 2020", en: "Established 2020" },
   { color: "#60a5fa", id: "Jawa, Sumatera, Kalimantan & NTT", en: "Nationwide Indonesia Coverage" },
-  { color: "#fbbf24", id: "K3 Zero Accident", en: "Zero-Accident HSE Record" },
+  { color: "#fbbf24", id: "Nol Kecelakaan Kerja", en: "Zero-Accident HSE Record" },
 ];
 
 export const LAYANAN_LIST: LayananItem[] = [
@@ -57,7 +57,7 @@ export const LAYANAN_LIST: LayananItem[] = [
     id: {
       judul: "Instalasi Listrik",
       deskripsi:
-        "Panel, kabel, dan sistem kelistrikan pabrik atau gedung, dipasang rapi dan aman sesuai standar.",
+        "Panel, kabel, dan sistem kelistrikan untuk pabrik dan gedung, terpasang rapi, aman, dan sesuai standar.",
     },
     en: {
       judul: "Electrical & Mechanical Installation",
@@ -70,9 +70,9 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-0814ae070b6a2ae6.jpg",
     href: "/tc",
     id: {
-      judul: "Testing & Commissioning",
+      judul: "Pengujian & Komisioning",
       deskripsi:
-        "Kami pastikan setiap peralatan bekerja benar sebelum dinyalakan, lengkap dengan laporan hasilnya.",
+        "Setiap peralatan diuji sebelum dinyalakan, disertai laporan hasil yang lengkap.",
     },
     en: {
       judul: "Testing & Commissioning",
@@ -87,7 +87,7 @@ export const LAYANAN_LIST: LayananItem[] = [
     id: {
       judul: "Gardu Induk",
       deskripsi:
-        "Pembangunan dan perluasan gardu induk untuk PLN maupun kawasan industri.",
+        "Pembangunan dan perluasan gardu induk 70 sampai 500 kV untuk PLN dan kawasan industri.",
     },
     en: {
       judul: "Substations",
@@ -100,7 +100,7 @@ export const LAYANAN_LIST: LayananItem[] = [
     img: "/assets/generated/img-5272f6841272ec39.jpg",
     href: "/layanan/plts",
     id: {
-      judul: "PLTS / Tenaga Surya",
+      judul: "Tenaga Surya (PLTS)",
       deskripsi:
         "PLTS atap dan terapung yang memangkas tagihan listrik, dari desain sampai perawatan.",
     },
@@ -117,7 +117,7 @@ export const LAYANAN_LIST: LayananItem[] = [
     id: {
       judul: "Pemeliharaan",
       deskripsi:
-        "Perawatan berkala agar peralatan awet dan listrik tidak padam mendadak.",
+        "Program perawatan yang memperpanjang usia peralatan dan mencegah padam mendadak.",
     },
     en: {
       judul: "Preventive Maintenance & Overhaul",
@@ -132,7 +132,7 @@ export const LAYANAN_LIST: LayananItem[] = [
     id: {
       judul: "Otomasi Gardu",
       deskripsi:
-        "Sistem pemantauan dan kendali jarak jauh agar gardu lebih mudah diawasi.",
+        "Pemantauan dan kendali jarak jauh untuk respons gangguan yang lebih cepat.",
     },
     en: {
       judul: "Substation Automation",
@@ -178,7 +178,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["145 MWac", "Floating Solar", "Jawa Barat"],
     idText: {
       title: "PLTS Terapung Cirata 145 MWac",
-      desc: "Pemeliharaan prediktif onshore dan offshore pada PLTS terapung skala utilitas terbesar di Asia Tenggara, mencakup termografi dan uji kurva I-V.",
+      desc: "Pemeliharaan prediktif, di darat dan di atas air, pada PLTS terapung terbesar di Asia Tenggara, mencakup termografi dan uji kurva I-V.",
     },
     enText: {
       title: "Cirata 145 MWac Floating Solar Power Plant",
@@ -197,7 +197,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["150 kV", "Lampung"],
     idText: {
       title: "GI 150 kV PLN Sukarame, Lampung",
-      desc: "Testing & Commissioning 1 bay transformator daya 150 kV beserta pengujian relay proteksi dan uji fungsi.",
+      desc: "Pengujian dan komisioning 1 bay transformator daya 150 kV beserta pengujian relay proteksi dan uji fungsi.",
     },
     enText: {
       title: "150 kV PLN Sukarame Substation, Lampung",
@@ -235,7 +235,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["275 kV", "Sumbar"],
     idText: {
       title: "GITET PLN 275 kV Payakumbuh",
-      desc: "Testing & Commissioning relay proteksi jarak dan teleproteksi pada gardu induk tegangan ekstra tinggi 275 kV.",
+      desc: "Pengujian dan komisioning relay proteksi jarak dan teleproteksi pada gardu induk tegangan ekstra tinggi 275 kV.",
     },
     enText: {
       title: "275 kV PLN Payakumbuh EHV Substation",
@@ -292,7 +292,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["500 kWp", "Rooftop", "Bekasi"],
     idText: {
       title: "PLTS Atap Industri 500 kWp, Bekasi",
-      desc: "Pemasangan panel surya atap pabrik 500 kWp, sinkronisasi inverter on-grid, dan sistem pemantauan produksi harian.",
+      desc: "Pemasangan panel surya atap pabrik 500 kWp, penyambungan inverter ke jaringan, dan sistem pemantauan produksi harian.",
     },
     enText: {
       title: "500 kWp Industrial Rooftop Solar, Bekasi",
@@ -311,7 +311,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["150 kV", "Jakarta"],
     idText: {
       title: "GIS PLN 150 kV Gandaria, Jakarta Timur",
-      desc: "Testing & Commissioning 7 bay Gas Insulated Switchgear (GIS) 150 kV di gardu perkotaan padat beban.",
+      desc: "Pengujian dan komisioning 7 bay Gas Insulated Switchgear (GIS) 150 kV di gardu perkotaan padat beban.",
     },
     enText: {
       title: "150 kV PLN Gandaria GIS, East Jakarta",
@@ -349,7 +349,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["150 kV", "Kalimantan"],
     idText: {
       title: "GI PLN 150 kV Siantan, Kalimantan",
-      desc: "Pengujian peralatan primer dan komisioning bay tegangan tinggi 150 kV sebelum energize jaringan.",
+      desc: "Pengujian peralatan primer dan komisioning bay tegangan tinggi 150 kV sebelum jaringan dinyalakan.",
     },
     enText: {
       title: "150 kV PLN Siantan Substation, Kalimantan",
@@ -405,7 +405,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["200 kWp", "Hybrid", "Off-Grid"],
     idText: {
       title: "PLTS Hybrid 200 kWp + Baterai, Stasiun Migas",
-      desc: "Integrasi pembangkit surya hybrid 200 kWp dan penyimpanan baterai dengan genset eksisting pada fasilitas migas terpencil.",
+      desc: "Integrasi pembangkit surya hybrid 200 kWp dan penyimpanan baterai dengan genset yang sudah ada pada fasilitas migas terpencil.",
     },
     enText: {
       title: "200 kWp Solar-Diesel Hybrid, Remote Oil & Gas Site",
@@ -424,7 +424,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     tags: ["20 kV", "Underground", "Tangerang"],
     idText: {
       title: "Kabel Tanah 20 kV Sepanjang 4,2 km, Tangerang",
-      desc: "Penarikan, penyambungan jointing, terminasi, dan uji withstand kabel bawah tanah 20 kV sepanjang 4,2 km.",
+      desc: "Penarikan, penyambungan, terminasi, dan uji ketahanan kabel bawah tanah 20 kV sepanjang 4,2 km.",
     },
     enText: {
       title: "4.2 km 20 kV Underground Cable, Tangerang",
@@ -442,8 +442,8 @@ export const PROYEK_LIST: ProyekItem[] = [
     ratio: "mid",
     tags: ["SCADA", "RTU", "Jawa Barat"],
     idText: {
-      title: "Upgrade SCADA & RTU 5 GI 150 kV, Jawa Barat",
-      desc: "Pengadaan, pemasangan, dan uji point-to-point RTU serta gateway SCADA pada 5 gardu induk 150 kV Jawa Barat.",
+      title: "Pembaruan SCADA & RTU 5 GI 150 kV, Jawa Barat",
+      desc: "Pengadaan, pemasangan, dan uji titik demi titik RTU serta gateway SCADA pada 5 gardu induk 150 kV Jawa Barat.",
     },
     enText: {
       title: "150 kV SCADA & RTU Upgrade Across 5 Substations",
@@ -479,7 +479,7 @@ export const PROYEK_LIST: ProyekItem[] = [
     ratio: "short",
     tags: ["60 MVA", "Cikarang"],
     idText: {
-      title: "Major Overhaul Trafo Daya 60 MVA, Cikarang",
+      title: "Perbaikan Besar Trafo Daya 60 MVA, Cikarang",
       desc: "Inspeksi inti belitan, penggantian paking, purifikasi vakum oli, serta uji dielektrik trafo utama 60 MVA.",
     },
     enText: {

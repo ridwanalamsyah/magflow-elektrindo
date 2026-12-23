@@ -15,15 +15,15 @@ export interface BabKisah {
 export const KISAH_GARDU: BabKisah[] = [
   {
     t: ["Instalasi gardu & PLTS", "Substation & solar installation"],
-    d: ["Dari pondasi dan trafo sampai panel di pabrik Anda, dikerjakan oleh satu tim.", "From foundations and transformers to the panels in your plant, handled by one team."],
+    d: ["Dari pondasi dan trafo sampai panel di pabrik Anda, ditangani satu tim.", "From foundations and transformers to the panels in your plant, handled by one team."],
   },
   {
-    t: ["Diuji sebelum menyala", "Tested before switch-on"],
-    d: ["Setiap peralatan diperiksa dengan alat uji milik sendiri, supaya masalah ketahuan sebelum listrik masuk.", "Every device is checked with our own test equipment, so problems surface before the power goes on."],
+    t: ["Teruji sebelum beroperasi", "Tested before switch-on"],
+    d: ["Setiap peralatan diperiksa dengan alat uji milik sendiri, sehingga masalah ditemukan sebelum listrik masuk.", "Every device is checked with our own test equipment, so problems surface before the power goes on."],
   },
   {
     t: ["Siap dinyalakan", "Ready to switch on"],
-    d: ["Pengujian disaksikan bersama, laporannya lengkap, dan semuanya bisa dibuka kapan saja di Portal Klien.", "Tests are witnessed together, reports are complete, and everything stays open to you in the Client Portal."],
+    d: ["Pengujian disaksikan bersama, laporannya lengkap, dan seluruh dokumen tersedia di Portal Klien.", "Tests are witnessed together, reports are complete, and everything stays open to you in the Client Portal."],
   },
 ];
 

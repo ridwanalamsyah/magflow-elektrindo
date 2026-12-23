@@ -12,20 +12,8 @@ const AtapSurya3D = dynamic(() => import("./AtapSurya3D"), {
   ),
 });
 
-function PenandaSudutCad() {
-  return (
-    <>
-      <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 border-t border-l border-[#8AB8FF]/55" />
-      <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 border-t border-r border-[#8AB8FF]/55" />
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l border-[#8AB8FF]/55" />
-      <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 h-2.5 w-2.5 border-r border-b border-[#8AB8FF]/55" />
-    </>
-  );
-}
-
 /**
- * PanelSurya3D: Digital Twin X-Ray PLTS Atap Industri bergaya ON.Energy yang menyatu mulus
- * dan bereaksi langsung terhadap jumlah modul, kapasitas kWp, serta jam matahari (07.00–17.00 WIB).
+ * Simulasi PLTS atap: jumlah panel mengikuti hasil kalkulator, langit dan daya mengikuti jam (07.00–17.00 WIB).
  */
 export function PanelSurya3D({
   nPanel,
@@ -50,7 +38,7 @@ export function PanelSurya3D({
             <span>{isEn ? "Your rooftop, simulated" : "Simulasi atap Anda"}</span>
           </div>
           <p className="mt-1 text-[13px] text-white/75 tabular-nums">
-            {nPanel} modul ·{" "}
+            {nPanel} {isEn ? "panels" : "panel"} ·{" "}
             {kwpActual.toLocaleString(isEn ? "en-US" : "id-ID", { maximumFractionDigits: 1 })} kWp ·{" "}
             <strong className="text-[#8AB8FF]">
               {dayaSeketika.toLocaleString(isEn ? "en-US" : "id-ID", { maximumFractionDigits: 1 })} kW
@@ -61,7 +49,7 @@ export function PanelSurya3D({
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-white/85">
           <label htmlFor="slider-jam" className="text-[12px] text-white/70">
-            {isEn ? "Sun angle" : "Jam surya"}
+            {isEn ? "Time of day" : "Pilih jam"}
           </label>
           <input
             id="slider-jam"
@@ -92,24 +80,22 @@ export function PanelSurya3D({
       </div>
 
       <div
-        className="on-3d-stage relative h-[280px] w-full overflow-hidden sm:h-[340px]"
+        className="relative h-[300px] w-full overflow-hidden bg-[#BFDDF6] sm:h-[400px]"
         role="img"
         aria-label={
           isEn
-            ? `3D X-Ray view of ${nPanel} industrial rooftop solar modules`
-            : `Tampilan 3D X-Ray ${nPanel} modul surya atap industri`
+            ? `3D view of a factory roof with ${nPanel} solar panels`
+            : `Tampilan 3D atap pabrik dengan ${nPanel} panel surya`
         }
       >
-        <div aria-hidden="true" className="on-cad-grid pointer-events-none absolute inset-0" />
-        <PenandaSudutCad />
         <AtapSurya3D nPanel={nPanel} jam={jam} orbitSentuh={orbitSentuh} />
       </div>
 
       {nPanel > 160 && (
         <p className="border-t border-white/12 px-4 py-2 text-[11.5px] text-white/60 sm:px-5">
           {isEn
-            ? "3D stage renders a representative 160-module bay scaled proportionally to your roof."
-            : "Panggung 3D menampilkan bay representatif 160 modul dengan skala proporsional terhadap atap Anda."}
+            ? "The picture shows the first 160 panels."
+            : "Gambar menampilkan 160 panel pertama."}
         </p>
       )}
     </div>

@@ -16,7 +16,7 @@ export function KabarLapangan({ kabar }: { kabar: IsiSitus[] }) {
   return (
     <section className="ant-section ant-mb">
       <h2 data-muncul className="u-h3 border-t border-[#15499A]/16 pt-[24px] text-[#0B192F]">
-        {isEn ? "News from the field" : "Kabar dari lapangan"}
+        {isEn ? "Project updates" : "Perkembangan proyek"}
       </h2>
       <div className="mt-8 grid gap-x-6 gap-y-10 sm:mt-14 sm:grid-cols-2 lg:grid-cols-3">
         {kabar.slice(0, 3).map((k) => (
@@ -39,7 +39,7 @@ export function TimMagflow({ tim }: { tim: IsiSitus[] }) {
   return (
     <section className="bg-white pb-16 sm:pb-20">
       <div className="ant-section">
-        <h2 className="u-h3 text-[#0B192F]">{isEn ? "The people behind the work" : "Orang di balik pekerjaan"}</h2>
+        <h2 className="u-h3 text-[#0B192F]">{isEn ? "Our team" : "Tim kami"}</h2>
         <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
           {tim.map((t) => (
             <figure key={t.id}>

@@ -62,11 +62,11 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
     <ShellSitus>
       <AntoraPageHeader
         eyebrow={isEn ? "Testing & commissioning" : "Pengujian & komisioning"}
-        title={isEn ? "Safe before it goes live." : "Aman sebelum menyala."}
+        title={isEn ? "Proven before it goes live." : "Teruji sebelum beroperasi."}
         description={
           isEn
             ? "We test every device before switch-on, so your facility starts running without surprises."
-            : "Kami uji setiap peralatan sebelum dinyalakan, agar fasilitas Anda langsung beroperasi tanpa kejutan."
+            : "Kami uji setiap peralatan sebelum dinyalakan, agar fasilitas Anda beroperasi aman dan sesuai jadwal."
         }
         foto="/assets/judul/tc.jpg"
       >
@@ -84,7 +84,7 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
       <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-xl text-[#0B192F]">
-            {isEn ? "What we test" : "Yang kami uji"}
+            {isEn ? "What we test" : "Lingkup pengujian"}
           </h2>
           <div className="mt-10 grid gap-8 sm:grid-cols-3 lg:mt-14">
             {YANG_DIUJI.map((x) => {
@@ -120,7 +120,7 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
       <section className="bg-[#F4F6F9] py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-xl text-[#0B192F]">
-            {isEn ? "Four simple steps" : "Empat langkah sederhana"}
+            {isEn ? "Four simple steps" : "Empat langkah yang terukur"}
           </h2>
           <ol className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
             {TC_STEPS.map((st) => {
@@ -166,7 +166,7 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
           <h2 className="u-h3 max-w-2xl text-white">
             {isEn
               ? "Outage window already set? We're ready."
-              : "Jadwal padam sudah ditentukan? Kami siap."}
+              : "Jadwal padam sudah ditentukan? Tim kami siap."}
           </h2>
           <AntoraBtn href="/kontak" variant="white-solid">
             {isEn ? "Book a team" : "Pesan tim kami"}

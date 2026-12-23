@@ -143,9 +143,9 @@ export function KalkulatorPltsEnterprise({
       <div className="ant-shell">
         {!tanpaHeader && (
           <div className="mb-10 max-w-2xl">
-            <h2 className="u-h3 text-[#0B192F]">{isEn ? "How much could you save?" : "Berapa yang bisa Anda hemat?"}</h2>
+            <h2 className="u-h3 text-[#0B192F]">{isEn ? "Calculate your energy savings." : "Hitung penghematan listrik Anda."}</h2>
             <p className="mt-3 text-[16px] leading-[1.5] text-[#243247]">
-              {isEn ? "Slide your monthly electricity bill and see the estimate instantly." : "Geser tagihan listrik bulanan Anda dan lihat perkiraannya langsung."}
+              {isEn ? "Slide your monthly electricity bill and see the estimate instantly." : "Masukkan tagihan bulanan Anda dan lihat perkiraannya langsung."}
             </p>
           </div>
         )}

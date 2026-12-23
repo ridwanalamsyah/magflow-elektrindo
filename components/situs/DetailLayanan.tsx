@@ -53,7 +53,7 @@ function CocokFoto({ x, L, foto }: Props & { foto: string }) {
     <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
       <img data-muncul src={foto} alt="" loading="lazy" width={900} height={700} className="aspect-[4/3] w-full rounded-[18px] object-cover" />
       <div>
-        <Judul>{L ? "Is this for you?" : "Cocok untuk Anda bila"}</Judul>
+        <Judul>{L ? "Is this for you?" : "Tepat untuk kebutuhan ini"}</Judul>
         <ul className="mt-6">
           {x.cocok.map((c) => (
             <li key={c[0]} data-muncul className="border-t border-[#0B192F]/12 py-4 text-[18px] leading-[1.45] text-[#0B192F] last:border-b">
@@ -114,7 +114,7 @@ function Proyek({ proyek, L }: { proyek: ProyekItem[]; L: 0 | 1 }) {
     <section className={`bg-white ${JARAK}`}>
       <div className="ant-section">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
-          <Judul>{L ? "Work we have done" : "Pernah kami kerjakan"}</Judul>
+          <Judul>{L ? "Work we have done" : "Pengalaman kami"}</Judul>
           <TautanPanah href="/proyek">{L ? "All projects" : "Semua proyek"}</TautanPanah>
         </div>
         <KartuProyek proyek={proyek} />
@@ -141,7 +141,7 @@ function ProyekUtama({ proyek, L }: { proyek: ProyekItem[]; L: 0 | 1 }) {
           </p>
         </Link>
         <div className="lg:col-span-5">
-          <Judul>{L ? "Work we have done" : "Pernah kami kerjakan"}</Judul>
+          <Judul>{L ? "Work we have done" : "Pengalaman kami"}</Judul>
           <ul className="mt-6">
             {sisa.map((q) => (
               <li key={q.id} className="border-t border-[#0B192F]/12">
@@ -172,7 +172,7 @@ function GarduInduk({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       <Tahapan L={L} />
       <section className={`bg-[#F4F6F9] ${JARAK}`}>
         <div className="ant-section">
-          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Cocok untuk Anda bila"}</Judul>
+          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Tepat untuk kebutuhan ini"}</Judul>
           <CocokBaris x={x} L={L} />
         </div>
       </section>
@@ -195,7 +195,7 @@ function Instalasi({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
               </div>
             </div>
           </div>
-          <p className="mt-10 mb-4 text-[16px] font-medium text-[#0B192F] lg:mt-14">{L ? "Tap a number to see what we do there." : "Sentuh angkanya untuk melihat yang kami kerjakan di sana."}</p>
+          <p className="mt-10 mb-4 text-[16px] font-medium text-[#0B192F] lg:mt-14">{L ? "Tap a number to see what we do there." : "Pilih angka untuk melihat lingkup pekerjaan kami di setiap titik."}</p>
           <PabrikSentuh L={L} />
         </div>
       </section>
@@ -233,7 +233,7 @@ function Plts({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       </section>
       <section className={`bg-white ${JARAK}`}>
         <div className="ant-section grid gap-8 lg:grid-cols-12 lg:gap-14">
-          <Judul className="lg:col-span-4">{L ? "What we take care of" : "Yang kami kerjakan"}</Judul>
+          <Judul className="lg:col-span-4">{L ? "What we take care of" : "Lingkup pekerjaan"}</Judul>
           <div className="lg:col-span-8">
             <LingkupPetak x={x} L={L} />
           </div>
@@ -250,7 +250,7 @@ function Plts({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
             </p>
             <div className="mt-6">
               <AntoraBtn href={`/proyek/${proyek[0].id}`} variant="white-solid">
-                {L ? "Read the story" : "Baca ceritanya"}
+                {L ? "See the project" : "Lihat proyeknya"}
               </AntoraBtn>
             </div>
           </div>
@@ -258,7 +258,7 @@ function Plts({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       )}
       <section className={`bg-white ${JARAK}`}>
         <div className="ant-section">
-          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Cocok untuk Anda bila"}</Judul>
+          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Tepat untuk kebutuhan ini"}</Judul>
           <CocokBaris x={x} L={L} />
         </div>
       </section>
@@ -284,7 +284,7 @@ function Pemeliharaan({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       </section>
       <section className={`bg-white ${JARAK}`}>
         <div className="ant-section grid gap-8 lg:grid-cols-12 lg:gap-14">
-          <Judul className="lg:col-span-4">{L ? "What we look after" : "Yang kami rawat"}</Judul>
+          <Judul className="lg:col-span-4">{L ? "What we look after" : "Lingkup perawatan"}</Judul>
           <div className="lg:col-span-8">
             <LingkupBaris x={x} L={L} />
           </div>
@@ -307,7 +307,7 @@ function Pemeliharaan({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       </section>
       <section className={`bg-[#F4F6F9] ${JARAK}`}>
         <div className="ant-section">
-          <Judul className="mb-8 sm:mb-10">{L ? "How it goes" : "Begini jalannya"}</Judul>
+          <Judul className="mb-8 sm:mb-10">{L ? "How we deliver" : "Alur pengerjaan"}</Judul>
           <Langkah x={x} L={L} />
         </div>
       </section>
@@ -348,7 +348,7 @@ function Otomasi({ x, L, proyek }: Props & { proyek: ProyekItem[] }) {
       </section>
       <section className={`bg-[#F4F6F9] ${JARAK}`}>
         <div className="ant-section">
-          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Cocok untuk Anda bila"}</Judul>
+          <Judul className="mb-8 sm:mb-10">{L ? "Is this for you?" : "Tepat untuk kebutuhan ini"}</Judul>
           <CocokBaris x={x} L={L} />
         </div>
       </section>
@@ -381,7 +381,7 @@ export function DetailLayanan({ slug, proyek }: { slug: string; proyek: ProyekIt
 
       <section className={`bg-white ${JARAK}`}>
         <div className="ant-section grid gap-8 lg:grid-cols-12 lg:gap-14">
-          <Judul className="lg:col-span-4">{isEn ? "Often asked" : "Sering ditanyakan"}</Judul>
+          <Judul className="lg:col-span-4">{isEn ? "Often asked" : "Pertanyaan umum"}</Judul>
           <div className="lg:col-span-8">
             <DaftarTanya isi={x.tanya} />
           </div>
@@ -391,8 +391,8 @@ export function DetailLayanan({ slug, proyek }: { slug: string; proyek: ProyekIt
       <section id="tanya-kami" className="scroll-mt-20 bg-[#F4F6F9] py-12 sm:py-16">
         <div className="ant-section grid gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
-            <h2 className="u-h3 text-[#0B192F]">{isEn ? "Tell us what you need" : "Ceritakan kebutuhan Anda"}</h2>
-            <p className="mt-4 max-w-[42ch] text-[17px] leading-[1.55] text-[#243247]">{isEn ? "Leave your number and our team will call you. The first consultation is free." : "Tinggalkan nomor Anda, tim kami akan menghubungi. Konsultasi awal gratis."}</p>
+            <h2 className="u-h3 text-[#0B192F]">{isEn ? "Tell us what you need" : "Sampaikan kebutuhan Anda"}</h2>
+            <p className="mt-4 max-w-[42ch] text-[17px] leading-[1.55] text-[#243247]">{isEn ? "Leave your number and our team will call you. The first consultation is free." : "Tim kami menghubungi Anda untuk membahas lingkup, jadwal, dan biaya. Konsultasi awal gratis."}</p>
           </div>
           <div className="lg:col-span-7">
             <FormProspek data={{ sumber: "kontak", layanan: x.prospek, ringkasan: `Dari halaman layanan: ${x.nama[0]}` }} isEn={isEn} labelTombol={isEn ? "Ask us to call you" : "Minta kami menghubungi"} />

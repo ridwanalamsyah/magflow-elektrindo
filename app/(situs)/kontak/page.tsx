@@ -73,7 +73,7 @@ export default function HalamanKontak() {
     <ShellSitus>
       <AntoraPageHeader
         eyebrow={isEn ? "Contact" : "Kontak"}
-        title={isEn ? "Let's talk about your project." : "Ceritakan proyek Anda."}
+        title={isEn ? "Let's talk about your project." : "Konsultasikan proyek Anda."}
         description={isEn ? "We reply within one working day." : "Kami balas dalam satu hari kerja."}
         foto="/assets/judul/kontak.jpg"
       />
@@ -260,12 +260,12 @@ export default function HalamanKontak() {
                       className="h-12 w-full border border-[#15499A]/25 bg-[#F8FAFD] px-3 text-base text-[#0B192F] transition-colors focus:border-[#15499A] focus:bg-white sm:text-sm rounded-[10px]"
                     >
                       <option value="">{isEn ? "Select service…" : "Pilih layanan…"}</option>
-                      <option value="Testing & Commissioning">Testing &amp; Commissioning</option>
+                      <option value="Testing & Commissioning">Pengujian &amp; Komisioning</option>
                       <option value="Gardu Induk 70-500 kV">Gardu Induk 70–500 kV</option>
                       <option value="Solar Panel / PLTS">Pembangkit Surya / PLTS</option>
                       <option value="Instalasi Listrik Industri">Instalasi Listrik Industri</option>
-                      <option value="Preventive Maintenance">Pemeliharaan Preventif &amp; Overhaul</option>
-                      <option value="Sewa Alat Uji">Sewa &amp; Mobilisasi Alat Uji</option>
+                      <option value="Preventive Maintenance">Pemeliharaan &amp; Perbaikan Besar</option>
+                      <option value="Sewa Alat Uji">Sewa Alat Uji</option>
                     </select>
                   </div>
                 </div>

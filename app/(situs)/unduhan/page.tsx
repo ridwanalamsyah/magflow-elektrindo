@@ -24,7 +24,7 @@ export default function HalamanUnduhan() {
       judul: "Company profile",
       isi: isEn ? "Our services, track record and certifications in one document." : "Layanan, rekam jejak, dan sertifikasi kami dalam satu dokumen.",
       utama: { href: URL_COMPRO, teks: isEn ? "Download PDF" : "Unduh PDF" },
-      kedua: { href: URL_COMPRO, teks: isEn ? "View" : "Lihat dulu" },
+      kedua: { href: URL_COMPRO, teks: isEn ? "View" : "Pratinjau" },
     },
     {
       gambar: <GambarAplikasi alt={isEn ? "Attendance, home and report screens of the FieldOps app" : "Layar Absen, Beranda, dan Laporan aplikasi FieldOps"} />,
@@ -40,7 +40,7 @@ export default function HalamanUnduhan() {
     <ShellSitus>
       <AntoraPageHeader
         eyebrow={isEn ? "Downloads" : "Unduhan"}
-        title={isEn ? "Everything in one place." : "Semua berkas di satu tempat."}
+        title={isEn ? "Everything in one place." : "Dokumen resmi Magflow."}
         description={isEn ? "Company profile and apps from PT. Magflow Elektrindo Persada." : "Company profile dan aplikasi resmi PT. Magflow Elektrindo Persada."}
         foto="/assets/judul/unduhan.jpg"
       />

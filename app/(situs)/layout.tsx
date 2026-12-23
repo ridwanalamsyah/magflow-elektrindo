@@ -11,7 +11,7 @@ export const metadata: Metadata = {
  template: "%s · PT. Magflow Elektrindo Persada",
  },
  description:
- "Kontraktor spesialis Testing & Commissioning GI 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
+ "Kontraktor pengujian dan komisioning gardu induk 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
  keywords: [
  "instalasi listrik",
  "testing commissioning",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
  siteName: "PT. Magflow Elektrindo Persada",
  title: "PT. Magflow Elektrindo Persada — Rekayasa Kelistrikan, T&C & PLTS",
  description:
- "Jasa Testing & Commissioning GI 150–500 kV, instalasi PLTS, relay protection, dan preventive maintenance. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
+ "Pengujian dan komisioning gardu induk 150–500 kV, instalasi PLTS, proteksi, dan pemeliharaan. 65+ proyek selesai bersama Siemens, PLN, PowerChina, dan Pertamina.",
  images: [
  {
  url: "/assets/og-cover.jpg",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
  card: "summary_large_image",
  title: "PT. Magflow Elektrindo Persada — T&C, PLTS & Kelistrikan",
  description:
- "Jasa Testing & Commissioning GI 150–500 kV, PLTS, dan relay protection. 65+ proyek selesai.",
+ "Pengujian dan komisioning gardu induk 150–500 kV, PLTS, dan sistem proteksi. 65+ proyek selesai.",
  images: ["/assets/og-cover.jpg"],
  },
 };
@@ -53,7 +53,7 @@ const JSON_LD = {
  "@type": "LocalBusiness",
  name: "PT. Magflow Elektrindo Persada",
  description:
- "Jasa Testing & Commissioning gardu induk 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan di seluruh Indonesia.",
+ "Pengujian dan komisioning gardu induk 150–500 kV, instalasi PLTS, dan pemeliharaan kelistrikan di seluruh Indonesia.",
  url: SITE_URL,
  telephone: "+6281210616143",
  email: "magflow.e.persada@gmail.com",

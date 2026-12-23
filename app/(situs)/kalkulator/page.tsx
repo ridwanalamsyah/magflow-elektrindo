@@ -11,8 +11,8 @@ export default function HalamanKalkulator() {
     <ShellSitus>
       <AntoraPageHeader
         eyebrow={isEn ? "Solar power" : "Tenaga surya"}
-        title={isEn ? "How much could you save?" : "Berapa yang bisa Anda hemat?"}
-        description={isEn ? "Slide your monthly power bill and see your savings instantly." : "Geser tagihan listrik bulanan Anda dan lihat penghematannya langsung."}
+        title={isEn ? "Calculate your energy savings." : "Hitung penghematan listrik Anda."}
+        description={isEn ? "Slide your monthly power bill and see your savings instantly." : "Masukkan tagihan bulanan, lalu lihat perkiraan penghematan, investasi, dan waktu balik modalnya."}
         foto="/assets/judul/kalkulator.jpg"
       />
 

@@ -127,10 +127,10 @@ export function PetaProyek({ proyekList }: { proyekList: ProyekItem[] }) {
     <section className="ant-section ant-mb" aria-labelledby="judul-peta">
       <div className="grid gap-4 border-t border-[#15499A]/16 pt-[24px] lg:grid-cols-12">
         <h2 id="judul-peta" data-muncul className="u-h3 text-[#0B192F] lg:col-span-6">
-          {isEn ? "Where we have worked" : "Di mana kami bekerja"}
+          {isEn ? "Where we have worked" : "Jangkauan proyek kami"}
         </h2>
         <p className="text-[16px] leading-[1.5] text-[#243247] lg:col-span-4 lg:col-start-9">
-          {isEn ? "Some of our projects. Drag the map or pick a region." : "Sebagian proyek kami. Geser petanya, atau pilih daerahnya."}
+          {isEn ? "Some of our projects. Drag the map or pick a region." : "Sebagian proyek kami di seluruh Indonesia. Geser peta atau pilih daerah."}
         </p>
       </div>
 

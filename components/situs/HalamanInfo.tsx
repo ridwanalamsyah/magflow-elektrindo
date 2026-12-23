@@ -32,7 +32,7 @@ export function DaftarPanduan() {
   const { isEn } = useBahasa();
   return (
     <ShellSitus>
-      <AntoraPageHeader eyebrow={isEn ? "Guides" : "Panduan"} title={isEn ? "Useful before you call us." : "Berguna sebelum Anda menghubungi kami."} description={isEn ? "Short guides on looking after your power, saving money and preparing for work." : "Panduan singkat untuk merawat kelistrikan, menghemat biaya, dan menyiapkan pekerjaan."} foto="/assets/judul/panduan.jpg" />
+      <AntoraPageHeader eyebrow={isEn ? "Guides" : "Panduan"} title={isEn ? "Practical power guides for your business." : "Panduan praktis kelistrikan untuk bisnis Anda."} description={isEn ? "Short guides on looking after your power, saving money and preparing for work." : "Panduan singkat untuk merawat aset, menekan biaya, dan mempersiapkan proyek."} foto="/assets/judul/panduan.jpg" />
       <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section">
           <KartuPanduan isi={PANDUAN} />
@@ -116,7 +116,7 @@ export function TanyaJawab() {
   const L = isEn ? 1 : 0;
   return (
     <ShellSitus>
-      <AntoraPageHeader eyebrow={isEn ? "Questions" : "Tanya jawab"} title={isEn ? "Ask first, no pressure." : "Tanya dulu, tidak apa\u2011apa."} description={isEn ? "The questions we hear most from new clients." : "Pertanyaan yang paling sering kami dengar dari calon klien."} foto="/assets/judul/tanya-jawab.jpg" />
+      <AntoraPageHeader eyebrow={isEn ? "Questions" : "Tanya jawab"} title={isEn ? "Answers before you decide." : "Jawaban sebelum Anda memutuskan."} description={isEn ? "Quotes, outages, documents and warranty, explained openly." : "Penawaran, jadwal padam, dokumen, dan garansi, dijelaskan secara terbuka."} foto="/assets/judul/tanya-jawab.jpg" />
       <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section space-y-16 sm:space-y-24">
           {TANYA_JAWAB.map((g) => (
@@ -141,7 +141,7 @@ export function HalamanSektor({ proyek }: { proyek: ProyekItem[] }) {
   const L = isEn ? 1 : 0;
   return (
     <ShellSitus>
-      <AntoraPageHeader eyebrow={isEn ? "Sectors" : "Sektor"} title={isEn ? "Every site has its own worry." : "Setiap tempat punya kekhawatirannya sendiri."} description={isEn ? "Find your industry and see how we usually help." : "Temukan bidang Anda dan lihat bagaimana kami biasanya membantu."} foto="/assets/judul/sektor.jpg" />
+      <AntoraPageHeader eyebrow={isEn ? "Sectors" : "Sektor"} title={isEn ? "Power solutions for every industry." : "Solusi kelistrikan untuk setiap industri."} description={isEn ? "Find your industry and see how we usually help." : "Setiap sektor punya tuntutan berbeda. Temukan bidang Anda dan lihat cara kami menanganinya."} foto="/assets/judul/sektor.jpg" />
       <div className="bg-white">
         {SEKTOR.map((s, i) => (
           <section key={s.id} id={s.id} className="scroll-mt-16 py-14 first:pt-20 last:pb-24 sm:py-20 sm:first:pt-28">
@@ -184,7 +184,7 @@ export function HalamanSektor({ proyek }: { proyek: ProyekItem[] }) {
           </section>
         ))}
       </div>
-      <Ajakan judul={isEn ? "Is your field not listed?" : "Bidang Anda tidak ada di daftar?"} isi={isEn ? "Tell us about your site. If it runs on electricity, there is probably something we can do." : "Ceritakan tempat Anda. Selama memakai listrik, kemungkinan besar ada yang bisa kami bantu."} tombol={isEn ? "Contact us" : "Hubungi kami"} />
+      <Ajakan judul={isEn ? "Is your field not listed?" : "Sektor Anda belum tercantum?"} isi={isEn ? "Tell us about your site. If it runs on electricity, there is probably something we can do." : "Sampaikan kebutuhan Anda. Tim kami akan menyiapkan solusi yang sesuai."} tombol={isEn ? "Contact us" : "Hubungi kami"} />
     </ShellSitus>
   );
 }

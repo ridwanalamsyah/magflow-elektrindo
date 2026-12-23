@@ -20,7 +20,7 @@ export function CeritaProyek({ proyek: p, serupa }: { proyek: ProyekItem; serupa
   ].filter(([, v]) => v);
   const bab = [
     [isEn ? "What the client needed" : "Yang dibutuhkan klien", p.kebutuhan],
-    [isEn ? "What we did" : "Yang kami kerjakan", t.desc],
+    [isEn ? "What we did" : "Lingkup pekerjaan", t.desc],
     [isEn ? "The result" : "Hasilnya", p.hasil],
   ].filter(([, v]) => v);
 

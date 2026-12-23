@@ -132,8 +132,8 @@ export function LayarGardu({ L }: { L: 0 | 1 }) {
         ["What happened before?", "Only what was written in the book.", "Every change is recorded in order."],
       ]
     : [
-        ["Kapan ketahuan?", "Saat petugas berkeliling berikutnya.", "Saat itu juga, di mana pun petugasnya."],
-        ["Bagian yang mana?", "Dicari satu per satu di lokasi.", "Pemutus yang lepas langsung terlihat."],
+        ["Kapan diketahui?", "Saat petugas berkeliling berikutnya.", "Saat itu juga, di mana pun petugasnya."],
+        ["Di mana letaknya?", "Dicari satu per satu di lokasi.", "Pemutus yang lepas langsung terlihat."],
         ["Apa yang terjadi sebelumnya?", "Hanya yang sempat ditulis di buku.", "Setiap perubahan tercatat berurutan."],
       ];
   const label = "absolute bottom-3 rounded-[6px] bg-[#0B1A33]/85 px-3 py-1.5 text-[14px] font-medium text-white transition-opacity duration-200 sm:bottom-4";

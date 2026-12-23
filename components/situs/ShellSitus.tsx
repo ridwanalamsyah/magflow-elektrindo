@@ -33,10 +33,10 @@ const NAV_GRUP: GrupNav[] = [
     idn: "Jelajahi",
     en: "Explore",
     anak: [
-      { href: "/perjalanan-listrik", idn: "Perjalanan listrik", en: "How power reaches you", ket: "Dari pembangkit sampai mesin Anda", ketEn: "From the plant to your machines" },
-      { href: "/di-dalam-trafo", idn: "Di dalam trafo", en: "Inside a transformer", ket: "Buka dan lihat isinya dalam 3D", ketEn: "Open one up in 3D" },
+      { href: "/perjalanan-listrik", idn: "Perjalanan listrik", en: "How power reaches you", ket: "Dari pembangkit sampai lini produksi", ketEn: "From the plant to your machines" },
+      { href: "/di-dalam-trafo", idn: "Di dalam trafo", en: "Inside a transformer", ket: "Bagian dan cara kerjanya dalam 3D", ketEn: "Open one up in 3D" },
       { href: "/panduan", idn: "Panduan", en: "Guides", ket: "Merawat, menghemat, dan bersiap", ketEn: "Care, savings and preparation" },
-      { href: "/tanya-jawab", idn: "Tanya jawab", en: "Questions", ket: "Yang sering ditanyakan calon klien", ketEn: "What new clients ask" },
+      { href: "/tanya-jawab", idn: "Tanya jawab", en: "Questions", ket: "Penawaran, jadwal, dan garansi", ketEn: "What new clients ask" },
     ],
   },
   {
@@ -245,7 +245,6 @@ export function ShellSitus({
   const daftarRef = useRef<HTMLUListElement>(null);
   // Putih transparan hanya saat di puncak hero; selain itu kaca terang dengan logo warna asli.
   const terang = tergulir || !heroPenuh;
-  const kaca = !terang && turun !== null;
 
   function arahkan(el: HTMLElement) {
     const induk = daftarRef.current?.getBoundingClientRect();
@@ -299,7 +298,7 @@ export function ShellSitus({
       {/* Navigasi kaca: transparan + logo putih di puncak hero, kaca terang + logo warna asli setelah digulir. */}
       <header
         className={`mf-nav fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-300 ${
-          terang ? "mf-nav--terang" : kaca ? "mf-nav--kaca" : "border-b border-transparent"
+          terang ? "mf-nav--terang" : "border-b border-transparent"
         }`}
         onMouseLeave={() => {
           setSorot(null);

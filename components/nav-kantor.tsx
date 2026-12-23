@@ -367,7 +367,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-label={`Akun ${nama}${jabatan ? `, ${jabatan}` : ""}. Buka menu akun`}
+              aria-label={`${inisial(nama)}, akun ${nama}${jabatan ? `, ${jabatan}` : ""}. Buka menu akun`}
               onClick={() => setLembar(true)}
               className="bilah-akun grid size-9 shrink-0 place-items-center rounded-full bg-aksen text-[12px] font-semibold text-white md:hidden"
             >

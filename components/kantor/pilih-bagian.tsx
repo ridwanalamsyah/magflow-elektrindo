@@ -38,13 +38,15 @@ export function PilihBagian({ item, aktif, judul, className = "", ringkas = fals
         type="button"
         aria-haspopup="dialog"
         aria-expanded={buka}
-        aria-label={`${judul}: ${typeof kini?.label === "string" ? kini.label : ""}. Ganti`}
         onClick={() => setBuka(true)}
         className={ringkas ? "flex min-h-11 items-center gap-1 text-left" : "flex min-h-11 w-full items-center gap-2 rounded-xl border border-garis bg-kartu px-4 text-left active:bg-latar"}
       >
+        {/* Nama tombol dirangkai dari teks yang terlihat, jadi perintah suara dan pembaca layar menyebut hal yang sama. */}
+        {!ringkas && <span className="sr-only">{judul}: </span>}
         <span className={ringkas ? "text-isi font-semibold" : "min-w-0 flex-1 truncate text-isi font-semibold text-teks"}>{ringkas ? judul : kini?.label}</span>
         {!ringkas && kini?.jumlah ? <span className="text-label text-samar tabular-nums">{kini.jumlah}</span> : null}
         {!ringkas && <span className="shrink-0 text-label text-teks-2">Ganti</span>}
+        {ringkas && <span className="sr-only">, ganti bagian</span>}
         <svg viewBox="0 0 20 20" aria-hidden className={`size-4 shrink-0 ${ringkas ? "" : "text-teks-2"}`}>
           <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
         </svg>

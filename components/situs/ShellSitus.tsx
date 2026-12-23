@@ -370,7 +370,7 @@ export function ShellSitus({
             <Link href="/portal-masuk" className="mf-nav-tautan hidden xl:inline-flex">
               {isEn ? "Log in" : "Masuk"}
             </Link>
-            <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English"}>
+            <button type="button" onClick={toggleLang} className="mf-nav-tautan hidden xl:inline-flex" aria-label={isEn ? "ID, ganti ke Bahasa Indonesia" : "EN, switch to English"}>
               {lang === "id" ? "EN" : "ID"}
             </button>
             <button

@@ -33,7 +33,7 @@ export function DaftarPanduan() {
   return (
     <ShellSitus>
       <AntoraPageHeader eyebrow={isEn ? "Guides" : "Panduan"} title={isEn ? "Useful before you call us." : "Berguna sebelum Anda menghubungi kami."} description={isEn ? "Short guides on looking after your power, saving money and preparing for work." : "Panduan singkat untuk merawat kelistrikan, menghemat biaya, dan menyiapkan pekerjaan."} foto="/assets/judul/panduan.jpg" />
-      <section className="bg-white py-16 sm:py-24 lg:py-28">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section">
           <KartuPanduan isi={PANDUAN} />
         </div>
@@ -101,7 +101,7 @@ export function BacaPanduan({ slug }: { slug: string }) {
           </div>
         </div>
       </article>
-      <section className="bg-[#F4F6F9] py-16 sm:py-24">
+      <section className="bg-[#F4F6F9] py-12 sm:py-16 lg:py-20">
         <div className="ant-section">
           <h2 className="u-h3 mb-10 text-[#0B192F] sm:mb-14">{isEn ? "Read next" : "Baca berikutnya"}</h2>
           <KartuPanduan isi={lain} />
@@ -117,7 +117,7 @@ export function TanyaJawab() {
   return (
     <ShellSitus>
       <AntoraPageHeader eyebrow={isEn ? "Questions" : "Tanya jawab"} title={isEn ? "Ask first, no pressure." : "Tanya dulu, tidak apa\u2011apa."} description={isEn ? "The questions we hear most from new clients." : "Pertanyaan yang paling sering kami dengar dari calon klien."} foto="/assets/judul/tanya-jawab.jpg" />
-      <section className="bg-white py-16 sm:py-24 lg:py-28">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section space-y-16 sm:space-y-24">
           {TANYA_JAWAB.map((g) => (
             <div key={g.judul[0]} className="grid gap-6 lg:grid-cols-12">

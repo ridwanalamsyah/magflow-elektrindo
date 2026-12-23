@@ -18,6 +18,7 @@ const Masukan = z.object({
   buffer: angka(0, 100),
   harga: angka(0, 200),
   eskalasi: angka(0, 50),
+  siang: angka(1, 100).default(100),
   sistem: z.enum(["ongrid", "hybrid", "offgrid"]),
 });
 
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
   const p = Masukan.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!p.success) return NextResponse.json({ galat: "Isian kalkulator tidak valid." }, { status: 422 });
   const m = p.data;
-  const h = hitungPlts({ kwhHari: m.kwh, tarif: m.tarif, luasAtap: m.atap, wp: m.wp, psh: m.psh, effPct: m.eff, bufferPct: m.buffer, hargaKwpJuta: m.harga, eskalasiPct: m.eskalasi });
+  const h = hitungPlts({ kwhHari: m.kwh, tarif: m.tarif, luasAtap: m.atap, wp: m.wp, psh: m.psh, effPct: m.eff, bufferPct: m.buffer, hargaKwpJuta: m.harga, eskalasiPct: m.eskalasi, siangPct: m.siang });
   const { data: profil } = await (await buatKlienAdmin()).from("profil_perusahaan").select("*").maybeSingle();
   if (!profil) return NextResponse.json({ galat: "Layanan belum siap." }, { status: 503 });
 
@@ -64,6 +65,7 @@ export async function GET(req: Request) {
           ["Lokasi", WILAYAH_PSH.find((w) => w.psh === m.psh)?.labelId ?? `${n(m.psh, 1)} jam matahari per hari`],
           ["Luas atap", m.atap ? `${n(m.atap)} m2` : "Belum diisi"],
           ["Jenis sistem", SISTEM[m.sistem]],
+          ...(m.siang < 100 ? ([["Dipakai siang hari", `${n(m.siang)}% dari pemakaian`]] as [string, string][]) : []),
         ],
       },
       { tipe: "judul", teks: "Hasil perhitungan" },

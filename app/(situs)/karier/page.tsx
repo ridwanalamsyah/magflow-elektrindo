@@ -92,7 +92,7 @@ export default function HalamanKarier() {
         foto="/assets/judul/karier.jpg"
       />
 
-      <section className="bg-white py-16 lg:py-24">
+      <section className="bg-white py-12 lg:py-20">
         <div className="ant-shell grid items-start gap-10 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
             <h2 className="u-pilat-20 text-[#0B192F]">

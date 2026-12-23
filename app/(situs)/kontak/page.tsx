@@ -78,7 +78,7 @@ export default function HalamanKontak() {
         foto="/assets/judul/kontak.jpg"
       />
 
-      <section className="bg-white py-12 sm:py-16 lg:py-24">
+      <section className="bg-white py-12 sm:py-12 lg:py-20">
         <div className="ant-shell grid items-start gap-8 sm:gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <div className="divide-y divide-[#15499A]/14 border border-[#15499A]/16 bg-[#F4F7FC] text-[14.5px] rounded-[14px] overflow-hidden">

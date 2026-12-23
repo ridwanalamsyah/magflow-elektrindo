@@ -207,7 +207,7 @@
   .ant-section,
   .ant-shell {
     width: 100%;
-    max-width: 1680px;
+    max-width: 1264px;
     margin-left: auto;
     margin-right: auto;
     padding-left: 16px;
@@ -232,18 +232,18 @@
 
   /* Antora Vertical Section Breathing Room (64px mobile -> 128px tablet -> 208px desktop) */
   .ant-mb {
-    margin-bottom: 64px;
+    margin-bottom: 56px;
   }
 
   @media (min-width: 640px) {
     .ant-mb {
-      margin-bottom: 96px;
+      margin-bottom: 72px;
     }
   }
 
   @media (min-width: 1024px) {
     .ant-mb {
-      margin-bottom: 128px;
+      margin-bottom: 88px;
     }
   }
 
@@ -1163,3 +1163,18 @@
   .mf-peta-darat, .mf-peta-titik { transition: none; }
   .mf-peta-daftar, .mf-pandu-isi, .mf-pandu-foto { animation: none; }
 }
+
+/* ===== Halaman layanan: pabrik yang bisa disentuh ===== */
+.mf-pabrik{container-type:inline-size;position:relative;overflow:hidden;background:#e6eef9;aspect-ratio:1200/640}
+.mf-pabrik-dalam{position:absolute;top:0;left:0;width:100%}
+.mf-pabrik-bagian{color:#7f95b3;transition:color .3s}
+.mf-pabrik-bagian[data-on="true"]{color:#15499a}
+.mf-pabrik-titik{position:absolute;display:grid;place-items:center;width:48px;height:48px;margin:-24px 0 0 -24px}
+.mf-pabrik-titik span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:#15499a;font-size:15px;font-weight:600;box-shadow:0 4px 14px -3px rgba(11,25,47,.45);transition:background-color .2s,color .2s,transform .2s}
+.mf-pabrik-titik:hover span{transform:scale(1.08)}
+.mf-pabrik-titik[aria-pressed="true"] span{background:#15499a;color:#fff;box-shadow:0 0 0 4px #fff,0 6px 18px -3px rgba(11,25,47,.5)}
+@media (max-width:767px){
+  .mf-pabrik{aspect-ratio:1/.82}
+  .mf-pabrik-dalam{width:230cqw;transform:translate(clamp(-130cqw,calc(50cqw - var(--x)*230cqw),0cqw),clamp(-40.6cqw,calc(41cqw - var(--y)*122.6cqw),0cqw));transition:transform .55s cubic-bezier(.22,.8,.25,1)}
+}
+@media (prefers-reduced-motion:reduce){.mf-pabrik-dalam{transition:none}}

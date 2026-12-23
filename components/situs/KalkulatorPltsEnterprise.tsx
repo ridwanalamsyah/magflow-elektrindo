@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { FormProspek } from "@/components/situs/FormProspek";
 import { OdometerAngka } from "@/components/ui-moments";
 import { AntoraBtn } from "./ShellSitus";
-import { hitungPlts } from "@/lib/plts";
+import { hitungPlts, PLTS_ONGRID } from "@/lib/plts";
 import { PanelSurya3D } from "./Panggung3D";
 import { type Lang, WA_NUMBER, WILAYAH_PSH } from "./data";
 
@@ -49,6 +49,7 @@ export function KalkulatorPltsEnterprise({
   const [wpCustom, setWpCustom] = useState(550);
   const [psh, setPsh] = useState(4.5);
   const [sysType, setSysType] = useState<SystemType>("hybrid");
+  const [siang, setSiang] = useState(PLTS_ONGRID.siangPct);
   const [showAdv, setShowAdv] = useState(false);
   const [effPct, setEffPct] = useState(85);
   const [bufferPct, setBufferPct] = useState(10);
@@ -59,9 +60,11 @@ export function KalkulatorPltsEnterprise({
   const tarif = tarifMode === "custom" ? Math.max(tarifCustom, 1) : Number(tarifMode);
   const wp = wpMode === "custom" ? Math.max(wpCustom, 1) : Number(wpMode);
 
+  // Baterai menyimpan listrik untuk malam; tanpa baterai hanya pemakaian siang yang bisa dihemat.
+  const siangPct = sysType === "ongrid" ? siang : 100;
   const hasil = useMemo(
-    () => hitungPlts({ kwhHari, tarif, luasAtap, wp, psh, effPct, bufferPct, hargaKwpJuta, eskalasiPct }),
-    [kwhHari, effPct, bufferPct, wp, psh, hargaKwpJuta, eskalasiPct, tarif, luasAtap],
+    () => hitungPlts({ kwhHari, tarif, luasAtap, wp, psh, effPct, bufferPct, hargaKwpJuta, eskalasiPct, siangPct }),
+    [siangPct, kwhHari, effPct, bufferPct, wp, psh, hargaKwpJuta, eskalasiPct, tarif, luasAtap],
   );
 
   function ubahSistem(type: SystemType) {
@@ -90,6 +93,7 @@ export function KalkulatorPltsEnterprise({
     setBufferPct(10);
     setHargaKwpJuta(15);
     setEskalasiPct(5);
+    setSiang(PLTS_ONGRID.siangPct);
   }
 
   const namaWilayah = WILAYAH_PSH.find((w) => w.psh === psh)?.labelId ?? `PSH ${psh}`;
@@ -101,6 +105,7 @@ export function KalkulatorPltsEnterprise({
     detail: {
       konsumsi_kwh_hari: kwhHari,
       sistem: sysType,
+      dipakai_siang_persen: siangPct,
       kapasitas_kwp: Number(hasil.kwpActual.toFixed(2)),
       panel: hasil.nPanel,
       watt_panel: wp,
@@ -109,7 +114,7 @@ export function KalkulatorPltsEnterprise({
     },
   };
 
-  const urlPdf = `/api/pdf/plts?${new URLSearchParams({ kwh: String(kwhHari), tarif: String(tarif), atap: String(luasAtap), wp: String(wp), psh: String(psh), eff: String(effPct), buffer: String(bufferPct), harga: String(hargaKwpJuta), eskalasi: String(eskalasiPct), sistem: sysType })}`;
+  const urlPdf = `/api/pdf/plts?${new URLSearchParams({ kwh: String(kwhHari), tarif: String(tarif), atap: String(luasAtap), wp: String(wp), psh: String(psh), eff: String(effPct), buffer: String(bufferPct), harga: String(hargaKwpJuta), eskalasi: String(eskalasiPct), siang: String(siangPct), sistem: sysType })}`;
 
   const maxBar = Math.max(...hasil.hematPerTahun, 1);
   const breakYear = hasil.breakeven ? Math.ceil(hasil.breakeven) : -1;
@@ -189,6 +194,18 @@ export function KalkulatorPltsEnterprise({
                 ))}
               </div>
               <p className="mt-2.5 text-[13px] text-[#243247]/75">{sistemOpsi.find((o) => o.id === sysType)?.ket}</p>
+              {sysType === "ongrid" && (
+                <div className="mt-5">
+                  <label htmlFor="plts-siang" className="flex justify-between text-[14px] font-medium text-[#243247]">
+                    {isEn ? "Power used in the daytime" : "Listrik yang dipakai siang hari"}
+                    <span className="text-[#0B192F] tabular-nums">{siang}%</span>
+                  </label>
+                  <input id="plts-siang" type="range" min={20} max={100} step={5} value={siang} onChange={(e) => setSiang(Number(e.target.value))} className="mf-geser mt-4 w-full" style={{ ["--isi" as string]: `${((siang - 20) / 80) * 100}%` }} />
+                  <p className="mt-2.5 text-[13px] leading-[1.5] text-[#243247]/80">
+                    {isEn ? "Without a battery, only daytime use lowers the bill." : "Tanpa baterai, hanya pemakaian siang yang mengurangi tagihan."}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-7 grid gap-4 sm:grid-cols-2">

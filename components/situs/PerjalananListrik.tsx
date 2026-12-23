@@ -310,7 +310,7 @@ export function PerjalananListrik() {
         </div>
       </section>
 
-      <section className="bg-white py-16 sm:py-24 lg:py-32">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section grid gap-10 lg:grid-cols-12">
           <h2 data-muncul className="u-h3 max-w-[16ch] text-[#0B192F] lg:col-span-5">
             {isEn ? "Where we help along the way" : "Di mana kami membantu"}

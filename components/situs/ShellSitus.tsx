@@ -207,14 +207,14 @@ export function AntoraPageHeader({
       <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(11,26,51,0.94)_0%,rgba(11,26,51,0.78)_40%,rgba(11,26,51,0.15)_100%)]" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0B1A33]/50 to-transparent" />
-      <div className="ant-section pt-14 pb-14 sm:pt-20 sm:pb-16 lg:pt-28 lg:pb-24">
+      <div className="ant-section pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-24 lg:pb-20">
         {eyebrow && (
           <p className="ant-hero-follow mb-5 flex items-center gap-3 text-[13px] font-medium tracking-[0.08em] text-[#8AB8FF] uppercase">
             <span aria-hidden="true" className="h-px w-8 bg-[#8AB8FF]" />
             {eyebrow}
           </p>
         )}
-        <h1 className="max-w-[18ch] text-[40px] leading-[1.02] font-semibold tracking-[-0.035em] sm:text-[56px] lg:text-[72px]">
+        <h1 className="max-w-[18ch] text-[40px] leading-[1.02] font-semibold tracking-[-0.035em] sm:text-[52px] lg:text-[60px]">
           <span className="ant-line-mask">
             <span className="ant-line-inner">{title}</span>
           </span>
@@ -306,7 +306,7 @@ export function ShellSitus({
           setTurun(null);
         }}
       >
-        <div className="mx-auto flex h-[60px] max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
+        <div className="mx-auto flex h-[60px] max-w-[1264px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[64px] lg:px-8">
           <Link href="/" aria-label={isEn ? "Home" : "Beranda"} className="relative z-10 flex min-h-[44px] shrink-0 items-center">
             <MagflowBrandLockup mode={terang ? "original" : "hero-top"} size="header" />
           </Link>
@@ -381,7 +381,7 @@ export function ShellSitus({
             {/* "Hubungi Kami" menempel di pojok kanan atas, setinggi navigasi */}
             <Link
               href="/kontak"
-              className={`ant-button ant-header-cta hidden self-stretch sm:-mr-6 sm:ml-2 sm:inline-flex lg:-mr-8 ${terang ? "ant-button--header-scrolled" : "ant-button--header-top"}`}
+              className={`ant-button ant-header-cta hidden self-stretch sm:-mr-6 sm:ml-2 sm:inline-flex lg:-mr-8 min-[79rem]:mr-0 ${terang ? "ant-button--header-scrolled" : "ant-button--header-top"}`}
             >
               <span className="ant-button-text">{isEn ? "Get in Touch" : "Hubungi Kami"}</span>
               <span className="ant-button-icon">

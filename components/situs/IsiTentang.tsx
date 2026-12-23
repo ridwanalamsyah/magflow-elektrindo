@@ -90,7 +90,7 @@ export function IsiTentang({ tim, kutipan }: { tim: IsiSitus[]; kutipan: IsiSitu
       </section>
 
       {/* Visi: satu kalimat besar */}
-      <section className="bg-white py-16 sm:py-24 lg:py-28">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section grid gap-6 lg:grid-cols-12 lg:gap-x-2">
           <p className="mf-kaki-label !text-[#15499A] lg:col-span-3">{isEn ? "Our vision" : "Visi kami"}</p>
           <p data-muncul className="text-[26px] leading-[1.2] font-light tracking-[-0.01em] text-[#0B192F] sm:text-[36px] lg:col-span-9 lg:text-[44px]">
@@ -102,7 +102,7 @@ export function IsiTentang({ tim, kutipan }: { tim: IsiSitus[]; kutipan: IsiSitu
       </section>
 
       {/* Nilai kerja: ikon + judul singkat */}
-      <section className="bg-[#F4F7FC] py-16 sm:py-20">
+      <section className="bg-[#F4F7FC] py-12 sm:py-16">
         <div className="ant-section">
           <h2 className="u-h3 text-[#0B192F]">{isEn ? "How we work" : "Cara kami bekerja"}</h2>
           <div className="mt-10 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -122,7 +122,7 @@ export function IsiTentang({ tim, kutipan }: { tim: IsiSitus[]; kutipan: IsiSitu
       </section>
 
       {/* Sektor: foto, bukan paragraf */}
-      <section className="bg-white py-16 sm:py-20">
+      <section className="bg-white py-12 sm:py-16">
         <div className="ant-section">
           <h2 className="u-h3 text-[#0B192F]">{isEn ? "Sectors we serve" : "Sektor yang kami layani"}</h2>
           <div className="mt-10 grid grid-cols-2 gap-2 lg:grid-cols-4">

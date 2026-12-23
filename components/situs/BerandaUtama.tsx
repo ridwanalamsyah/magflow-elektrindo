@@ -263,7 +263,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
           />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/80" />
 
-          <div className="relative z-10 mx-auto w-full max-w-[1680px] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-9">
+          <div className="relative z-10 mx-auto w-full max-w-[1264px] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-9">
             <h1 className="on-judul max-w-[13ch] text-[44px] leading-[1.02] font-light tracking-[-0.02em] sm:text-[64px] lg:text-[84px]">
               {(h ? (isEn ? h.judul_en : h.judul_id).split("\n") : isEn ? ["The power layer", "for Indonesia’s grid."] : ["Lapisan daya", "untuk jaringan Indonesia."]).map((baris, i) => (
                 <span key={baris} className="ant-line-mask block">
@@ -297,7 +297,8 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
         <div className="relative z-10">
           <section className="on-panel mx-2 rounded-t-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
-            <p ref={statementRef} className="max-w-[1150px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
+            <div className="mx-auto w-full max-w-[1200px]">
+            <p ref={statementRef} className="max-w-[1000px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
               {daftarKataTesis.map((kata, idx) => (
                 <span key={`${kata}-${idx}`} className="ant-word">
                   {kata}
@@ -305,12 +306,13 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
                 </span>
               ))}
             </p>
+            </div>
           </section>
           <div className="relative bg-white">
         {/* =================================================================
             2. GROUPED LINK CARDS + Dealt Moment #1 (word-highlight Statement)
             ================================================================= */}
-        <section id="intro" className="ant-section ant-mb scroll-mt-24 pt-16 sm:pt-24 lg:pt-32">
+        <section id="intro" className="ant-section ant-mb scroll-mt-24 pt-12 sm:pt-16 lg:pt-20">
           <div className="mb-10 grid items-start gap-5 sm:mb-14 sm:gap-8 lg:grid-cols-12">
             <h2 data-muncul className="u-h3 text-[#0B192F] lg:col-span-7">
               {isEn ? (
@@ -457,7 +459,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             4. NOTCHED FLAGSHIP DEPLOYMENT — Dealt Moment #2 (GPU photo reveal)
             ================================================================= */}
-        <section className="ant-section ant-mb pt-16 sm:pt-24 lg:pt-32">
+        <section className="ant-section ant-mb pt-12 sm:pt-16 lg:pt-20">
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-[8px]">
             <div data-muncul className="relative flex min-h-[460px] flex-col justify-end overflow-hidden bg-[#0B1A33] pt-24 text-white sm:grid sm:min-h-[560px] sm:grid-rows-2 sm:pt-0 lg:col-span-10 lg:col-start-2 lg:min-h-[739px]">
               <div className="absolute inset-0 row-span-2">

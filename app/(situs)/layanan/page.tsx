@@ -9,6 +9,7 @@ import {
 } from "@/components/situs/ShellSitus";
 import { useBahasa } from "@/components/situs/BahasaContext";
 import { Panah } from "@/components/situs/Bagian";
+import { ContohHasil } from "@/components/situs/layanan/ContohHasil";
 import { LAYANAN_LIST, TC_STEPS } from "@/components/situs/data";
 
 export default function HalamanLayanan() {
@@ -36,7 +37,7 @@ export default function HalamanLayanan() {
       </AntoraPageHeader>
 
       {/* 6 Layanan Utama */}
-      <section className="bg-white py-16 sm:py-24 lg:py-28">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 sm:gap-y-16">
             {LAYANAN_LIST.map((item) => {
@@ -61,7 +62,7 @@ export default function HalamanLayanan() {
       </section>
 
       {/* Cara kami bekerja */}
-      <section className="ant-carbon-surface py-16 lg:py-24">
+      <section className="ant-carbon-surface py-12 lg:py-20">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-xl text-white">
             {isEn ? "How we work" : "Cara kami bekerja"}
@@ -87,8 +88,10 @@ export default function HalamanLayanan() {
         </div>
       </section>
 
+      <ContohHasil L={isEn ? 1 : 0} />
+
       {/* Cirata 145 MWac */}
-      <section className="border-b border-[#15499A]/12 bg-[#F4F7FC] py-16 sm:py-24 lg:py-28">
+      <section className="border-b border-[#15499A]/12 bg-[#F4F7FC] py-12 sm:py-16 lg:py-20">
         <div className="ant-shell grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="u-h3 text-[#0B192F]">

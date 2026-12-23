@@ -79,7 +79,7 @@ export function Kisah3D({ isEn, mode = "gardu", bab = KISAH_GARDU, label, foto, 
   });
 
   return (
-    <section ref={akar} data-gulir className={`kisah3d relative bg-black text-white ${puncak ? "-mt-[60px] lg:-mt-[64px]" : ""}`} style={{ height: `${bab.length * 100 + 20}vh` }}>
+    <section ref={akar} data-gulir className={`kisah3d relative bg-black text-white ${puncak ? "-mt-[60px] lg:-mt-[64px]" : ""}`} style={{ height: `${bab.length * 85 + 20}vh` }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_90%_50%_at_50%_34%,#1a2e50_0%,#0a1220_50%,#000_85%)] lg:bg-[radial-gradient(ellipse_at_64%_52%,#1a2e50_0%,#0a1220_45%,#000_80%)]" />
         <div className="absolute inset-0">
@@ -90,10 +90,10 @@ export function Kisah3D({ isEn, mode = "gardu", bab = KISAH_GARDU, label, foto, 
 
         <div className="ant-section pointer-events-none relative z-10 flex h-full flex-col justify-end pb-[max(1.75rem,env(safe-area-inset-bottom))] lg:justify-center lg:pb-0">
           <p className="mb-3 text-[14px] font-medium text-[#8AB8FF]">{label[L]}</p>
-          <div className="grid max-w-[520px]" aria-live="polite">
+          <div className="grid max-w-[520px] lg:max-w-[430px]" aria-live="polite">
             {terpilih && (
               <div className="mf-pandu-isi pointer-events-auto z-10 [grid-area:1/1]">
-                <h2 className="text-[32px] leading-[1.05] font-light tracking-[-0.015em] sm:text-[46px] lg:text-[56px]">{terpilih.nama[L]}</h2>
+                <h2 className="text-[32px] leading-[1.05] font-light tracking-[-0.015em] sm:text-[46px] lg:text-[50px]">{terpilih.nama[L]}</h2>
                 <p className="mt-3 text-[16px] leading-[1.5] text-[#C7DCFA] sm:mt-4 sm:text-[17px]">{terpilih.isi[L]}</p>
                 <button type="button" onClick={() => setBagian(null)} className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-medium underline underline-offset-4">
                   {isEn ? "Close" : "Tutup"}
@@ -102,12 +102,12 @@ export function Kisah3D({ isEn, mode = "gardu", bab = KISAH_GARDU, label, foto, 
             )}
             {bab.map((b, i) => (
               <div key={b.t[0]} aria-hidden={i !== aktif || !!terpilih} className={`kisah3d-bab [grid-area:1/1] ${i === aktif && !terpilih ? "kisah3d-bab--aktif" : ""}`}>
-                <h2 className="text-[32px] leading-[1.05] font-light tracking-[-0.015em] text-balance sm:text-[46px] lg:text-[56px]">{b.t[L]}</h2>
+                <h2 className="text-[32px] leading-[1.05] font-light tracking-[-0.015em] text-balance sm:text-[46px] lg:text-[50px]">{b.t[L]}</h2>
                 <p className="mt-3 text-[16px] leading-[1.5] text-[#C7DCFA] sm:mt-4 sm:text-[17px]">{b.d[L]}</p>
               </div>
             ))}
           </div>
-          <div className="mt-6 h-[2px] w-full max-w-[520px] bg-white/15" aria-hidden>
+          <div className="mt-6 h-[2px] w-full max-w-[520px] bg-white/15 lg:max-w-[430px]" aria-hidden>
             <div className="kisah3d-garis h-full bg-[#8AB8FF]" />
           </div>
           {adaTitik && <p className="mt-3 text-[14px] text-white/65">{isEn ? "Tap a dot to see what the part does." : "Sentuh titik untuk tahu fungsi bagiannya."}</p>}

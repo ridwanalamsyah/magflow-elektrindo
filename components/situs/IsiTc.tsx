@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { ContohHasil } from "./layanan/ContohHasil";
 import {
   AntoraBtn,
   AntoraPageHeader,
@@ -79,10 +80,8 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
         </div>
       </AntoraPageHeader>
 
-      <Kisah3D isEn={isEn} mode="relay" bab={KISAH_UJI} label={["Cara kami menguji", "How we test"]} foto={FOTO_3D.relay} />
-
       {/* Yang kami uji */}
-      <section className="bg-white py-16 sm:py-24">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-xl text-[#0B192F]">
             {isEn ? "What we test" : "Yang kami uji"}
@@ -115,8 +114,10 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
         </div>
       </section>
 
+      <Kisah3D isEn={isEn} mode="relay" bab={KISAH_UJI} label={["Cara kami menguji", "How we test"]} foto={FOTO_3D.relay} />
+
       {/* Alur */}
-      <section className="bg-[#F4F6F9] py-16 sm:py-24">
+      <section className="bg-[#F4F6F9] py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <h2 className="u-h3 max-w-xl text-[#0B192F]">
             {isEn ? "Four simple steps" : "Empat langkah sederhana"}
@@ -142,8 +143,10 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
         </div>
       </section>
 
+      <ContohHasil L={isEn ? 1 : 0} />
+
       {/* Proyek */}
-      <section className="bg-white py-16 sm:py-24">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-shell">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="u-h3 max-w-xl text-[#0B192F]">
@@ -158,7 +161,7 @@ export function IsiTc({ proyek }: { proyek: ProyekItem[] }) {
       </section>
 
       {/* Ajakan */}
-      <section className="ant-carbon-surface py-16 sm:py-20">
+      <section className="ant-carbon-surface py-12 sm:py-16">
         <div className="ant-shell flex flex-wrap items-center justify-between gap-8">
           <h2 className="u-h3 max-w-2xl text-white">
             {isEn

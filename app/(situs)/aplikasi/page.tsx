@@ -44,7 +44,7 @@ export default function HalamanAplikasi() {
         </div>
       </AntoraPageHeader>
 
-      <section className="bg-white py-16 lg:py-24">
+      <section className="bg-white py-12 lg:py-20">
         <div className="ant-shell grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
             <h2 className="u-h3 text-[#0B192F]">Cara memasang</h2>

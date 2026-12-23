@@ -22,7 +22,7 @@ export function DiDalamTrafo({ proyek }: { proyek: ProyekItem[] }) {
       <h1 className="sr-only">{isEn ? "Inside a power transformer" : "Di dalam trafo"}</h1>
       <Kisah3D isEn={isEn} mode="trafo" bab={KISAH_TRAFO} label={["Di dalam trafo", "Inside a transformer"]} foto={FOTO_3D.trafo} puncak />
 
-      <section className="bg-white py-16 sm:py-24 lg:py-32">
+      <section className="bg-white py-12 sm:py-16 lg:py-20">
         <div className="ant-section grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 data-muncul className="u-h3 max-w-[14ch] text-[#0B192F] lg:sticky lg:top-28">
@@ -54,7 +54,7 @@ export function DiDalamTrafo({ proyek }: { proyek: ProyekItem[] }) {
       </section>
 
       {proyek.length > 0 && (
-        <section className="bg-white py-16 sm:py-24">
+        <section className="bg-white py-12 sm:py-16 lg:py-20">
           <div className="ant-section">
             <h2 data-muncul className="u-h3 mb-10 text-[#0B192F] sm:mb-14">
               {isEn ? "Related work" : "Pekerjaan yang berkaitan"}

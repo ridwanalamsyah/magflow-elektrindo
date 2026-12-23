@@ -51,7 +51,7 @@ export const KONTEN_BAWAAN: KontenSitus = {
     kartu_isi_en: "Every device checked before it goes live.",
     kartu_tautan: "/tc",
     video: "/assets/hero-gardu.mp4",
-    poster: "/assets/generated/img-e58d3287bac51485.jpg",
+    poster: "/assets/hero-gardu.jpg",
   },
   pernyataan: {
     id: "PT. Magflow Elektrindo Persada melaksanakan instalasi gardu induk 70–500 kV, pengujian proteksi terkalibrasi standar IEC dan SPLN, serta pembangkit surya industri di seluruh Indonesia tepat jadwal.",
@@ -87,6 +87,8 @@ export async function muatKontenSitus(db: KlienCloudflare): Promise<KontenSitus>
   } catch {
     // Tabel belum ada (migrasi belum jalan): pakai bawaan.
   }
+  // Gambar awal lama berasio lain dari videonya sehingga tampak melompat; pakai bingkai pertama video itu sendiri.
+  if (hasil.hero.video === KONTEN_BAWAAN.hero.video && hasil.hero.poster === "/assets/generated/img-e58d3287bac51485.jpg") hasil.hero.poster = KONTEN_BAWAAN.hero.poster;
   hasil.hero.video = urlMediaSitus(hasil.hero.video);
   hasil.hero.poster = urlMediaSitus(hasil.hero.poster);
   hasil.dokumen.compro = urlMediaSitus(hasil.dokumen.compro);

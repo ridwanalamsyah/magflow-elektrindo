@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AntoraBtn, ShellSitus } from "./ShellSitus";
 import { useBahasa } from "./BahasaContext";
@@ -99,6 +99,7 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
   const { isEn } = useBahasa();
   const akarRef = useRef<HTMLDivElement>(null);
   const videoHeroRef = useRef<HTMLVideoElement>(null);
+  const [videoJalan, setVideoJalan] = useState(false);
   const statementRef = useRef<HTMLParagraphElement>(null);
   const trackSektorRef = useRef<HTMLDivElement>(null);
   const trackProyekRef = useRef<HTMLDivElement>(null);
@@ -107,7 +108,10 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
   useEffect(() => {
     const v = videoHeroRef.current;
     if (!v) return;
+    let terlihat = true;
+    const tampilkan = () => setVideoJalan(true);
     const putarOtomatis = () => {
+      if (!terlihat) return;
       v.defaultMuted = true;
       v.muted = true;
       v.playsInline = true;
@@ -116,6 +120,15 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
       }
     };
     putarOtomatis();
+    if (!v.paused && v.readyState >= 3) tampilkan();
+    v.addEventListener("playing", tampilkan);
+    // Berhenti begitu hero lewat dari layar, supaya gulir di HP tetap ringan.
+    const io = new IntersectionObserver(([e]) => {
+      terlihat = e.isIntersecting;
+      if (terlihat) putarOtomatis();
+      else v.pause();
+    });
+    io.observe(v);
     const saatVisibilitas = () => {
       if (document.visibilityState === "visible") putarOtomatis();
     };
@@ -126,6 +139,8 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
     window.addEventListener("touchstart", putarOtomatis, { passive: true, once: true });
     window.addEventListener("scroll", putarOtomatis, { passive: true, once: true });
     return () => {
+      io.disconnect();
+      v.removeEventListener("playing", tampilkan);
       v.removeEventListener("loadeddata", putarOtomatis);
       v.removeEventListener("canplay", putarOtomatis);
       document.removeEventListener("visibilitychange", saatVisibilitas);
@@ -248,7 +263,12 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
         {/* =================================================================
             1. HERO — Full-Screen 100svh on Mobile + Line-Masked Entrance + Video
             ================================================================= */}
+        {/* Setinggi dua layar: hero menempel hanya sampai tertutup panel biru, lalu ikut tergulir pergi.
+            Tanpa batas ini hero tinggal di belakang seluruh halaman dan mengintip saat digulir cepat di HP. */}
+        <div className="relative z-0 -mb-[100svh] h-[200svh]">
         <section className="on-hero sticky top-0 z-0 flex h-[100svh] w-full flex-col justify-end overflow-hidden bg-black text-white">
+          {/* Gambar bingkai pertama tampil lebih dulu dan sudah pas; video baru muncul di atasnya setelah benar-benar berputar. */}
+          <img src={h?.poster || "/assets/hero-gardu.jpg"} alt="" fetchPriority="high" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center" />
           <video
             ref={videoHeroRef}
             src={h?.video || "/assets/hero-gardu.mp4"}
@@ -257,9 +277,8 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             loop
             playsInline
             preload="auto"
-            poster={h?.poster || undefined}
             aria-hidden="true"
-            className="on-hero-media pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${videoJalan ? "opacity-100" : "opacity-0"}`}
           />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/80" />
 
@@ -293,10 +312,11 @@ export function BerandaUtama({ konten, proyekList = PROYEK_LIST, sorotanCms = []
             </div>
           </div>
         </section>
+        </div>
 
         {/* Panel pernyataan biru yang naik menutupi hero saat digulir (gaya panel ON.energy) */}
         <div className="relative z-10">
-          <section className="on-panel mx-2 rounded-t-[18px] bg-[#2F6BFF] px-5 pt-[30vh] pb-12 text-white sm:mx-3 sm:px-9 sm:pb-16 lg:px-10 lg:pt-[38vh]">
+          <section className="on-panel rounded-t-[18px] bg-[#2F6BFF] px-7 pt-[30vh] pb-12 text-white sm:px-12 sm:pb-16 lg:px-10 lg:pt-[38vh]">
             <div className="mx-auto w-full max-w-[1200px]">
             <p ref={statementRef} className="max-w-[1000px] text-[26px] leading-[1.18] font-light tracking-[-0.01em] sm:text-[38px] lg:text-[52px]">
               {daftarKataTesis.map((kata, idx) => (

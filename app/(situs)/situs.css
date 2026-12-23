@@ -876,7 +876,6 @@
 }
 
 /* ---------- Gaya ON.energy: hero tersemat + panel naik ---------- */
-.on-hero-media { animation: ant-fade-only 320ms ease-out both; }
 .on-judul .ant-line-inner { animation-duration: 0.7s; }
 .on-panel { box-shadow: 0 -30px 60px -30px rgba(0, 0, 0, 0.5); }
 .on-panel .ant-word { transition: opacity 0.25s linear; }
@@ -1076,7 +1075,6 @@
 .situs-magflow main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 10px; }
 
 /* Hero langsung pas sejak awal: tanpa zoom video dan tanpa teks yang naik-turun. */
-.on-hero-media { animation: none; }
 .on-judul .ant-line-inner,
 .on-hero .ant-hero-follow { animation: on-hero-muncul 0.5s ease-out both; }
 @keyframes on-hero-muncul { from { opacity: 0; } to { opacity: 1; } }

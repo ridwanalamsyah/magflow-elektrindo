@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NAMA_COOKIE_SESI, verifikasiJwt } from "@/lib/cloudflare/jwt";
+import { kunciLayak } from "@/lib/cloudflare/rahasia";
 
 /** Rute aplikasi lapangan versi web lama: kini hanya lewat Aplikasi Android. */
 const RUTE_HP_LAMA = [
@@ -11,8 +12,9 @@ const RUTE_HP_LAMA = [
 const cocok = (pathname: string, akar: string) => pathname === akar || pathname.startsWith(`${akar}/`);
 
 /**
- * Memverifikasi JWT cookie `magflow_sesi` secara lokal memakai Web Crypto (tanpa perjalanan jaringan)
- * dan melindungi halaman `/kantor/*`, `/portal/*`, serta `/investor/*`.
+ * Saringan awal `/kantor/*`, `/portal/*`, dan `/investor/*`: tanpa cookie sesi langsung ke halaman masuk.
+ * Tanda tangan ikut diperiksa di sini bila AUTH_SECRET terpasang. Pemeriksaan penuh (tanda tangan, sesi
+ * dicabut, peran, dua langkah) selalu dilakukan `bacaKonteks` di setiap halaman dan rute.
  */
 export async function perbaruiSesi(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -31,11 +33,10 @@ export async function perbaruiSesi(request: NextRequest) {
   }
 
   const token = request.cookies.get(NAMA_COOKIE_SESI)?.value;
-  const rahasia =
-    process.env.AUTH_SECRET ?? "magflow-dev-secret-cloudflare-lokal-minimal-32-byte";
-  const klaim = token ? await verifikasiJwt(token, rahasia) : null;
+  const rahasia = kunciLayak(process.env.AUTH_SECRET);
+  const lolos = token ? (rahasia ? Boolean(await verifikasiJwt(token, rahasia)) : true) : false;
 
-  if (!klaim?.sub) {
+  if (!lolos) {
     const tujuan = request.nextUrl.clone();
     tujuan.pathname = "/portal-masuk";
     tujuan.search = `?tab=${butuhKantor ? "karyawan" : "klien"}`;

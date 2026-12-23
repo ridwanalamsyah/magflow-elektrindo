@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { buatD1DariDurableObject, buatR2DariKv } from "./bindings.ts";
+import { kunciDariDatabase, kunciLayak } from "./rahasia.ts";
 
 const DEFAULT_SITE_URL = "https://magflow.ridwanalamsyah122.workers.dev";
 
@@ -21,7 +22,6 @@ export function aturBindingUji(nilai: BindingOverride | null) {
 export function ekstrakBindingDariEnv(env: CloudflareEnv): {
   db: D1Database;
   media: R2Bucket;
-  authSecret: string;
   siteUrl: string;
 } {
   const db = env.DB ?? (env.SQLITE_DO ? buatD1DariDurableObject(env.SQLITE_DO) : null);
@@ -32,10 +32,6 @@ export function ekstrakBindingDariEnv(env: CloudflareEnv): {
   return {
     db,
     media,
-    authSecret:
-      env.AUTH_SECRET ??
-      process.env.AUTH_SECRET ??
-      "magflow-dev-secret-cloudflare-lokal-minimal-32-byte",
     siteUrl:
       env.NEXT_PUBLIC_SITE_URL ??
       process.env.NEXT_PUBLIC_SITE_URL ??
@@ -54,9 +50,7 @@ export async function ambilBinding(): Promise<{
       db: overrideUji.db,
       media: overrideUji.media,
       authSecret:
-        overrideUji.authSecret ??
-        process.env.AUTH_SECRET ??
-        "magflow-dev-secret-cloudflare-lokal-minimal-32-byte",
+        overrideUji.authSecret ?? "kunci-khusus-uji-otomatis-minimal-32-karakter",
       siteUrl:
         overrideUji.siteUrl ??
         process.env.NEXT_PUBLIC_SITE_URL ??
@@ -65,7 +59,10 @@ export async function ambilBinding(): Promise<{
   }
 
   const ctx = await getCloudflareContext({ async: true });
-  return ekstrakBindingDariEnv(ctx.env as CloudflareEnv);
+  const env = ctx.env as CloudflareEnv;
+  const dasar = ekstrakBindingDariEnv(env);
+  const authSecret = kunciLayak(env.AUTH_SECRET) ?? kunciLayak(process.env.AUTH_SECRET) ?? (await kunciDariDatabase(dasar.db));
+  return { ...dasar, authSecret };
 }
 
 /** Menghasilkan URL dasar aplikasi (tanpa garis miring akhir) dari Request atau variabel lingkungan. */

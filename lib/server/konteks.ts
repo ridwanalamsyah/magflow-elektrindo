@@ -10,6 +10,7 @@ import {
 import { urlDasarSitus } from "@/lib/cloudflare/env";
 import type { Peran } from "@/lib/peran";
 import { catatGalatServer } from "@/lib/server/galat";
+import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 
 /**
  * Konteks pengguna untuk seluruh route handler & Server Component di Cloudflare Workers + D1 + R2.
@@ -71,7 +72,7 @@ const KOLOM_PEGAWAI = "id, nama, nik, jenis, jabatan, no_hp, email, sisa_cuti, p
 const TTL_CACHE_KONTEKS_MS = 15_000;
 const cacheKonteksIsolate = new Map<
   string,
-  { sampai: number; versi: number; pegawai: Pegawai; peran: PeranBaris[] }
+  { sampai: number; versi: number; pegawai: Pegawai; peran: PeranBaris[]; sandiBawaan: boolean }
 >();
 
 export async function bacaKonteks(
@@ -117,10 +118,12 @@ export async function bacaKonteks(
 
   let pegawai: Pegawai;
   let peran: PeranBaris[];
+  let sandiBawaan: boolean;
 
   if (entriCache && entriCache.versi === versiKini && entriCache.sampai > kini) {
     pegawai = entriCache.pegawai;
     peran = entriCache.peran;
+    sandiBawaan = entriCache.sandiBawaan;
   } else {
     const { data: baris } = await admin
       .from("employees")
@@ -135,6 +138,7 @@ export async function bacaKonteks(
     };
     pegawai = pegawaiMentah as unknown as Pegawai;
     peran = (peranMentah ?? []) as PeranBaris[];
+    sandiBawaan = await masihSandiBawaan({ admin, user });
 
     if (!opsi.wajibPerangkat) {
       if (cacheKonteksIsolate.size > 128) cacheKonteksIsolate.clear();
@@ -143,9 +147,13 @@ export async function bacaKonteks(
         versi: versiKini,
         pegawai,
         peran,
+        sandiBawaan,
       });
     }
   }
+
+  // Kata sandi awal terbaca di kode sumber: semua akun web wajib menggantinya sebelum membuka apa pun.
+  if (!token && sandiBawaan && !opsi.tanpaDuaLangkah) throw new GalatApi(403, "Ganti kata sandi awal dulu.", "perlu_dua_langkah");
 
   // Verifikasi dua langkah. Peran yang memegang uang, gaji, dan data pribadi wajib memakainya di panel.
   const wajibKode = peranWajibDuaLangkah(peran);

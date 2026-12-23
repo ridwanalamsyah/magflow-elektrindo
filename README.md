@@ -45,6 +45,7 @@ npm run preview              # build OpenNext & jalankan di runtime Cloudflare w
    ```bash
    npx wrangler secret put AUTH_SECRET
    ```
+   Isi dengan teks acak minimal 32 karakter. Bila dilewati, server membuat kunci acaknya sendiri dan menyimpannya di database.
 4. Jalankan migrasi skema D1 produksi (dan opsional `db:seed:remote` bila untuk lingkungan demo):
    ```bash
    npm run db:migrate:remote

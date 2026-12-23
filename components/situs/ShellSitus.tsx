@@ -339,12 +339,12 @@ export function ShellSitus({
                     )}
                     {g.anak && (
                       <div data-buka={terbuka} className="mf-turun absolute top-full left-1/2 w-[300px] pt-3">
-                        <div className="mf-kaca-panel rounded-2xl p-2">
+                        <div className="mf-kaca-panel rounded-xl p-1.5">
                           {g.anak.map((a) => (
-                            <Link key={a.href} href={a.href} tabIndex={terbuka ? 0 : -1} className="group/anak flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-white transition-colors hover:bg-white/10">
+                            <Link key={a.href} href={a.href} tabIndex={terbuka ? 0 : -1} className="group/anak flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-white transition-colors hover:bg-white/15">
                               <span>
                                 <span className="block text-[14px] font-medium">{isEn ? a.en : a.idn}</span>
-                                {a.ket && <span className="mt-0.5 block text-[12.5px] leading-snug text-white/55">{isEn ? a.ketEn : a.ket}</span>}
+                                {a.ket && <span className="mt-0.5 block text-[12.5px] leading-snug text-white/75">{isEn ? a.ketEn : a.ket}</span>}
                               </span>
                               <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden className="shrink-0 -translate-x-1 text-white/40 opacity-0 transition-all duration-200 group-hover/anak:translate-x-0 group-hover/anak:opacity-100">
                                 <path d="M0.75 6H12.5M12.5 6L7.75 1.25M12.5 6L7.75 10.75" stroke="currentColor" strokeWidth="1.4" />

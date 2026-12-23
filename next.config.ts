@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Setelah kunjungan pertama, peramban hanya mau membuka situs ini lewat HTTPS.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // Kamera dan lokasi hanya untuk aplikasi Android; web tidak memintanya.

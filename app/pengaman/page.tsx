@@ -10,7 +10,7 @@ import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Amankan akun", robots: { index: false } };
 
-/** Satu-satunya halaman yang terbuka bagi direktur, finance, dan HR sebelum kode dua langkahnya aktif. */
+/** Satu-satunya halaman yang terbuka selama kata sandi awal belum diganti, atau (direktur, finance, HR) kode dua langkah belum aktif. */
 export default async function Pengaman() {
   let ctx: Konteks;
   try {
@@ -19,10 +19,11 @@ export default async function Pengaman() {
     if (e instanceof GalatApi) redirect("/portal-masuk?tab=karyawan");
     throw e;
   }
-  if (ctx.pegawai.jenis !== "internal" || !peranWajibDuaLangkah(ctx.peran)) redirect("/kantor");
-  const { data: t } = await ctx.admin.from("employee_totp").select("aktif").eq("employee_id", ctx.pegawai.id).maybeSingle();
-  if (t?.aktif) redirect("/kantor");
   const bawaan = await masihSandiBawaan(ctx);
+  if (!bawaan && ctx.pegawai.jenis !== "internal") redirect("/portal");
+  if (!bawaan && !peranWajibDuaLangkah(ctx.peran)) redirect("/kantor");
+  const { data: t } = await ctx.admin.from("employee_totp").select("aktif").eq("employee_id", ctx.pegawai.id).maybeSingle();
+  if (!bawaan && t?.aktif) redirect("/kantor");
 
   return (
     <main className="min-h-dvh bg-latar px-5 py-10 sm:py-16">
@@ -37,7 +38,7 @@ export default async function Pengaman() {
           </h1>
           <p className="mt-2.5 max-w-xl text-isi text-teks-2">
             {bawaan
-              ? "Akun ini masih memakai kata sandi awal. Buat kata sandi sendiri, lalu masuk lagi untuk langkah berikutnya."
+              ? "Akun ini masih memakai kata sandi awal. Buat kata sandi sendiri, lalu masuk lagi."
               : "Akun direktur, keuangan, dan HR membuka data gaji serta tagihan. Karena itu masuk ke Panel Kantor memerlukan kode 6 angka dari HP Anda. Cukup diatur sekali, sekitar dua menit."}
           </p>
           <div className="mt-7">{bawaan ? <GantiSandi langsung /> : <DuaLangkah aktif={false} wajib />}</div>

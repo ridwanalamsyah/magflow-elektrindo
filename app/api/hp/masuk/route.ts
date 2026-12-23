@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buatKlienPengguna } from "@/lib/cloudflare/client";
 import { normalisasiHp, validasiHpIndonesia } from "@/lib/keamanan";
-import { cekBatasLaju, ipDari } from "@/lib/server/batas-laju";
+import { cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import { buatAdmin, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
+import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,13 @@ export const POST = tangani(async (req: Request) => {
   }
   const { akun, sandi, perangkatId, namaPerangkat } = parsed.data;
 
-  if (!cekBatasLaju(`masuk:${ipDari(req)}:${akun.toLowerCase()}`)) {
+  // Batas per akun menahan tebakan dari banyak alamat; batas per alamat longgar karena satu site bisa berbagi internet.
+  const kunciAkun = akun.includes("@") ? akun.toLowerCase() : normalisasiHp(akun);
+  const [lolosIp, lolosAkun] = await Promise.all([
+    cekBatasLajuPersisten(`hp-ip:${ipDari(req)}`, 60),
+    cekBatasLajuPersisten(`hp-akun:${kunciAkun}`, 8),
+  ]);
+  if (!lolosIp || !lolosAkun) {
     throw new GalatApi(429, "Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.", "terlalu_sering");
   }
 
@@ -58,6 +65,10 @@ export const POST = tangani(async (req: Request) => {
   const anon = await buatAnon(req);
   const { data: sesi, error } = await anon.auth.signInWithPassword({ email, password: sandi });
   if (error || !sesi.session) throw gagal();
+  if (await masihSandiBawaan({ admin, user: { id: emp.auth_user_id as string } })) {
+    await admin.auth.admin.signOut(sesi.session.access_token);
+    throw new GalatApi(403, "Kata sandi awal harus diganti dulu. Masuk lewat website Magflow, buat kata sandi baru, lalu masuk lagi di sini.", "sandi_bawaan");
+  }
 
   const sbPengguna = await buatKlienPengguna(
     { employeeId: emp.id as string, jenis: "internal", peran: [] },

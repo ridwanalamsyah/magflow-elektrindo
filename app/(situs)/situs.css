@@ -988,13 +988,18 @@
 .mf-tombol-kaca:active { transform: scale(0.97); }
 .ikon-layanan [data-aksen] { stroke: #f0a51e; }
 .mf-kaca-panel {
-  background: rgba(12, 20, 38, 0.72);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+  /* Seperti menu macOS: isi halaman terlihat buram di baliknya. Pudar dipasang di panel ini sendiri,
+     karena opacity di induk mematikan backdrop-filter selama transisi. */
+  background: rgba(24, 30, 44, 0.42);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+  backdrop-filter: blur(36px) saturate(185%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 18px 44px -14px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 180ms ease;
 }
-.mf-turun { opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms; }
-.mf-turun[data-buka="true"] { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.mf-turun[data-buka="true"] .mf-kaca-panel { opacity: 1; }
+.mf-turun { visibility: hidden; transform: translate(-50%, -6px); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms; }
+.mf-turun[data-buka="true"] { visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 .mf-menu {
   background: rgba(255, 255, 255, 0.94);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
@@ -1013,11 +1018,17 @@
    Sengaja di luar @layer supaya menimpa utilitas text-white di panel turun. */
 .mf-nav--terang {
   color: #0b192f;
-  background: rgba(255, 255, 255, 0.86);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border-bottom: 1px solid rgba(11, 25, 47, 0.08);
-  box-shadow: 0 8px 30px -22px rgba(11, 25, 47, 0.35);
+  border-bottom: 1px solid rgba(11, 25, 47, 0.07);
+}
+/* Kaca bilah ada di lapisan sendiri. Bila dipasang di header, menu turun di dalamnya tidak bisa ikut buram. */
+.mf-nav--terang::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
 }
 .mf-nav--terang .mf-nav-tautan { color: rgba(11, 25, 47, 0.72); }
 .mf-nav--terang .mf-nav-tautan:hover,
@@ -1031,12 +1042,12 @@
 }
 .mf-nav--terang .mf-tombol-kaca:hover { background: rgba(11, 25, 47, 0.09); }
 .mf-nav--terang .mf-kaca-panel {
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(11, 25, 47, 0.08), 0 24px 60px -24px rgba(11, 25, 47, 0.35);
+  background: rgba(252, 253, 255, 0.78);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 0 0 0.5px rgba(11, 25, 47, 0.16), 0 18px 44px -14px rgba(11, 25, 47, 0.28);
 }
 .mf-nav--terang .mf-kaca-panel a { color: #0b192f; }
 .mf-nav--terang .mf-kaca-panel a:hover { background: rgba(11, 25, 47, 0.05); }
-.mf-nav--terang .mf-kaca-panel a span span + span { color: rgba(11, 25, 47, 0.55); }
+.mf-nav--terang .mf-kaca-panel a span span + span { color: rgba(11, 25, 47, 0.66); }
 .mf-nav--terang .mf-kaca-panel a svg { color: rgba(11, 25, 47, 0.4); }
 
 @layer components {

@@ -216,7 +216,8 @@ export class D1AuthClient {
     const token = this.ambilTokenAktif();
     if (!token) return { data: null, error: null };
     const klaim = await verifikasiJwt(token, this.rahasia);
-    if (!klaim) return { data: null, error: null };
+    // Setiap token terikat satu sesi di database; tanpa itu tidak bisa dicabut, jadi ditolak.
+    if (!klaim?.sid) return { data: null, error: null };
 
     // Validasi pencabutan sesi / rotasi versi token di D1 agar signOut langsung berlaku.
     const u = await this.db
@@ -247,7 +248,7 @@ export class D1AuthClient {
     const token = this.ambilTokenAktif(tokenOpsional);
     if (!token) return { data: { user: null }, error: { message: "Tidak ada token sesi." } };
     const klaim = await verifikasiJwt(token, this.rahasia);
-    if (!klaim) return { data: { user: null }, error: { message: "Token sesi kedaluwarsa atau tidak sah." } };
+    if (!klaim?.sid) return { data: { user: null }, error: { message: "Token sesi kedaluwarsa atau tidak sah." } };
 
     const u = await this.db
       .prepare("SELECT id, email, password_hash, user_metadata, token_version FROM auth_users WHERE id = ? LIMIT 1")

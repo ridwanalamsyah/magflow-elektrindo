@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import "@/lib/pesan-isian";
 import { buatKlienAdmin } from "@/lib/cloudflare/client";
 import { bacaJson, cekBatasLajuPersisten, ipDari, verifikasiAntiSpamPublik } from "@/lib/server/batas-laju";
 import { kirimNotifikasiLamaran } from "@/lib/server/notifikasi-instan";

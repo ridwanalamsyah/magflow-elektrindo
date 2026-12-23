@@ -12,6 +12,7 @@ const catatan = new Map<string, { n: number; sampai: number }>();
 
 export function cekBatasLaju(kunci: string, maks = 8, jendelaMs = 10 * 60_000): boolean {
   const kini = Date.now();
+  if (maks <= 0) return catatan.delete(kunci) || true;
   if (catatan.size > 2048) {
     for (const [k, v] of catatan) {
       if (v.sampai < kini) catatan.delete(k);

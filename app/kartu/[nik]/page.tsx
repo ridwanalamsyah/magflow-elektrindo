@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { LogoNama } from "@/components/logo";
 import { buatKlienAnon } from "@/lib/cloudflare/client";
 import { formatTanggal } from "@/lib/format";
+import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
 
 interface KartuPublik {
   nik: string;
@@ -39,6 +42,7 @@ async function ambilKartu(nik: string): Promise<KartuPublik | null> {
  * Hanya menampilkan nama, sertifikat aktif, dan proyek hari ini (tanpa data pribadi).
  */
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Verifikasi kartu", robots: { index: false, follow: false } };
 
 export default async function HalamanKartuIdentitas({
   params,
@@ -46,7 +50,16 @@ export default async function HalamanKartuIdentitas({
   params: Promise<{ nik: string }>;
 }) {
   const { nik } = await params;
-  const kartu = await ambilKartu(decodeURIComponent(nik));
+  const ip = (await headers()).get("cf-connecting-ip") ?? "lokal";
+  // NIK berurutan; tanpa batas ini daftar karyawan bisa dikumpulkan dengan mencoba satu per satu.
+  const boleh = await cekBatasLajuPersisten(`kartu:${ip}`, 20);
+  let kode = nik;
+  try {
+    kode = decodeURIComponent(nik);
+  } catch {
+    // Alamat rusak diperlakukan sebagai NIK yang tidak dikenal.
+  }
+  const kartu = boleh ? await ambilKartu(kode) : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 bg-latar px-4 py-6">
@@ -57,9 +70,9 @@ export default async function HalamanKartuIdentitas({
 
       {!kartu || !kartu.aktif ? (
         <section className="kartu p-5">
-          <h1 className="text-isi-lg font-semibold text-teks">Kartu tidak ditemukan</h1>
+          <h1 className="text-isi-lg font-semibold text-teks">{boleh ? "Kartu tidak ditemukan" : "Terlalu banyak pemeriksaan"}</h1>
           <p className="mt-1 text-label text-teks-2">
-            NIK {nik} tidak terdaftar atau sudah tidak aktif di PT. Magflow Elektrindo Persada.
+            {boleh ? `NIK ${kode} tidak terdaftar atau sudah tidak aktif di PT. Magflow Elektrindo Persada.` : "Tunggu 10 menit, lalu pindai kartunya lagi."}
           </p>
         </section>
       ) : (

@@ -803,7 +803,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
   },
 
   tagihan: {
-    peran: ["finance", "direktur", "pm"],
+    peran: ["finance", "direktur"],
     async muat(ctx) {
       const { data } = await ctx.sb
         .from("invoices")
@@ -838,7 +838,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
   },
 
   hutang: {
-    peran: ["finance", "direktur", "pm"],
+    peran: ["finance", "direktur"],
     async muat(ctx) {
       const { data } = await ctx.sb.from("vendor_bills").select("nomor, vendor, proyek_nama, nominal, jatuh_tempo, status").order("jatuh_tempo");
       const hi = hariIni();
@@ -881,7 +881,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
   },
 
   mutasi_bank: {
-    peran: ["finance", "direktur", "pm"],
+    peran: ["finance", "direktur"],
     async muat(ctx, q) {
       const bulan = bacaBulan(q);
       let qb = ctx.sb.from("bank_transactions").select("tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no, status").order("tanggal", { ascending: false });

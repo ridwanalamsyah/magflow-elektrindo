@@ -326,7 +326,7 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
       return { sql: "0 = 1", params: [] };
 
     case "bank_transactions":
-      return isOffice(aktor) ? null : { sql: "0 = 1", params: [] };
+      return adaPeran(aktor, ["finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
     case "job_openings":
       return internal ? null : { sql: "aktif = 1", params: [] };

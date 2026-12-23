@@ -129,6 +129,14 @@ async function simpan(ctx: Konteks, tabel: string, id: string | null | undefined
   return { id: data!.id as string };
 }
 
+/** Mengubah hanya bila statusnya masih seperti yang dibaca, supaya satu hal tidak diputuskan dua kali. */
+async function ubahBila(ctx: Konteks, tabel: string, id: string, status: string, nilai: Baris) {
+  const { data, error } = await ctx.admin.from(tabel).update(nilai).eq("id", id).eq("status", status).select("id");
+  if (error) galatDb(error, "Perubahan gagal disimpan.");
+  if (!data?.length) throw new GalatApi(409, "Data sudah diubah orang lain. Muat ulang halaman.", "sudah_diputuskan");
+  return { id };
+}
+
 async function hapus(ctx: Konteks, tabel: string, id: string) {
   const { error } = await ctx.admin.from(tabel).delete().eq("id", id);
   if (error) galatDb(error, "Data gagal dihapus.");
@@ -254,7 +262,7 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
       wajibPeran(ctx, ["pm", "direktur"], r.project_id as string);
       if (r.status !== "menunggu") throw new GalatApi(409, "Permintaan sudah diputuskan.", "sudah_diputuskan");
       if (!d.setuju && !d.alasan) throw new GalatApi(422, "Isi alasan penolakan.", "data_tidak_valid");
-      await simpan(ctx, "material_requests", d.id, { status: d.setuju ? "disetujui" : "ditolak", alasan: kosongNull(d.alasan), diputus_oleh: ctx.pegawai.id }, "Keputusan gagal disimpan.");
+      await ubahBila(ctx, "material_requests", d.id, "menunggu", { status: d.setuju ? "disetujui" : "ditolak", alasan: kosongNull(d.alasan), diputus_oleh: ctx.pegawai.id });
       await kabari(ctx, [r.diminta_oleh as string], "persetujuan", `Permintaan ${r.nomor} ${d.setuju ? "disetujui" : "ditolak"}`, d.setuju ? "Bagian pengadaan akan mencari penawaran vendor." : `Alasan: ${d.alasan}`);
       if (d.setuju) await kabari(ctx, await penerimaProyek(ctx.admin, null, ["finance"]), "tugas", `Permintaan ${r.nomor} siap dipesan`, "Bandingkan penawaran vendor lalu pilih untuk membuat PO.", "/kantor/gudang?tab=permintaan");
       return { id: d.id };
@@ -264,7 +272,7 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
       const r = await ambil(ctx, "material_requests", d.id, "project_id, status");
       wajibPeran(ctx, ["pm", "site_lead", "finance", "direktur"], r.project_id as string);
       if (r.status !== "dipesan") throw new GalatApi(409, "Barang belum dipesan.", "sudah_diputuskan");
-      return simpan(ctx, "material_requests", d.id, { status: "diterima" }, "Gagal menyimpan penerimaan.");
+      return ubahBila(ctx, "material_requests", d.id, "dipesan", { status: "diterima" });
     }
     case "vendor_penawaran": {
       const d = data as D<"vendor_penawaran">;
@@ -281,6 +289,8 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
       if (r.status !== "disetujui") throw new GalatApi(409, "Permintaan ini sudah dipesan.", "sudah_diputuskan");
       const nominal = Number(q.nilai);
       const perluDirektur = nominal > 200_000_000;
+      // Permintaan dikunci dulu: dua orang yang memilih bersamaan tidak membuat dua PO.
+      await ubahBila(ctx, "material_requests", r.id as string, "disetujui", { status: "dipesan" });
       const { data: no } = await ctx.admin.rpc("nomor_dokumen", { p_awalan: "PO" });
       const barang = (Array.isArray(r.barang) ? r.barang : JSON.parse(String(r.barang ?? "[]"))) as { nama: string; qty: number; satuan: string }[];
       const { data: po, error } = await ctx.admin
@@ -296,10 +306,13 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
         })
         .select("id, nomor")
         .single();
-      if (error || !po) galatDb(error, "PO gagal dibuat.");
+      if (error || !po) {
+        await ctx.admin.from("material_requests").update({ status: "disetujui" }).eq("id", r.id as string).is("po_id", null);
+        galatDb(error, "PO gagal dibuat.");
+      }
       await ctx.admin.from("vendor_quotes").update({ dipilih: false }).eq("request_id", r.id as string);
       await ctx.admin.from("vendor_quotes").update({ dipilih: true }).eq("id", d.id);
-      await simpan(ctx, "material_requests", r.id as string, { status: "dipesan", po_id: po!.id }, "Permintaan gagal diperbarui.");
+      await simpan(ctx, "material_requests", r.id as string, { po_id: po!.id }, "Permintaan gagal diperbarui.");
       await audit(ctx, "VENDOR_PILIH", "material_requests", { request: r.nomor, vendor: q.vendor, po: po!.nomor });
       return { id: po!.id, nomor: po!.nomor, perluDirektur };
     }
@@ -355,9 +368,10 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
       const d = data as D<"surat_nomor">;
       const tgl = d.tanggal || hariIni();
       const tahun = Number(tgl.slice(0, 4));
-      const { data: akhir } = await ctx.admin.from("letter_numbers").select("urut").eq("kode", d.kode).eq("tahun", tahun).order("urut", { ascending: false }).limit(1).maybeSingle();
-      // Coba beberapa kali bila dua orang meminta nomor bersamaan (UNIQUE kode+tahun+urut).
-      for (let coba = 0, urut = Number(akhir?.urut ?? 0) + 1; coba < 5; coba++, urut++) {
+      // Bila dua orang meminta nomor bersamaan (UNIQUE kode+tahun+urut), yang kalah membaca nomor terakhir lagi.
+      for (let coba = 0; coba < 25; coba++) {
+        const { data: akhir } = await ctx.admin.from("letter_numbers").select("urut").eq("kode", d.kode).eq("tahun", tahun).order("urut", { ascending: false }).limit(1).maybeSingle();
+        const urut = Number(akhir?.urut ?? 0) + 1;
         const nomor = `${String(urut).padStart(3, "0")}/MEP/${d.kode}/${bulanRomawi(Number(tgl.slice(5, 7)))}/${tahun}`;
         const { data: row, error } = await ctx.admin
           .from("letter_numbers")

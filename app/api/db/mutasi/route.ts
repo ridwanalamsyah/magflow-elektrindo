@@ -7,6 +7,8 @@ import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
 import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
 import { jagaAkunInvestor, jalankanInvestor, SKEMA_INVESTOR, type AksiInvestor } from "@/lib/server/aksi-investor";
+import { sha256Hex } from "@/lib/cloudflare/jwt";
+import { bacaJson, cekBatasLajuPersisten } from "@/lib/server/batas-laju";
 import {
   bacaKonteks,
   galatDb,
@@ -897,8 +899,9 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "karyawan_ubah": {
       wajibPeran(ctx, ["hr", "direktur"]);
       const d = data as D<"karyawan_ubah">;
-      const lama = await ambil(ctx, "employees", d.id, "id, jenis, email, auth_user_id");
+      const lama = await ambil(ctx, "employees", d.id, "id, jenis, email, auth_user_id, sisa_cuti, rekening");
       await jagaAkunInvestor(ctx, d.id);
+      if (d.sisaCuti !== undefined && d.sisaCuti !== Number(lama.sisa_cuti ?? 0)) bukanUntukDiriSendiri(ctx, d.id, "Sisa cuti");
       const hp = d.noHp.startsWith("+") ? d.noHp : d.noHp.startsWith("0") ? `+62${d.noHp.slice(1)}` : `+${d.noHp}`;
       const email = d.email?.toLowerCase() || null;
       if (lama.jenis === "klien" && !email) throw new GalatApi(422, "Akun klien wajib memakai email.", "isian_tidak_lengkap");
@@ -933,7 +936,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
           }
         }
       }
-      await catatAudit(ctx, "KARYAWAN_UBAH", "employees", { id: d.id, nama: d.nama });
+      await catatAudit(ctx, "KARYAWAN_UBAH", "employees", { id: d.id, nama: d.nama, ...((lama.rekening ?? "") !== (d.rekening ?? "") ? { rekening_sebelum: lama.rekening, rekening_sesudah: d.rekening || null } : {}) });
       return { id: d.id };
     }
 
@@ -1094,7 +1097,9 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "gaji_atur": {
       wajibPeran(ctx, ["hr", "direktur"]);
       const d = data as D<"gaji_atur">;
+      bukanUntukDiriSendiri(ctx, d.employeeId, "Gaji");
       await ambil(ctx, "employees", d.employeeId, "id");
+      const { data: sebelum } = await ctx.admin.from("salary_components").select("*").eq("employee_id", d.employeeId).maybeSingle();
       const { error } = await ctx.admin.from("salary_components").upsert({
         employee_id: d.employeeId,
         gaji_pokok: d.gajiPokok,
@@ -1109,7 +1114,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         diperbarui: new Date().toISOString(),
       });
       if (error) galatDb(error, "Komponen gaji gagal disimpan.");
-      await catatAudit(ctx, "GAJI_ATUR", "salary_components", { employee_id: d.employeeId });
+      await catatAudit(ctx, "GAJI_ATUR", "salary_components", { employee_id: d.employeeId, sebelum, sesudah: d });
       return { id: d.employeeId };
     }
 
@@ -1144,7 +1149,10 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const isi = baru.map((b) => {
         const c = cocokkanMutasi(b, ref);
         const nomor = c.referensi?.split(" ")[0] ?? null;
-        const tipe = c.referensi?.startsWith("Biaya bank") ? "biaya_bank" : nomor && ref.find((r) => r.nomor === nomor) ? (ref.find((r) => r.nomor === nomor)!.arah === "masuk" ? "invoice" : "vendor_bill") : null;
+        // Satu tagihan hanya dipasangkan dengan satu mutasi.
+        const terpakai = ref.findIndex((r) => r.nomor === nomor);
+        const jenisRef = terpakai >= 0 ? ref.splice(terpakai, 1)[0].arah : null;
+        const tipe = c.referensi?.startsWith("Biaya bank") ? "biaya_bank" : jenisRef ? (jenisRef === "masuk" ? "invoice" : "vendor_bill") : null;
         return {
           tanggal: b.tanggal,
           keterangan: b.keterangan,
@@ -1160,7 +1168,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         if (error) galatDb(error, "Mutasi bank gagal disimpan.");
       }
       await catatAudit(ctx, "BANK_IMPOR", "bank_transactions", { baris: baris.length, baru: isi.length });
-      return { nomor: `${isi.length} baris baru, ${isi.filter((x) => x.status === "cocok").length} cocok otomatis, ${baris.length - isi.length} sudah pernah diimpor` };
+      return { nomor: `${isi.length} baris baru, ${isi.filter((x) => x.status === "cocok").length} cocok otomatis, ${baris.length - isi.length} sudah pernah diimpor${baris.dilewati ? `, ${baris.dilewati} baris tidak terbaca` : ""}` };
     }
 
     case "bank_tandai": {
@@ -1526,6 +1534,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "payroll_baris_ubah": {
       wajibPeran(ctx, ["hr", "finance", "direktur"]);
       const d = data as D<"payroll_baris_ubah">;
+      bukanUntukDiriSendiri(ctx, d.employeeId, "Bonus dan potongan");
       const { data: per } = await ctx.admin.from("payroll_periods").select("id, status").eq("bulan", d.bulan).maybeSingle();
       if (!per) throw new GalatApi(404, "Periode belum direkap.", "tidak_ada");
       if (per.status === "dikunci") throw new GalatApi(409, "Periode sudah dikunci.", "terkunci");
@@ -1558,6 +1567,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "absen_manual_buat": {
       wajibPeran(ctx, ["hr", "direktur"]);
       const d = data as D<"absen_manual_buat">;
+      bukanUntukDiriSendiri(ctx, d.employeeId, "Absen manual");
       await ambil(ctx, "employees", d.employeeId, "id");
       await ambil(ctx, "sites", d.siteId, "id");
       const mulai = Date.parse(`${d.dari}T00:00:00Z`);
@@ -1702,39 +1712,49 @@ async function ubahBila(ctx: Konteks, tabel: string, id: string, statusLama: str
   if (!data?.length) throw new GalatApi(409, "Data sudah diubah orang lain. Muat ulang halaman.", "sudah_diputuskan");
 }
 
+/** Uang milik sendiri diatur orang lain; direktur dikecualikan karena tidak ada atasan yang bisa mencatatnya. */
+function bukanUntukDiriSendiri(ctx: Konteks, employeeId: string, hal: string) {
+  if (employeeId === ctx.pegawai.id && !punyaPeran(ctx, ["direktur"])) throw new GalatApi(403, `${hal} Anda sendiri diatur orang lain.`, "tanpa_hak");
+}
+
 async function catatAudit(ctx: Konteks, aksi: string, tabel: string, dataBaru: unknown) {
   await ctx.admin.from("audit_log").insert({ aktor_id: ctx.pegawai.id, aksi, tabel, data_baru: dataBaru });
 }
 
 
+async function jalankanMutasi(ctx: Konteks, nama: string | undefined, payload: unknown): Promise<object> {
+  const periksa = <S extends z.ZodType>(skema: S): z.output<S> => {
+    const p = skema.safeParse(payload);
+    if (!p.success) throw new GalatApi(422, p.error.issues[0].message, "data_tidak_valid");
+    return p.data;
+  };
+  if (nama && Object.hasOwn(SKEMA_LANJUTAN, nama)) {
+    return jalankanLanjutan(ctx, nama as AksiLanjutan, periksa(SKEMA_LANJUTAN[nama as AksiLanjutan]));
+  }
+  if (nama && Object.hasOwn(SKEMA_INVESTOR, nama)) {
+    return jalankanInvestor(ctx, nama as AksiInvestor, periksa(SKEMA_INVESTOR[nama as AksiInvestor]));
+  }
+  if (!nama || !Object.hasOwn(SKEMA, nama)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
+  return jalankan(ctx, nama as Aksi, periksa(SKEMA[nama as Aksi]));
+}
+
 /** POST /api/db/mutasi — tindakan Panel Kantor & Portal Klien, divalidasi & dicek peran. */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
-  const body = (await req.json().catch(() => null)) as { aksi?: string; payload?: unknown } | null;
-  const nama = body?.aksi;
-  if (nama && Object.hasOwn(SKEMA_LANJUTAN, nama)) {
-    const p = SKEMA_LANJUTAN[nama as AksiLanjutan].safeParse(body?.payload);
-    if (!p.success) {
-      const isu = p.error.issues[0];
-      throw new GalatApi(422, isu.message && !isu.message.startsWith("Invalid") && !isu.message.startsWith("Expected") && !isu.message.startsWith("Required") ? isu.message : `Isian belum lengkap: ${isu.path.join(".") || "data"}.`, "data_tidak_valid");
-    }
-    return NextResponse.json({ ok: true, ...(await jalankanLanjutan(ctx, nama as AksiLanjutan, p.data)) });
+  const body = (await bacaJson(req, 4 * 1024 * 1024)) as { aksi?: unknown; payload?: unknown } | null;
+  const nama = typeof body?.aksi === "string" ? body.aksi : undefined;
+  if (!nama || !/_(buat|tambah|setoran|tempatkan|pindah|bagi|pakai|kabar|tanya)$/.test(nama)) {
+    return NextResponse.json({ ok: true, ...(await jalankanMutasi(ctx, nama, body?.payload)) });
   }
-  if (nama && Object.hasOwn(SKEMA_INVESTOR, nama)) {
-    const p = SKEMA_INVESTOR[nama as AksiInvestor].safeParse(body?.payload);
-    if (!p.success) {
-      const isu = p.error.issues[0];
-      throw new GalatApi(422, /^(Invalid|Expected|Required|String|Number)/.test(isu.message) ? `Isian belum lengkap: ${isu.path.join(".") || "data"}.` : isu.message, "data_tidak_valid");
-    }
-    return NextResponse.json({ ok: true, ...(await jalankanInvestor(ctx, nama as AksiInvestor, p.data)) });
+  // Tombol simpan yang tertekan dua kali atau kiriman yang diulang karena sinyal buruk tidak membuat catatan ganda.
+  const kunci = `ganda:${ctx.pegawai.id}:${nama}:${await sha256Hex(JSON.stringify(body?.payload ?? null))}`;
+  if (!(await cekBatasLajuPersisten(kunci, 1, 4000))) {
+    throw new GalatApi(409, "Data yang sama baru saja dikirim. Muat ulang halaman untuk melihatnya.", "kiriman_ganda");
   }
-  const aksi = nama as Aksi | undefined;
-  if (!aksi || !Object.hasOwn(SKEMA, aksi)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
-  const parsed = SKEMA[aksi].safeParse(body?.payload);
-  if (!parsed.success) {
-    const isu = parsed.error.issues[0];
-    throw new GalatApi(422, `Isian belum lengkap: ${isu.path.join(".") || "data"}.`, "data_tidak_valid");
+  try {
+    return NextResponse.json({ ok: true, ...(await jalankanMutasi(ctx, nama, body?.payload)) });
+  } catch (e) {
+    await cekBatasLajuPersisten(kunci, 0);
+    throw e;
   }
-  const hasil = await jalankan(ctx, aksi, parsed.data);
-  return NextResponse.json({ ok: true, ...hasil });
 });

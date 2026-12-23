@@ -769,6 +769,7 @@ export class D1QueryBuilder<Row = BarisDefault, Result = Row[]> implements Promi
   private async eksekusiUpdate(): Promise<HasilQuery<Result>> {
     const mentah = (this.nilaiTulis as Record<string, unknown>) ?? {};
     const where = this.bangunWhere();
+    const syarat = where.sql.replace(/^\s*WHERE\s/, " AND ");
     const { results: targetLama } = await this.db
       .prepare(`SELECT * FROM ${this.tabel}${where.sql}`)
       .bind(...where.params)
@@ -801,17 +802,21 @@ export class D1QueryBuilder<Row = BarisDefault, Result = Row[]> implements Promi
 
       const setSql = kolom.map((k) => `${k} = ?`).join(", ");
       const pkWhere = pkCols.map((pk) => `${pk} = ?`).join(" AND ");
-      const sql = `UPDATE ${this.tabel} SET ${setSql} WHERE ${pkWhere} RETURNING *`;
+      // Syarat aslinya (misalnya status = 'menunggu') diperiksa lagi saat menulis. Tanpa ini dua permintaan yang
+      // datang bersamaan sama-sama membaca status lama dan keduanya berhasil.
+      const sql = `UPDATE ${this.tabel} SET ${setSql} WHERE ${pkWhere}${syarat} RETURNING *`;
       const bindVals = [
         ...kolom.map((k) => keNilaiSqlite(this.tabel, k, perubahan[k])),
         ...pkCols.map((pk) => lamaMentah[pk]),
+        ...where.params,
       ];
 
       const updated = await this.db
         .prepare(sql)
         .bind(...bindVals)
         .first<Record<string, unknown>>();
-      const baru = updated ? hidrasiBaris(this.tabel, updated) : { ...lama, ...perubahan };
+      if (!updated) continue;
+      const baru = hidrasiBaris(this.tabel, updated);
       await kaitSesudahUpdate(this.db, this.tabel, baru, lama);
       await catatAudit(this.db, this.tabel, "UPDATE", this.aktor?.employeeId ?? null, lama, baru);
       hasilBaris.push(baru);
@@ -872,6 +877,7 @@ export class D1QueryBuilder<Row = BarisDefault, Result = Row[]> implements Promi
 
   private async eksekusiDelete(): Promise<HasilQuery<Result>> {
     const where = this.bangunWhere();
+    const syarat = where.sql.replace(/^\s*WHERE\s/, " AND ");
     const { results: targetLama } = await this.db
       .prepare(`SELECT * FROM ${this.tabel}${where.sql}`)
       .bind(...where.params)
@@ -888,10 +894,11 @@ export class D1QueryBuilder<Row = BarisDefault, Result = Row[]> implements Promi
         if (!izin.boleh) throw new AksesDitolakError(izin.pesan);
       }
       const pkWhere = pkCols.map((pk) => `${pk} = ?`).join(" AND ");
-      await this.db
-        .prepare(`DELETE FROM ${this.tabel} WHERE ${pkWhere}`)
-        .bind(...pkCols.map((pk) => lamaMentah[pk]))
-        .run();
+      const terhapus = await this.db
+        .prepare(`DELETE FROM ${this.tabel} WHERE ${pkWhere}${syarat} RETURNING ${pkCols[0]}`)
+        .bind(...pkCols.map((pk) => lamaMentah[pk]), ...where.params)
+        .first();
+      if (!terhapus) continue;
       await catatAudit(this.db, this.tabel, "DELETE", this.aktor?.employeeId ?? null, lama, null);
       hasilBaris.push(lama);
     }

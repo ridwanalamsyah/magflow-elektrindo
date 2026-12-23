@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bacaKonteks, PERAN_KANTOR, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
+import { bacaKonteks, PERAN_KANTOR, punyaPeranGlobal, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,9 @@ export const GET = tangani(async (req: Request) => {
   const [kar, pro, tag] = await Promise.all([
     ctx.sb.from("employees").select("id, nama, jabatan").eq("aktif", true).ilike("nama", pola).limit(5),
     ctx.sb.from("projects").select("id, kode, nama, klien").or(`nama.ilike.${pola},kode.ilike.${pola},klien.ilike.${pola}`).limit(5),
-    ctx.sb.from("invoices").select("id, nomor, keterangan, status").ilike("nomor", pola).limit(5),
+    punyaPeranGlobal(ctx, ["finance", "direktur"])
+      ? ctx.sb.from("invoices").select("id, nomor, keterangan, status").ilike("nomor", pola).limit(5)
+      : Promise.resolve({ data: [] as { id: string; nomor: string; keterangan: string | null; status: string }[] }),
   ]);
 
   const data = [

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bagianLaba, hasilTetap, perkiraanLaba, posisiModal } from "../lib/investor.ts";
+import { bagianLaba, hasilTetap, kalimatBagiHasil, perkiraanLaba, posisiModal } from "../lib/investor.ts";
 
 test("posisi modal mengikuti perpindahan dan totalnya tetap", () => {
   const m = posisiModal([{ project_id: "A", nominal: 500 }, { project_id: null, nominal: 200 }], [{ dari_project: "A", ke_project: "B", nominal: 500 }, { dari_project: null, ke_project: "B", nominal: 50 }]);
@@ -27,4 +27,10 @@ test("rugi tidak menjadi bagian minus", () => {
   assert.equal(bagianLaba(-500, 20), 0);
   assert.equal(bagianLaba(1000, 20), 200);
   assert.equal(bagianLaba(null, 20), null);
+});
+
+test("kalimat perjanjian menyebut persen, dasar, dan waktu bayar yang benar", () => {
+  assert.equal(kalimatBagiHasil({ skema: "laba_proyek", persen: 12.5, periode: "triwulan" }), "12,5% dari laba proyek yang didanai, dibayar setiap tiga bulan");
+  assert.equal(kalimatBagiHasil({ skema: "tetap_tahunan", persen: 10, periode: "akhir_proyek" }), "10% per tahun dari modal, dibayar setelah proyek selesai");
+  assert.equal(kalimatBagiHasil({ skema: "lainnya", persen: null, periode: "bulanan" }), "Mengikuti ketentuan di perjanjian, dibayar setiap bulan");
 });

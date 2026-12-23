@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { config } from "zod";
-import { id as bahasaIndonesia } from "zod/locales";
 import {
   buatKlienAdmin,
   buatKlienAnon,
@@ -10,6 +8,7 @@ import {
   type PenggunaAuth,
 } from "@/lib/cloudflare/client";
 import { urlDasarSitus } from "@/lib/cloudflare/env";
+import "@/lib/pesan-isian";
 import type { Peran } from "@/lib/peran";
 import { catatGalatServer } from "@/lib/server/galat";
 import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
@@ -23,9 +22,6 @@ import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
  * `sb` menerapkan seluruh kontrol akses berbasis peran (`lib/cloudflare/akses.ts`).
  * `admin` dipakai untuk operasi yang sudah diotorisasi secara eksplisit di server.
  */
-
-// Pesan validasi bawaan ikut berbahasa Indonesia.
-config(bahasaIndonesia());
 
 export class GalatApi extends Error {
   constructor(
@@ -247,10 +243,15 @@ export const PERAN_KANTOR: Peran[] = ["hse", "pm", "finance", "hr", "direktur"];
 export function tangani<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
     try {
-      return await fn(...args);
+      const r = await fn(...args);
+      if (r.headers.has("cache-control")) return r;
+      // Jawaban untuk pengguna yang sudah masuk tidak boleh disimpan CDN, proxy kantor, atau riwayat peramban.
+      const kepala = new Headers(r.headers);
+      kepala.set("Cache-Control", "private, no-store");
+      return new Response(r.body, { status: r.status, statusText: r.statusText, headers: kepala });
     } catch (e) {
       if (e instanceof GalatApi) {
-        return NextResponse.json({ ok: false, galat: e.message, kode: e.kode }, { status: e.status });
+        return NextResponse.json({ ok: false, galat: e.message, kode: e.kode }, { status: e.status, headers: { "Cache-Control": "private, no-store" } });
       }
       console.error("[api]", e);
       const req = args[0];

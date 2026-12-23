@@ -6,6 +6,7 @@ import { ekstrakBindingDariEnv } from "../lib/cloudflare/env.ts";
 import { buatDanSimpanBackup } from "../lib/server/backup-db.ts";
 import { jalankanTugasJam } from "../lib/server/tugas-terjadwal.ts";
 import { catatGalat } from "../lib/server/galat.ts";
+import { hapusFotoAbsenLama } from "../lib/server/retensi.ts";
 import { konfigWa } from "../lib/server/wa.ts";
 import { konfigLuar, salinKeLuar } from "../lib/server/cadangan-luar.ts";
 import { AWALAN_SKRIP, sajikanSkrip } from "../lib/cloudflare/aset.ts";
@@ -22,36 +23,6 @@ export { MagflowSqliteDO };
  *   1. Retensi 90 hari foto absen sesuai UU Pelindungan Data Pribadi.
  *   2. Pencadangan otomatis seluruh tabel database terkompresi Gzip (`backup/db-YYYY-MM-DD.json.gz`, retensi 14 hari).
  */
-async function hapusMediaAbsenLama(env: CloudflareEnv): Promise<number> {
-  const { db, media } = ekstrakBindingDariEnv(env);
-  const batasIso = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-  const { results } = await db
-    .prepare("SELECT id, foto_url FROM attendance WHERE foto_url IS NOT NULL AND created_at < ? LIMIT 500")
-    .bind(batasIso)
-    .all<{ id: string; foto_url: string }>();
-
-  const daftar = results ?? [];
-  const kunciMedia = daftar.map((r) => r.foto_url).filter((k) => Boolean(k) && k.startsWith("absen/"));
-  if (kunciMedia.length > 0) {
-    await media.delete(kunciMedia);
-  }
-
-  const batasMs = Date.now() - 90 * 24 * 60 * 60 * 1000;
-  const listMedia = await media.list({ prefix: "absen/", limit: 500 });
-  const yatim = listMedia.objects.filter((o) => o.uploaded.getTime() < batasMs).map((o) => o.key);
-  if (yatim.length > 0) {
-    await media.delete(yatim);
-  }
-
-  if (daftar.length > 0) {
-    await db
-      .prepare("UPDATE attendance SET foto_url = NULL WHERE foto_url IS NOT NULL AND created_at < ?")
-      .bind(batasIso)
-      .run();
-  }
-  return kunciMedia.length + yatim.length;
-}
-
 /** Salinan ke penyimpanan luar (bila diatur): database tiap hari, foto baru sedikit demi sedikit tiap jam. */
 async function salinLuar(env: CloudflareEnv, database?: { nama: string; isi: Uint8Array }): Promise<void> {
   const { db, media } = ekstrakBindingDariEnv(env);
@@ -59,17 +30,19 @@ async function salinLuar(env: CloudflareEnv, database?: { nama: string; isi: Uin
 }
 
 async function jalankanTugasHarian(env: CloudflareEnv): Promise<void> {
-  await Promise.allSettled([
-    hapusMediaAbsenLama(env),
-    buatDanSimpanBackup(env, "cron-harian").then((h) => salinLuar(env, { nama: h.ringkasan.key.replace("backup/", "database/"), isi: h.gzipBytes })),
+  const { db, media } = ekstrakBindingDariEnv(env);
+  // Kegagalan satu tugas tidak menghentikan yang lain, tetapi selalu tercatat di tab Gangguan.
+  await Promise.all([
+    hapusFotoAbsenLama(db, media).then(() => undefined).catch(catatTugasGagal(db, "hapus foto absen lama")),
+    buatDanSimpanBackup(env, "cron-harian").then((h) => salinLuar(env, { nama: h.ringkasan.key.replace("backup/", "database/"), isi: h.gzipBytes })).catch(catatTugasGagal(db, "cadangan database harian")),
   ]);
 }
 
 /** Tugas terjadwal yang gagal ikut muncul di panel, tab Gangguan. */
-const catatTugasGagal = (db: Parameters<typeof catatGalat>[0]) => async (e: unknown) => {
+const catatTugasGagal = (db: Parameters<typeof catatGalat>[0], tugas = "tugas terjadwal") => async (e: unknown) => {
   console.error("[tugas]", e);
   const g = e instanceof Error ? e : new Error(String(e));
-  await catatGalat(db, { sumber: "server", pesan: `${g.name}: ${g.message}`, lokasi: "tugas terjadwal", rincian: g.stack ?? "" }).catch(() => undefined);
+  await catatGalat(db, { sumber: "server", pesan: `${g.name}: ${g.message}`, lokasi: tugas, rincian: g.stack ?? "" }).catch(() => undefined);
 };
 
 const worker = {
@@ -85,7 +58,7 @@ const worker = {
       ctx.waitUntil(jalankanTugasHarian(env));
       return;
     }
-    ctx.waitUntil(salinLuar(env));
+    ctx.waitUntil(salinLuar(env).catch(catatTugasGagal(ekstrakBindingDariEnv(env).db, "salinan cadangan luar")));
     // Cron tiap jam: pengingat 17.00, ringkasan 18.00, eskalasi tiket, tugas pagi, laporan mingguan.
     const { db, siteUrl } = ekstrakBindingDariEnv(env);
     ctx.waitUntil(jalankanTugasJam(db, { siteUrl, wa: konfigWa(env as unknown as Record<string, unknown>) }).then(() => undefined).catch(catatTugasGagal(db)));

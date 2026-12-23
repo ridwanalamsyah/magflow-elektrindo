@@ -283,6 +283,11 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
     sql.exec(
       "CREATE TABLE IF NOT EXISTS _rate_limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, sampai INTEGER NOT NULL);",
     );
+    // maks 0 berarti melepas kunci, dipakai saat kiriman yang dijaga ternyata gagal.
+    if (maks <= 0) {
+      sql.exec("DELETE FROM _rate_limits WHERE k = ?", kunci);
+      return true;
+    }
     const kini = Date.now();
     // Bersihkan entri kedaluwarsa sesekali tanpa membebani setiap panggilan
     if (Math.random() < 0.05) {

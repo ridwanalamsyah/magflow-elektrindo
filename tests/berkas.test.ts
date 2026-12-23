@@ -55,3 +55,21 @@ test("PNG kehilangan teks tersembunyi; berkas lain dan berkas rusak tidak diubah
   const rusak = Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1]);
   assert.deepEqual(bersihkanFoto(rusak), rusak);
 });
+
+test("setiap folder foto lapangan dan dokumen terbuka untuk kantor, tertutup untuk pihak luar", () => {
+  const lapangan = ["absen", "laporan", "insiden", "tbm", "bast", "timesheet", "alat", "survei", "inspeksi", "tiket", "dokumen", "dokproyek", "sertifikat", "situs"];
+  for (const f of lapangan) {
+    for (const r of ["hse", "pm", "hr", "finance", "direktur"]) assert.equal(bolehBukaBerkas(`${f}/${u}.jpg`, p(r)), true, `${f} ${r}`);
+    for (const r of ["teknisi", "site_lead", "klien", "investor"]) assert.equal(bolehBukaBerkas(`${f}/${u}.jpg`, p(r)), false, `${f} ${r}`);
+  }
+  for (const r of ["pm", "hr", "finance", "direktur"]) assert.equal(bolehBukaBerkas(`reimburse/${u}/${u}.jpg`, p(r)), true);
+  assert.equal(bolehBukaBerkas(`reimburse/${u}/${u}.jpg`, p("hse")), false);
+  for (const f of ["investor-perjanjian", "investor-setoran", "investor-bagi"]) {
+    assert.equal(bolehBukaBerkas(`${f}/${u}.pdf`, p("finance")), true);
+    assert.equal(bolehBukaBerkas(`${f}/${u}.pdf`, p("direktur", "x")), false);
+    assert.equal(bolehBukaBerkas(`${f}/${u}.pdf`, p("hr")), false);
+  }
+  // Satu peran yang cocok sudah cukup walau pemilik akun punya peran lain.
+  assert.equal(bolehBukaBerkas(`arsip/${u}.pdf`, [...p("pm", "x"), ...p("finance")]), true);
+  assert.equal(bolehBukaBerkas(`arsip/${u}.pdf.exe`, p("finance")), false);
+});

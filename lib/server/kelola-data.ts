@@ -39,6 +39,11 @@ interface Aturan {
   milik?: string;
   bisaBuat?: boolean;
   bisaHapus?: boolean;
+  /**
+   * Data orang luar yang boleh meminta datanya dihapus (UU PDP). Kolom ini tidak ikut tersimpan di audit_log saat
+   * barisnya dihapus, dan jejak lamanya di audit_log serta notifikasi dibersihkan.
+   */
+  dataPribadi?: { kolom: string[]; notifikasi: string };
 }
 
 const pilih = (o: Record<string, string>) => Object.entries(o).map(([nilai, label]) => ({ nilai, label }));
@@ -281,6 +286,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
   prospek: {
     tabel: "prospects",
     sebutan: "Prospek",
+    dataPribadi: { kolom: ["nama", "perusahaan", "no_hp", "email", "ringkasan"], notifikasi: "Prospek baru dari website" },
     peran: ["pm", "finance", "direktur"],
     peranHapus: ["direktur", "pm"],
     judul: (r) => String(r.nama),
@@ -606,6 +612,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
   pelamar: {
     tabel: "daily_worker_applications",
     sebutan: "Pelamar",
+    dataPribadi: { kolom: ["nama", "no_hp", "domisili", "pengalaman"], notifikasi: "Lamaran kerja baru dari website" },
     peran: ["hr", "direktur"],
     judul: (r) => String(r.nama),
     isian: [
@@ -1174,6 +1181,24 @@ export async function ubahKelola(ctx: Konteks, jenis: string, id: string, nilai:
   return { id };
 }
 
+function tanpaKolom(nilai: unknown, kolom: string[]): unknown {
+  if (Array.isArray(nilai)) return nilai.map((v) => tanpaKolom(v, kolom));
+  if (!nilai || typeof nilai !== "object") return nilai;
+  return Object.fromEntries(Object.entries(nilai).filter(([k]) => !kolom.includes(k)).map(([k, v]) => [k, tanpaKolom(v, kolom)]));
+}
+
+/** Menghapus nama dan kontak orang yang datanya baru dihapus dari catatan perubahan lama dan notifikasi. */
+async function bersihkanJejakPribadi(ctx: Konteks, a: Aturan, r: Baris) {
+  const { kolom, notifikasi } = a.dataPribadi!;
+  const { data: jejak } = await ctx.admin.from("audit_log").select("id, data_lama, data_baru").eq("tabel", a.tabel).like("data_baru", `%${String(r.id)}%`);
+  for (const j of jejak ?? []) {
+    await ctx.admin.from("audit_log").update({ data_lama: tanpaKolom(j.data_lama, kolom), data_baru: tanpaKolom(j.data_baru, kolom) }).eq("id", j.id);
+  }
+  const { data: notif } = await ctx.admin.from("notifications").select("id, isi").eq("judul", notifikasi);
+  const milik = (notif ?? []).filter((x) => String(x.isi).startsWith(String(r.nama))).map((x) => x.id as string);
+  if (milik.length) await ctx.admin.from("notifications").delete().in("id", milik);
+}
+
 export async function hapusKelola(ctx: Konteks, jenis: string, id: string) {
   wajibInternal(ctx);
   const a = aturan(jenis);
@@ -1186,7 +1211,8 @@ export async function hapusKelola(ctx: Konteks, jenis: string, id: string) {
   if (error) galatDb(error, "Data masih dipakai catatan lain, jadi tidak bisa dihapus.");
   const { data: sisa } = await ctx.admin.from(a.tabel).select("id").eq("id", id).maybeSingle();
   if (sisa) throw new GalatApi(409, "Data baru saja diubah orang lain. Muat ulang halaman.", "sudah_diputuskan");
-  await catat(ctx, `${jenis.toUpperCase()}_HAPUS`, a.tabel, r);
+  await catat(ctx, `${jenis.toUpperCase()}_HAPUS`, a.tabel, a.dataPribadi ? tanpaKolom(r, a.dataPribadi.kolom) : r);
+  if (a.dataPribadi) await bersihkanJejakPribadi(ctx, a, r);
   await a.sesudahHapus?.(ctx, r);
   return { id };
 }

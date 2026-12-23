@@ -946,6 +946,10 @@ async function buatInvoiceDariBast(db: D1Database, bast: Record<string, unknown>
     .run();
 }
 
+/** Kunci, sidik kata sandi, dan data wajah tidak boleh tersalin ke catatan perubahan. */
+const KOLOM_RAHASIA = new Set(["rahasia", "kode_cadangan", "password_hash", "pin_hash", "refresh_token_hash", "embedding"]);
+export const isiAudit = (d: Record<string, unknown> | null) => (d ? JSON.stringify(d, (k, v) => (KOLOM_RAHASIA.has(k) ? undefined : v)) : null);
+
 export async function catatAudit(
   db: D1Database,
   tabel: string,
@@ -964,8 +968,8 @@ export async function catatAudit(
       aktorId,
       aksi,
       tabel,
-      dataLama ? JSON.stringify(dataLama) : null,
-      dataBaru ? JSON.stringify(dataBaru) : null,
+      isiAudit(dataLama),
+      isiAudit(dataBaru),
       new Date().toISOString(),
     )
     .run();

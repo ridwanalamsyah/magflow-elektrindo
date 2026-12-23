@@ -39,3 +39,10 @@ test("semua foto absen lewat 90 hari dihapus walau ribuan, yang baru tetap ada",
   assert.ok(isi.has("laporan/lama.jpg"));
   assert.equal((sql.prepare("SELECT count(*) n FROM attendance WHERE foto_url IS NOT NULL").get() as { n: number }).n, 100);
 });
+
+test("kunci 2FA dan sidik sandi tidak tersalin ke catatan perubahan", async () => {
+  const { isiAudit } = await import("../lib/cloudflare/rpc.ts");
+  const isi = isiAudit({ employee_id: "a", rahasia: "JBSW", kode_cadangan: ["x"], aktif: true, dalam: { password_hash: "h", pin_hash: "p" } });
+  assert.deepEqual(JSON.parse(isi!), { employee_id: "a", aktif: true, dalam: {} });
+  assert.equal(isiAudit(null), null);
+});

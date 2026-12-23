@@ -110,5 +110,13 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "CREATE TABLE IF NOT EXISTS investor_fund_use (\n  id           TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(lower(hex(randomblob(2))),2) || '-' || lower(hex(randomblob(6)))),\n  tanggal      TEXT NOT NULL,\n  kelompok     TEXT NOT NULL CHECK (kelompok IN ('material', 'alat', 'upah', 'operasional', 'kantor', 'lainnya')),\n  uraian       TEXT NOT NULL,\n  nominal      INTEGER NOT NULL CHECK (nominal > 0),\n  dibuat_oleh  TEXT REFERENCES employees(id),\n  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
       "CREATE TABLE IF NOT EXISTS investor_project_hidden (\n  project_id   TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,\n  diatur_oleh  TEXT REFERENCES employees(id),\n  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);"
     ]
+  },
+  {
+    "id": "0009_bersihkan_catatan",
+    "sql": [
+      "UPDATE audit_log SET data_lama = json_remove(data_lama, '$.rahasia', '$.kode_cadangan'), data_baru = json_remove(data_baru, '$.rahasia', '$.kode_cadangan') WHERE tabel = 'employee_totp';",
+      "UPDATE audit_log SET data_baru = json_remove(data_baru, '$.nama', '$.no_hp', '$.domisili', '$.pengalaman') WHERE aksi = 'PELAMAR_HAPUS';",
+      "UPDATE audit_log SET data_baru = json_remove(data_baru, '$.nama', '$.perusahaan', '$.no_hp', '$.email', '$.ringkasan') WHERE aksi = 'PROSPEK_HAPUS';"
+    ]
   }
 ];

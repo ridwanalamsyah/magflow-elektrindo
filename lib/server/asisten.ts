@@ -18,13 +18,16 @@ export async function muatKonteksAsisten(ctx: Konteks): Promise<string> {
   const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
   const lihatSdm = punya(ctx, ["hr", "direktur", "pm", "hse"]);
   const lihatPenjualan = punya(ctx, ["direktur", "pm", "finance"]);
+  // Sama dengan hak membuka menu Proyek dan K3.
+  const lihatProyek = punya(ctx, ["hse", "pm", "finance", "direktur"]);
+  const lihatK3 = punya(ctx, ["hse", "pm", "direktur"]);
   const kosong = Promise.resolve({ data: null as Record<string, unknown>[] | null });
 
   const [antrean, proyek, tagihan, insiden, tender, sertifikat, pelatihan, umum] = await Promise.all([
     muatAntrean(ctx),
-    sb.from("projects").select("id, kode, nama, klien, status, mulai, selesai" + (lihatUang ? ", nilai_kontrak" : "")).order("created_at", { ascending: false }).limit(40),
+    !lihatProyek ? kosong : sb.from("projects").select("id, kode, nama, klien, status, mulai, selesai" + (lihatUang ? ", nilai_kontrak" : "")).order("created_at", { ascending: false }).limit(40),
     lihatUang ? sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status").in("status", ["terkirim", "lewat_tempo", "draf"]).is("batal_at", null).order("jatuh_tempo").limit(30) : kosong,
-    sb.from("incidents").select("jenis, cedera, status, created_at").neq("status", "ditutup").order("created_at", { ascending: false }).limit(20),
+    !lihatK3 ? kosong : sb.from("incidents").select("jenis, cedera, status, created_at").neq("status", "ditutup").order("created_at", { ascending: false }).limit(20),
     lihatPenjualan ? sb.from("tenders").select("nama, pemberi, batas, status" + (lihatUang ? ", nilai_hps" : "")).in("status", ["pantau", "daftar", "submit"]).order("batas").limit(20) : kosong,
     lihatSdm ? sb.from("certificates").select("jenis, berlaku_sampai, employees(nama)").lte("berlaku_sampai", tigaPuluhHari).order("berlaku_sampai").limit(30) : kosong,
     lihatSdm ? sb.from("trainings").select("judul, jadwal, status, employees(nama)").in("status", ["direncanakan", "terjadwal"]).order("jadwal").limit(20) : kosong,
@@ -53,7 +56,7 @@ export async function muatKonteksAsisten(ctx: Konteks): Promise<string> {
   }
 
   const i = (insiden.data ?? []) as Record<string, unknown>[];
-  bagian.push("## Insiden K3 belum ditutup", i.length ? i.map((r) => `- ${r.jenis}${r.cedera ? " (ada cedera)" : ""} · ${r.status} · ${String(r.created_at).slice(0, 10)}`).join("\n") : "- Tidak ada.");
+  if (lihatK3) bagian.push("## Insiden K3 belum ditutup", i.length ? i.map((r) => `- ${r.jenis}${r.cedera ? " (ada cedera)" : ""} · ${r.status} · ${String(r.created_at).slice(0, 10)}`).join("\n") : "- Tidak ada.");
 
   if (lihatPenjualan) {
     const t = (tender.data ?? []) as unknown as Record<string, unknown>[];

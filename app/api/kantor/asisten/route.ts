@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { bacaKonteks, GalatApi, tangani, wajibInternal } from "@/lib/server/konteks";
+import { bacaKonteks, GalatApi, PERAN_KANTOR, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
 import { jalankanAgen, type Kirim } from "@/lib/server/asisten-agen";
 import { catatGalatServer } from "@/lib/server/galat";
@@ -47,6 +47,8 @@ function jalurGoogle(ns: CloudflareEnv["SQLITE_DO"]): Kirim[] {
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
   wajibInternal(ctx);
+  // Sama dengan syarat membuka Panel Kantor: pekerja lapangan tanpa peran kantor tidak memakai asisten.
+  wajibPeran(ctx, PERAN_KANTOR);
   const p = PESAN.safeParse(await req.json().catch(() => null));
   if (!p.success) throw new GalatApi(422, p.error.issues[0]?.message ?? "Pesan tidak valid.", "data_tidak_valid");
 

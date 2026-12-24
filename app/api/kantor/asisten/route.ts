@@ -4,6 +4,9 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { bacaKonteks, GalatApi, tangani, wajibInternal } from "@/lib/server/konteks";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
 import { jalankanAgen, type Kirim } from "@/lib/server/asisten-agen";
+import { catatGalatServer } from "@/lib/server/galat";
+import { punyaGlobal } from "@/lib/server/kantor";
+import { muatKlienTersimpan } from "@/lib/server/klien-tersimpan";
 import { daftarTindakan } from "@/lib/server/asisten-aksi";
 import { INSTRUKSI_ASISTEN, muatKonteksAsisten } from "@/lib/server/asisten";
 
@@ -18,6 +21,7 @@ const PESAN = z.object({
 });
 
 /** Bisa diganti lewat variabel GEMINI_MODEL tanpa mengubah kode. */
+const KUNCI_JALUR = "sistem/jalur-ai";
 const MODEL_BAWAAN = "gemini-3.8-flash";
 
 /** Google menolak permintaan dari sebagian lokasi server Cloudflare di Asia. Bila itu terjadi, permintaan dilewatkan wilayah lain. */
@@ -47,23 +51,57 @@ export const POST = tangani(async (req: Request) => {
   const rawModel = vars.GEMINI_MODEL ?? process.env.GEMINI_MODEL ?? "";
   const model = /^[\w.-]+$/.test(rawModel) ? rawModel : MODEL_BAWAAN;
 
-  if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 60)))
+  const kv = (env as CloudflareEnv).MEDIA_KV;
+  const [menit, hari, data, jalurAwal, klien] = await Promise.all([
+    cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 60),
+    // Batas harian: biaya AI tidak bisa membengkak walau satu akun disalahgunakan.
+    cekBatasLajuPersisten(`asisten-hari:${ctx.pegawai.id}`, 300, 24 * 60 * 60_000),
+    muatKonteksAsisten(ctx),
+    kv?.get(KUNCI_JALUR).catch(() => null),
+    punyaGlobal(ctx, ["finance", "direktur"]) ? muatKlienTersimpan(ctx) : [],
+  ]);
+  if (!menit)
     throw new GalatApi(429, "Terlalu banyak pertanyaan dalam 10 menit. Coba lagi sebentar lagi.", "batas_laju");
-
-  // Batas harian: biaya AI tidak bisa membengkak walau satu akun disalahgunakan.
-  if (!(await cekBatasLajuPersisten(`asisten-hari:${ctx.pegawai.id}`, 300, 24 * 60 * 60_000)))
+  if (!hari)
     throw new GalatApi(429, "Batas pertanyaan hari ini sudah tercapai. Coba lagi besok.", "batas_laju");
 
-  const data = await muatKonteksAsisten(ctx);
-  const hasil = await jalankanAgen(ctx, {
+  const dikenal = klien.filter((k) => k.alamat).slice(0, 40).map((k) => k.nama);
+  const jalankan = (kabar?: (k: object) => void) => jalankanAgen(ctx, {
+    kabar,
+    jalurAwal: Number(jalurAwal) || 0,
+    simpanJalur: (j) => void kv?.put(KUNCI_JALUR, String(j), { expirationTtl: 12 * 3600 }).catch(() => undefined),
     // Alamat lain hanya bila perusahaan memakai gerbang AI sendiri.
     alamat: (vars.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com").replace(/\/+$/, ""),
     kunci,
     model,
-    cadangan: [MODEL_BAWAAN, "gemini-flash-latest"],
+    cadangan: [MODEL_BAWAAN, "gemini-3.5-flash-lite", "gemini-flash-latest"],
     jalur: jalurGoogle((env as CloudflareEnv).SQLITE_DO),
-    instruksi: `${INSTRUKSI_ASISTEN}\n\n# Tindakan yang bisa diusulkan (tanda ? = tidak wajib)\n${daftarTindakan(ctx)}\n\n# Ringkasan data perusahaan saat ini\n${data}`,
+    instruksi: `${INSTRUKSI_ASISTEN}\n\n# Tindakan yang bisa diusulkan (tanda ? = tidak wajib)\n${daftarTindakan(ctx)}\n\n# Ringkasan data perusahaan saat ini\n${data}${dikenal.length ? `\n## Klien yang data penagihannya lengkap (invoice_buat bisa langsung dipakai)\n${dikenal.map((n) => `- ${n}`).join("\n")}` : ""}`,
     isi: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] })),
   });
-  return NextResponse.json({ ok: true, ...hasil });
+  if (!req.headers.get("accept")?.includes("x-ndjson")) return NextResponse.json({ ok: true, ...(await jalankan()) });
+
+  // Panel membaca jawaban sambil ditulis: satu baris JSON per kabar, ditutup hasil lengkap atau galatnya.
+  const urai = new TextEncoder();
+  const aliran = new ReadableStream<Uint8Array>({
+    async start(c) {
+      const tulis = (o: object) => {
+        try {
+          c.enqueue(urai.encode(`${JSON.stringify(o)}\n`));
+        } catch {
+          // Pengguna menutup halaman.
+        }
+      };
+      try {
+        tulis({ ok: true, ...(await jalankan(tulis)) });
+      } catch (e) {
+        if (!(e instanceof GalatApi)) await catatGalatServer(e, "/api/kantor/asisten");
+        tulis({ ok: false, galat: e instanceof GalatApi ? e.message : "Terjadi gangguan di server. Coba lagi sebentar." });
+      }
+      try {
+        c.close();
+      } catch {}
+    },
+  });
+  return new Response(aliran, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "private, no-store, no-transform", "x-accel-buffering": "no" } });
 });

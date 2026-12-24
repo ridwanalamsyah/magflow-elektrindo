@@ -46,7 +46,7 @@ const ALAT = [
   {
     name: "usulkan_tindakan",
     description: "Menyiapkan satu tindakan untuk disetujui pengguna. Belum menyimpan apa pun.",
-    parametersJsonSchema: { type: "object", properties: { aksi: teks("Nama tindakan dari daftar"), data_json: teks('Isian tindakan sebagai teks JSON, contoh {"nama":"Budi"}') }, required: ["aksi", "data_json"] },
+    parametersJsonSchema: { type: "object", properties: { aksi: teks("Nama tindakan dari daftar"), data_json: teks('Isian tindakan sebagai teks JSON, contoh {"nama":"Budi"}'), lanjut: { type: "boolean", description: "true hanya bila permintaan pengguna masih punya langkah lain yang menunggu hasil tindakan ini" } }, required: ["aksi", "data_json", "lanjut"] },
   },
   {
     name: "buka_halaman",
@@ -55,6 +55,8 @@ const ALAT = [
   },
 ];
 
+/** Batas menunggu tanda pertama dari Google sebelum pindah ke model yang lebih cepat. */
+const TUNGGU_AWAL = 15_000;
 const PUTARAN = 8;
 const BATAS_WAKTU = 80_000;
 const MAKS_TINDAKAN = 8;
@@ -80,7 +82,7 @@ async function pakaiAlat(ctx: Konteks, nama: string, args: Record<string, unknow
         if (hasil.tindakan.some(sama)) return { status: "Tindakan yang sama sudah disiapkan." };
         // Dua draf invoice sekaligus tidak boleh memakai nomor yang sama.
         if (u.aksi === "tagihan_langsung" && hasil.tindakan.some((x) => x.aksi === u.aksi)) return { galat: "Siapkan satu invoice dulu, lanjutkan setelah tersimpan." };
-        hasil.tindakan.push(u);
+        hasil.tindakan.push({ ...u, ...(typeof args.lanjut === "boolean" ? { lanjut: args.lanjut } : {}) });
         return { status: "Menunggu pengguna menekan Jalankan. Belum tersimpan.", rincian: u.rincian };
       }
       case "buka_halaman": {
@@ -108,12 +110,51 @@ interface Opsi {
   cadangan: string[];
   /** Urutan jalur; jalur berikutnya dipakai bila Google menolak lokasi server. */
   jalur: Kirim[];
+  /** Jalur yang berhasil terakhir kali, diingat antarpermintaan supaya yang ditolak tidak dicoba lagi. */
+  jalurAwal?: number;
+  simpanJalur?: (jalur: number) => void;
+  /** Kabar selama bekerja: langkah yang sedang dikerjakan dan jawaban yang sedang ditulis. */
+  kabar?: (k: { langkah: string } | { teks: string }) => void;
   instruksi: string;
   isi: Isi[];
 }
 
 /** Jalur yang terakhir berhasil, supaya permintaan berikutnya tidak mencoba yang ditolak lagi. */
-let jalurBaik = 0;
+let jalurBaik = -1;
+
+const LANGKAH: Record<string, string> = { cari_data: "Mencari data", lihat_isian: "Memeriksa isian", usulkan_tindakan: "Menyiapkan tindakan", buka_halaman: "Menyiapkan tautan" };
+
+/** Membaca jawaban yang mengalir sepotong demi sepotong dan menggabungkannya. */
+async function bacaAliran(res: Response, tiba: () => void, teks: (t: string) => void): Promise<JawabanGemini> {
+  const parts: Bagian[] = [];
+  const kandidat: { content: { role: string; parts: Bagian[] }; finishReason?: string } = { content: { role: "model", parts } };
+  const jadi: JawabanGemini = { candidates: [kandidat] };
+  let tulisan = "";
+  const olah = (baris: string) => {
+    if (!baris.startsWith("data:")) return;
+    const j = JSON.parse(baris.slice(5)) as JawabanGemini;
+    if (j.error) throw new Error(`${j.error.status} ${j.error.message}`);
+    tiba();
+    if (j.promptFeedback) jadi.promptFeedback = j.promptFeedback;
+    const k = j.candidates?.[0];
+    if (k?.finishReason) kandidat.finishReason = k.finishReason;
+    for (const b of k?.content?.parts ?? []) {
+      parts.push(b);
+      if (b.text && !b.thought) teks((tulisan += b.text));
+    }
+  };
+  const baca = res.body!.getReader();
+  const urai = new TextDecoder();
+  let sisa = "";
+  for (;;) {
+    const { done, value } = await baca.read();
+    sisa += done ? urai.decode() : urai.decode(value, { stream: true });
+    const baris = sisa.split(/\r?\n/);
+    sisa = done ? "" : baris.pop()!;
+    baris.forEach(olah);
+    if (done) return jadi;
+  }
+}
 
 /** Sebab asli dari Google dicatat di tab Gangguan, supaya bisa ditelusuri tanpa membuka log server. */
 async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: number): Promise<JawabanGemini> {
@@ -130,28 +171,36 @@ async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: nu
 async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat: number, catatan: { teks: string }): Promise<JawabanGemini> {
   const model = [...new Set([opsi.model, ...opsi.cadangan])];
   let m = 0;
-  let jalur = jalurBaik < opsi.jalur.length ? jalurBaik : 0;
+  const ingat = jalurBaik >= 0 ? jalurBaik : (opsi.jalurAwal ?? 0);
+  let jalur = opsi.jalur[ingat] ? ingat : 0;
   const ditolak = new Set<number>();
   let ulang = 0;
   let akhir = new GalatApi(504, "Asisten AI tidak merespons. Coba lagi sebentar lagi.", "ai_waktu_habis");
   while (tenggat - Date.now() > 4_000) {
     let res: Response;
+    // Belum ada tanda sama sekali dalam batas ini berarti modelnya sedang antre.
+    const henti = new AbortController();
+    const awal = setTimeout(() => henti.abort(new Error("terlalu lama tanpa jawaban")), TUNGGU_AWAL);
     try {
-      res = await opsi.jalur[jalur](`${opsi.alamat}/v1beta/models/${model[m]}:generateContent`, {
+      res = await opsi.jalur[jalur](`${opsi.alamat}/v1beta/models/${model[m]}:streamGenerateContent?alt=sse`, {
         headers: { "content-type": "application/json", "x-goog-api-key": opsi.kunci },
         body: JSON.stringify(badan(model[m])),
-        signal: AbortSignal.timeout(Math.min(45_000, tenggat - Date.now())),
+        signal: AbortSignal.any([henti.signal, AbortSignal.timeout(Math.min(45_000, tenggat - Date.now()))]),
       });
+      if (res.ok) {
+        const isi = await bacaAliran(res, () => clearTimeout(awal), (t) => opsi.kabar?.({ teks: t }));
+        if (jalur !== (opsi.jalurAwal ?? 0)) opsi.simpanJalur?.(jalur);
+        jalurBaik = jalur;
+        return isi;
+      }
     } catch (e) {
       catatan.teks = `${model[m]} ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
-      if (ulang++ < 1) continue;
+      if (++m < model.length) continue;
       throw akhir;
+    } finally {
+      clearTimeout(awal);
     }
     const isi = (await res.json().catch(() => null)) as JawabanGemini | null;
-    if (res.ok && isi) {
-      jalurBaik = jalur;
-      return isi;
-    }
     const sebab = `${isi?.error?.status ?? ""} ${isi?.error?.message ?? ""}`;
     catatan.teks = `${res.status} ${model[m]} ${sebab}`.slice(0, 200);
     if (/location is not supported/i.test(sebab)) {
@@ -210,10 +259,16 @@ export async function jalankanAgen(ctx: Konteks, opsi: Opsi): Promise<HasilAgen>
     if (!panggilan.length) break;
     isi.push({ role: "model", parts: bagian });
     const balasan: Bagian[] = [];
+    let beres = true;
     for (const b of panggilan) {
       const f = b.functionCall!;
-      balasan.push({ functionResponse: { ...(f.id ? { id: f.id } : {}), name: f.name!, response: await pakaiAlat(ctx, f.name!, f.args ?? {}, hasil) } });
+      opsi.kabar?.({ langkah: `${LANGKAH[f.name!] ?? "Bekerja"}${f.name === "cari_data" ? ` ${String(f.args?.jenis ?? "").replaceAll("_", " ").slice(0, 30)}` : ""}` });
+      const response = await pakaiAlat(ctx, f.name!, f.args ?? {}, hasil);
+      beres &&= !response.galat && (f.name === "usulkan_tindakan" || f.name === "buka_halaman");
+      balasan.push({ functionResponse: { ...(f.id ? { id: f.id } : {}), name: f.name!, response } });
     }
+    // Kartu dan tautan sudah siap; menunggu satu putaran lagi hanya untuk kalimat penutup membuang waktu.
+    if (beres) break;
     isi.push({ role: "user", parts: balasan });
   }
   hasil.jawaban ||= hasil.tindakan.length ? "Sudah saya siapkan. Periksa dulu, lalu tekan Jalankan." : hasil.tautan.length ? "Silakan buka halaman ini." : "Maaf, saya belum menemukan jawabannya. Coba tulis lebih rinci.";

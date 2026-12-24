@@ -22,8 +22,8 @@ export async function muatKonteksAsisten(ctx: Konteks): Promise<string> {
 
   const [antrean, proyek, tagihan, insiden, tender, sertifikat, pelatihan, umum] = await Promise.all([
     muatAntrean(ctx),
-    sb.from("projects").select("kode, nama, klien, status, mulai, selesai" + (lihatUang ? ", nilai_kontrak" : "")).order("created_at", { ascending: false }).limit(40),
-    lihatUang ? sb.from("invoices").select("nomor, keterangan, nominal, jatuh_tempo, status").in("status", ["terkirim", "lewat_tempo", "draf"]).is("batal_at", null).order("jatuh_tempo").limit(30) : kosong,
+    sb.from("projects").select("id, kode, nama, klien, status, mulai, selesai" + (lihatUang ? ", nilai_kontrak" : "")).order("created_at", { ascending: false }).limit(40),
+    lihatUang ? sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status").in("status", ["terkirim", "lewat_tempo", "draf"]).is("batal_at", null).order("jatuh_tempo").limit(30) : kosong,
     sb.from("incidents").select("jenis, cedera, status, created_at").neq("status", "ditutup").order("created_at", { ascending: false }).limit(20),
     lihatPenjualan ? sb.from("tenders").select("nama, pemberi, batas, status" + (lihatUang ? ", nilai_hps" : "")).in("status", ["pantau", "daftar", "submit"]).order("batas").limit(20) : kosong,
     lihatSdm ? sb.from("certificates").select("jenis, berlaku_sampai, employees(nama)").lte("berlaku_sampai", tigaPuluhHari).order("berlaku_sampai").limit(30) : kosong,
@@ -36,20 +36,20 @@ export async function muatKonteksAsisten(ctx: Konteks): Promise<string> {
   const antri = antrean.filter((g) => g.butir.length);
   bagian.push(
     "## Menunggu keputusan pengguna ini",
-    antri.length ? antri.map((g) => `- ${g.judul} (${g.butir.length}): ${g.butir.slice(0, 8).map((b) => `${b.judul} — ${b.rincian}`).join("; ")}`).join("\n") : "- Tidak ada.",
+    antri.length ? antri.map((g) => `- ${g.judul} (${g.butir.length}): ${g.butir.slice(0, 8).map((b) => `${b.judul} — ${b.rincian} (id ${b.id})`).join("; ")}`).join("\n") : "- Tidak ada.",
   );
 
   const p = (proyek.data ?? []) as unknown as Record<string, unknown>[];
   bagian.push(
     "## Proyek",
     p.length
-      ? p.map((r) => `- ${r.kode} ${r.nama} · klien ${r.klien ?? "-"} · ${r.status} · ${r.mulai ?? "?"} s/d ${r.selesai ?? "?"}${lihatUang && r.nilai_kontrak ? ` · kontrak ${rp(r.nilai_kontrak)}` : ""}`).join("\n")
+      ? p.map((r) => `- ${r.kode} ${r.nama} · klien ${r.klien ?? "-"} · ${r.status} · ${r.mulai ?? "?"} s/d ${r.selesai ?? "?"}${lihatUang && r.nilai_kontrak ? ` · kontrak ${rp(r.nilai_kontrak)}` : ""} · id ${r.id}`).join("\n")
       : "- Tidak ada proyek yang bisa dilihat.",
   );
 
   if (lihatUang) {
     const t = (tagihan.data ?? []) as Record<string, unknown>[];
-    bagian.push("## Tagihan belum lunas", t.length ? t.map((r) => `- ${r.nomor} · ${r.keterangan} · ${rp(r.nominal)} · jatuh tempo ${r.jatuh_tempo} · ${r.status}${String(r.jatuh_tempo) < hariIni && r.status !== "draf" ? " (TERLAMBAT)" : ""}`).join("\n") : "- Tidak ada.");
+    bagian.push("## Tagihan belum lunas", t.length ? t.map((r) => `- ${r.nomor} · ${r.keterangan} · ${rp(r.nominal)} · jatuh tempo ${r.jatuh_tempo} · ${r.status}${String(r.jatuh_tempo) < hariIni && r.status !== "draf" ? " (TERLAMBAT)" : ""} · id ${r.id}`).join("\n") : "- Tidak ada.");
   }
 
   const i = (insiden.data ?? []) as Record<string, unknown>[];
@@ -82,7 +82,8 @@ Pengguna Anda adalah staf kantor: direktur, project manager, finance, HR, dan HS
 Cara bekerja:
 - Untuk perintah, langsung kerjakan. Cari data yang diperlukan dengan cari_data, lalu panggil usulkan_tindakan. Jangan hanya menjelaskan langkah manual bila tindakannya ada di daftar.
 - usulkan_tindakan belum menyimpan apa pun. Pengguna melihat kartu berisi rinciannya dan menekan Jalankan. Jadi jangan pernah berkata sudah tersimpan, terkirim, atau terhapus sebelum ada pesan "[Hasil tindakan] berhasil". Cukup satu kalimat ajakan memeriksa kartunya; jangan mengulang isi kartu.
-- Id hanya boleh berasal dari cari_data atau hasil tindakan. Jangan mengarang id.
+- Id hanya boleh berasal dari ringkasan data di bawah, cari_data, atau hasil tindakan. Jangan mengarang id. Bila id-nya sudah ada di ringkasan, jangan mencari lagi.
+- Hemat giliran, karena pengguna menunggu: panggil semua cari_data yang diperlukan sekaligus dalam satu giliran, lalu semua usulkan_tindakan sekaligus dalam satu giliran, disertai satu kalimat pengantar. Pertanyaan yang jawabannya ada di ringkasan dijawab langsung tanpa alat.
 - Bila isian wajib belum disebut pengguna dan tidak ada di data (nilai uang, tanggal, nama), tanyakan singkat dalam satu pesan. Jangan mengarang angka. Isian yang tidak wajib tidak perlu ditanyakan.
 - Bila ada beberapa data yang cocok, tanyakan yang mana.
 - Bila satu pekerjaan butuh beberapa langkah dan langkah berikutnya memerlukan id dari langkah sebelumnya, usulkan langkah pertama dulu, lalu lanjutkan setelah menerima [Hasil tindakan]. Langkah yang tidak saling bergantung boleh diusulkan sekaligus.

@@ -12,6 +12,7 @@ interface Tindakan {
   rincian: { label: string; nilai: string }[];
   peka: boolean;
   halaman: string;
+  lanjut?: boolean;
   status?: "jalan" | "berhasil" | "gagal" | "batal";
   hasil?: string;
 }
@@ -117,6 +118,8 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   const [isian, setIsian] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
+  const [langkah, setLangkah] = useState("");
+  const [ditulis, setDitulis] = useState("");
   const [berjalan, setBerjalan] = useState(false);
   const [sembunyi, setSembunyi] = useState(false);
   const bawahRef = useRef<HTMLDivElement>(null);
@@ -173,22 +176,49 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   useEffect(() => {
     bawahRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [pesan, sibuk]);
+  useEffect(() => {
+    if (ditulis) bawahRef.current?.scrollIntoView({ block: "end" });
+  }, [ditulis]);
 
   async function tanya(baru: Pesan[], gagal: () => void) {
     setPesan(baru);
     setGalat("");
+    setLangkah("");
+    setDitulis("");
     setSibuk(true);
     try {
       const r = await fetch("/api/kantor/asisten", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "application/x-ndjson" },
         body: JSON.stringify({ pesan: riwayatTerakhir(baru) }),
       });
-      const d = (await r.json().catch(() => null)) as { jawaban?: string; tindakan?: Tindakan[]; tautan?: Pesan["tautan"]; galat?: string } | null;
+      let d: { jawaban?: string; tindakan?: Tindakan[]; tautan?: Pesan["tautan"]; galat?: string } | null = null;
+      const baca = r.body?.getReader();
+      const urai = new TextDecoder();
+      let sisa = "";
+      for (let habis = !baca; !habis; ) {
+        const x = await baca!.read();
+        habis = x.done;
+        sisa += x.done ? "\n" : urai.decode(x.value, { stream: true });
+        const baris = sisa.split("\n");
+        sisa = baris.pop()!;
+        for (const b of baris) {
+          if (!b.trim()) continue;
+          const k = JSON.parse(b);
+          if (k.langkah) {
+            setLangkah(k.langkah);
+            setDitulis("");
+          } else if (k.teks) {
+            setLangkah("");
+            setDitulis(k.teks);
+          } else d = k;
+        }
+      }
       if (!r.ok || !d?.jawaban) throw new Error(d?.galat ?? "Asisten AI tidak menjawab. Coba lagi.");
       setPesan([...baru, { role: "assistant", content: d.jawaban, tindakan: d.tindakan, tautan: d.tautan }]);
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Asisten AI tidak menjawab. Coba lagi.");
+      const jaringan = !(e instanceof Error) || e instanceof TypeError || e instanceof SyntaxError;
+      setGalat(jaringan ? "Sambungan terputus. Coba lagi." : e.message);
       gagal();
     } finally {
       setSibuk(false);
@@ -214,12 +244,14 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
     setBerjalan(true);
     let kini = pesan;
     const catatan: string[] = [];
+    let mulus = true;
     for (const j of daftar) {
       const t = kini[i].tindakan![j];
       setPesan((kini = ganti(kini, i, j, { status: "jalan", hasil: undefined })));
       const h = await kirimMutasiDb<{ id?: string; nomor?: string }>(t.aksi, t.payload, "asisten");
       setPesan((kini = ganti(kini, i, j, h.ok ? { status: "berhasil" } : { status: "gagal", hasil: h.galat ?? "Tindakan gagal. Coba lagi." })));
       catatan.push(h.ok ? `berhasil: ${t.judul}${h.data?.id ? `, id ${h.data.id}` : ""}${h.data?.nomor ? `, nomor ${h.data.nomor}` : ""}` : `gagal: ${t.judul}, ${h.galat ?? "tanpa keterangan"}`);
+      mulus = h.ok;
       if (!h.ok) break;
     }
     setBerjalan(false);
@@ -227,6 +259,8 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
     const sisa = kini[i].tindakan!.some((t) => !t.status);
     // Lanjut otomatis hanya bila tidak ada kartu lain yang menunggu keputusan pada pesan terakhir.
     if (sisa || i !== kini.length - 1) return;
+    // Tidak ada langkah berikutnya: kartunya sudah menunjukkan berhasil, tidak perlu menunggu asisten lagi.
+    if (mulus && kini[i].tindakan!.every((t) => t.lanjut === false)) return;
     await tanya([...kini, { role: "user", content: `[Hasil tindakan] ${catatan.join("; ")}. Lanjutkan bila masih ada langkah dari permintaan saya. Bila sudah selesai, cukup tutup dengan satu kalimat.`, laporan: true }], () => setPesan(kini));
   }
 
@@ -314,12 +348,17 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
                 </div>
               ),
             )}
+            {sibuk && ditulis && (
+              <div className="max-w-[94%] rounded-2xl rounded-tl-md bg-latar px-3.5 py-2.5 text-label text-teks">
+                <Teks isi={ditulis} />
+              </div>
+            )}
             {sibuk && (
               <div className="flex items-center gap-2 text-label text-samar" role="status">
                 <span className="asisten-lencana grid size-6 place-items-center rounded-lg" aria-hidden>
                   <span className="asisten-titik" />
                 </span>
-                Sedang mengerjakan…
+                {langkah ? `${langkah}…` : ditulis ? "Menulis…" : "Membaca permintaan…"}
               </div>
             )}
             <div ref={bawahRef} />

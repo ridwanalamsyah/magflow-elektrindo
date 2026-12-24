@@ -29,6 +29,8 @@ export interface Usulan {
   /** Menyangkut uang keluar, penghapusan, atau keputusan yang sulit ditarik. */
   peka: boolean;
   halaman: string;
+  /** Masih ada langkah berikutnya setelah tindakan ini. Bila tidak, asisten tidak perlu dipanggil lagi. */
+  lanjut?: boolean;
 }
 
 interface Tindakan {

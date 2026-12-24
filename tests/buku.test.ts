@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { akumulasi, bedaTutup, bukuBesar, geserBulan, labaRugi, neraca, neracaSaldo, saldoAkun, seimbang, susunJurnal, type DataBuku } from "../lib/buku.ts";
 import { AKUN, DAFTAR_AKUN, OPSI_BANK, OPSI_TAGIHAN_VENDOR, akunSah } from "../lib/akun.ts";
 import { nilaiPotong, pphBadan, ppnBeruntun, tenggat } from "../lib/pajak-masa.ts";
-import { npwp16, xmlFaktur, xmlPegawai, xmlUnifikasi } from "../lib/coretax.ts";
+import { npwp16, xmlFaktur, xmlHarian, xmlPegawai, xmlTahunan, xmlUnifikasi } from "../lib/coretax.ts";
 
 const kosong = (): DataBuku => ({ mulai: "2026-01-01", pkp: true, invoices: [], bills: [], bank: [], payroll: [], payrollSite: [], reimburse: [], dana: [], kasbon: [], setoran: [], bagiHasil: [], potong: [], aset: [], manual: [] });
 const inv = { id: "i1", nomor: "INV-1", tanggal: "2026-02-10", keterangan: "Uji trafo", nominal: 129_852_518, dpp: 107_235_563, ppn: 12_868_268, status: "lunas", kode_faktur: "04" };
@@ -160,7 +160,23 @@ test("Coretax bukti potong: unifikasi dan pegawai", () => {
   const o = { nama: "A", npwp: "3273062212790005", ptkp: "K/2", jabatan: "Teknisi", bruto: 10_000_000, tarif: 1.5, harian: false, pajak: 150_000 };
   const g = xmlPegawai(kita, "2026-02", "2026-02-28", [o, { ...o, harian: true }, { ...o, npwp: "1" }, { ...o, ptkp: null }, { ...o, pajak: 9 }]);
   assert.equal(g.jumlah, 1);
-  assert.equal(g.masalah.length, 4);
+  assert.equal(g.masalah.length, 3);
   assert.deepEqual([...g.xml.matchAll(/^\t{3}<(\w+)/gm)].map((x) => x[1]), ["TaxPeriodMonth", "TaxPeriodYear", "CounterpartOpt", "CounterpartPassport", "CounterpartTin", "StatusTaxExemption", "Position", "TaxCertificate", "TaxObjectCode", "Gross", "Rate", "IDPlaceOfBusinessActivity", "WithholdingDate"]);
-  assert.equal(xmlPegawai(kita, "2026-12", "2026-12-31", [o]).jumlah, 0);
+  assert.equal(xmlPegawai(kita, "2026-12", "2026-12-31", [{ ...o, terakhir: true }]).jumlah, 0);
+});
+
+test("Coretax BPA1 dan BP21: urutan elemen dan data yang kurang", () => {
+  const p = { nama: "A", npwp: "3273062212790005", ptkp: "K/2", jabatan: "Teknisi & QC", mulai: 1, selesai: 12, gaji: 96_000_000, lain: 12_000_000, asuransi: 4_200_000, bonus: 8_000_000, iuran: 2_880_000, kurang: [] as number[], manual: false };
+  const h = xmlTahunan(kita, 2026, "2026-12-31", [p, { ...p, mulai: 6 }, { ...p, kurang: [3, 4] }, { ...p, manual: true }, { ...p, npwp: "" }]);
+  assert.equal(h.jumlah, 2);
+  assert.equal(h.masalah.length, 3);
+  assert.match(h.masalah[0].pesan, /Maret, April/);
+  const urut = "WorkForSecondEmployer TaxPeriodMonthStart TaxPeriodMonthEnd TaxPeriodYear CounterpartOpt CounterpartPassport CounterpartTin TaxExemptOpt StatusOfWithholding CounterpartPosition TaxObjectCode NumberOfMonths SalaryPensionJhtTht GrossUpOpt IncomeTaxBenefit OtherBenefit Honorarium InsurancePaidByEmployer Natura TantiemBonusThr PensionContributionJhtThtFee Zakat PrevWhTaxSlip TaxCertificate Article21IncomeTax IDPlaceOfBusinessActivity WithholdingDate".split(" ");
+  assert.deepEqual([...h.xml.matchAll(/^\t{3}<(\w+)/gm)].map((x) => x[1]).slice(0, urut.length), urut);
+  assert.ok(h.xml.includes("FullYear") && h.xml.includes("PartialYear") && h.xml.includes("Teknisi dan QC"));
+  const o = { nama: "B", npwp: "3273062212790005", ptkp: "TK/0", jabatan: null, bruto: 10_000_000, tarif: 2, harian: true, pajak: 200_000 };
+  const b = xmlHarian(kita, "2026-12", "2026-12-31", [o, { ...o, harian: false }, { ...o, pajak: 1 }]);
+  assert.equal(b.jumlah, 1);
+  assert.equal(b.masalah.length, 1);
+  assert.deepEqual([...b.xml.matchAll(/^\t{3}<(\w+)/gm)].map((x) => x[1]), "TaxPeriodMonth TaxPeriodYear CounterpartTin IDPlaceOfBusinessActivityOfIncomeRecipient StatusTaxExemption TaxCertificate TaxObjectCode Gross Deemed Rate Document DocumentNumber DocumentDate IDPlaceOfBusinessActivity WithholdingDate".split(" "));
 });

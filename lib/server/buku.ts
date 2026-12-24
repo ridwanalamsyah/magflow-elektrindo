@@ -2,8 +2,9 @@ import type { KlienCloudflare } from "@/lib/cloudflare/client";
 import { akhirBulan, bedaTutup, daftarBulan, geserBulan, susunJurnal, tanggalBill, tanggalInvoice, dipungutPembeli, type BarisJurnal, type DataBuku } from "@/lib/buku";
 import { hargaInvoice, masaMasukan, nilaiPotong, pphBadan, PPH_KLIEN, pphKlienSah, ppnBeruntun, type PphKlien } from "@/lib/pajak-masa";
 import { labaRugi, saldoAkun } from "@/lib/buku";
-import { npwp16, xmlFaktur, xmlPegawai, xmlUnifikasi, type Hasil } from "@/lib/coretax";
-import { statusPtkpSah, tarifTer } from "@/lib/pajak";
+import { npwp16, xmlFaktur, xmlHarian, xmlPegawai, xmlTahunan, xmlUnifikasi, type Hasil, type PegawaiSetahun } from "@/lib/coretax";
+import { pajakAkhir } from "@/lib/hak-kerja";
+import { iuranPengurang, statusPtkpSah, tarifTer } from "@/lib/pajak";
 import { GalatApi } from "@/lib/server/konteks";
 
 type R = Record<string, unknown>;
@@ -143,7 +144,7 @@ export interface PajakMasa {
   ppn: ReturnType<typeof ppnBeruntun>[number];
   keluaran: R[];
   masukan: R[];
-  pph21: { total: number; orang: { nama: string; npwp: unknown; ptkp: string | null; jabatan: string | null; bruto: number; tarif: number; harian: boolean; pajak: number }[] };
+  pph21: { total: number; orang: { nama: string; npwp: unknown; ptkp: string | null; jabatan: string | null; bruto: number; tarif: number; harian: boolean; terakhir: boolean; pajak: number }[]; setahun: PegawaiSetahun[] };
   memotong: R[];
   dipotong: R[];
   belumDicatat: { id: string; nomor: string; klien: string; tanggal: string; dpp: number; perkiraan: number }[];
@@ -156,20 +157,50 @@ export async function muatPajakMasa(db: KlienCloudflare, b: Buku, masa: string):
   const awal = (b.atur.mulai ?? `${masa}-01`).slice(0, 7);
   const ppn = ppnBeruntun(daftarBulan(awal <= masa ? awal : masa, masa), { invoices: d.invoices, bills: d.bills, pkp: b.atur.pkp, awal: b.atur.ppnAwal }).at(-1)!;
   const [emp, gaji, lapor, tahunan] = await Promise.all([
-    baca(db.from("employees").select("id, nama, jabatan, status_kontrak")),
-    baca(db.from("salary_components").select("employee_id, status_ptkp, skema, npwp")),
+    baca(db.from("employees").select("id, nama, jabatan, status_kontrak, mulai_kerja, berhenti")),
+    baca(db.from("salary_components").select("employee_id, status_ptkp, skema, npwp, bpjs_persen_karyawan")),
     baca(db.from("pajak_lapor").select("*").eq("masa", masa)),
     baca(db.from("pajak_tahunan").select("tahun, pph25").eq("tahun", Number(masa.slice(0, 4)))),
   ]);
   const orang = new Map(emp.map((e) => [e.id, e]));
   const sc = new Map(gaji.map((g) => [g.employee_id, g]));
   const per = d.payroll.find((p) => String(p.bulan).startsWith(masa) && p.status !== "draf");
+  const tahunIni = masa.slice(0, 4);
+  const ke = Number(masa.slice(5, 7));
+  const [sebelumnya, awalan, setelan] = await Promise.all([
+    baca(db.from("payroll_periods").select("bulan, payroll_lines(employee_id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21_dasar)").gte("bulan", `${tahunIni}-01-01`).lte("bulan", `${masa}-01`)),
+    baca(db.from("gaji_awal").select("*").eq("tahun", Number(tahunIni))),
+    baca(db.from("profil_perusahaan").select("payroll_mulai_tanggal")),
+  ]);
+  const akhirPajak = (id: unknown, tercatat: number[]) => {
+    const e = orang.get(id);
+    return pajakAkhir({ bulan: masa, mulaiKerja: (e?.mulai_kerja as string | null) ?? null, berhenti: (e?.berhenti as string | null) ?? null, mulaiTanggal: n(setelan[0]?.payroll_mulai_tanggal) || 1, tidakTetap: sc.get(id)?.skema === "harian" || e?.status_kontrak === "harian", tercatat });
+  };
+  const setahun: PegawaiSetahun[] = [];
+  for (const l of (per?.payroll_lines ?? []) as R[]) {
+    if (!akhirPajak(l.employee_id, []).terakhir) continue;
+    const e = orang.get(l.employee_id);
+    const g = sc.get(l.employee_id);
+    const aw = awalan.find((x) => x.employee_id === l.employee_id && n(x.sampai_bulan) < ke);
+    const baris = sebelumnya.map((x) => ({ ke: Number(String(x.bulan).slice(5, 7)), l: ((x.payroll_lines ?? []) as R[]).find((y) => y.employee_id === l.employee_id) })).filter((x): x is { ke: number; l: R } => Boolean(x.l) && x.ke > n(aw?.sampai_bulan));
+    const tercatat = baris.map((x) => x.ke);
+    for (let b = n(aw?.mulai_bulan) || 1; b <= n(aw?.sampai_bulan); b++) tercatat.push(b);
+    const a = akhirPajak(l.employee_id, tercatat);
+    const jum = (...k: string[]) => baris.reduce((s, x) => s + k.reduce((y, z) => y + n(x.l[z]), 0), 0);
+    const iuranLama = baris.reduce((s, x) => s + (n(x.l.bpjs_jht) + n(x.l.bpjs_jp) + n(x.l.bpjs_kes) ? 0 : iuranPengurang(n(x.l.potongan_bpjs), n(g?.bpjs_persen_karyawan ?? 4))), 0);
+    setahun.push({
+      nama: String(e?.nama ?? "-"), npwp: g?.npwp ?? null, ptkp: statusPtkpSah(g?.status_ptkp) ? g.status_ptkp : null, jabatan: (e?.jabatan as string | null) ?? null, mulai: a.bulanMulai, selesai: ke, kurang: a.kurang,
+      gaji: jum("gaji_pokok") + n(aw?.gaji), lain: jum("tunjangan", "uang_makan", "transport", "lembur", "sppd") + n(aw?.lain), asuransi: jum("bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p") + n(aw?.asuransi), bonus: jum("bonus") + n(aw?.bonus),
+      iuran: jum("bpjs_jht", "bpjs_jp") + iuranLama + n(aw?.iuran), manual: !String(l.pph21_dasar ?? "").startsWith("Hitung setahun"),
+    });
+  }
+  setahun.sort((x, y) => x.nama.localeCompare(y.nama));
   const pegawai = ((per?.payroll_lines ?? []) as R[]).map((l) => {
     const e = orang.get(l.employee_id);
     const g = sc.get(l.employee_id);
     const bruto = ["gaji_pokok", "tunjangan", "uang_makan", "transport", "lembur", "sppd", "bonus", "bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p"].reduce((s, k) => s + n(l[k]), 0);
     const ptkp = statusPtkpSah(g?.status_ptkp) ? g.status_ptkp : null;
-    return { nama: String(e?.nama ?? "-"), npwp: g?.npwp ?? null, ptkp, jabatan: (e?.jabatan as string | null) ?? null, bruto, tarif: ptkp ? tarifTer(ptkp, bruto).persen : 0, harian: g?.skema === "harian" || e?.status_kontrak === "harian", pajak: n(l.pph21) };
+    return { nama: String(e?.nama ?? "-"), npwp: g?.npwp ?? null, ptkp, jabatan: (e?.jabatan as string | null) ?? null, bruto, tarif: ptkp ? tarifTer(ptkp, bruto).persen : 0, harian: g?.skema === "harian" || e?.status_kontrak === "harian", terakhir: akhirPajak(l.employee_id, []).terakhir, pajak: n(l.pph21) };
   }).filter((o) => o.bruto > 0).sort((x, y) => x.nama.localeCompare(y.nama));
   const jenis = PPH_KLIEN[b.atur.pphKlien];
   const sudah = new Set(d.potong.filter((p) => p.arah === "dipotong").map((p) => p.invoice_id));
@@ -177,7 +208,7 @@ export async function muatPajakMasa(db: KlienCloudflare, b: Buku, masa: string):
     masa, ppn,
     keluaran: d.invoices.filter((i) => b.atur.pkp && n(i.ppn) && tanggalInvoice(i).startsWith(masa)),
     masukan: d.bills.filter((v) => b.atur.pkp && n(v.ppn) && masaMasukan(v) === masa),
-    pph21: { total: pegawai.reduce((s, o) => s + o.pajak, 0), orang: pegawai },
+    pph21: { total: pegawai.reduce((s, o) => s + o.pajak, 0), orang: pegawai, setahun },
     memotong: d.potong.filter((p) => p.arah === "memotong" && String(p.tanggal).startsWith(masa)),
     dipotong: d.potong.filter((p) => p.arah === "dipotong" && String(p.tanggal).startsWith(masa)),
     belumDicatat: d.invoices
@@ -188,13 +219,15 @@ export async function muatPajakMasa(db: KlienCloudflare, b: Buku, masa: string):
   };
 }
 
-export function berkasCoretax(b: Buku, p: PajakMasa, jenis: "faktur" | "unifikasi" | "pph21"): Hasil {
+export function berkasCoretax(b: Buku, p: PajakMasa, jenis: "faktur" | "unifikasi" | "pph21" | "bpa1" | "bp21"): Hasil {
   const kita = { npwp: b.atur.npwp, nitku: b.atur.nitku };
   if (jenis === "faktur")
     return xmlFaktur(kita, p.keluaran.filter((i) => !i.nomor_faktur).map((i) => ({
       nomor: String(i.nomor), tanggal: tanggalInvoice(i), kode: String(i.kode_faktur), npwp: i.npwp, nitku: i.nitku, nama: String(i.klien), alamat: String(i.alamat ?? ""),
       uraian: String(i.uraian), harga: hargaInvoice(i), dpp: i.dpp == null ? hargaInvoice(i) : n(i.dpp), ppn: n(i.ppn), tarif: n(i.ppn_persen),
     })));
+  if (jenis === "bpa1") return xmlTahunan(kita, Number(p.masa.slice(0, 4)), akhirBulan(p.masa), p.pph21.setahun);
+  if (jenis === "bp21") return xmlHarian(kita, p.masa, akhirBulan(p.masa), p.pph21.orang);
   if (jenis === "pph21") return xmlPegawai(kita, p.masa, akhirBulan(p.masa), p.pph21.orang);
   const bill = new Map(b.data.bills.map((v) => [v.id, v]));
   return xmlUnifikasi(kita, p.masa, p.memotong.map((x) => {

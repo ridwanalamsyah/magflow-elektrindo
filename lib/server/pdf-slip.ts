@@ -32,6 +32,8 @@ export interface BarisSlip {
   lembur: number;
   sppd: number;
   bonus: number;
+  thr: number;
+  kompensasi: number;
   potongan_bpjs: number;
   bpjs_jht: number;
   bpjs_jp: number;
@@ -67,7 +69,7 @@ export async function muatSlip(admin: KlienCloudflare, bulan: string, employeeId
   let q = admin
     .from("payroll_lines")
     .select(
-      "id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nama, nik, jabatan, status_kontrak, rekening)",
+      "id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, thr, kompensasi, potongan_bpjs, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nama, nik, jabatan, status_kontrak, rekening)",
     )
     .eq("period_id", per.id);
   if (employeeId) q = q.eq("employee_id", employeeId);
@@ -104,7 +106,9 @@ export async function muatSlip(admin: KlienCloudflare, bulan: string, employeeId
       transport: n(l.transport),
       lembur: n(l.lembur),
       sppd: n(l.sppd),
-      bonus: n(l.bonus),
+      bonus: n(l.bonus) - n(l.thr) - n(l.kompensasi),
+      thr: n(l.thr),
+      kompensasi: n(l.kompensasi),
       potongan_bpjs: n(l.potongan_bpjs),
       bpjs_jht: n(l.bpjs_jht),
       bpjs_jp: n(l.bpjs_jp),
@@ -216,6 +220,8 @@ function halSlip(h: Hal, d: DataSlip, b: BarisSlip) {
     ["Transport", b.transport],
     ["Lembur", b.lembur],
     ["Perjalanan dinas", b.sppd],
+    ["Tunjangan Hari Raya", b.thr],
+    ["Kompensasi akhir kontrak", b.kompensasi],
     ["Bonus / penyesuaian", b.bonus],
     ["Pengembalian PPh 21", Math.max(0, -b.pph21)],
   ].filter(([, v], i) => i === 0 || v) as [string, number][];

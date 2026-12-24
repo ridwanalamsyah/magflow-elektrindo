@@ -1,3 +1,4 @@
+import { tanggalSah } from "@/lib/tanggal-sah";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { bacaKonteks, galatDb, GalatApi, tangani, wajibPeran } from "@/lib/server/konteks";
@@ -23,7 +24,7 @@ export const POST = tangani(async (req: Request) => {
   const id = String(f.get("id") ?? "").trim();
   const berkas = f.get("berkas");
   if (!id && (!kategori || !nama || !nomor)) throw new GalatApi(422, "Kategori, nama, dan nomor dokumen wajib diisi.", "isian_tidak_lengkap");
-  if (berlaku && !/^\d{4}-\d{2}-\d{2}$/.test(berlaku)) throw new GalatApi(422, "Tanggal berlaku tidak valid.", "data_tidak_valid");
+  if (berlaku && !tanggalSah(berlaku)) throw new GalatApi(422, "Tanggal berlaku tidak valid.", "data_tidak_valid");
 
   let path: string | null = null;
   if (berkas instanceof File && berkas.size > 0) {

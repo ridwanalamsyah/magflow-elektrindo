@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { STATUS_PTKP } from "@/lib/pajak";
 import { TARIF_JKK } from "@/lib/bpjs";
 import { z } from "zod";
+import { zTanggal, zWaktu } from "@/lib/tanggal-sah";
 import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
 import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
 import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
 import { jalankanTagihan, SKEMA_TAGIHAN, type AksiTagihan } from "@/lib/server/aksi-tagihan";
+import { jalankanHak, SKEMA_HAK, type AksiHak } from "@/lib/server/aksi-hak";
 import { jalankanBuku, SKEMA_BUKU, type AksiBuku } from "@/lib/server/aksi-buku";
 import { hariIniWib, wajibBulanTerbuka } from "@/lib/server/buku";
 import { OPSI_TAGIHAN_VENDOR } from "@/lib/akun";
@@ -25,7 +27,7 @@ import {
 
 const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const tanggal = zTanggal;
 
 /** Semua tindakan Panel Kantor dan Portal Klien; dipakai rute mutasi dan Asisten AI. */
 export const SKEMA = {
@@ -68,12 +70,12 @@ export const SKEMA = {
   sewa_alat: z.object({
     assetId: uuid,
     penyewa: teks(160),
-    mulai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    mulai: zTanggal,
     hari: z.number().int().min(1).max(365),
     tarifHarian: z.number().int().min(1),
   }),
-  payroll_rekap: z.object({ bulan: z.string().regex(/^\d{4}-\d{2}-01$/) }),
-  payroll_kunci: z.object({ bulan: z.string().regex(/^\d{4}-\d{2}-01$/) }),
+  payroll_rekap: z.object({ bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid") }),
+  payroll_kunci: z.object({ bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid") }),
   po_putuskan: z.object({ id: uuid, keputusan: z.enum(["disetujui", "ditolak"]) }),
   penawaran_status: z.object({ id: uuid, status: z.enum(["menunggu_direktur", "dikirim", "menang", "kalah", "draf"]) }),
   invoice_status: z.object({ id: uuid, status: z.enum(["terkirim", "lunas"]) }),
@@ -85,7 +87,7 @@ export const SKEMA = {
   itp_status: z.object({
     id: uuid,
     status: z.enum(["menunggu_saksi", "lulus", "gagal"]),
-    jadwal: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Jadwal saksi tidak valid").optional(),
+    jadwal: zWaktu("Jadwal saksi tidak valid").optional(),
   }),
   itp_buat: z.object({
     projectId: uuid,
@@ -154,7 +156,10 @@ export const SKEMA = {
     nik: z.string().trim().max(40).nullable().optional(),
     jabatan: z.string().trim().max(120).nullable().optional(),
     statusKontrak: z.enum(["tetap", "pkwt", "harian", "eksternal"]),
+    mulaiKerja: tanggal.nullable().optional(),
+    kontrakMulai: tanggal.nullable().optional(),
     kontrakSampai: tanggal.nullable().optional(),
+    berhenti: tanggal.nullable().optional(),
     bpjsTk: z.string().trim().max(40).nullable().optional(),
     bpjsKes: z.string().trim().max(40).nullable().optional(),
     rekening: z.string().trim().max(120).nullable().optional(),
@@ -164,7 +169,7 @@ export const SKEMA = {
   padam_buat: z.object({
     siteId: uuid,
     nomorIzin: teks(80),
-    batasPadam: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Batas padam tidak valid"),
+    batasPadam: zWaktu("Batas padam tidak valid"),
   }),
   padam_hapus: z.object({ id: uuid }),
   hutang_buat: z.object({
@@ -191,15 +196,15 @@ export const SKEMA = {
   }),
   dokumen_hapus: z.object({ id: uuid }),
   alat_ubah: z.object({ id: uuid, kodeAset: z.string().trim().min(2).max(40), nama: teks(160), lokasi: teks(160) }),
-  penugasan_tambah: z.object({ employeeId: uuid, siteId: uuid, mulai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  penugasan_tambah: z.object({ employeeId: uuid, siteId: uuid, mulai: zTanggal }),
   penugasan_akhiri: z.object({ id: uuid }),
   proyek_buat: z.object({
     kode: z.string().trim().min(3).max(40),
     nama: teks(200),
     klien: teks(160),
     nilaiKontrak: z.number().int().min(0),
-    mulai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    selesai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    mulai: zTanggal.optional(),
+    selesai: zTanggal.optional(),
   }),
   gaji_atur: z.object({
     employeeId: uuid,
@@ -232,7 +237,7 @@ export const SKEMA = {
   }),
   plts_laporan: z.object({
     projectId: uuid,
-    bulan: z.string().regex(/^\d{4}-\d{2}-01$/),
+    bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid"),
     produksiKwh: z.number().int().min(0),
     targetKwh: z.number().int().min(0),
     tarifKwh: z.number().int().min(1),
@@ -240,13 +245,13 @@ export const SKEMA = {
   alat_buat: z.object({
     kodeAset: z.string().trim().min(2).max(40),
     nama: teks(160),
-    kalibrasiSampai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    kalibrasiSampai: zTanggal,
     lokasi: z.string().trim().max(120).optional(),
   }),
-  alat_kalibrasi: z.object({ id: uuid, sampai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  alat_kalibrasi: z.object({ id: uuid, sampai: zTanggal }),
   surat_jalan_terima: z.object({ id: uuid }),
   template_status: z.object({ id: uuid, status: z.enum(["aktif", "draf"]) }),
-  dokumen_perbarui: z.object({ id: uuid, berlakuSampai: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  dokumen_perbarui: z.object({ id: uuid, berlakuSampai: zTanggal }),
   proyek_status: z.object({ id: uuid, status: z.enum(["rencana", "berjalan", "ditunda", "selesai"]) }),
   kontrak_buat: z.object({
     projectId: uuid.nullable().optional(),
@@ -322,7 +327,7 @@ export const SKEMA = {
   payroll_cutoff: z.object({ mulai: z.coerce.number().int().min(1).max(28) }),
   payroll_baris_ubah: z.object({
     employeeId: uuid,
-    bulan: z.string().regex(/^\d{4}-\d{2}-01$/),
+    bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid"),
     bonus: z.number().int().min(0).max(1_000_000_000).optional(),
     pph21: z.number().int().min(0).max(1_000_000_000).optional(),
     pph21Mode: z.enum(["", "otomatis"]).optional(),
@@ -1005,6 +1010,9 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (email !== (lama.email ?? null) || hp !== lama.no_hp) await jagaAkunDirektur(ctx, d.id);
       if (lama.jenis === "klien" && !email) throw new GalatApi(422, "Akun klien wajib memakai email.", "isian_tidak_lengkap");
       if (d.kontrakSampai && d.statusKontrak === "tetap") throw new GalatApi(422, "Karyawan tetap tidak memakai tanggal akhir kontrak.", "data_tidak_valid");
+      if (d.mulaiKerja && d.kontrakMulai && d.kontrakMulai < d.mulaiKerja) throw new GalatApi(422, "Kontrak tidak bisa dimulai sebelum tanggal mulai kerja.", "data_tidak_valid");
+      if (d.kontrakMulai && d.kontrakSampai && d.kontrakSampai < d.kontrakMulai) throw new GalatApi(422, "Kontrak berakhir sebelum dimulai. Periksa tanggalnya.", "data_tidak_valid");
+      if (d.berhenti && d.mulaiKerja && d.berhenti < d.mulaiKerja) throw new GalatApi(422, "Tanggal berhenti mendahului tanggal mulai kerja.", "data_tidak_valid");
       const { error } = await ctx.admin
         .from("employees")
         .update({
@@ -1015,6 +1023,9 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
           jabatan: d.jabatan || null,
           status_kontrak: lama.jenis === "klien" ? "eksternal" : d.statusKontrak,
           kontrak_sampai: d.statusKontrak === "tetap" ? null : (d.kontrakSampai ?? null),
+          ...(d.mulaiKerja !== undefined ? { mulai_kerja: d.mulaiKerja } : {}),
+          ...(d.kontrakMulai !== undefined || d.statusKontrak === "tetap" ? { kontrak_mulai: d.statusKontrak === "tetap" ? null : (d.kontrakMulai ?? null) } : {}),
+          ...(d.berhenti !== undefined ? { berhenti: d.berhenti } : {}),
           bpjs_tk: d.bpjsTk || null,
           bpjs_kes: d.bpjsKes || null,
           rekening: d.rekening || null,
@@ -1671,12 +1682,13 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (per.status === "dikunci") throw new GalatApi(409, "Periode sudah dikunci.", "terkunci");
       const { data: b } = await ctx.admin
         .from("payroll_lines")
-        .select("id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, pph21_manual, potongan_lain, potongan_kasbon, catatan")
+        .select("id, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, thr, kompensasi, potongan_bpjs, pph21, pph21_manual, potongan_lain, potongan_kasbon, catatan")
         .eq("period_id", per.id)
         .eq("employee_id", d.employeeId)
         .maybeSingle();
       if (!b) throw new GalatApi(404, "Karyawan ini tidak ada di rekap periode tersebut.", "tidak_ada");
-      const bonus = d.bonus ?? Number(b.bonus);
+      // Isian bonus tidak termasuk THR dan kompensasi kontrak, yang diatur di tab THR dan kontrak.
+      const bonus = d.bonus === undefined ? Number(b.bonus) : d.bonus + Number(b.thr ?? 0) + Number(b.kompensasi ?? 0);
       const pph21 = d.pph21 ?? Number(b.pph21);
       const manual = d.pph21Mode === "otomatis" ? 0 : d.pph21 !== undefined ? 1 : Number(b.pph21_manual ?? 0);
       const lain = d.potonganLain ?? Number(b.potongan_lain);
@@ -1870,6 +1882,9 @@ export async function jalankanMutasi(ctx: Konteks, nama: string | undefined, pay
   }
   if (nama && Object.hasOwn(SKEMA_BUKU, nama)) {
     return jalankanBuku(ctx, nama as AksiBuku, periksa(SKEMA_BUKU[nama as AksiBuku]));
+  }
+  if (nama && Object.hasOwn(SKEMA_HAK, nama)) {
+    return jalankanHak(ctx, nama as AksiHak, periksa(SKEMA_HAK[nama as AksiHak]));
   }
   if (!nama || !Object.hasOwn(SKEMA, nama)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
   return jalankan(ctx, nama as Aksi, periksa(SKEMA[nama as Aksi]));

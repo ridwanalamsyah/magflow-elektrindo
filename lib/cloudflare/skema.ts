@@ -394,6 +394,8 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   pajak_lapor: { pk: "id", autoUuid: true, timestamptz: ["diperbarui"], audit: true },
   pajak_tahunan: { pk: "tahun", autoUuid: false, timestamptz: ["diperbarui"], audit: true },
   bpjs_peserta: { pk: "employee_id", autoUuid: false, booleans: ["kes"], timestamptz: ["diperbarui"], audit: true },
+  hak_gaji: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  gaji_awal: { pk: "employee_id", autoUuid: false, audit: true },
   payroll_lines: {
     pk: "id",
     autoUuid: true,

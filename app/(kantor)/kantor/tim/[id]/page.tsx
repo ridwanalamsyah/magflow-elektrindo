@@ -22,7 +22,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
 
   const { data: e } = await ctx.sb
     .from("employees")
-    .select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, bpjs_tk, bpjs_kes, rekening, sisa_cuti, aktif, auth_user_id, jenis")
+    .select("id, nik, nama, jabatan, no_hp, email, status_kontrak, mulai_kerja, kontrak_mulai, kontrak_sampai, berhenti, bpjs_tk, bpjs_kes, rekening, sisa_cuti, aktif, auth_user_id, jenis")
     .eq("id", id)
     .maybeSingle();
   if (!e) notFound();
@@ -169,7 +169,10 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
                       .filter(([k]) => k !== "eksternal")
                       .map(([nilai, label]) => ({ nilai, label })),
                   },
-                  { nama: "kontrakSampai", label: "Kontrak sampai (PKWT/harian)", tipe: "tanggal", bawaan: (e.kontrak_sampai as string) ?? "", kosongNull: true },
+                  { nama: "mulaiKerja", label: "Mulai bekerja", tipe: "tanggal", bawaan: (e.mulai_kerja as string) ?? "", kosongNull: true, petunjuk: "Dasar THR, cuti, dan pajak akhir tahun." },
+                  { nama: "kontrakMulai", label: "Kontrak ini mulai (PKWT/harian)", tipe: "tanggal", bawaan: (e.kontrak_mulai as string) ?? "", kosongNull: true },
+                  { nama: "kontrakSampai", label: "Kontrak sampai (PKWT/harian)", tipe: "tanggal", bawaan: (e.kontrak_sampai as string) ?? "", kosongNull: true, petunjuk: "Sebelum diperpanjang, masukkan dulu kompensasi kontrak lama di Payroll." },
+                  { nama: "berhenti", label: "Hari kerja terakhir", tipe: "tanggal", bawaan: (e.berhenti as string) ?? "", kosongNull: true, petunjuk: "Isi hanya bila berhenti, sebelum gaji terakhirnya direkap." },
                   { nama: "sisaCuti", label: "Sisa cuti (hari)", tipe: "angka", bawaan: String(e.sisa_cuti ?? 0) },
                   { nama: "bpjsTk", label: "No. BPJS Ketenagakerjaan", bawaan: (e.bpjs_tk as string) ?? "", kosongNull: true },
                   { nama: "bpjsKes", label: "No. BPJS Kesehatan", bawaan: (e.bpjs_kes as string) ?? "", kosongNull: true },
@@ -184,6 +187,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
                   ["Nomor HP", e.no_hp],
                   ["Email", e.email],
                   ["Status kontrak", KONTRAK[e.status_kontrak as string]],
+                  ["Mulai bekerja", e.mulai_kerja ? formatTanggalPendek(e.mulai_kerja as string) : null],
                   ["Kontrak sampai", e.kontrak_sampai ? formatTanggalPendek(e.kontrak_sampai as string) : null],
                 ].map(([k, v]) => (
                   <div key={k as string}>

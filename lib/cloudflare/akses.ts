@@ -285,6 +285,8 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
 
     case "salary_components":
     case "bpjs_peserta":
+    case "hak_gaji":
+    case "gaji_awal":
     case "payroll_lines":
       if (adaPeranGlobal(aktor, ["hr", "finance", "direktur"])) return null;
       return { sql: "employee_id = ?", params: [me] };

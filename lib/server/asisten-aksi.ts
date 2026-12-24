@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { kunciKlien, saranKode } from "@/lib/klien";
 import type { JenisKelola } from "@/lib/kelola";
@@ -143,7 +144,7 @@ const SKEMA_INVOICE = z.object({
   pekerjaan: z.string().trim().max(400).optional(),
   lokasi: z.string().trim().max(200).optional(),
   referensi: z.string().trim().max(80).optional(),
-  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  tanggal: zTanggal.optional(),
   terminHari: z.number().int().min(0).max(365).optional(),
   ppnPersen: z.number().min(0).max(100).optional(),
 });

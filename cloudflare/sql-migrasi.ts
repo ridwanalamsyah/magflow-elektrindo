@@ -198,5 +198,19 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "ALTER TABLE dana_operasional ADD COLUMN selesai_at TEXT;",
       "ALTER TABLE salary_components ADD COLUMN npwp TEXT;"
     ]
+  },
+  {
+    "id": "0015_hak_kerja",
+    "sql": [
+      "ALTER TABLE employees ADD COLUMN mulai_kerja TEXT;",
+      "ALTER TABLE employees ADD COLUMN kontrak_mulai TEXT;",
+      "ALTER TABLE employees ADD COLUMN berhenti TEXT;",
+      "ALTER TABLE employees ADD COLUMN cuti_tahun INTEGER;",
+      "ALTER TABLE payroll_lines ADD COLUMN thr INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE payroll_lines ADD COLUMN kompensasi INTEGER NOT NULL DEFAULT 0;",
+      "CREATE TABLE IF NOT EXISTS hak_gaji (\n  id          TEXT PRIMARY KEY,\n  employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,\n  jenis       TEXT NOT NULL CHECK (jenis IN ('thr', 'kompensasi')),\n  bulan       TEXT NOT NULL,\n  mulai       TEXT NOT NULL,\n  sampai      TEXT NOT NULL,\n  masa        REAL NOT NULL CHECK (masa > 0),\n  upah        INTEGER NOT NULL CHECK (upah > 0),\n  nominal     INTEGER NOT NULL CHECK (nominal > 0),\n  dibuat_oleh TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),\n  UNIQUE (employee_id, jenis, sampai)\n);",
+      "CREATE INDEX IF NOT EXISTS idx_hak_gaji_bulan ON hak_gaji(bulan);",
+      "CREATE TABLE IF NOT EXISTS gaji_awal (\n  employee_id  TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,\n  tahun        INTEGER NOT NULL,\n  mulai_bulan  INTEGER NOT NULL CHECK (mulai_bulan BETWEEN 1 AND 11),\n  sampai_bulan INTEGER NOT NULL CHECK (sampai_bulan BETWEEN 1 AND 11),\n  gaji         INTEGER NOT NULL DEFAULT 0,\n  lain         INTEGER NOT NULL DEFAULT 0,\n  bonus        INTEGER NOT NULL DEFAULT 0,\n  asuransi     INTEGER NOT NULL DEFAULT 0,\n  iuran        INTEGER NOT NULL DEFAULT 0,\n  pajak        INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (employee_id, tahun)\n);"
+    ]
   }
 ];

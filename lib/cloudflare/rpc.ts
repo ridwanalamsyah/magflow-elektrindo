@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { hitungJarakMeter } from "../lokasi.ts";
 import { hitungPph21, iuranPengurang, statusPtkpSah, type TahunBerjalan } from "../pajak.ts";
+import { pajakAkhir } from "../hak-kerja.ts";
 import { bacaSetelanBpjs, hitungBpjs, iuranObjekPajak, iuranPerusahaan, potonganKaryawan, programTkSah } from "../bpjs.ts";
 import { tanggalLokal } from "../salat.ts";
 import { adaPeranGlobal, type KonteksAktor } from "./akses.ts";
@@ -262,21 +263,45 @@ export async function kartuIdentitasPublik(
 }
 
 /** Bruto, iuran pengurang, dan pajak Januari sampai November tahun yang sama; hanya dibutuhkan untuk hitungan Desember. */
-async function pajakTahunBerjalan(db: D1Database, employeeId: string, bulan: string): Promise<TahunBerjalan> {
-  if (bulan.slice(5, 7) !== "12") return { bulan: 0, bruto: 0, iuran: 0, pajak: 0 };
-  const r = await db
+async function pajakTahunBerjalan(db: D1Database, employeeId: string, bulan: string): Promise<{ tahun: TahunBerjalan; akhir: { terakhir: boolean; lengkap: boolean } }> {
+  const tahunIni = Number(bulan.slice(0, 4));
+  const e = await db
     .prepare(
-      `SELECT COUNT(*) AS n, SUM(l.gaji_pokok + l.tunjangan + l.uang_makan + l.transport + l.lembur + l.sppd + l.bonus + l.bpjs_kes_p + l.bpjs_jkk_p + l.bpjs_jkm_p) AS bruto,
-              SUM(l.bpjs_jht + l.bpjs_jp) AS iuran, SUM(l.pph21) AS pajak,
-              SUM(CASE WHEN l.bpjs_jht + l.bpjs_jp + l.bpjs_kes = 0 THEN l.potongan_bpjs ELSE 0 END) AS bpjs_lama, MAX(s.bpjs_persen_karyawan) AS persen_lama
-       FROM payroll_lines l JOIN payroll_periods p ON p.id = l.period_id LEFT JOIN salary_components s ON s.employee_id = l.employee_id
-       WHERE l.employee_id = ? AND p.bulan >= ? AND p.bulan < ?`,
+      `SELECT e.mulai_kerja, e.berhenti, e.status_kontrak, s.skema, s.bpjs_persen_karyawan AS persen_lama, g.mulai_bulan, g.sampai_bulan, g.gaji + g.lain + g.bonus + g.asuransi AS bruto, g.iuran, g.pajak,
+              (SELECT payroll_mulai_tanggal FROM profil_perusahaan LIMIT 1) AS mulai_tanggal
+       FROM employees e LEFT JOIN salary_components s ON s.employee_id = e.id LEFT JOIN gaji_awal g ON g.employee_id = e.id AND g.tahun = ? WHERE e.id = ?`,
     )
-    .bind(employeeId, `${bulan.slice(0, 4)}-01-01`, bulan)
-    .first<{ n: number; bruto: number | null; iuran: number | null; pajak: number | null; bpjs_lama: number | null; persen_lama: number | null }>();
-  // Periode sebelum iuran dirinci hanya menyimpan satu angka potongan.
-  const iuranLama = iuranPengurang(Number(r?.bpjs_lama ?? 0), Number(r?.persen_lama ?? 4));
-  return { bulan: Number(r?.n ?? 0), bruto: Number(r?.bruto ?? 0), iuran: Number(r?.iuran ?? 0) + iuranLama, pajak: Number(r?.pajak ?? 0) };
+    .bind(tahunIni, employeeId)
+    .first<Record<string, unknown>>();
+  const dasar = {
+    bulan,
+    mulaiKerja: (e?.mulai_kerja as string | null) ?? null,
+    berhenti: (e?.berhenti as string | null) ?? null,
+    mulaiTanggal: Number(e?.mulai_tanggal ?? 1) || 1,
+    tidakTetap: e?.skema === "harian" || e?.status_kontrak === "harian",
+  };
+  const kosong = { bulan: 0, bruto: 0, iuran: 0, pajak: 0 };
+  if (!pajakAkhir({ ...dasar, tercatat: [] }).terakhir) return { tahun: kosong, akhir: { terakhir: false, lengkap: false } };
+  const sampaiAwal = Number(e?.sampai_bulan ?? 0);
+  const { results } = await db
+    .prepare(
+      `SELECT CAST(substr(p.bulan, 6, 2) AS INTEGER) AS ke, l.gaji_pokok + l.tunjangan + l.uang_makan + l.transport + l.lembur + l.sppd + l.bonus + l.bpjs_kes_p + l.bpjs_jkk_p + l.bpjs_jkm_p AS bruto,
+              l.bpjs_jht + l.bpjs_jp AS iuran, l.pph21 AS pajak, CASE WHEN l.bpjs_jht + l.bpjs_jp + l.bpjs_kes = 0 THEN l.potongan_bpjs ELSE 0 END AS bpjs_lama
+       FROM payroll_lines l JOIN payroll_periods p ON p.id = l.period_id WHERE l.employee_id = ? AND p.bulan >= ? AND p.bulan < ?`,
+    )
+    .bind(employeeId, `${tahunIni}-01-01`, bulan)
+    .all<{ ke: number; bruto: number; iuran: number; pajak: number; bpjs_lama: number }>();
+  // Bulan yang sudah tercakup isian awal tidak dihitung dua kali.
+  const baris = (results ?? []).filter((b) => b.ke > sampaiAwal);
+  const tercatat = baris.map((b) => b.ke);
+  for (let b = Number(e?.mulai_bulan ?? 1); b <= sampaiAwal; b++) tercatat.push(b);
+  const a = pajakAkhir({ ...dasar, tercatat });
+  const tahun = baris.reduce<TahunBerjalan>(
+    // Periode sebelum iuran dirinci hanya menyimpan satu angka potongan.
+    (t, b) => ({ ...t, bruto: t.bruto + Number(b.bruto), iuran: t.iuran + Number(b.iuran) + iuranPengurang(Number(b.bpjs_lama), Number(e?.persen_lama ?? 4)), pajak: t.pajak + Number(b.pajak) }),
+    { bulan: Number(bulan.slice(5, 7)) - a.bulanMulai, bruto: Number(e?.bruto ?? 0), iuran: Number(e?.iuran ?? 0), pajak: Number(e?.pajak ?? 0) },
+  );
+  return { tahun, akhir: { terakhir: true, lengkap: a.kurang.length === 0 } };
 }
 
 /** Hitung ulang PPh 21 otomatis satu baris gaji setelah bonus berubah atau isian manual dilepas. */
@@ -299,7 +324,7 @@ export async function hitungUlangPph(db: D1Database, lineId: string): Promise<vo
         bulanKe: Number(bulan.slice(5, 7)),
         bruto: bruto + n("bpjs_kes_p") + n("bpjs_jkk_p") + n("bpjs_jkm_p"),
         iuran: rinci ? n("bpjs_jht") + n("bpjs_jp") : iuranPengurang(n("potongan_bpjs"), n("bpjs_persen_karyawan")),
-        tahun: await pajakTahunBerjalan(db, String(l.employee_id), bulan),
+        ...(await pajakTahunBerjalan(db, String(l.employee_id), bulan)),
       })
     : { pajak: 0, dasar: null };
   const bersih = bruto - n("potongan_bpjs") - h.pajak - n("potongan_lain") - n("potongan_kasbon");
@@ -338,10 +363,12 @@ export async function rekapPayroll(
 
   // Simpan penyesuaian manual (bonus, PPh21, potongan lain, catatan) sebelum hitung ulang.
   const { results: manualRows } = await db
-    .prepare("SELECT employee_id, bonus, pph21, pph21_manual, potongan_lain, catatan FROM payroll_lines WHERE period_id = ?")
+    .prepare("SELECT employee_id, bonus - thr - kompensasi AS bonus, pph21, pph21_manual, potongan_lain, catatan FROM payroll_lines WHERE period_id = ?")
     .bind(period.id)
     .all<{ employee_id: string; bonus: number; pph21: number; pph21_manual: number; potongan_lain: number; catatan: string | null }>();
   const manualMap = new Map((manualRows ?? []).map((r) => [r.employee_id, r]));
+  const { results: hakRows } = await db.prepare("SELECT employee_id, jenis, SUM(nominal) AS nominal FROM hak_gaji WHERE bulan = ? GROUP BY employee_id, jenis").bind(vBulan).all<{ employee_id: string; jenis: string; nominal: number }>();
+  const hakMap = new Map((hakRows ?? []).map((h) => [`${h.employee_id}|${h.jenis}`, Number(h.nominal)]));
 
   await db.prepare("DELETE FROM kasbon_potongan WHERE period_id = ?").bind(period.id).run();
   await db.prepare("DELETE FROM payroll_lines WHERE period_id = ?").bind(period.id).run();
@@ -457,10 +484,12 @@ export async function rekapPayroll(
     const sc = scMap.get(emp.id);
     const skema = String(sc?.skema ?? "bulanan");
     // Pekerja harian yang kontraknya berhenti di tengah periode tetap dibayar untuk hari kerjanya.
-    if (!emp.aktif && !(skema === "harian" && pernahHadir.has(emp.id))) continue;
-    const gpDasar = Number(sc?.gaji_pokok ?? 0);
+    // Begitu juga yang sudah nonaktif tetapi THR atau kompensasi kontraknya dimasukkan ke bulan ini.
+    const hanyaHak = !emp.aktif && skema !== "harian" && (hakMap.has(`${emp.id}|thr`) || hakMap.has(`${emp.id}|kompensasi`));
+    if (!emp.aktif && !hanyaHak && !(skema === "harian" && (pernahHadir.has(emp.id) || hakMap.has(`${emp.id}|kompensasi`)))) continue;
+    const gpDasar = hanyaHak ? 0 : Number(sc?.gaji_pokok ?? 0);
     const upahHarianSc = Number(sc?.upah_harian ?? 0);
-    const tunjJabatan = Number(sc?.tunjangan_jabatan ?? 0);
+    const tunjJabatan = hanyaHak ? 0 : Number(sc?.tunjangan_jabatan ?? 0);
     const tunjSiteSc = Number(sc?.tunjangan_site_harian ?? 0);
     const lemburSc = Number(sc?.tarif_lembur_jam ?? 0);
     const sppdHarian = Number(sc?.uang_sppd_harian ?? 0);
@@ -548,8 +577,8 @@ export async function rekapPayroll(
       {
         upah: vGp + (vGp > 0 ? tunjJabatan : 0),
         upahLapor: Number(emp.upah_lapor ?? 0),
-        program: emp.no_tk && programTkSah(emp.tk_program) ? emp.tk_program : "tidak",
-        kes: Boolean(emp.no_kes && emp.kes),
+        program: !hanyaHak && emp.no_tk && programTkSah(emp.tk_program) ? emp.tk_program : "tidak",
+        kes: Boolean(!hanyaHak && emp.no_kes && emp.kes),
       },
       setelanBpjs,
     );
@@ -569,7 +598,10 @@ export async function rekapPayroll(
     }
 
     const man = manualMap.get(emp.id);
-    const vBonus = Number(man?.bonus ?? 0);
+    // THR dan kompensasi kontrak ikut angka bonus, dan dirinci terpisah untuk slip.
+    const vThr = hakMap.get(`${emp.id}|thr`) ?? 0;
+    const vKompensasi = hakMap.get(`${emp.id}|kompensasi`) ?? 0;
+    const vBonus = Number(man?.bonus ?? 0) + vThr + vKompensasi;
     const pphManual = Boolean(Number(man?.pph21_manual ?? 0));
     let vPph = Number(man?.pph21 ?? 0);
     let vPphDasar: string | null = pphManual ? "Diisi manual" : null;
@@ -582,7 +614,7 @@ export async function rekapPayroll(
           bulanKe: Number(vBulan.slice(5, 7)),
           bruto: vGp + vTun + vMakan + vTrans + vLembur + vSppd + vBonus + iuranObjekPajak(bpjs),
           iuran: bpjs.jht + bpjs.jp,
-          tahun: await pajakTahunBerjalan(db, emp.id, vBulan),
+          ...(await pajakTahunBerjalan(db, emp.id, vBulan)),
         });
         vPph = h.pajak;
         vPphDasar = h.dasar;
@@ -598,8 +630,8 @@ export async function rekapPayroll(
           id, period_id, employee_id, hari_masuk, hari_di_site, lembur_jam, hari_sppd,
           gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus,
           potongan_bpjs, pph21, pph21_manual, pph21_dasar, potongan_lain, potongan_kasbon, catatan, bersih,
-          bpjs_dasar, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          bpjs_dasar, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, thr, kompensasi
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         lineId,
@@ -633,6 +665,8 @@ export async function rekapPayroll(
         bpjs.kesP,
         bpjs.jkkP,
         bpjs.jkmP,
+        vThr,
+        vKompensasi,
       )
       .run();
 

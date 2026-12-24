@@ -195,7 +195,9 @@ function Coretax({ b, p, bulan }: { b: Buku; p: PajakMasa; bulan: string }) {
   const berkas = [
     { id: "faktur", nama: "Faktur pajak keluaran", ket: "Tagihan ber-PPN yang nomor fakturnya belum diisi", kosong: "Tidak ada tagihan yang perlu dibuatkan faktur." },
     { id: "unifikasi", nama: "Bukti potong PPh 23 dan PPh 4(2)", ket: "Pajak yang Anda potong dari vendor", kosong: "Tidak ada potongan vendor bulan ini." },
-    { id: "pph21", nama: "Bukti potong PPh 21 pegawai", ket: "Pegawai bergaji bulanan", kosong: "Payroll bulan ini belum direkap." },
+    { id: "pph21", nama: "Bukti potong PPh 21 pegawai", ket: "Pegawai bergaji bulanan", kosong: p.pph21.orang.length ? "Tidak ada bukti potong bulanan untuk bulan ini." : "Payroll bulan ini belum direkap." },
+    { id: "bp21", nama: "Bukti potong PPh 21 pekerja harian (BP21)", ket: "Pekerja berupah harian", kosong: "Tidak ada upah harian bulan ini." },
+    { id: "bpa1", nama: "Bukti potong tahunan (BPA1)", ket: "Desember, atau bulan terakhir karyawan yang berhenti", kosong: "Dibuat di masa Desember, atau di bulan terakhir karyawan yang berhenti." },
   ] as const;
   return (
     <Bagian judul="Berkas untuk Coretax" keterangan="Unduh berkas XML, lalu buka menu yang sesuai di Coretax dan pilih Impor Data. Periksa hasilnya di sana sebelum menandatangani. Coba dengan satu berkas dulu saat pertama kali.">

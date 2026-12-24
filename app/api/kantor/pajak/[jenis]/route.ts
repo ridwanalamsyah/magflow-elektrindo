@@ -3,7 +3,7 @@ import { bacaKonteks, GalatApi, punyaPeranGlobal, tangani, wajibInternal } from 
 
 export const dynamic = "force-dynamic";
 
-const NAMA = { faktur: "Faktur-keluaran", unifikasi: "Bukti-potong-unifikasi", pph21: "Bukti-potong-PPh21" } as const;
+const NAMA = { faktur: "Faktur-keluaran", unifikasi: "Bukti-potong-unifikasi", pph21: "Bukti-potong-PPh21", bpa1: "Bukti-potong-tahunan-A1", bp21: "Bukti-potong-pekerja-harian" } as const;
 
 /** GET /api/kantor/pajak/[jenis]?masa=YYYY-MM: berkas XML untuk diimpor ke Coretax. */
 export const GET = tangani(async (req: Request, context: { params: Promise<{ jenis: string }> }) => {

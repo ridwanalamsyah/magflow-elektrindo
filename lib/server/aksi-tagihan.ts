@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { formatRupiah } from "@/lib/format";
 import { hitungTermin, nomorInvoice, totalKontrak, urutDariNomor } from "@/lib/tagihan";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
@@ -9,7 +10,7 @@ import { galatDb, GalatApi, wajibInternal, wajibPeran, type Konteks } from "@/li
 const uuid = z.guid();
 const teks = (maks: number) => z.string().trim().min(2).max(maks);
 const opsi = (maks: number) => z.string().trim().max(maks).optional();
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid").refine((v) => new Date(`${v}T00:00:00Z`).toISOString().startsWith(v), "Tanggal tidak valid");
+const tanggal = zTanggal;
 
 export const SKEMA_TAGIHAN = {
   tagihan_langsung: z.object({

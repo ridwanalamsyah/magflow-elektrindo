@@ -1,3 +1,4 @@
+import { tanggalSah } from "@/lib/tanggal-sah";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { bacaKonteks, galatDb, GalatApi, tangani, wajibPeran } from "@/lib/server/konteks";
@@ -10,7 +11,6 @@ const JENIS_BERKAS = new Map([
   ["image/png", "png"],
 ]);
 const UUID = /^[0-9a-f-]{36}$/i;
-const TGL = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * POST multipart — tambah sertifikat karyawan (tanpa `id`) atau ubah yang ada (`id`).
@@ -32,7 +32,7 @@ export const POST = tangani(async (req: Request) => {
   if (id && !UUID.test(id)) throw new GalatApi(422, "Sertifikat tidak dikenal.", "data_tidak_valid");
   if (!UUID.test(employeeId)) throw new GalatApi(422, "Karyawan tidak dikenal.", "data_tidak_valid");
   if (!jenis) throw new GalatApi(422, "Jenis sertifikat wajib diisi.", "isian_tidak_lengkap");
-  if (!TGL.test(berlaku)) throw new GalatApi(422, "Isi tanggal berlaku sampai.", "isian_tidak_lengkap");
+  if (!tanggalSah(berlaku)) throw new GalatApi(422, "Isi tanggal berlaku sampai.", "isian_tidak_lengkap");
 
   const { data: emp } = await ctx.admin.from("employees").select("id, nama").eq("id", employeeId).eq("jenis", "internal").maybeSingle();
   if (!emp) throw new GalatApi(404, "Karyawan tidak ditemukan.", "tidak_ada");

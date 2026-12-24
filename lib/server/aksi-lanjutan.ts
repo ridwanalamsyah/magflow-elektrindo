@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, punyaPeranGlobal, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import { bacaKelola, buatKelola, cabutIzinKerja, hapusKelola, mundurKelola, ubahKelola } from "@/lib/server/kelola-data";
@@ -13,7 +14,7 @@ import { bulanRomawi } from "@/lib/tagihan";
 const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
 const opsi = (n: number) => z.string().trim().max(n).optional().nullable();
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const tanggal = zTanggal;
 const tglOpsi = z.union([tanggal, z.literal("")]).optional().nullable();
 const uuidOpsi = z.union([uuid, z.literal("")]).optional().nullable();
 const rupiah = z.number().int().min(0).max(1_000_000_000_000);

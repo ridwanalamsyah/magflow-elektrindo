@@ -77,7 +77,17 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                     </Sel>
                     <Sel>
                       {KONTRAK[e.status_kontrak as string] ?? "–"}
-                      {e.kontrak_sampai ? <Sub>sampai {formatTanggalPendek(e.kontrak_sampai as string)}</Sub> : null}
+                      {e.kontrak_sampai ? (
+                        e.aktif && (e.kontrak_sampai as string) <= batas ? (
+                          <span className="mt-1 block">
+                            <Lencana nada={(e.kontrak_sampai as string) < hariIni ? "bahaya" : "peringatan"}>
+                              {(e.kontrak_sampai as string) < hariIni ? "habis" : "s.d."} {formatTanggalPendek(e.kontrak_sampai as string, false)}
+                            </Lencana>
+                          </span>
+                        ) : (
+                          <Sub>sampai {formatTanggalPendek(e.kontrak_sampai as string)}</Sub>
+                        )
+                      ) : null}
                     </Sel>
                     <Sel>
                       {t.length ? t.join(", ") : <span className="text-samar">Kantor</span>}

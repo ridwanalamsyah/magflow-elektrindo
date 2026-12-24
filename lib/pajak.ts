@@ -77,7 +77,7 @@ export function iuranPengurang(potonganBpjs: number, persenBpjs: number) {
 }
 
 export interface TahunBerjalan {
-  /** Banyak bulan Januari sampai November yang sudah direkap untuk karyawan ini. */
+  /** Banyak bulan sebelumnya di tahun ini yang gajinya sudah tercatat untuk karyawan ini. */
   bulan: number;
   bruto: number;
   iuran: number;
@@ -91,15 +91,18 @@ export interface HasilPph {
 }
 
 /** Desember dihitung setahun bila Januari sampai November lengkap; bila tidak, tetap TER dan diberi tanda. */
-export function hitungPph21(p: { status: StatusPtkp; bulanKe: number; bruto: number; iuran: number; tahun: TahunBerjalan }): HasilPph {
+export function hitungPph21(p: { status: StatusPtkp; bulanKe: number; bruto: number; iuran: number; tahun: TahunBerjalan; akhir?: { terakhir: boolean; lengkap: boolean } }): HasilPph {
   const bruto = Math.max(0, Math.round(p.bruto));
-  if (p.bulanKe === 12 && p.tahun.bulan === 11) {
-    const setahun = bruto + p.tahun.bruto;
-    const biayaJabatan = Math.min(6_000_000, Math.floor(setahun * 0.05));
-    const neto = setahun - biayaJabatan - p.iuran - p.tahun.iuran;
-    return { pajak: pajakPasal17(neto - PTKP[p.status]) - p.tahun.pajak, dasar: "Hitung setahun" };
+  const { terakhir, lengkap } = p.akhir ?? { terakhir: p.bulanKe === 12, lengkap: p.tahun.bulan === 11 };
+  if (terakhir && lengkap) {
+    const bulan = p.tahun.bulan + 1;
+    const total = bruto + p.tahun.bruto;
+    // Penghasilan sebagian tahun tidak disetahunkan; biaya jabatan paling banyak Rp500.000 per bulan bekerja.
+    const biayaJabatan = Math.min(500_000 * bulan, Math.floor(total * 0.05));
+    const neto = total - biayaJabatan - p.iuran - p.tahun.iuran;
+    return { pajak: pajakPasal17(neto - PTKP[p.status]) - p.tahun.pajak, dasar: bulan === 12 ? "Hitung setahun" : `Hitung setahun, ${bulan} bulan kerja` };
   }
   const { kategori, persen } = tarifTer(p.status, bruto);
   const dasar = `TER ${kategori} ${String(persen).replace(".", ",")}%`;
-  return { pajak: Math.floor((bruto * persen) / 100 + 1e-6), dasar: p.bulanKe === 12 ? `${dasar}, hitung setahun manual` : dasar };
+  return { pajak: Math.floor((bruto * persen) / 100 + 1e-6), dasar: terakhir ? `${dasar}, hitung setahun manual` : dasar };
 }

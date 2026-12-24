@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { bacaKonteks, galatDb, GalatApi, tangani, wajibInternal, wajibPeran } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export const POST = tangani(async (req: Request) => {
       jenis: JENIS_ARSIP,
       judul: z.string().trim().max(200).default(""),
       nomor: z.string().trim().max(80).default(""),
-      tanggal: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal("")]).default(""),
+      tanggal: z.union([zTanggal, z.literal("")]).default(""),
       kontrakId: uuidOpsional.default(""),
       invoiceId: uuidOpsional.default(""),
     })

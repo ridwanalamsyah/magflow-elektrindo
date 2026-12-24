@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTanggal } from "../tanggal-sah.ts";
 
 /**
  * Kontrak resmi antara Aplikasi Android (id.magflow.fieldops) dan server.
@@ -13,7 +14,7 @@ import { z } from "zod";
 const uuid = z.guid();
 const teks = (maks: number) => z.string().trim().min(1).max(maks);
 const iso = z.string().datetime({ offset: true });
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const tanggal = zTanggal;
 const jam = z.string().regex(/^\d{2}:\d{2}$/);
 const lat = z.number().min(-90).max(90);
 const lng = z.number().min(-180).max(180);

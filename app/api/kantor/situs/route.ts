@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { bacaKonteks, galatDb, GalatApi, tangani, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import { PROYEK_LIST } from "@/components/situs/data";
 import { WILAYAH } from "@/components/situs/wilayah";
@@ -57,7 +58,7 @@ const ISI = z.object({
   judul: z.string().trim().min(2, "Isi minimal 2 huruf.").max(160),
   isi: teks(600).optional(),
   keterangan: teks(160).optional(),
-  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal belum benar.").optional().or(z.literal("")),
+  tanggal: zTanggal.optional().or(z.literal("")),
   urutan: z.coerce.number().int().min(0).max(999).optional(),
 });
 const AKSI = z.discriminatedUnion("aksi", [

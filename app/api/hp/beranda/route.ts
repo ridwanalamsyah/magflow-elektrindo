@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ambilCuaca } from "@/lib/cuaca";
+import { formatRupiah } from "@/lib/format";
 import { normalisasiKolom } from "@/lib/kontrak/uji";
 import { hitungWaktuSalat, tanggalLokal } from "@/lib/salat";
 import { VERSI_APLIKASI } from "@/lib/versi-aplikasi";
@@ -312,7 +313,7 @@ export const GET = tangani(async (req: Request) => {
       hariMasuk: b.hari_masuk, hariDiSite: b.hari_di_site, lemburJam: Number(b.lembur_jam), hariSppd: b.hari_sppd,
       gajiPokok: b.gaji_pokok, tunjangan: b.tunjangan, lembur: b.lembur, sppd: b.sppd,
       potonganBpjs: b.potongan_bpjs, pph21: b.pph21, potonganLain: b.potongan_lain, bersih: b.bersih,
-      uangMakan: b.uang_makan ?? 0, transport: b.transport ?? 0, bonus: b.bonus ?? 0, potonganKasbon: b.potongan_kasbon ?? 0, catatan: b.catatan ?? null,
+      uangMakan: b.uang_makan ?? 0, transport: b.transport ?? 0, bonus: b.bonus ?? 0, potonganKasbon: b.potongan_kasbon ?? 0, catatan: [Number(b.thr) ? `Bonus termasuk THR ${formatRupiah(Number(b.thr))}` : "", Number(b.kompensasi) ? `Bonus termasuk kompensasi kontrak ${formatRupiah(Number(b.kompensasi))}` : "", b.catatan].filter(Boolean).join(". ") || null,
     })),
     kasbonSaya: ((kasbonSaya.data ?? []) as Baris[]).map((k) => ({
       id: k.id, tanggal: k.tanggal, nominal: k.nominal, tenor: k.tenor_bulan, cicilan: k.cicilan, alasan: k.alasan,

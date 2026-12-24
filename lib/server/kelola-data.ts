@@ -1,3 +1,4 @@
+import { tanggalSah } from "@/lib/tanggal-sah";
 import { hitungHariCuti, kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import type { DataKelola, IsianKelola, JenisKelola } from "@/lib/kelola";
@@ -770,7 +771,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       ...terpakai(
         "Orang ini sudah punya riwayat kerja. Nonaktifkan saja.",
         ["assignments", "employee_id"], ["attendance", "employee_id"], ["absen_manual", "employee_id"], ["daily_reports", "employee_id"], ["requests", "employee_id"], ["reimbursements", "employee_id"],
-        ["payroll_lines", "employee_id"], ["salary_components", "employee_id"], ["kasbon", "employee_id"], ["certificates", "employee_id"], ["trainings", "employee_id"], ["performance_reviews", "employee_id"],
+        ["payroll_lines", "employee_id"], ["hak_gaji", "employee_id"], ["gaji_awal", "employee_id"], ["salary_components", "employee_id"], ["kasbon", "employee_id"], ["certificates", "employee_id"], ["trainings", "employee_id"], ["performance_reviews", "employee_id"],
         ["incidents", "pelapor_id"], ["toolbox_meetings", "pemimpin_id"], ["inspections", "petugas_id"], ["work_permits", "pemasang_id"], ["dana_operasional", "diajukan_oleh"],
         ["equipment_assets", "dipegang_oleh"], ["equipment_handovers", "employee_id"], ["vehicles", "dipegang_oleh"], ["vehicle_logs", "employee_id"],
       ),
@@ -1168,11 +1169,11 @@ function bacaIsian(i: IsianKelola, mentah: unknown): unknown {
       return n;
     }
     case "tanggal":
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) salah(i.label, "tidak valid");
+      if (s.length !== 10 || !tanggalSah(s)) salah(i.label, "tidak valid");
       return s;
     case "waktu": {
       const t = Date.parse(`${s}:00Z`);
-      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) || Number.isNaN(t)) salah(i.label, "tidak valid");
+      if (s.length !== 16 || !tanggalSah(s) || Number.isNaN(t)) salah(i.label, "tidak valid");
       return new Date(t - WIB).toISOString();
     }
     case "email":

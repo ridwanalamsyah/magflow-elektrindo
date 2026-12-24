@@ -1,6 +1,6 @@
 /**
  * Berkas XML impor Coretax: faktur keluaran (template 1.6.1), bukti potong unifikasi (BPPU 3), dan bukti potong
- * bulanan pegawai tetap (BPMP 3). Urutan elemen mengikuti contoh resmi. Baris yang datanya kurang tidak ikut ditulis
+ * PPh 21: bulanan (BPMP 3), tahunan (BPA1), dan pekerja harian (BP21). Urutan elemen mengikuti contoh resmi. Baris yang datanya kurang tidak ikut ditulis
  * dan dilaporkan, karena satu baris salah membuat Coretax menolak berkasnya.
  */
 
@@ -77,17 +77,17 @@ export function xmlUnifikasi(pemotong: { npwp: unknown; nitku?: unknown }, masa:
   return { jumlah, masalah, xml: ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', `<BpuBulk ${XSI}>`, el("TIN", tin, 1), "\t<ListOfBpu>", ...isi, "\t</ListOfBpu>", "</BpuBulk>", ""].join("\n") };
 }
 
-export interface PegawaiBulanan { nama: string; npwp: unknown; ptkp: string | null; jabatan: string | null; bruto: number; tarif: number; harian: boolean; pajak: number }
+export interface PegawaiBulanan { nama: string; npwp: unknown; ptkp: string | null; jabatan: string | null; bruto: number; tarif: number; harian: boolean; terakhir?: boolean; pajak: number }
 export function xmlPegawai(pemotong: { npwp: unknown; nitku?: unknown }, masa: string, tanggal: string, daftar: PegawaiBulanan[]): Hasil {
   const masalah: Hasil["masalah"] = [];
   const tin = npwp16(pemotong.npwp);
   if (!tin) return { xml: "", jumlah: 0, masalah: [{ dokumen: "Perusahaan", pesan: "NPWP perusahaan belum 16 digit. Isi di Kop dan tanda tangan." }] };
   const [th, bl] = masa.split("-").map(Number);
-  if (bl === 12) return { xml: "", jumlah: 0, masalah: [{ dokumen: "Desember", pesan: "Masa Desember memakai bukti potong tahunan (BPA1), bukan bukti potong bulanan. Buat di Coretax." }] };
   const isi: string[] = [];
   for (const p of daftar) {
     const nik = npwp16(p.npwp);
-    if (p.harian) { masalah.push({ dokumen: p.nama, pesan: "Upah harian memakai bukti potong BP21 (pegawai tidak tetap). Buat di Coretax." }); continue; }
+    // Pekerja harian memakai BP21, dan masa pajak terakhir pegawai memakai BPA1.
+    if (p.harian || p.terakhir) continue;
     if (!nik) { masalah.push({ dokumen: p.nama, pesan: "NIK KTP atau NPWP 16 digit belum diisi di Payroll, Komponen gaji." }); continue; }
     if (!p.ptkp) { masalah.push({ dokumen: p.nama, pesan: "Status pajak (PTKP) belum diisi di Payroll, Komponen gaji." }); continue; }
     if (Math.abs(Math.floor((p.bruto * p.tarif) / 100) - p.pajak) > 1) { masalah.push({ dokumen: p.nama, pesan: "PPh 21 di payroll berbeda dengan tarif bulanan (diisi manual atau aturan lain). Buat di Coretax." }); continue; }
@@ -100,4 +100,68 @@ export function xmlPegawai(pemotong: { npwp: unknown; nitku?: unknown }, masa: s
   }
   const jumlah = isi.filter((x) => x === "\t\t<MmPayroll>").length;
   return { jumlah, masalah, xml: ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', `<MmPayrollBulk ${XSI}>`, el("TIN", tin, 1), "\t<ListOfMmPayroll>", ...isi, "\t</ListOfMmPayroll>", "</MmPayrollBulk>", ""].join("\n") };
+}
+
+export interface PegawaiSetahun {
+  nama: string; npwp: unknown; ptkp: string | null; jabatan: string | null;
+  /** Bulan pertama dan terakhir menerima gaji di tahun pajak ini. */
+  mulai: number; selesai: number;
+  gaji: number; lain: number; asuransi: number; bonus: number; iuran: number;
+  kurang: number[]; manual: boolean;
+}
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const TANPA_NPWP: Hasil = { xml: "", jumlah: 0, masalah: [{ dokumen: "Perusahaan", pesan: "NPWP perusahaan belum 16 digit. Isi di Kop dan tanda tangan." }] };
+const bungkus = (akar: string, daftar: string, tin: string, isi: string[]) =>
+  ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', `<${akar} ${XSI}>`, el("TIN", tin, 1), `\t<${daftar}>`, ...isi, `\t</${daftar}>`, `</${akar}>`, ""].join("\n");
+
+/** Bukti potong tahunan pegawai tetap (BPA1), dibuat di masa pajak terakhir. Pajaknya dihitung ulang oleh Coretax. */
+export function xmlTahunan(pemotong: { npwp: unknown; nitku?: unknown }, tahun: number, tanggal: string, daftar: PegawaiSetahun[]): Hasil {
+  const tin = npwp16(pemotong.npwp);
+  if (!tin) return TANPA_NPWP;
+  const masalah: Hasil["masalah"] = [];
+  const isi: string[] = [];
+  let jumlah = 0;
+  for (const p of daftar) {
+    const nik = npwp16(p.npwp);
+    if (!nik) { masalah.push({ dokumen: p.nama, pesan: "NIK KTP atau NPWP 16 digit belum diisi di Payroll, Komponen gaji." }); continue; }
+    if (!p.ptkp) { masalah.push({ dokumen: p.nama, pesan: "Status pajak (PTKP) belum diisi di Payroll, Komponen gaji." }); continue; }
+    if (p.kurang.length) { masalah.push({ dokumen: p.nama, pesan: `Gaji ${p.kurang.map((b) => BULAN[b - 1]).join(", ")} belum tercatat. Isi tanggal mulai kerja, atau catat gajinya di Payroll, tab THR dan kontrak.` }); continue; }
+    if (p.manual) { masalah.push({ dokumen: p.nama, pesan: "PPh 21 bulan terakhirnya diisi manual atau belum dihitung setahun. Rekap ulang gajinya, atau buat di Coretax." }); continue; }
+    jumlah += 1;
+    isi.push(
+      "\t\t<A1>",
+      el("WorkForSecondEmployer", "No", 3), el("TaxPeriodMonthStart", p.mulai, 3), el("TaxPeriodMonthEnd", p.selesai, 3), el("TaxPeriodYear", tahun, 3), el("CounterpartOpt", "Resident", 3), nil("CounterpartPassport", 3), el("CounterpartTin", nik, 3),
+      el("TaxExemptOpt", p.ptkp, 3), el("StatusOfWithholding", p.mulai === 1 && p.selesai === 12 ? "FullYear" : "PartialYear", 3), el("CounterpartPosition", (p.jabatan || "Karyawan").replace(/\s*&\s*/g, " dan ").slice(0, 50), 3), el("TaxObjectCode", "21-100-01", 3), el("NumberOfMonths", 0, 3),
+      el("SalaryPensionJhtTht", p.gaji, 3), el("GrossUpOpt", "No", 3), el("IncomeTaxBenefit", 0, 3), el("OtherBenefit", p.lain, 3), el("Honorarium", 0, 3), el("InsurancePaidByEmployer", p.asuransi, 3), el("Natura", 0, 3), el("TantiemBonusThr", p.bonus, 3),
+      el("PensionContributionJhtThtFee", p.iuran, 3), el("Zakat", 0, 3), nil("PrevWhTaxSlip", 3), el("TaxCertificate", "N/A", 3), el("Article21IncomeTax", 0, 3), el("IDPlaceOfBusinessActivity", nitku(pemotong.nitku, tin), 3), el("WithholdingDate", tanggal, 3),
+      "\t\t</A1>",
+    );
+  }
+  return { jumlah, masalah, xml: bungkus("A1Bulk", "ListOfA1", tin, isi) };
+}
+
+/** Bukti potong pekerja harian yang upahnya dibayar bulanan (BP21, kode 21-100-35, tarif bulanan). */
+export function xmlHarian(pemotong: { npwp: unknown; nitku?: unknown }, masa: string, tanggal: string, daftar: PegawaiBulanan[]): Hasil {
+  const tin = npwp16(pemotong.npwp);
+  if (!tin) return TANPA_NPWP;
+  const [th, bl] = masa.split("-").map(Number);
+  const masalah: Hasil["masalah"] = [];
+  const isi: string[] = [];
+  let jumlah = 0;
+  for (const p of daftar) {
+    if (!p.harian) continue;
+    const nik = npwp16(p.npwp);
+    if (!nik) { masalah.push({ dokumen: p.nama, pesan: "NIK KTP atau NPWP 16 digit belum diisi di Payroll, Komponen gaji." }); continue; }
+    if (!p.ptkp) { masalah.push({ dokumen: p.nama, pesan: "Status pajak (PTKP) belum diisi di Payroll, Komponen gaji." }); continue; }
+    if (Math.abs(Math.floor((p.bruto * p.tarif) / 100) - p.pajak) > 1) { masalah.push({ dokumen: p.nama, pesan: "PPh 21 di payroll berbeda dengan tarif bulanan. Rekap ulang gajinya, atau buat di Coretax." }); continue; }
+    jumlah += 1;
+    isi.push(
+      "\t\t<Bp21>",
+      el("TaxPeriodMonth", bl, 3), el("TaxPeriodYear", th, 3), el("CounterpartTin", nik, 3), el("IDPlaceOfBusinessActivityOfIncomeRecipient", `${nik}000000`, 3), el("StatusTaxExemption", p.ptkp, 3), el("TaxCertificate", "N/A", 3), el("TaxObjectCode", "21-100-35", 3),
+      el("Gross", p.bruto, 3), el("Deemed", 100, 3), el("Rate", persen(p.tarif), 3), el("Document", "PaymentProof", 3), el("DocumentNumber", `GAJI-${masa}-${String(jumlah).padStart(3, "0")}`, 3), el("DocumentDate", tanggal, 3),
+      el("IDPlaceOfBusinessActivity", nitku(pemotong.nitku, tin), 3), el("WithholdingDate", tanggal, 3),
+      "\t\t</Bp21>",
+    );
+  }
+  return { jumlah, masalah, xml: bungkus("Bp21Bulk", "ListOfBp21", tin, isi) };
 }

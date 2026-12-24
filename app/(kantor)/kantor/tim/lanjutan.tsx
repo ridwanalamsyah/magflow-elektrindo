@@ -357,6 +357,17 @@ export async function Pengajuan({ ctx }: { ctx: Ctx }) {
         <Bagian judul={`Menunggu keputusan (${tunggu.length})`} rapat={tunggu.length > 0}>
           {tunggu.length ? tabel(tunggu) : <Kosong>Tidak ada yang menunggu.</Kosong>}
         </Bagian>
+        {punyaGlobal(ctx, ["hr", "direktur"]) && (
+          <Bagian judul={`Jatah cuti ${hariIni.slice(0, 4)}`} keterangan="Memberi 12 hari cuti kepada karyawan tetap dan PKWT yang sudah bekerja minimal 12 bulan. Tiap orang hanya sekali setahun, jadi aman ditekan lagi untuk yang baru genap setahun.">
+            <FormAksi
+              aksi="cuti_jatah"
+              tetap={{ tahun: Number(hariIni.slice(0, 4)) }}
+              tombol="Beri jatah"
+              berhasil="Jatah cuti diberikan"
+              isian={[{ nama: "sisa", label: "Sisa cuti sebelumnya", tipe: "pilih", wajib: true, opsi: [{ nilai: "hangus", label: "Hangus, mulai lagi dari 12 hari" }, { nilai: "bawa", label: "Ditambahkan ke jatah baru" }] }]}
+            />
+          </Bagian>
+        )}
         <Bagian judul="Riwayat" rapat={rows.length > tunggu.length}>
           {rows.length > tunggu.length ? tabel(rows.filter((r) => r.status !== "menunggu")) : <Kosong>Belum ada riwayat.</Kosong>}
         </Bagian>

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { ambilBinding } from "@/lib/cloudflare/env";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
@@ -17,7 +18,7 @@ import { galatDb, GalatApi, punyaPeranGlobal, wajibInternal, type Konteks } from
 const uuid = z.guid();
 const teks = (n: number) => z.string().trim().min(1).max(n);
 const opsi = (n: number) => z.string().trim().max(n).optional().nullable();
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((t) => !Number.isNaN(Date.parse(t)), "Tanggal tidak valid.");
+const tanggal = zTanggal;
 const rupiah = z.number().int().min(1, "Isi nominalnya.").max(1_000_000_000_000);
 /** Proyek tujuan modal, atau "umum" untuk perusahaan. */
 const tempat = z.union([uuid, z.literal("umum")]);

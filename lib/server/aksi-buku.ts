@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { geserBulan, seimbang, tanggalBill } from "@/lib/buku";
 import { hargaInvoice, nilaiPotong, OBJEK, PPH_KLIEN, type PphKlien } from "@/lib/pajak-masa";
 import { hariIniWib, muatBuku, namaBulan, wajibBulanTerbuka } from "@/lib/server/buku";
@@ -7,7 +8,7 @@ import { galatDb, GalatApi, punyaPeranGlobal, wajibInternal, type Konteks } from
 /** Pembukuan dan pajak. Semua hanya untuk finance dan direktur pusat; membuka kembali bulan tertutup hanya direktur. */
 
 const uuid = z.guid();
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid").refine((v) => new Date(`${v}T00:00:00Z`).toISOString().startsWith(v), "Tanggal tidak valid");
+const tanggal = zTanggal;
 const bulan = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Bulan tidak valid");
 /** Isian bulan di panel mengirim tanggal 1. */
 const bulanForm = z.string().transform((v) => v.slice(0, 7)).pipe(bulan);

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { zTanggal } from "@/lib/tanggal-sah";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 const MAKS_BYTE = 10 * 1024 * 1024;
 const MAKS_FOTO_TIKET = 4;
 const SKEMA = z.discriminatedUnion("tujuan", [
-  z.object({ tujuan: z.literal("bukti"), invoiceId: z.guid(), tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  z.object({ tujuan: z.literal("bukti"), invoiceId: z.guid(), tanggal: zTanggal }),
   z.object({ tujuan: z.literal("tiket"), tiketId: z.guid() }),
 ]);
 

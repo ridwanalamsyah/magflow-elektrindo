@@ -18,6 +18,7 @@ import { kirimWa as kirimPesanWa, type KonfigWa } from "./wa.ts";
  */
 
 import { geserBulan } from "../buku.ts";
+import { berkontrak, geserHari, HARI_RAYA, ingatKontrak } from "../hak-kerja.ts";
 import { JENIS_LAPOR, tenggat } from "../pajak-masa.ts";
 
 type Kategori = "persetujuan" | "k3" | "tugas" | "sistem";
@@ -224,6 +225,7 @@ export async function tugasPagi(db: D1Database) {
   // 6. Tagihan klien dan hutang vendor yang mendekati atau lewat jatuh tempo.
   const tagihan = await pengingatTagihan(db, tanggal);
   await pengingatPajak(db, tanggal);
+  await pengingatKaryawan(db, tanggal);
 
   // 7. Jenis gangguan baru sejak kemarin (rinciannya di panel, tab Gangguan).
   const galat = Number((await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM galat_log WHERE selesai = 0 AND pertama >= ?", new Date(Date.now() - 86_400_000).toISOString()))?.n ?? 0);
@@ -241,6 +243,29 @@ export function saatnyaDiingatkan(sisaHari: number) {
 
 const sisaHari = (jatuhTempo: string, tanggal: string) => Math.round((Date.parse(`${jatuhTempo}T00:00:00Z`) - Date.parse(`${tanggal}T00:00:00Z`)) / 86_400_000);
 const kapan = (sisa: number) => (sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`);
+
+/** Kontrak yang akan berakhir, tenggat THR, dan jatah cuti awal tahun. */
+async function pengingatKaryawan(db: D1Database, tanggal: string) {
+  const senin = new Date(`${tanggal}T00:00:00Z`).getUTCDay() === 1;
+  const kontrak = (
+    await semua<{ nama: string; status_kontrak: string; kontrak_sampai: string }>(
+      db,
+      "SELECT nama, status_kontrak, kontrak_sampai FROM employees WHERE jenis = 'internal' AND aktif = 1 AND kontrak_sampai IS NOT NULL AND kontrak_sampai <= ? ORDER BY kontrak_sampai",
+      geserHari(tanggal, 30),
+    )
+  ).filter((k) => berkontrak(k.status_kontrak) && ingatKontrak(sisaHari(k.kontrak_sampai, tanggal), senin));
+  const hr = kontrak.length || tanggal.endsWith("-01-02") || HARI_RAYA.some((h) => [30, 14].includes(sisaHari(h.tanggal, tanggal))) ? await peran(db, ["hr", "direktur"]) : [];
+  if (kontrak.length)
+    await kabari(
+      db, hr.map((h) => h.id), "tugas", `${kontrak.length} kontrak karyawan perlu diputuskan`,
+      `${kontrak.slice(0, 5).map((k) => `${k.nama} (${kapan(sisaHari(k.kontrak_sampai, tanggal))})`).join(", ")}. Perpanjang atau akhiri, dan bayar uang kompensasinya.`, "/kantor/payroll?tab=hak",
+    );
+  for (const h of HARI_RAYA) {
+    if (![30, 14].includes(sisaHari(h.tanggal, tanggal))) continue;
+    await kabari(db, hr.map((x) => x.id), "tugas", `THR ${h.nama} dibayar paling lambat ${geserHari(h.tanggal, -7)}`, "Hitung dan masukkan ke payroll di tab THR dan kontrak.", `/kantor/payroll?tab=hak&raya=${h.tanggal}`);
+  }
+  if (tanggal.endsWith("-01-02")) await kabari(db, hr.map((h) => h.id), "tugas", `Jatah cuti ${tanggal.slice(0, 4)} belum diberikan`, "Buka Cuti dan izin, lalu tekan Beri jatah.", "/kantor/tim?tab=pengajuan");
+}
 
 /** Lima dan satu hari sebelum tenggat setor dan lapor pajak bulan lalu; berhenti setelah dicatat selesai. */
 async function pengingatPajak(db: D1Database, tanggal: string) {

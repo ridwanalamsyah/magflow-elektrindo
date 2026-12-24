@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { bacaKonteks, GalatApi, tangani, wajibInternal } from "@/lib/server/konteks";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
-import { jalankanAgen } from "@/lib/server/asisten-agen";
+import { jalankanAgen, type Kirim } from "@/lib/server/asisten-agen";
 import { daftarTindakan } from "@/lib/server/asisten-aksi";
 import { INSTRUKSI_ASISTEN, muatKonteksAsisten } from "@/lib/server/asisten";
 
@@ -20,6 +20,15 @@ const PESAN = z.object({
 /** Bisa diganti lewat variabel GEMINI_MODEL tanpa mengubah kode. */
 const MODEL_BAWAAN = "gemini-3.8-flash";
 
+/** Google menolak permintaan dari sebagian lokasi server Cloudflare di Asia. Bila itu terjadi, permintaan dilewatkan wilayah lain. */
+function jalurGoogle(ns: CloudflareEnv["SQLITE_DO"]): Kirim[] {
+  const lewat = (locationHint: "wnam" | "enam"): Kirim => async (url, init) => {
+    const stub = ns!.get(ns!.idFromName(`magflow-penerus-ai-${locationHint}`), { locationHint });
+    return (await stub.fetch("http://penerus/", { method: "POST", headers: { ...init.headers, "x-tujuan-ai": url }, body: init.body, signal: init.signal } as never)) as unknown as Response;
+  };
+  return [(url, init) => fetch(url, { method: "POST", ...init }), ...(ns ? [lewat("wnam"), lewat("enam")] : [])];
+}
+
 /**
  * POST /api/kantor/asisten — tanya jawab dan perintah ke Asisten AI (Google Gemini) memakai data yang boleh
  * dilihat pengguna. Tindakan hanya disiapkan; penyimpanannya menunggu pengguna menekan Jalankan. Riwayat dikirim ulang oleh klien; server tidak menyimpan percakapan.
@@ -32,8 +41,9 @@ export const POST = tangani(async (req: Request) => {
 
   const { env } = await getCloudflareContext({ async: true });
   const vars = env as unknown as Record<string, string | undefined>;
-  const kunci = vars.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY;
-  if (!kunci) throw new GalatApi(503, "Asisten AI belum diaktifkan. Direktur perlu menambahkan kunci GEMINI_API_KEY di pengaturan server.", "ai_belum_aktif");
+  // Kunci sering tertempel bersama spasi, baris baru, atau tanda kutip.
+  const kunci = (vars.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "").replace(/[\s"']/g, "");
+  if (!kunci) throw new GalatApi(503, "Asisten AI belum punya kunci. Di Cloudflare buka Workers, magflow, Settings, Variables and Secrets, lalu tambah Secret bernama GEMINI_API_KEY.", "ai_belum_aktif");
   const rawModel = vars.GEMINI_MODEL ?? process.env.GEMINI_MODEL ?? "";
   const model = /^[\w.-]+$/.test(rawModel) ? rawModel : MODEL_BAWAAN;
 
@@ -50,6 +60,8 @@ export const POST = tangani(async (req: Request) => {
     alamat: (vars.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com").replace(/\/+$/, ""),
     kunci,
     model,
+    cadangan: [MODEL_BAWAAN, "gemini-flash-latest"],
+    jalur: jalurGoogle((env as CloudflareEnv).SQLITE_DO),
     instruksi: `${INSTRUKSI_ASISTEN}\n\n# Tindakan yang bisa diusulkan (tanda ? = tidak wajib)\n${daftarTindakan(ctx)}\n\n# Ringkasan data perusahaan saat ini\n${data}`,
     isi: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] })),
   });

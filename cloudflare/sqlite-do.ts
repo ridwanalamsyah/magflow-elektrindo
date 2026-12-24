@@ -327,6 +327,13 @@ export class MagflowSqliteDO extends DurableObject<CloudflareEnv> {
   }
 
   async fetch(request: Request): Promise<Response> {
+    // Penerus Asisten AI: instans khusus tanpa data, ditempatkan di wilayah yang dilayani Google.
+    const tujuanAi = request.headers.get("x-tujuan-ai");
+    if (tujuanAi) {
+      const kepala = new Headers(request.headers);
+      kepala.delete("x-tujuan-ai");
+      return fetch(tujuanAi, { method: "POST", headers: kepala, body: await request.text() });
+    }
     const url = new URL(request.url);
     const modeApac = request.headers.get("X-Magflow-Target") === "apac-v1";
 

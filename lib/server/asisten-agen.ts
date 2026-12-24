@@ -1,4 +1,5 @@
 import { cariData, JENIS_CARI, lihatIsian, siapkanUsulan, type Usulan } from "@/lib/server/asisten-aksi";
+import { catatGalatServer } from "@/lib/server/galat";
 import { GalatApi, type Konteks } from "@/lib/server/konteks";
 
 /**
@@ -97,29 +98,88 @@ async function pakaiAlat(ctx: Konteks, nama: string, args: Record<string, unknow
   }
 }
 
-async function panggil(alamat: string, kunci: string, model: string, badan: object, sisa: number): Promise<JawabanGemini> {
-  let res: Response;
-  try {
-    res = await fetch(`${alamat}/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": kunci },
-      body: JSON.stringify(badan),
-      signal: AbortSignal.timeout(Math.max(5_000, Math.min(45_000, sisa))),
-    });
-  } catch {
-    throw new GalatApi(504, "Asisten AI tidak merespons. Coba lagi sebentar lagi.", "ai_waktu_habis");
-  }
-  const isi = (await res.json().catch(() => null)) as JawabanGemini | null;
-  if (res.ok && isi) return isi;
-  if (res.status === 429) throw new GalatApi(429, "Kuota Asisten AI sedang habis. Coba lagi beberapa menit lagi.", "ai_sibuk");
-  if (res.status === 403 || res.status === 401 || /api[_ ]key|permission/i.test(`${isi?.error?.status ?? ""} ${isi?.error?.message ?? ""}`))
-    throw new GalatApi(503, "Kunci Asisten AI tidak valid. Hubungi direktur.", "ai_kunci");
-  if (res.status === 404) throw new GalatApi(503, "Model Asisten AI tidak ditemukan. Periksa GEMINI_MODEL.", "ai_model");
-  console.error("asisten", res.status, isi?.error?.status, isi?.error?.message?.slice(0, 200));
-  throw new GalatApi(502, "Asisten AI sedang bermasalah. Coba lagi sebentar lagi.", "ai_galat");
+/** Mengirim permintaan ke Google. Langsung, atau lewat wilayah lain. */
+export type Kirim = (url: string, init: { headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<Response>;
+interface Opsi {
+  alamat: string;
+  kunci: string;
+  model: string;
+  /** Dipakai bila model utama penuh atau sudah dihentikan Google. */
+  cadangan: string[];
+  /** Urutan jalur; jalur berikutnya dipakai bila Google menolak lokasi server. */
+  jalur: Kirim[];
+  instruksi: string;
+  isi: Isi[];
 }
 
-export async function jalankanAgen(ctx: Konteks, opsi: { alamat: string; kunci: string; model: string; instruksi: string; isi: Isi[] }): Promise<HasilAgen> {
+/** Jalur yang terakhir berhasil, supaya permintaan berikutnya tidak mencoba yang ditolak lagi. */
+let jalurBaik = 0;
+
+/** Sebab asli dari Google dicatat di tab Gangguan, supaya bisa ditelusuri tanpa membuka log server. */
+async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: number): Promise<JawabanGemini> {
+  const sebab = { teks: "" };
+  try {
+    return await cobaPanggil(opsi, badan, tenggat, sebab);
+  } catch (e) {
+    const kode = e instanceof GalatApi ? e.kode : "ai";
+    await catatGalatServer(new Error(`Asisten AI ${kode}: ${sebab.teks.replaceAll(opsi.kunci, "***")}`), "asisten");
+    throw e;
+  }
+}
+
+async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat: number, catatan: { teks: string }): Promise<JawabanGemini> {
+  const model = [...new Set([opsi.model, ...opsi.cadangan])];
+  let m = 0;
+  let jalur = jalurBaik < opsi.jalur.length ? jalurBaik : 0;
+  const ditolak = new Set<number>();
+  let ulang = 0;
+  let akhir = new GalatApi(504, "Asisten AI tidak merespons. Coba lagi sebentar lagi.", "ai_waktu_habis");
+  while (tenggat - Date.now() > 4_000) {
+    let res: Response;
+    try {
+      res = await opsi.jalur[jalur](`${opsi.alamat}/v1beta/models/${model[m]}:generateContent`, {
+        headers: { "content-type": "application/json", "x-goog-api-key": opsi.kunci },
+        body: JSON.stringify(badan(model[m])),
+        signal: AbortSignal.timeout(Math.min(45_000, tenggat - Date.now())),
+      });
+    } catch (e) {
+      catatan.teks = `${model[m]} ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
+      if (ulang++ < 1) continue;
+      throw akhir;
+    }
+    const isi = (await res.json().catch(() => null)) as JawabanGemini | null;
+    if (res.ok && isi) {
+      jalurBaik = jalur;
+      return isi;
+    }
+    const sebab = `${isi?.error?.status ?? ""} ${isi?.error?.message ?? ""}`;
+    catatan.teks = `${res.status} ${model[m]} ${sebab}`.slice(0, 200);
+    if (/location is not supported/i.test(sebab)) {
+      ditolak.add(jalur);
+      const lain = opsi.jalur.findIndex((_, i) => !ditolak.has(i));
+      if (lain >= 0) {
+        jalur = lain;
+        continue;
+      }
+      throw new GalatApi(503, "Google menolak lokasi server Asisten AI. Coba lagi beberapa menit lagi.", "ai_lokasi");
+    }
+    if (res.status === 401 || res.status === 403 || /api[_ ]key|permission/i.test(sebab))
+      throw new GalatApi(503, "Kunci Asisten AI ditolak Google. Buat kunci baru di Google AI Studio, lalu ganti GEMINI_API_KEY di Cloudflare.", "ai_kunci");
+    if (res.status === 429) akhir = new GalatApi(429, "Kuota Asisten AI di akun Google sudah habis. Coba lagi nanti, atau aktifkan penagihan di Google AI Studio.", "ai_kuota");
+    else if (res.status === 404) akhir = new GalatApi(503, "Model Asisten AI tidak tersedia di Google.", "ai_model");
+    else if (res.status >= 500) akhir = new GalatApi(503, "Layanan AI Google sedang penuh. Coba lagi beberapa menit lagi.", "ai_penuh");
+    else throw new GalatApi(502, `Asisten AI ditolak Google (kode ${res.status}). Tim teknis perlu memeriksanya di menu Situs web, tab Gangguan.`, `ai_${res.status}`);
+    // Penuh atau galat sesaat: coba sekali lagi, lalu pindah ke model cadangan.
+    if (res.status >= 500 && ulang++ < 1) {
+      await new Promise((r) => setTimeout(r, 800));
+      continue;
+    }
+    if (++m >= model.length) throw akhir;
+  }
+  throw akhir;
+}
+
+export async function jalankanAgen(ctx: Konteks, opsi: Opsi): Promise<HasilAgen> {
   const hasil: HasilAgen = { jawaban: "", tindakan: [], tautan: [] };
   const isi = [...opsi.isi];
   const mulai = Date.now();
@@ -128,17 +188,15 @@ export async function jalankanAgen(ctx: Konteks, opsi: { alamat: string; kunci: 
     if (sisa < 5_000) break;
     const terakhir = i === PUTARAN - 1;
     const j = await panggil(
-      opsi.alamat,
-      opsi.kunci,
-      opsi.model,
-      {
+      opsi,
+      (model) => ({
         systemInstruction: { parts: [{ text: opsi.instruksi }] },
         contents: isi,
         tools: [{ functionDeclarations: ALAT }],
         toolConfig: { functionCallingConfig: { mode: terakhir ? "NONE" : "AUTO" } },
-        generationConfig: { maxOutputTokens: 4096, ...(/^gemini-[3-9]/.test(opsi.model) ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}) },
-      },
-      sisa,
+        generationConfig: { maxOutputTokens: 4096, ...(/^gemini-[3-9]/.test(model) ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}) },
+      }),
+      mulai + BATAS_WAKTU,
     );
     const kandidat = j.candidates?.[0];
     if (j.promptFeedback?.blockReason || kandidat?.finishReason === "SAFETY" || kandidat?.finishReason === "PROHIBITED_CONTENT") {

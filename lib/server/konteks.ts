@@ -274,6 +274,10 @@ export function galatDb(error: { message?: string; code?: string } | null, cadan
     throw new GalatApi(409, "Data yang sama sudah tercatat.", "duplikat");
   }
   if (error?.code === "P0001" && pesan) throw new GalatApi(422, pesan, "aturan_bisnis");
+  if (/CHECK constraint failed/i.test(pesan)) {
+    const sebab = /length\(/i.test(pesan) ? "Ada isian yang terlalu pendek. Tulis minimal 3 huruf." : "Ada isian di luar batas yang diperbolehkan. Periksa angka dan tanggalnya.";
+    throw new GalatApi(422, `${cadangan} ${sebab}`, "data_tidak_valid");
+  }
   throw new GalatApi(400, cadangan, "galat_data");
 }
 

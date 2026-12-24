@@ -96,7 +96,7 @@ export const GET = tangani(async (req: Request) => {
     sb.from("requests").select("id, jenis, mulai, selesai, jam, alasan, status, created_at").eq("employee_id", saya).order("created_at", { ascending: false }).limit(30),
     sb.from("reimbursements").select("id, kategori, tanggal, nominal, keterangan, status").eq("employee_id", saya).order("created_at", { ascending: false }).limit(30),
     sb.from("notifications").select("id, kategori, judul, isi, tautan, dibaca, created_at").eq("employee_id", saya).order("created_at", { ascending: false }).limit(50),
-    sb.from("equipment_assets").select("id, kode_aset, nama, kalibrasi_sampai, status, lokasi, dipegang_oleh").order("kode_aset"),
+    sb.from("equipment_assets").select("id, kode_aset, nama, kalibrasi_sampai, status, lokasi, dipegang_oleh").eq("arsip", 0).order("kode_aset"),
     sb.from("test_templates").select("id, nama, deskripsi, batas_galat, kolom").eq("status", "aktif").order("nama"),
     sb.from("test_records").select("kode_verif, judul, lulus, tanggal").eq("teknisi_id", saya).order("created_at", { ascending: false }).limit(20),
     site ? sb.from("outage_windows").select("*").eq("site_id", siteId).eq("siap_energize", false).order("batas_padam") : Promise.resolve({ data: [] }),

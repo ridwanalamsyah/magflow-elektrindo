@@ -203,7 +203,7 @@ export async function tugasPagi(db: D1Database) {
   // 4. Pajak/KIR kendaraan habis <= 14 hari.
   const ken = await semua<{ nopol: string; pajak_sampai: string | null; kir_sampai: string | null }>(
     db,
-    "SELECT nopol, pajak_sampai, kir_sampai FROM vehicles WHERE (pajak_sampai IS NOT NULL AND pajak_sampai <= ?) OR (kir_sampai IS NOT NULL AND kir_sampai <= ?)",
+    "SELECT nopol, pajak_sampai, kir_sampai FROM vehicles WHERE arsip = 0 AND ((pajak_sampai IS NOT NULL AND pajak_sampai <= ?) OR (kir_sampai IS NOT NULL AND kir_sampai <= ?))",
     dalam(14),
     dalam(14),
   );

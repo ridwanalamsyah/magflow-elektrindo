@@ -710,7 +710,9 @@ const dana_site: Penangan<"dana_site"> = async (ctx, d) => {
 const permintaan_barang: Penangan<"permintaan_barang"> = async (ctx, d) => {
   const site = await siteSaya(ctx, d.siteId);
   if (!punyaPeran(ctx, ["teknisi", "site_lead", "hse", "pm", "direktur"], site.project_id)) {
-    throw new GalatApi(403, "Anda tidak terlibat di proyek ini.", "tanpa_hak");
+    // Karyawan yang ditugaskan di site ini boleh meminta barang walau perannya belum diisi.
+    const { data: tugas } = await ctx.admin.from("assignments").select("id").eq("employee_id", ctx.pegawai.id).eq("site_id", d.siteId).is("tanggal_selesai", null).limit(1);
+    if (!tugas?.length) throw new GalatApi(403, "Anda tidak terlibat di proyek ini.", "tanpa_hak");
   }
   return buatPermintaan(ctx, { projectId: site.project_id, siteId: site.id, dibutuhkan: d.dibutuhkan ?? null, barang: d.barang, catatan: d.catatan ?? null });
 };

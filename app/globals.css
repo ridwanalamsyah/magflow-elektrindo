@@ -317,7 +317,7 @@ body {
 /* Layar lebar: tombol di kolom aksi sebaris, kepala tabel mengikuti sudut kartu. */
 @media (min-width: 640px) {
   .tabel-tumpuk td[data-label=""]:last-child > .isi-sel { white-space: nowrap; }
-  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel > .flex-wrap { flex-wrap: nowrap; justify-content: flex-end; }
+  .tabel-tumpuk td[data-label=""]:last-child > .isi-sel > .flex-wrap { justify-content: flex-end; }
   .tabel-tumpuk td[data-label=""]:last-child:not(:first-child) { text-align: right; }
   [data-polos] > div > .tabel-tumpuk:first-child,
   [data-polos] > .tabel-tumpuk:first-child { border-radius: calc(var(--radius-kartu) - 1px); }
@@ -822,10 +822,11 @@ body:has(.lembar-latar) .asisten-tombol { display: none; }
 
 /* Tombol baris tabel turun ke baris berikutnya, tidak terpotong di tepi kanan. */
 @media (min-width: 640px) {
-  .tabel-tumpuk .isi-sel > span.inline-flex.flex-wrap { max-width: 19rem; }
+  .tabel-tumpuk .isi-sel > span.inline-flex.flex-wrap { max-width: 24rem; }
 }
 @media (min-width: 640px) and (max-width: 1279px) {
   .tabel-tumpuk .isi-sel > span.inline-flex.flex-wrap { max-width: 10.5rem; }
   .tabel-tumpuk td, .tabel-tumpuk th { padding-left: 10px; padding-right: 10px; }
   .tabel-tumpuk td:first-child, .tabel-tumpuk th:first-child { padding-left: 20px; }
+  .tabel-tumpuk table:has(th:nth-child(8)) :is(td, th):not(:first-child) { padding-left: 6px; padding-right: 6px; }
 }

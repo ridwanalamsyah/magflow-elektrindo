@@ -21,6 +21,8 @@ const STATUS = {
 const TAB = ["aktif", "selesai"] as const;
 const n = (v: unknown) => Number(v ?? 0);
 
+const MUNDUR_DANA: Record<string, string> = { disetujui: "Batalkan persetujuan", ditolak: "Batalkan penolakan", dicairkan: "Batalkan pencairan", selesai: "Buka lagi realisasi" };
+
 export default async function DanaSite({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "finance", "direktur"])) return <TanpaAkses />;
@@ -110,7 +112,8 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
                             </>
                           )}
                           {d.status === "disetujui" && keuangan && <TombolAksi aksi="dana_cairkan" payload={{ id: d.id as string }} label="Tandai sudah cair" varian="utama" tahan />}
-                          {d.status === "menunggu" && d.diajukan_oleh === ctx.pegawai.id && bolehKelola(ctx, "dana", s?.project_id as string | undefined) && <Kelola jenis="dana" id={d.id as string} />}
+                          {keuangan && MUNDUR_DANA[d.status as string] && <TombolAksi aksi="kelola_mundur" payload={{ jenis: "dana", id: d.id as string }} label={MUNDUR_DANA[d.status as string]} tahan />}
+                          {["menunggu", "ditolak", "dibatalkan"].includes(d.status as string) && d.diajukan_oleh === ctx.pegawai.id && bolehKelola(ctx, "dana", s?.project_id as string | undefined) && <Kelola jenis="dana" id={d.id as string} terkunci={d.status !== "menunggu"} />}
                         </div>
                         {d.status === "dicairkan" && keuangan && (
                           <div className="mt-2 max-w-xs">

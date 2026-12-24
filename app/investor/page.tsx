@@ -375,7 +375,7 @@ function Isi({ d, internal, pilih }: { d: DataInvestor; internal: boolean; pilih
                 {t.jawab ? (
                   <div className="mt-3 rounded-daftar bg-latar px-4 py-3">
                     <p className="text-isi whitespace-pre-line text-teks">{t.jawab}</p>
-                    <p className="mt-1 text-label text-samar">Dijawab {t.dijawab ? formatTanggalPendek(t.dijawab) : ""}</p>
+                    <p className="mt-1 text-label text-teks/75">Dijawab {t.dijawab ? formatTanggalPendek(t.dijawab) : ""}</p>
                   </div>
                 ) : (
                   <p className="mt-2 text-label text-peringatan">Menunggu jawaban</p>

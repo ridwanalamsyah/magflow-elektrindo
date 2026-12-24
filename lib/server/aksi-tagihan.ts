@@ -215,13 +215,14 @@ export async function jalankanTagihan(ctx: Konteks, aksi: AksiTagihan, data: unk
     case "termin_hapus": {
       const d = data as D<"termin_hapus">;
       const inv = await ambilInvoice(ctx, d.id);
-      if (inv.status !== "draf" || inv.batal_at) throw new GalatApi(409, "Hanya tagihan draf yang bisa dihapus. Yang sudah terkirim dibatalkan.", "status_tidak_valid");
-      if (inv.kontrak_id) {
+      if (inv.status === "lunas") throw new GalatApi(409, "Tagihan ini sudah lunas. Tekan Batalkan tanda lunas dulu, lalu hapus.", "status_tidak_valid");
+      // Progres sesudahnya dihitung dari tagihan ini; yang sudah dibatalkan tidak ikut dihitung.
+      if (inv.kontrak_id && !inv.batal_at) {
         const { data: sesudah } = await ctx.admin.from("invoices").select("id").eq("kontrak_id", inv.kontrak_id as string).gt("progres_ke", inv.progres_ke as number).limit(1);
         if (sesudah?.length) throw new GalatApi(409, "Ada tagihan progres sesudahnya. Hapus yang terakhir dulu, atau batalkan tagihan ini.", "status_tidak_valid");
       }
       const { data: arsip } = await ctx.admin.from("arsip_dokumen").select("file_url").eq("invoice_id", d.id);
-      const { data: hilang, error } = await ctx.admin.from("invoices").delete().eq("id", d.id).eq("status", "draf").select("id");
+      const { data: hilang, error } = await ctx.admin.from("invoices").delete().eq("id", d.id).eq("status", inv.status as string).select("id");
       if (error) galatDb(error, "Tagihan gagal dihapus.");
       if (!hilang?.length) throw new GalatApi(409, "Tagihan sudah diubah orang lain. Muat ulang halaman.", "sudah_diputuskan");
       const berkas = (arsip ?? []).map((a) => a.file_url as string);
@@ -231,7 +232,8 @@ export async function jalankanTagihan(ctx: Konteks, aksi: AksiTagihan, data: unk
         await ctx.admin.from("kontrak_klien").delete().eq("id", inv.kontrak_id as string);
       }
       if (berkas.length) await ctx.admin.storage.from("fieldops-media").remove([...new Set(berkas)]);
-      await audit(ctx, "TERMIN_HAPUS", { id: d.id, nomor: inv.nomor, nominal: inv.nominal });
+      await audit(ctx, "TERMIN_HAPUS", { id: d.id, nomor: inv.nomor, nominal: inv.nominal, status_lama: inv.batal_at ? "dibatalkan" : inv.status });
+      if (inv.status !== "draf") await kabariKlien(ctx, inv, "Tagihan ditarik", `${inv.nomor} sebesar ${formatRupiah(Number(inv.nominal))} ditarik dan tidak perlu dibayar.`);
       return { id: d.id };
     }
   }

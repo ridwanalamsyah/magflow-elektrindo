@@ -369,7 +369,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                       <Sel kanan>
                         <span className="inline-flex flex-wrap justify-end gap-2">
                           {r.status === "perlu_cek" && <TombolAksi aksi="bank_tandai" payload={{ id: r.id }} label="Sudah dicek" />}
-                          {r.status !== "cocok" && <Kelola jenis="mutasi_bank" id={r.id as string} />}
+                          <Kelola jenis="mutasi_bank" id={r.id as string} terkunci={r.status === "cocok"} />
                         </span>
                       </Sel>
                     </tr>
@@ -409,10 +409,10 @@ async function Opname({ ctx }: { ctx: Awaited<ReturnType<typeof konteksKantor>> 
                   <Lencana nada={o.status === "menunggu" ? "peringatan" : "baik"}>{o.status === "menunggu" ? "Menunggu persetujuan" : o.status === "lunas" ? "Lunas" : "Disetujui"}</Lencana>
                 </Sel>
                 <Sel kanan>
-                  {o.status === "menunggu" && (
+                  {(o.status === "menunggu" || boleh) && (
                     <span className="inline-flex flex-wrap justify-end gap-2">
-                      {punyaGlobal(ctx, ["pm", "direktur"]) && <TombolAksi aksi="subkon_setujui" payload={{ id: o.id }} label="Setujui opname" tahan />}
-                      {boleh && <Kelola jenis="opname" id={o.id as string} />}
+                      {o.status === "menunggu" && punyaGlobal(ctx, ["pm", "direktur"]) && <TombolAksi aksi="subkon_setujui" payload={{ id: o.id }} label="Setujui opname" tahan />}
+                      {boleh && <Kelola jenis="opname" id={o.id as string} terkunci={o.status !== "menunggu"} />}
                     </span>
                   )}
                 </Sel>

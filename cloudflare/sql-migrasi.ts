@@ -138,5 +138,12 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "CREATE TRIGGER IF NOT EXISTS user_roles_guard_upd BEFORE UPDATE ON user_roles FOR EACH ROW WHEN OLD.role = 'direktur' BEGIN SELECT RAISE(ABORT, 'Peran direktur tidak bisa dicabut dari aplikasi'); END;",
       "CREATE TRIGGER IF NOT EXISTS user_roles_guard_del BEFORE DELETE ON user_roles FOR EACH ROW WHEN OLD.role = 'direktur' AND NOT EXISTS (SELECT 1 FROM user_roles r JOIN employees e ON e.id = r.employee_id WHERE r.role = 'direktur' AND r.project_id IS NULL AND e.aktif = 1 AND r.id <> OLD.id) BEGIN SELECT RAISE(ABORT, 'Peran direktur terakhir tidak bisa dicabut.'); END;"
     ]
+  },
+  {
+    "id": "0012_arsip_alat",
+    "sql": [
+      "ALTER TABLE equipment_assets ADD COLUMN arsip INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE vehicles ADD COLUMN arsip INTEGER NOT NULL DEFAULT 0;"
+    ]
   }
 ];

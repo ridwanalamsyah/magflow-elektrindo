@@ -67,7 +67,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
   const namaEmp = new Map((emp ?? []).map((e) => [e.id as string, e]));
   const namaSite = new Map((sites ?? []).map((s) => [s.id as string, s.nama as string]));
   const kompMap = new Map((komp ?? []).map((k) => [k.employee_id as string, k]));
-  const tanpaKomp = (emp ?? []).filter((e) => !kompMap.has(e.id as string));
+  const tanpaKomp = (emp ?? []).filter((e) => !kompMap.has(e.id as string) && e.status_kontrak !== "eksternal");
   const total = (k: string) => (baris ?? []).reduce((x, r) => x + n((r as R)[k]), 0);
   const [stLabel, stNada] = periode ? STATUS[periode.status as keyof typeof STATUS] : (["Belum direkap", "netral"] as const);
   const rg = rentang as { mulai: string; sampai: string } | null;
@@ -464,7 +464,10 @@ async function Kasbon({ kasbon, namaEmp, opsiEmp, saya }: { kasbon: R[]; namaEmp
               <TombolAksi aksi="kasbon_putuskan" payload={{ id: k.id as string, setuju: false }} label="Tolak" varian="bahaya" alasan={{ label: "Alasan ditolak", wajib: true }} kunciAlasan="catatan" />
             </div>
           ) : (
-            <Lencana nada={nd}>{lb}</Lencana>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <Lencana nada={nd}>{lb}</Lencana>
+              {(k.status === "disetujui" || k.status === "ditolak") && <Kelola jenis="kasbon" id={k.id as string} terkunci />}
+            </span>
           )}
         </Sel>
       </tr>

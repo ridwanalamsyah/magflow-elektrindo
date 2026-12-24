@@ -28,7 +28,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
 
   if (tab === "alat") {
     const [{ data: alat }, { data: riwayat }, { data: emp }] = await Promise.all([
-      ctx.sb.from("equipment_assets").select("id, kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").order("kode_aset"),
+      ctx.sb.from("equipment_assets").select("id, kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").eq("arsip", 0).order("kode_aset"),
       ctx.sb.from("equipment_handovers").select("asset_id, employee_id, arah, kondisi, waktu").order("waktu", { ascending: false }),
       ctx.admin.from("employees").select("id, nama"),
     ]);
@@ -112,7 +112,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
   if (tab === "sewa") {
     const [{ data: sewa }, { data: alat }] = await Promise.all([
       ctx.sb.from("equipment_rentals").select("id, asset_id, penyewa, mulai, selesai, tarif_harian, status, equipment_assets(kode_aset, nama)").order("mulai", { ascending: false }),
-      ctx.sb.from("equipment_assets").select("id, kode_aset, nama, status").eq("status", "tersedia").order("kode_aset"),
+      ctx.sb.from("equipment_assets").select("id, kode_aset, nama, status").eq("status", "tersedia").eq("arsip", 0).order("kode_aset"),
     ]);
     return (
       <>
@@ -149,10 +149,10 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                           <Lencana nada={lewat ? "bahaya" : s.status === "aktif" ? "aksen" : "baik"}>{lewat ? "Lewat jadwal kembali" : s.status === "aktif" ? "Disewa" : "Kembali"}</Lencana>
                         </Sel>
                         <Sel kanan>
-                          {s.status === "aktif" && kelolaSewa && (
+                          {kelolaSewa && (
                             <span className="inline-flex flex-wrap justify-end gap-2">
-                              <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />
-                              <Kelola jenis="sewa" id={s.id as string} />
+                              {s.status === "aktif" && <TombolAksi aksi="sewa_kembali" payload={{ id: s.id }} label="Sudah kembali" />}
+                              <Kelola jenis="sewa" id={s.id as string} terkunci={s.status === "kembali"} />
                             </span>
                           )}
                         </Sel>

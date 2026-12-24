@@ -44,4 +44,6 @@ export interface DataKelola {
   kunciUbah: string | null;
   kunciHapus: string | null;
   bisaHapus: boolean;
+  /** Tulisan tombol untuk mengembalikan status satu tahap; null bila tidak ada atau tidak berhak. */
+  mundur: string | null;
 }

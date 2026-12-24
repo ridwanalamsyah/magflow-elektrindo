@@ -24,6 +24,7 @@ const PERUBAHAN: Record<string, string> = {
   TOTP_CADANGAN_BARU: "Kode cadangan dibuat ulang",
   PULIHKAN_DATABASE: "Data dipulihkan dari cadangan",
   UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
+  ADMIN_BUAT: "Akun admin dibuat",
   DIREKTUR_GANTI: "Direktur ditetapkan",
   GANTI_SANDI_SENDIRI: "Kata sandi diganti sendiri",
   TERBIT_SANDI_APLIKASI: "Kata sandi baru diterbitkan",
@@ -213,6 +214,24 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
               ]}
             />
           </Bagian>
+
+          {tab === "karyawan" && direktur && (
+            <Bagian judul="Buat akun admin" keterangan="Akun pengelola terpisah dengan akses penuh seperti direktur. Tidak masuk daftar gaji. Saat pertama masuk, pemiliknya diminta memasang kode dua langkah.">
+              <FormAksi
+                aksi="admin_buat"
+                bisaTutup="Buat akun admin"
+                tombol="Tahan untuk membuat akun"
+                tahan
+                berhasil="Akun admin dibuat. Sudah bisa dipakai masuk."
+                isian={[
+                  { nama: "nama", label: "Nama", wajib: true, bawaan: "Admin Magflow" },
+                  { nama: "email", label: "Email untuk masuk", tipe: "email", wajib: true, petunjuk: "Belum dipakai akun lain di sini." },
+                  { nama: "noHp", label: "Nomor HP", tipe: "hp", wajib: true },
+                  { nama: "sandi", label: "Kata sandi", wajib: true, petunjuk: "Minimal 10 karakter, berisi huruf dan angka. Catat, karena tidak ditampilkan lagi." },
+                ]}
+              />
+            </Bagian>
+          )}
 
           {tab === "karyawan" && direktur && (
             <Bagian judul="Ganti atau tambah direktur" keterangan="Direktur adalah admin: bisa membuka semua menu, menyetujui semua pengajuan, dan mengubah semua akun, tanpa lewat HR.">

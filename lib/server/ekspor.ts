@@ -517,7 +517,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     peran: ["pm", "finance", "hse", "direktur"],
     async muat(ctx) {
       const [{ data: ken }, { data: log }, nama] = await Promise.all([
-        ctx.sb.from("vehicles").select("id, nopol, nama, pajak_sampai, kir_sampai, km, servis_km, status").order("nopol"),
+        ctx.sb.from("vehicles").select("id, nopol, nama, pajak_sampai, kir_sampai, km, servis_km, status").eq("arsip", 0).order("nopol"),
         ctx.sb.from("vehicle_logs").select("vehicle_id, employee_id, tanggal, tujuan, km_awal, km_akhir, bbm_rp, projects(kode)").order("tanggal", { ascending: false }),
         namaPegawai(ctx),
       ]);
@@ -1025,7 +1025,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     peran: ["pm", "finance", "hse", "direktur"],
     async muat(ctx) {
       const [{ data: alat }, { data: sewa }, { data: sj }, nama] = await Promise.all([
-        ctx.sb.from("equipment_assets").select("kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").order("kode_aset"),
+        ctx.sb.from("equipment_assets").select("kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").eq("arsip", 0).order("kode_aset"),
         ctx.sb.from("equipment_rentals").select("penyewa, mulai, selesai, tarif_harian, status, equipment_assets(kode_aset, nama)").order("mulai", { ascending: false }),
         ctx.sb.from("delivery_notes").select("nomor, tujuan, isi, status, created_at").order("created_at", { ascending: false }),
         namaPegawai(ctx),

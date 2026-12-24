@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, punyaPeranGlobal, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
-import { bacaKelola, buatKelola, cabutIzinKerja, hapusKelola, ubahKelola } from "@/lib/server/kelola-data";
+import { bacaKelola, buatKelola, cabutIzinKerja, hapusKelola, mundurKelola, ubahKelola } from "@/lib/server/kelola-data";
 import { bulanRomawi } from "@/lib/tagihan";
 
 /**
@@ -28,6 +28,7 @@ export const SKEMA_LANJUTAN = {
   kelola_buat: z.object({ jenis: jenisKelola, nilai: nilaiKelola }),
   kelola_ubah: z.object({ jenis: jenisKelola, id: uuid, nilai: nilaiKelola }),
   kelola_hapus: z.object({ jenis: jenisKelola, id: uuid }),
+  kelola_mundur: z.object({ jenis: jenisKelola, id: uuid }),
   galat_selesai: z.object({ kunci: z.string().regex(/^[0-9a-f]{24}$/) }),
   izin_kerja_cabut: z.object({ id: uuid, alasan: teks(300) }),
   // Proyek: jadwal
@@ -178,6 +179,10 @@ export async function jalankanLanjutan(ctx: Konteks, aksi: AksiLanjutan, data: u
     case "kelola_hapus": {
       const d = data as D<"kelola_hapus">;
       return hapusKelola(ctx, d.jenis, d.id);
+    }
+    case "kelola_mundur": {
+      const d = data as D<"kelola_mundur">;
+      return mundurKelola(ctx, d.jenis, d.id);
     }
     case "izin_kerja_cabut": {
       const d = data as D<"izin_kerja_cabut">;

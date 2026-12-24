@@ -28,6 +28,11 @@ export function Kelola({ jenis, id, label, utama = false, tetap, kembali, terkun
           {label ?? "Ubah"}
         </button>
       )}
+      {terkunci && (
+        <button type="button" onClick={() => setBuka("isi")} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label whitespace-nowrap">
+          Koreksi
+        </button>
+      )}
       {adaHapus && (
         <button type="button" onClick={() => setBuka("hapus")} aria-label="Hapus" title="Hapus" className={`tombol tombol-kedua !min-h-9 !px-2.5 ${terkunci ? "text-samar" : "text-bahaya"}`}>
           <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -88,6 +93,7 @@ function Lembar({ jenis, id, tetap, kembali, hapus, tutup }: { jenis: JenisKelol
 
   const sebutan = data?.sebutan ?? "";
   const bisaIsi = !hapus && data && !data.kunciUbah && data.isian.length > 0;
+  const terkunciTanpaJalan = !hapus && data && data.kunciUbah && !data.mundur;
   return (
     <div role="dialog" aria-modal="true" aria-label={id ? `Kelola ${sebutan}` : sebutan} className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={tutup}>
       <form
@@ -120,6 +126,15 @@ function Lembar({ jenis, id, tetap, kembali, hapus, tutup }: { jenis: JenisKelol
               ))}
             </div>
           )}
+          {id && data?.mundur && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-latar px-4 py-3">
+              <p className="min-w-0 flex-1 basis-48 text-label text-teks-2">Salah tekan? Statusnya bisa mundur satu tahap.</p>
+              <button type="button" disabled={sibuk} onClick={() => void jalankan("kelola_mundur", { jenis, id }, "Status dikembalikan")} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                {data.mundur}
+              </button>
+            </div>
+          )}
+          {terkunciTanpaJalan && <p className="text-label text-teks-2">Peran Anda tidak bisa mengembalikan status data ini. Minta direktur atau penanggung jawabnya.</p>}
           {hapus && data && !data.bisaHapus && <p className="text-label text-teks-2">Peran Anda tidak bisa menghapus data ini. Minta direktur atau penanggung jawabnya.</p>}
           {id && data?.bisaHapus && (
             <div className={bisaIsi ? "border-t border-garis pt-4" : ""}>

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { bacaKonteks, GalatApi, tangani, wajibInternal } from "@/lib/server/konteks";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
+import { jalankanAgen } from "@/lib/server/asisten-agen";
+import { daftarTindakan } from "@/lib/server/asisten-aksi";
 import { INSTRUKSI_ASISTEN, muatKonteksAsisten } from "@/lib/server/asisten";
 
 export const dynamic = "force-dynamic";
@@ -15,18 +17,12 @@ const PESAN = z.object({
     .refine((p) => p[0].role === "user" && p[p.length - 1].role === "user", "Percakapan harus diawali dan diakhiri pesan Anda."),
 });
 
-/** Model cepat tanpa beban thinking berlebih; bisa diganti lewat variabel GEMINI_MODEL. */
-const MODEL_BAWAAN = "gemini-2.5-flash";
-
-interface JawabanGemini {
-  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
-  promptFeedback?: { blockReason?: string };
-  error?: { code?: number; status?: string; message?: string };
-}
+/** Bisa diganti lewat variabel GEMINI_MODEL tanpa mengubah kode. */
+const MODEL_BAWAAN = "gemini-3.8-flash";
 
 /**
- * POST /api/kantor/asisten — tanya jawab dengan Asisten AI (Google Gemini) memakai ringkasan data
- * yang boleh dilihat pengguna. Riwayat dikirim ulang oleh klien; server tidak menyimpan percakapan.
+ * POST /api/kantor/asisten — tanya jawab dan perintah ke Asisten AI (Google Gemini) memakai data yang boleh
+ * dilihat pengguna. Tindakan hanya disiapkan; penyimpanannya menunggu pengguna menekan Jalankan. Riwayat dikirim ulang oleh klien; server tidak menyimpan percakapan.
  */
 export const POST = tangani(async (req: Request) => {
   const ctx = await bacaKonteks(req);
@@ -41,52 +37,21 @@ export const POST = tangani(async (req: Request) => {
   const rawModel = vars.GEMINI_MODEL ?? process.env.GEMINI_MODEL ?? "";
   const model = /^[\w.-]+$/.test(rawModel) ? rawModel : MODEL_BAWAAN;
 
-  if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 30)))
+  if (!(await cekBatasLajuPersisten(`asisten:${ctx.pegawai.id}`, 60)))
     throw new GalatApi(429, "Terlalu banyak pertanyaan dalam 10 menit. Coba lagi sebentar lagi.", "batas_laju");
 
   // Batas harian: biaya AI tidak bisa membengkak walau satu akun disalahgunakan.
-  if (!(await cekBatasLajuPersisten(`asisten-hari:${ctx.pegawai.id}`, 150, 24 * 60 * 60_000)))
+  if (!(await cekBatasLajuPersisten(`asisten-hari:${ctx.pegawai.id}`, 300, 24 * 60 * 60_000)))
     throw new GalatApi(429, "Batas pertanyaan hari ini sudah tercapai. Coba lagi besok.", "batas_laju");
 
   const data = await muatKonteksAsisten(ctx);
-
-  let res: Response;
-  try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": kunci },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${INSTRUKSI_ASISTEN}\n\n# Data perusahaan saat ini\n${data}` }] },
-        contents: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-        generationConfig: {
-          maxOutputTokens: 1536,
-          temperature: 0.4,
-          ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-        },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-  } catch {
-    throw new GalatApi(504, "Asisten AI tidak merespons. Coba lagi sebentar lagi.", "ai_waktu_habis");
-  }
-
-  const isi = (await res.json().catch(() => null)) as JawabanGemini | null;
-  if (!res.ok) {
-    const status = isi?.error?.status ?? "";
-    if (res.status === 429) throw new GalatApi(429, "Kuota Asisten AI sedang habis. Coba lagi beberapa menit lagi.", "ai_sibuk");
-    if (res.status === 403 || /api[_ ]key|permission/i.test(`${status} ${isi?.error?.message ?? ""}`))
-      throw new GalatApi(503, "Kunci Asisten AI tidak valid. Hubungi direktur.", "ai_kunci");
-    if (res.status === 404) throw new GalatApi(503, "Model Asisten AI tidak ditemukan. Periksa GEMINI_MODEL.", "ai_model");
-    throw new GalatApi(502, "Asisten AI sedang bermasalah. Coba lagi sebentar lagi.", "ai_galat");
-  }
-
-  const kandidat = isi?.candidates?.[0];
-  if (isi?.promptFeedback?.blockReason || kandidat?.finishReason === "SAFETY" || kandidat?.finishReason === "PROHIBITED_CONTENT")
-    return NextResponse.json({ ok: true, jawaban: "Maaf, permintaan ini tidak bisa saya bantu. Coba ubah pertanyaannya." });
-  const jawaban = (kandidat?.content?.parts ?? [])
-    .filter((b) => !b.thought && b.text)
-    .map((b) => b.text)
-    .join("")
-    .trim();
-  return NextResponse.json({ ok: true, jawaban: jawaban || "Maaf, belum ada jawaban. Coba tanyakan lagi." });
+  const hasil = await jalankanAgen(ctx, {
+    // Alamat lain hanya bila perusahaan memakai gerbang AI sendiri.
+    alamat: (vars.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com").replace(/\/+$/, ""),
+    kunci,
+    model,
+    instruksi: `${INSTRUKSI_ASISTEN}\n\n# Tindakan yang bisa diusulkan (tanda ? = tidak wajib)\n${daftarTindakan(ctx)}\n\n# Ringkasan data perusahaan saat ini\n${data}`,
+    isi: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] })),
+  });
+  return NextResponse.json({ ok: true, ...hasil });
 });

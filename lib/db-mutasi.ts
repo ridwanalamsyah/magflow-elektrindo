@@ -14,6 +14,7 @@ export interface HasilMutasiDb<T = Record<string, unknown>> {
 export async function kirimMutasiDb<T = Record<string, unknown>>(
   aksi: string,
   payload: Record<string, unknown> = {},
+  lewat?: "asisten",
 ): Promise<HasilMutasiDb<T>> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return { ok: false, status: 0, galat: "Tidak ada koneksi internet. Coba lagi setelah tersambung." };
@@ -22,7 +23,7 @@ export async function kirimMutasiDb<T = Record<string, unknown>>(
     const res = await fetch("/api/db/mutasi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ aksi, payload }),
+      body: JSON.stringify({ aksi, payload, lewat }),
     });
     const json = (await res.json().catch(() => ({}))) as T & { ok?: boolean; galat?: string };
     return {

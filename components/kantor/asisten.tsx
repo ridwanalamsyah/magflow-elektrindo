@@ -1,8 +1,76 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { kirimMutasiDb } from "@/lib/db-mutasi";
 
-type Pesan = { role: "user" | "assistant"; content: string };
+interface Tindakan {
+  aksi: string;
+  payload: Record<string, unknown>;
+  judul: string;
+  rincian: { label: string; nilai: string }[];
+  peka: boolean;
+  halaman: string;
+  status?: "jalan" | "berhasil" | "gagal" | "batal";
+  hasil?: string;
+}
+type Pesan = {
+  role: "user" | "assistant";
+  content: string;
+  tindakan?: Tindakan[];
+  tautan?: { href: string; label: string }[];
+  /** Laporan hasil tindakan untuk asisten; tidak ditampilkan karena kartunya sudah menunjukkan hasilnya. */
+  laporan?: boolean;
+};
+
+/** Kartu rencana tindakan. Isinya disusun server dari data yang benar-benar akan disimpan. */
+function KartuTindakan({ t, kunci, jalankan, batal }: { t: Tindakan; kunci: boolean; jalankan: () => void; batal: () => void }) {
+  return (
+    <div className="mt-2.5 rounded-xl border border-garis bg-kartu px-3.5 py-3 text-label">
+      <p className="font-semibold text-teks">{t.judul}</p>
+      <dl className="mt-2 space-y-1.5">
+        {t.rincian.map((r, i) => (
+          <div key={i} className="grid grid-cols-[104px_1fr] gap-2">
+            <dt className="text-samar">{r.label}</dt>
+            <dd className="min-w-0 break-words whitespace-pre-wrap text-teks">{r.nilai}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3" aria-live="polite">
+        {t.status === "berhasil" ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium text-baik">
+            Berhasil dijalankan
+            <Link prefetch={false} href={t.halaman} className="font-medium text-aksen hover:underline">
+              Lihat hasilnya
+            </Link>
+          </p>
+        ) : t.status === "batal" ? (
+          <p className="text-samar">Tidak dijalankan</p>
+        ) : (
+          <>
+            {t.status === "gagal" && <p className="mb-2 text-bahaya">{t.hasil}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={kunci} onClick={jalankan} className={`tombol !min-h-9 !px-3.5 text-label ${t.peka ? "border border-bahaya/30 bg-kartu text-bahaya hover:bg-[#FDECEC]" : "tombol-utama"}`}>
+                {t.status === "jalan" ? "Menjalankan…" : t.status === "gagal" ? "Coba lagi" : "Jalankan"}
+              </button>
+              <button type="button" disabled={kunci} onClick={batal} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                Jangan
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const KATA_STATUS = { berhasil: "berhasil", gagal: "gagal", batal: "dibatalkan pengguna", jalan: "belum dijalankan" } as const;
+/** Isi pesan untuk server, termasuk tindakan yang pernah disiapkan dan nasibnya. */
+function keTeks(p: Pesan): string {
+  const t = (p.tindakan ?? []).map((x) => `[Tindakan disiapkan: ${x.aksi} ${JSON.stringify(x.payload).slice(0, 900)} · ${x.status ? KATA_STATUS[x.status] : "belum dijalankan"}]`);
+  return [p.content, ...t].join("\n").slice(0, 6000);
+}
 
 /** Tampilkan teks jawaban: paragraf, daftar berpoin, dan **tebal** sederhana (tanpa HTML mentah). */
 function Teks({ isi }: { isi: string }) {
@@ -35,7 +103,7 @@ function Teks({ isi }: { isi: string }) {
 function riwayatTerakhir(p: Pesan[]) {
   let r = p.slice(-20);
   while (r.length > 1 && r[0].role !== "user") r = r.slice(1);
-  return r;
+  return r.map((m) => ({ role: m.role, content: keTeks(m) }));
 }
 
 const KUNCI_SIMPAN = "magflow-asisten";
@@ -43,11 +111,13 @@ const IKON = "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 
 
 /** Asisten AI kecil yang mengambang di pojok kanan bawah semua halaman Panel Kantor. */
 export function AsistenMengambang({ nama, saran }: { nama: string; saran: string[] }) {
+  const router = useRouter();
   const [buka, setBuka] = useState(false);
   const [pesan, setPesan] = useState<Pesan[]>([]);
   const [isian, setIsian] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
+  const [berjalan, setBerjalan] = useState(false);
   const [sembunyi, setSembunyi] = useState(false);
   const bawahRef = useRef<HTMLDivElement>(null);
   const isianRef = useRef<HTMLTextAreaElement>(null);
@@ -76,7 +146,13 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   useEffect(() => {
     try {
       const s = sessionStorage.getItem(KUNCI_SIMPAN);
-      if (s) setPesan(JSON.parse(s) as Pesan[]);
+      if (!s) return;
+      // Tindakan yang terputus saat halaman dimuat ulang tidak diketahui hasilnya, jadi tidak boleh langsung diulang.
+      const lama = (JSON.parse(s) as Pesan[]).map((p) => ({
+        ...p,
+        tindakan: p.tindakan?.map((t) => (t.status === "jalan" ? { ...t, status: "gagal" as const, hasil: "Halaman dimuat ulang saat tindakan berjalan. Periksa dulu apakah datanya sudah tersimpan." } : t)),
+      }));
+      setPesan(lama);
     } catch {}
   }, []);
   useEffect(() => {
@@ -98,12 +174,8 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
     bawahRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [pesan, sibuk]);
 
-  async function kirim(teks: string) {
-    const t = teks.trim();
-    if (!t || sibuk) return;
-    const baru: Pesan[] = [...pesan, { role: "user", content: t }];
+  async function tanya(baru: Pesan[], gagal: () => void) {
     setPesan(baru);
-    setIsian("");
     setGalat("");
     setSibuk(true);
     try {
@@ -112,16 +184,50 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ pesan: riwayatTerakhir(baru) }),
       });
-      const d = (await r.json().catch(() => null)) as { jawaban?: string; galat?: string } | null;
+      const d = (await r.json().catch(() => null)) as { jawaban?: string; tindakan?: Tindakan[]; tautan?: Pesan["tautan"]; galat?: string } | null;
       if (!r.ok || !d?.jawaban) throw new Error(d?.galat ?? "Asisten AI tidak menjawab. Coba lagi.");
-      setPesan([...baru, { role: "assistant", content: d.jawaban }]);
+      setPesan([...baru, { role: "assistant", content: d.jawaban, tindakan: d.tindakan, tautan: d.tautan }]);
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Asisten AI tidak menjawab. Coba lagi.");
-      setPesan(pesan);
-      setIsian(t);
+      gagal();
     } finally {
       setSibuk(false);
     }
+  }
+
+  async function kirim(teks: string) {
+    const t = teks.trim();
+    if (!t || sibuk || berjalan) return;
+    const semula = pesan;
+    setIsian("");
+    await tanya([...pesan, { role: "user", content: t }], () => {
+      setPesan(semula);
+      setIsian(t);
+    });
+  }
+
+  const ganti = (p: Pesan[], i: number, j: number, isi: Partial<Tindakan>) => p.map((m, a) => (a === i ? { ...m, tindakan: m.tindakan?.map((t, b) => (b === j ? { ...t, ...isi } : t)) } : m));
+
+  /** Menjalankan tindakan yang disetujui satu per satu, lalu melaporkan hasilnya supaya asisten bisa melanjutkan. */
+  async function jalankan(i: number, daftar: number[]) {
+    if (sibuk || berjalan) return;
+    setBerjalan(true);
+    let kini = pesan;
+    const catatan: string[] = [];
+    for (const j of daftar) {
+      const t = kini[i].tindakan![j];
+      setPesan((kini = ganti(kini, i, j, { status: "jalan", hasil: undefined })));
+      const h = await kirimMutasiDb<{ id?: string; nomor?: string }>(t.aksi, t.payload, "asisten");
+      setPesan((kini = ganti(kini, i, j, h.ok ? { status: "berhasil" } : { status: "gagal", hasil: h.galat ?? "Tindakan gagal. Coba lagi." })));
+      catatan.push(h.ok ? `berhasil: ${t.judul}${h.data?.id ? `, id ${h.data.id}` : ""}${h.data?.nomor ? `, nomor ${h.data.nomor}` : ""}` : `gagal: ${t.judul}, ${h.galat ?? "tanpa keterangan"}`);
+      if (!h.ok) break;
+    }
+    setBerjalan(false);
+    router.refresh();
+    const sisa = kini[i].tindakan!.some((t) => !t.status);
+    // Lanjut otomatis hanya bila tidak ada kartu lain yang menunggu keputusan pada pesan terakhir.
+    if (sisa || i !== kini.length - 1) return;
+    await tanya([...kini, { role: "user", content: `[Hasil tindakan] ${catatan.join("; ")}. Lanjutkan bila masih ada langkah dari permintaan saya. Bila sudah selesai, cukup tutup dengan satu kalimat.`, laporan: true }], () => setPesan(kini));
   }
 
   return (
@@ -130,7 +236,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
         <section
           role="dialog"
           aria-label="Asisten AI"
-          className="asisten-panel fixed right-3 bottom-[calc(150px+env(safe-area-inset-bottom))] left-3 z-50 flex max-h-[min(600px,calc(100dvh-180px))] flex-col overflow-hidden rounded-2xl border border-garis bg-kartu shadow-[0_24px_60px_-20px_rgba(10,20,40,0.45)] sm:left-auto sm:w-[380px] md:right-6 md:bottom-24"
+          className="asisten-panel fixed right-3 bottom-[calc(150px+env(safe-area-inset-bottom))] left-3 z-50 flex max-h-[min(680px,calc(100dvh-180px))] flex-col overflow-hidden rounded-2xl border border-garis bg-kartu shadow-[0_24px_60px_-20px_rgba(10,20,40,0.45)] sm:left-auto sm:w-[430px] md:right-6 md:bottom-24"
         >
           <header className="flex items-center gap-3 border-b border-garis px-4 py-3">
             <span className="asisten-lencana grid size-8 place-items-center rounded-xl text-white" aria-hidden>
@@ -140,7 +246,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-label font-semibold text-teks">Asisten AI</p>
-              <p className="truncate text-[11px] text-samar">Hanya melihat data yang boleh Anda lihat</p>
+              <p className="truncate text-[11px] text-samar">Tidak ada yang tersimpan sebelum Anda tekan Jalankan</p>
             </div>
             {pesan.length > 0 && (
               <button type="button" onClick={() => { setPesan([]); setGalat(""); }} className="rounded-lg px-2 py-1 text-[12px] text-samar hover:bg-latar hover:text-teks">
@@ -158,7 +264,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             {pesan.length === 0 && (
               <div className="py-2">
                 <p className="text-isi font-semibold text-teks">Halo {nama}, ada yang bisa dibantu?</p>
-                <p className="mt-0.5 text-label text-teks-2">Tanya kondisi proyek, tagihan, K3, atau minta draf tulisan.</p>
+                <p className="mt-0.5 text-label text-teks-2">Tanya data, atau beri perintah seperti membuat invoice, mencatat hutang, dan memutuskan pengajuan.</p>
                 <div className="mt-4 grid gap-2">
                   {saran.map((s) => (
                     <button
@@ -174,13 +280,37 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
               </div>
             )}
             {pesan.map((m, i) =>
-              m.role === "user" ? (
+              m.laporan ? null : m.role === "user" ? (
                 <div key={i} className="flex justify-end">
                   <div className="max-w-[88%] rounded-2xl rounded-br-md bg-aksen px-3.5 py-2 text-label whitespace-pre-wrap text-white">{m.content}</div>
                 </div>
               ) : (
-                <div key={i} className="max-w-[94%] rounded-2xl rounded-tl-md bg-latar px-3.5 py-2.5 text-label text-teks">
-                  <Teks isi={m.content} />
+                <div key={i} className={m.tindakan?.length ? "" : "max-w-[94%]"}>
+                  <div className="rounded-2xl rounded-tl-md bg-latar px-3.5 py-2.5 text-label text-teks">
+                    <Teks isi={m.content} />
+                  </div>
+                  {m.tindakan?.map((t, j) => (
+                    <KartuTindakan key={j} t={t} kunci={sibuk || berjalan} jalankan={() => jalankan(i, [j])} batal={() => setPesan(ganti(pesan, i, j, { status: "batal" }))} />
+                  ))}
+                  {(m.tindakan?.filter((t) => !t.status).length ?? 0) > 1 && !m.tindakan!.some((t) => t.peka && !t.status) && (
+                    <button
+                      type="button"
+                      disabled={sibuk || berjalan}
+                      onClick={() => jalankan(i, m.tindakan!.flatMap((t, j) => (t.status ? [] : [j])))}
+                      className="tombol tombol-kedua mt-2.5 !min-h-9 !px-3.5 text-label"
+                    >
+                      Jalankan semua
+                    </button>
+                  )}
+                  {(m.tautan?.length ?? 0) > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {m.tautan!.map((t) => (
+                        <Link key={t.href} prefetch={false} href={t.href} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                          {t.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ),
             )}
@@ -189,7 +319,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
                 <span className="asisten-lencana grid size-6 place-items-center rounded-lg" aria-hidden>
                   <span className="asisten-titik" />
                 </span>
-                Menyiapkan jawaban…
+                Sedang mengerjakan…
               </div>
             )}
             <div ref={bawahRef} />
@@ -209,7 +339,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             )}
             <div className="flex items-end gap-2">
               <label className="flex-1">
-                <span className="sr-only">Pertanyaan</span>
+                <span className="sr-only">Pertanyaan atau perintah</span>
                 <textarea
                   ref={isianRef}
                   value={isian}
@@ -222,13 +352,13 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
                   }}
                   rows={1}
                   maxLength={6000}
-                  placeholder="Tulis pertanyaan…"
+                  placeholder="Tanya atau beri perintah…"
                   className="max-h-28 min-h-[42px] w-full resize-none rounded-xl border border-garis bg-latar px-3 py-2.5 text-label text-teks placeholder:text-samar focus:border-aksen focus:bg-kartu focus:outline-none"
                 />
               </label>
               <button
                 type="submit"
-                disabled={sibuk || !isian.trim()}
+                disabled={sibuk || berjalan || !isian.trim()}
                 aria-label="Kirim"
                 className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-aksen text-white transition-opacity disabled:opacity-40"
               >

@@ -28,11 +28,15 @@ interface Aturan {
   kunciHapus?: (r: Baris) => string | null;
   /** Data lain yang masih memakai baris ini. */
   dipakai?: { tabel: string; kolom: string; pesan: string }[];
+  /** Bila sudah punya riwayat di tabel ini, barisnya disembunyikan (kolom arsip) dan kodenya dilepas, bukan dihapus. */
+  arsip?: { kode: string; riwayat: [string, string][] };
   /** Kunci yang bergantung pada data lain; berlaku untuk mengubah dan menghapus. */
   kunciData?: (ctx: Konteks, r: Baris) => Promise<string | null>;
   sebelumBuat?: (ctx: Konteks, n: Baris) => Promise<Baris>;
   sesudahBuat?: (ctx: Konteks, id: string, n: Baris, projectId: string | null) => Promise<void>;
   sebelumUbah?: (ctx: Konteks, n: Baris, lama: Baris) => Promise<Baris> | Baris;
+  /** Melepas kaitan dari data lain sebelum barisnya dihapus. */
+  sebelumHapus?: (ctx: Konteks, lama: Baris) => Promise<void>;
   sesudahHapus?: (ctx: Konteks, lama: Baris) => Promise<void>;
   /** Boleh dibuat lewat mekanisme ini (selain itu punya form sendiri). */
   /** Hanya orang di kolom ini yang boleh mengubah atau menghapus (pengaju dana). */
@@ -55,6 +59,12 @@ const SITE: IsianKelola = { nama: "site_id", label: "Site", tipe: "pilih", sumbe
 const PROYEK: IsianKelola = { nama: "project_id", label: "Proyek", tipe: "pilih", sumber: "proyek", wajib: true };
 
 const status = (r: Baris) => String(r.status ?? "");
+/** Permintaan barang kembali siap dipesan setelah PO-nya dihapus. */
+async function lepasPo(ctx: Konteks, po: Baris) {
+  const { data } = await ctx.admin.from("material_requests").update({ status: "disetujui", po_id: null }).eq("po_id", po.id).select("id");
+  for (const m of data ?? []) await ctx.admin.from("vendor_quotes").update({ dipilih: false }).eq("request_id", m.id);
+}
+
 const selain = (boleh: string[], pesan: string) => (r: Baris) => (boleh.includes(status(r)) ? null : pesan);
 
 /** Bukti K3 hanya boleh dihapus pada 24 jam pertama (salah catat); setelah itu menjadi arsip. */
@@ -109,9 +119,9 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "kronologi", label: "Kronologi", tipe: "panjang", wajib: true, maks: 3000 },
       { nama: "tindakan_diambil", label: "Tindakan yang sudah diambil", tipe: "panjang", maks: 3000 },
     ],
-    kunciUbah: (r) => (status(r) === "ditutup" ? "Insiden sudah ditutup. Laporannya menjadi arsip." : null),
+    kunciUbah: (r) => (status(r) === "ditutup" ? "Insiden sudah ditutup. Buka lagi dulu bila perlu dikoreksi." : null),
     kunciHapus: (r) =>
-      status(r) === "ditutup" ? "Insiden sudah ditutup. Laporannya menjadi arsip." : r.cedera ? "Insiden dengan cedera wajib disimpan untuk pelaporan ke Disnaker." : null,
+      status(r) === "ditutup" ? "Insiden sudah ditutup. Buka lagi dulu bila perlu dikoreksi." : r.cedera ? "Insiden dengan cedera wajib disimpan untuk pelaporan ke Disnaker." : null,
     sebelumBuat: async (ctx, n) => ({ ...n, pelapor_id: ctx.pegawai.id, foto_url: [], status: "dilaporkan" }),
     sesudahBuat: async (ctx, _id, n, pid) => {
       const ke = await penerimaProyek(ctx.admin, pid, ["hse", "pm"]);
@@ -221,8 +231,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "batas_waktu", label: "Batas perbaikan", tipe: "tanggal", wajib: true },
       { nama: "akar_masalah", label: "Akar masalah", tipe: "panjang" },
     ],
-    kunciUbah: selain(["terbuka"], "Temuan ini sudah ditutup."),
-    kunciHapus: selain(["terbuka"], "Temuan ini sudah ditutup."),
+    kunciUbah: selain(["terbuka"], "Temuan ini sudah ditutup. Buka lagi dulu."),
+    kunciHapus: selain(["terbuka"], "Temuan ini sudah ditutup. Buka lagi dulu."),
     sebelumBuat: async (ctx, n) => ({ ...n, status: "terbuka", nomor: await nomor(ctx, ({ ncr: "NCR", punch_list: "PL", rfi: "RFI", pengajuan: "SUB", hambatan: "HB" } as Record<string, string>)[String(n.kategori)]) }),
   },
   itp: {
@@ -239,7 +249,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "kriteria", label: "Kriteria lulus", wajib: true, lebar: "penuh" },
     ],
     kunciUbah: selain(["belum", "menunggu_saksi"], "Butir ini sudah dinilai."),
-    kunciHapus: selain(["belum"], "Saksi sudah dijadwalkan atau butir sudah dinilai."),
+    kunciHapus: selain(["belum"], "saksi sudah dijadwalkan atau butir sudah dinilai. Kembalikan dulu."),
   },
   bast: {
     tabel: "bast_handovers",
@@ -299,8 +309,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "estimasi_nilai", label: "Estimasi nilai (Rp)", tipe: "rupiah" },
       { nama: "ringkasan", label: "Ringkasan kebutuhan", tipe: "panjang", wajib: true },
     ],
-    kunciHapus: (r) => (r.quotation_id ? "Prospek ini sudah punya penawaran." : null),
-    dipakai: [{ tabel: "quotations", kolom: "prospect_id", pesan: "Prospek ini sudah punya penawaran." }],
+    kunciHapus: (r) => (r.quotation_id ? "prospek ini sudah punya penawaran. Hapus penawarannya dulu." : null),
+    dipakai: [{ tabel: "quotations", kolom: "prospect_id", pesan: "prospek ini sudah punya penawaran. Hapus penawarannya dulu." }],
     sebelumUbah: (_c, n) => ({ ...n, no_hp: nomorHp(n.no_hp), email: n.email ? String(n.email).toLowerCase() : null }),
   },
   penawaran: {
@@ -314,8 +324,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "subtotal", label: "Nilai sebelum PPN (Rp)", tipe: "rupiah", wajib: true, min: 1 },
       { nama: "hpp", label: "Perkiraan HPP (Rp)", tipe: "rupiah", wajib: true, petunjuk: "PPN dan margin dihitung ulang otomatis" },
     ],
-    kunciUbah: selain(["draf", "menunggu_direktur"], "Penawaran sudah dikirim ke klien. Buat penawaran baru untuk revisi."),
-    kunciHapus: selain(["draf", "menunggu_direktur"], "Penawaran sudah dikirim ke klien dan disimpan sebagai arsip."),
+    kunciUbah: selain(["draf", "menunggu_direktur"], "Penawaran sudah dikirim ke klien. Tarik kembali dulu bila perlu direvisi."),
+    kunciHapus: selain(["draf", "menunggu_direktur"], "penawaran sudah dikirim ke klien. Tarik kembali dulu."),
     sebelumUbah: (_c, n) => {
       const sub = Number(n.subtotal);
       const hpp = Number(n.hpp);
@@ -324,8 +334,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       const margin = Number((((sub - hpp) / sub) * 100).toFixed(2));
       return { ...n, ppn, total: sub + ppn, margin_persen: margin, status: margin < 15 || sub + ppn > 1_000_000_000 ? "menunggu_direktur" : "draf" };
     },
-    sesudahHapus: async (ctx, r) => {
-      if (r.prospect_id) await ctx.admin.from("prospects").update({ status: "dihubungi" }).eq("id", r.prospect_id);
+    sebelumHapus: async (ctx, r) => {
+      await ctx.admin.from("prospects").update({ status: "dihubungi", quotation_id: null }).eq("quotation_id", r.id);
     },
   },
   tender: {
@@ -354,8 +364,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true, min: 1 },
       { nama: "jatuh_tempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
     ],
-    kunciUbah: selain(["terbuka", "dijadwalkan"], "Tagihan ini sudah lunas."),
-    kunciHapus: selain(["terbuka"], "Tagihan sudah dijadwalkan atau lunas."),
+    kunciUbah: selain(["terbuka", "dijadwalkan"], "Tagihan ini sudah lunas. Kembalikan dulu bila salah tandai."),
+    kunciHapus: selain(["terbuka"], "tagihan sudah dijadwalkan atau lunas. Kembalikan dulu ke belum dibayar."),
   },
   opname: {
     tabel: "subcon_opnames",
@@ -370,8 +380,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "persen_opname", label: "Progres opname (%)", tipe: "angka", wajib: true, min: 0, maksAngka: 100 },
       { nama: "nominal_termin", label: "Nilai yang ditagih (Rp)", tipe: "rupiah", wajib: true, min: 1 },
     ],
-    kunciUbah: selain(["menunggu"], "Opname sudah disetujui dan masuk ke hutang vendor."),
-    kunciHapus: selain(["menunggu"], "Opname sudah disetujui dan masuk ke hutang vendor."),
+    kunciUbah: selain(["menunggu"], "Opname sudah disetujui dan masuk ke hutang vendor. Kembalikan dulu bila salah."),
+    kunciHapus: selain(["menunggu"], "Opname sudah disetujui dan masuk ke hutang vendor. Kembalikan dulu bila salah."),
     sebelumBuat: async (ctx, { project_id, ...n }) => ({ ...n, proyek_nama: await namaProyek(ctx, project_id), status: "menunggu" }),
   },
   po: {
@@ -385,9 +395,10 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true, min: 1, petunjuk: "Di atas Rp200 juta perlu persetujuan direktur" },
       { nama: "uraian", label: "Uraian barang atau jasa", tipe: "panjang", wajib: true },
     ],
-    kunciUbah: selain(["menunggu", "menunggu_direktur"], "PO sudah diputuskan. Buat PO baru untuk perubahan."),
-    kunciHapus: selain(["menunggu", "menunggu_direktur"], "PO sudah diputuskan dan disimpan sebagai arsip."),
-    dipakai: [{ tabel: "material_requests", kolom: "po_id", pesan: "PO ini berasal dari permintaan barang. Tolak PO bila batal." }],
+    kunciUbah: selain(["menunggu", "menunggu_direktur"], "PO sudah diputuskan. Kembalikan dulu bila perlu diubah."),
+    kunciHapus: selain(["menunggu", "menunggu_direktur"], "PO sudah diputuskan. Kembalikan dulu ke menunggu persetujuan."),
+    // PO dari permintaan barang: permintaannya kembali siap dipesan ke vendor lain.
+    sebelumHapus: lepasPo,
     sebelumUbah: (_c, n) => ({ ...n, status: Number(n.nominal) > 200_000_000 ? "menunggu_direktur" : "menunggu" }),
   },
   jaminan: {
@@ -404,7 +415,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "mulai", label: "Berlaku mulai", tipe: "tanggal", wajib: true },
       { nama: "sampai", label: "Berlaku sampai", tipe: "tanggal", wajib: true },
     ],
-    kunciHapus: selain(["aktif"], "Jaminan sudah selesai dan disimpan sebagai arsip."),
+    kunciHapus: selain(["aktif"], "jaminan sudah selesai. Kembalikan dulu ke aktif."),
     sebelumUbah: (_c, n) => urutTanggal(n, "mulai", "sampai", "Tanggal berakhir sebelum mulai."),
   },
   nomor_surat: {
@@ -442,7 +453,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       },
     ],
     kunciUbah: selain(["menunggu"], "Permintaan sudah diputuskan."),
-    kunciHapus: selain(["menunggu", "ditolak", "dibatalkan"], "Dana sudah disetujui atau dicairkan."),
+    kunciHapus: selain(["menunggu", "ditolak", "dibatalkan"], "dana sudah disetujui atau dicairkan. Kembalikan dulu."),
     sebelumUbah: (_c, n) => {
       const nominal = (n.rincian as { qty: number; harga: number }[]).reduce((a, r) => a + Math.round(r.qty * r.harga), 0);
       if (nominal < 1) throw new GalatApi(422, "Nominal masih kosong.", "data_tidak_valid");
@@ -461,11 +472,12 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "lokasi", label: "Lokasi simpan", wajib: true },
       { nama: "kalibrasi_sampai", label: "Kalibrasi berlaku sampai", tipe: "tanggal", wajib: true },
     ],
-    kunciHapus: selain(["tersedia"], "Alat sedang dipinjam atau dikalibrasi."),
-    dipakai: [
-      { tabel: "equipment_rentals", kolom: "asset_id", pesan: "Alat ini punya riwayat sewa, jadi tidak bisa dihapus." },
-      { tabel: "equipment_handovers", kolom: "asset_id", pesan: "Alat ini punya riwayat peminjaman, jadi tidak bisa dihapus." },
-    ],
+    kunciHapus: selain(["tersedia", "kalibrasi"], "alat masih tercatat dipinjam. Tandai sudah kembali dulu."),
+    kunciData: async (ctx, r) => {
+      const { data } = await ctx.admin.from("equipment_rentals").select("id").eq("asset_id", r.id).eq("status", "aktif").limit(1);
+      return data?.length ? "Alat sedang disewa. Tandai sewanya sudah kembali dulu." : null;
+    },
+    arsip: { kode: "kode_aset", riwayat: [["equipment_rentals", "asset_id"], ["equipment_handovers", "asset_id"]] },
     sebelumUbah: (_c, n) => ({ ...n, kode_aset: String(n.kode_aset).toUpperCase() }),
   },
   sewa: {
@@ -480,7 +492,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "tarif_harian", label: "Tarif per hari (Rp)", tipe: "rupiah", wajib: true, min: 1 },
     ],
     kunciUbah: selain(["draf", "aktif"], "Alat sudah kembali."),
-    kunciHapus: selain(["draf", "aktif"], "Alat sudah kembali. Datanya disimpan sebagai riwayat."),
+    kunciHapus: selain(["draf", "aktif"], "alat sudah kembali. Kembalikan dulu ke disewa."),
     sebelumUbah: (_c, n) => urutTanggal(n, "mulai", "selesai", "Tanggal kembali sebelum mulai."),
   },
   surat_jalan: {
@@ -492,8 +504,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "tujuan", label: "Tujuan", wajib: true, lebar: "penuh" },
       { nama: "isi", label: "Isi kiriman", tipe: "panjang", wajib: true },
     ],
-    kunciUbah: selain(["draf"], "Surat jalan sudah dikirim."),
-    kunciHapus: selain(["draf"], "Surat jalan sudah dikirim."),
+    kunciUbah: selain(["draf"], "Surat jalan sudah dikirim. Kembalikan dulu ke draf."),
+    kunciHapus: selain(["draf"], "Surat jalan sudah dikirim. Kembalikan dulu ke draf."),
     sesudahHapus: async (ctx, r) => {
       if (r.mutation_id) await ctx.admin.from("stock_mutations").delete().eq("id", r.mutation_id);
     },
@@ -521,7 +533,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "catatan", label: "Catatan", tipe: "panjang" },
     ],
     kunciUbah: selain(["menunggu"], "Permintaan sudah diputuskan."),
-    kunciHapus: selain(["menunggu", "ditolak", "dibatalkan"], "Permintaan sudah disetujui atau dipesan."),
+    kunciHapus: selain(["menunggu", "ditolak", "dibatalkan"], "permintaan sudah disetujui atau dipesan. Kembalikan dulu."),
   },
   vendor_penawaran: {
     tabel: "vendor_quotes",
@@ -551,8 +563,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "servis_km", label: "Servis berikut di KM", tipe: "angka" },
     ],
     kunciUbah: (r) => (status(r) === "dipakai" ? "Kendaraan sedang dipakai. Ubah setelah dikembalikan." : null),
-    kunciHapus: (r) => (status(r) === "dipakai" ? "Kendaraan sedang dipakai." : null),
-    dipakai: [{ tabel: "vehicle_logs", kolom: "vehicle_id", pesan: "Kendaraan ini punya riwayat pemakaian, jadi tidak bisa dihapus." }],
+    kunciHapus: (r) => (status(r) === "dipakai" ? "kendaraan sedang dipakai. Tekan Kembalikan di daftarnya dulu." : null),
+    arsip: { kode: "nopol", riwayat: [["vehicle_logs", "vehicle_id"]] },
     sebelumUbah: (_c, n) => ({ ...n, nopol: String(n.nopol).toUpperCase() }),
   },
   // ------------------------------------------------------------------ TIM
@@ -567,7 +579,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "penyelenggara", label: "Penyelenggara" },
       { nama: "biaya", label: "Biaya (Rp)", tipe: "rupiah", kosongNol: true },
     ],
-    kunciHapus: (r) => (status(r) === "selesai" ? "Pelatihan yang sudah selesai menjadi riwayat karyawan." : null),
+    kunciHapus: (r) => (status(r) === "selesai" ? "pelatihan sudah selesai. Kembalikan dulu." : null),
   },
   kinerja: {
     tabel: "performance_reviews",
@@ -607,7 +619,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "kuota", label: "Kebutuhan (orang)", tipe: "angka", wajib: true, min: 1, maksAngka: 500 },
       { nama: "syarat_ak3", label: "Syarat", tipe: "centang", petunjuk: "Wajib punya sertifikat AK3" },
     ],
-    dipakai: [{ tabel: "daily_worker_applications", kolom: "opening_id", pesan: "Sudah ada pelamar. Tutup lowongannya saja agar tidak tayang." }],
+    dipakai: [{ tabel: "daily_worker_applications", kolom: "opening_id", pesan: "sudah ada pelamar. Tutup lowongannya agar tidak tayang, atau hapus pelamarnya dulu." }],
   },
   pelamar: {
     tabel: "daily_worker_applications",
@@ -636,7 +648,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "teknisi_nama", label: "Teknisi" },
     ],
     kunciUbah: (r) => (status(r) === "selesai" ? "Tiket sudah selesai." : null),
-    kunciHapus: selain(["terbuka"], "Tiket sudah ditangani dan menjadi riwayat layanan klien."),
+    kunciHapus: selain(["terbuka"], "tiket sudah ditangani. Kembalikan dulu ke terbuka."),
   },
   perawatan: {
     tabel: "maintenance_plans",
@@ -689,18 +701,26 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
     peran: ["direktur"],
     judul: (r) => `${r.kode} · ${r.nama}`,
     isian: [],
-    kunciHapus: selain(["rencana", "ditunda"], "Proyek yang berjalan atau selesai disimpan sebagai arsip. Pakai tombol Tunda atau Tandai selesai."),
-    dipakai: [
-      ...terpakai("Hapus dulu semua site di proyek ini.", ["sites", "project_id"]),
-      ...terpakai(
-        "Proyek ini sudah punya catatan (kontrak, tagihan, PO, dokumen, jadwal, atau mutu). Tandai selesai atau tunda saja.",
-        ["kontrak_klien", "project_id"], ["invoices", "project_id"], ["purchase_orders", "project_id"], ["bast_handovers", "project_id"], ["arsip_dokumen", "project_id"],
-        ["project_documents", "project_id"], ["project_tasks", "project_id"], ["project_budget", "project_id"], ["project_risks", "project_id"], ["meeting_minutes", "project_id"],
-        ["itp_items", "project_id"], ["quality_findings", "project_id"], ["test_records", "project_id"], ["guarantees", "project_id"], ["letter_numbers", "project_id"],
-        ["client_assets", "project_id"], ["maintenance_plans", "project_id"], ["plts_monthly_reports", "project_id"], ["service_tickets", "project_id"], ["material_requests", "project_id"],
-        ["reimbursements", "project_id"], ["announcements", "project_id"], ["vehicle_logs", "project_id"], ["weekly_reports", "project_id"],
-      ),
-    ],
+    kunciHapus: selain(["rencana", "ditunda"], "proyek sedang berjalan atau sudah selesai. Tekan Tunda dulu (yang selesai: Buka kembali, lalu Tunda)."),
+    // Jadwal, RAB, risiko, notulen, dan ITP, dan laporan mingguan ikut terhapus. Yang menyangkut uang, dokumen, dan catatan lapangan dihapus sendiri dulu.
+    kunciData: async (ctx, r) => {
+      const isi: [string, string][] = [
+        ["sites", "site (tab Tim)"], ["kontrak_klien", "kontrak (Keuangan, Kontrak)"], ["invoices", "tagihan (Keuangan)"], ["purchase_orders", "PO (Keuangan, PO)"], ["bast_handovers", "BAST (tab Serah terima)"],
+        ["material_requests", "permintaan barang (Gudang)"], ["test_records", "laporan uji"], ["quality_findings", "temuan mutu (tab Mutu)"], ["project_documents", "dokumen (tab Rapat dan dokumen)"], ["arsip_dokumen", "arsip dokumen (Keuangan)"],
+        ["guarantees", "jaminan (Keuangan)"], ["letter_numbers", "nomor surat"], ["client_assets", "aset klien (Layanan)"], ["maintenance_plans", "jadwal perawatan (Layanan)"], ["plts_monthly_reports", "laporan PLTS (Layanan)"], ["service_tickets", "tiket (Layanan)"],
+        ["reimbursements", "reimburse"], ["announcements", "pengumuman"], ["vehicle_logs", "pemakaian kendaraan"],
+        ["investor_allocations", "alokasi investor"], ["investor_payouts", "bagi hasil investor"],
+      ];
+      const hasil = await Promise.all(
+        isi.map(async ([tabel, nama]) => {
+          const { data, error } = await ctx.admin.from(tabel).select("id").eq("project_id", r.id);
+          if (error) galatDb(error, "Pemakaian data gagal diperiksa.");
+          return data?.length ? `${data.length} ${nama}` : null;
+        }),
+      );
+      const ada = hasil.filter(Boolean);
+      return ada.length ? `masih ada ${ada.join(", ")}. Hapus itu dulu.` : null;
+    },
     sesudahHapus: async (ctx, r) => {
       const foto = (Array.isArray(r.foto) ? r.foto : []) as string[];
       if (foto.length) await ctx.admin.storage.from("fieldops-media").remove(foto);
@@ -806,7 +826,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "alasan", label: "Keperluan", tipe: "panjang", wajib: true, maks: 500 },
     ],
     kunciUbah: selain(["menunggu"], "Kasbon ini sudah diputuskan."),
-    kunciHapus: selain(["menunggu"], "Kasbon yang sudah diputuskan disimpan sebagai riwayat."),
+    kunciHapus: selain(["menunggu"], "kasbon sudah diputuskan. Kembalikan dulu ke menunggu."),
     sebelumUbah: (_c, n) => ({ ...n, cicilan: Math.ceil(Number(n.nominal) / Number(n.tenor_bulan)) }),
   },
 
@@ -894,8 +914,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "referensi_no", label: "Nomor tagihan terkait" },
       { nama: "keterangan", label: "Keterangan", wajib: true, lebar: "penuh" },
     ],
-    kunciUbah: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan." : null),
-    kunciHapus: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan." : null),
+    kunciUbah: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan. Kembalikan dulu bila salah pasang." : null),
+    kunciHapus: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan. Kembalikan dulu bila salah pasang." : null),
     sebelumBuat: async (_c, n) => ({ ...n, status: "manual" }),
   },
   template_uji: {
@@ -1140,6 +1160,7 @@ export async function bacaKelola(ctx: Konteks, jenis: string, id?: string | null
     kunciUbah: r ? await alasanKunci(ctx, a, r) : null,
     kunciHapus: r && bolehHapus ? await alasanHapus(ctx, a, r) : null,
     bisaHapus: bolehHapus && a.bisaHapus !== false,
+    mundur: r ? await labelMundur(ctx, jenis, a, r) : null,
   };
 }
 
@@ -1148,6 +1169,24 @@ function rapikan(a: Aturan, nilai: Baris, membuat: boolean) {
   for (const i of a.isian) if (membuat || !i.hanyaBuat) n[i.nama] = bacaIsian(i, nilai[i.nama]);
   return n;
 }
+
+/** Memeriksa isian tanpa menyimpan, supaya Asisten AI bisa menampilkan rencananya lebih dulu. */
+export async function periksaKelola(ctx: Konteks, jenis: string, id: string | null, nilai: Baris) {
+  const d = await bacaKelola(ctx, jenis, id);
+  if (id && !d.isian.length) throw new GalatApi(409, "Data ini diubah lewat formnya sendiri.", "terkunci");
+  if (id && d.kunciUbah) throw new GalatApi(409, d.kunciUbah, "terkunci");
+  const asing = Object.keys(nilai).filter((k) => !d.isian.some((i) => i.nama === k));
+  if (asing.length) throw new GalatApi(422, `Isian tidak dikenal: ${asing.join(", ")}. Yang ada: ${d.isian.map((i) => i.nama).join(", ")}.`, "data_tidak_valid");
+  const gabung: Baris = { ...d.nilai, ...nilai };
+  for (const i of d.isian) {
+    bacaIsian(i, gabung[i.nama]);
+    const pilihan = i.tipe === "banyak" ? (gabung[i.nama] as unknown[]) : i.tipe === "pilih" && gabung[i.nama] ? [gabung[i.nama]] : [];
+    if (i.sumber && pilihan.some((v) => !i.opsi?.some((o) => o.nilai === String(v)))) throw new GalatApi(422, `${i.label} tidak ada di daftar pilihan.`, "data_tidak_valid");
+  }
+  return { ...d, gabung };
+}
+
+export const tabelKelola = (jenis: string) => aturan(jenis).tabel;
 
 export async function buatKelola(ctx: Konteks, jenis: string, nilai: Baris) {
   wajibInternal(ctx);
@@ -1209,6 +1248,16 @@ export async function hapusKelola(ctx: Konteks, jenis: string, id: string) {
   const { r } = await ambilBaris(ctx, a, id, a.peranHapus ?? a.peran);
   const k = await alasanHapus(ctx, a, r);
   if (k) throw new GalatApi(409, k, "terkunci");
+  if (a.arsip) {
+    const ada = await Promise.all(a.arsip.riwayat.map(async ([tabel, kolom]) => (await ctx.admin.from(tabel).select(kolom).eq(kolom, id).limit(1)).data?.length));
+    if (ada.some(Boolean)) {
+      const { error } = await ctx.admin.from(a.tabel).update({ arsip: 1, [a.arsip.kode]: `${r[a.arsip.kode]} (arsip ${id.slice(0, 4)})` }).eq("id", id);
+      if (error) galatDb(error, "Data gagal dihapus.");
+      await catat(ctx, `${jenis.toUpperCase()}_ARSIP`, a.tabel, r);
+      return { id };
+    }
+  }
+  await a.sebelumHapus?.(ctx, r);
   let q = ctx.admin.from(a.tabel).delete().eq("id", id);
   if (typeof r.status === "string") q = q.eq("status", r.status);
   const { error } = await q;
@@ -1218,6 +1267,138 @@ export async function hapusKelola(ctx: Konteks, jenis: string, id: string) {
   await catat(ctx, `${jenis.toUpperCase()}_HAPUS`, a.tabel, a.dataPribadi ? tanpaKolom(r, a.dataPribadi.kolom) : r);
   if (a.dataPribadi) await bersihkanJejakPribadi(ctx, a, r);
   await a.sesudahHapus?.(ctx, r);
+  return { id };
+}
+
+interface Mundur {
+  /** Peran yang memutuskan status itu; pengaju saja tidak cukup. */
+  peran: Peran[];
+  tahap: Record<string, (r: Baris) => { ke: string; label: string; nilai?: Baris }>;
+  /** Menolak (melempar) atau merapikan akibat status lama sebelum dikembalikan. */
+  sebelum?: (ctx: Konteks, r: Baris) => Promise<void>;
+}
+
+const ke = (tujuan: string, label: string, nilai?: Baris) => () => ({ ke: tujuan, label, nilai });
+const tungguPo = (r: Baris) => (Number(r.nominal) > 200_000_000 ? "menunggu_direktur" : "menunggu");
+const belumDiputus = { penyetuju_id: null, diputus_at: null, catatan_penyetuju: null };
+
+/** Salah tekan bisa dibetulkan: status mundur satu tahap, tercatat di audit, lalu datanya bisa diubah atau dihapus. */
+const MUNDUR: Partial<Record<JenisKelola, Mundur>> = {
+  prospek: { peran: ["pm", "finance", "direktur"], tahap: { batal: ke("baru", "Buka lagi") } },
+  penawaran: {
+    peran: ["pm", "finance", "direktur"],
+    tahap: {
+      // Batas persetujuan direktur tetap berlaku untuk penawaran yang ditarik kembali.
+      dikirim: (r) => ({ ke: Number(r.margin_persen) < 15 || Number(r.total) > 1_000_000_000 ? "menunggu_direktur" : "draf", label: "Tarik untuk direvisi" }),
+      menang: ke("dikirim", "Batalkan tanda menang"), kalah: ke("dikirim", "Batalkan tanda kalah"),
+    },
+  },
+  tender: { peran: ["pm", "finance", "direktur"], tahap: { menang: ke("submit", "Batalkan tanda menang"), kalah: ke("submit", "Batalkan tanda kalah"), batal: ke("pantau", "Buka lagi") } },
+  hutang: { peran: ["finance", "direktur"], tahap: { dijadwalkan: ke("terbuka", "Kembalikan ke belum dijadwalkan"), lunas: ke("terbuka", "Batalkan tanda lunas") } },
+  opname: {
+    peran: ["pm", "direktur"],
+    tahap: { disetujui: ke("menunggu", "Batalkan persetujuan", { disetujui_oleh: null }) },
+    // Persetujuan opname membuat hutang vendor; hutangnya ikut ditarik selama belum dibayar.
+    sebelum: async (ctx, r) => {
+      let q = ctx.admin.from("vendor_bills").select("id, nomor, status, proyek_nama").eq("vendor", r.subkon).eq("nominal", r.nominal_termin).like("nomor", "OPN%");
+      q = r.proyek_nama == null ? q.is("proyek_nama", null) : q.eq("proyek_nama", r.proyek_nama);
+      const { data } = await q.order("created_at", { ascending: false });
+      const terbuka = (data ?? []).find((b) => b.status === "terbuka");
+      if (!terbuka && data?.length) throw new GalatApi(409, `Hutang ${data[0].nomor} dari opname ini sudah dijadwalkan atau lunas. Kembalikan dulu di Keuangan, Hutang vendor.`, "terkunci");
+      if (terbuka) await ctx.admin.from("vendor_bills").delete().eq("id", terbuka.id).eq("status", "terbuka");
+    },
+  },
+  po: {
+    peran: ["finance", "direktur"],
+    tahap: { disetujui: (r) => ({ ke: tungguPo(r), label: "Batalkan persetujuan" }), ditolak: (r) => ({ ke: tungguPo(r), label: "Batalkan penolakan" }) },
+  },
+  permintaan: {
+    peran: ["pm", "direktur"],
+    tahap: {
+      disetujui: ke("menunggu", "Batalkan persetujuan", { diputus_oleh: null }),
+      ditolak: ke("menunggu", "Batalkan penolakan", { alasan: null, diputus_oleh: null }),
+      dibatalkan: ke("menunggu", "Buka lagi"),
+      dipesan: ke("disetujui", "Batalkan pesanan", { po_id: null }),
+      diterima: ke("dipesan", "Batalkan tanda diterima"),
+    },
+    sebelum: async (ctx, r) => {
+      if (r.status !== "dipesan") return;
+      if (r.po_id) {
+        const { data: po } = await ctx.admin.from("purchase_orders").select("nomor, status").eq("id", r.po_id).maybeSingle();
+        if (po?.status === "disetujui") throw new GalatApi(409, `${po.nomor} sudah disetujui. Batalkan persetujuannya dulu di Keuangan, PO.`, "terkunci");
+        if (po) {
+          await ctx.admin.from("material_requests").update({ po_id: null }).eq("id", r.id);
+          await ctx.admin.from("purchase_orders").delete().eq("id", r.po_id);
+        }
+      }
+      await ctx.admin.from("vendor_quotes").update({ dipilih: false }).eq("request_id", r.id);
+    },
+  },
+  alat: {
+    peran: ["pm", "hse", "finance", "direktur"],
+    tahap: { dipinjam: ke("tersedia", "Tandai sudah kembali", { dipegang_oleh: null }) },
+    // Peminjamnya keluar atau HP-nya hilang: pengembalian dicatat kantor.
+    sebelum: async (ctx, r) => {
+      if (r.dipegang_oleh) await ctx.admin.from("equipment_handovers").insert({ asset_id: r.id, employee_id: r.dipegang_oleh, arah: "kembali", kondisi: "baik" });
+    },
+  },
+  jaminan: { peran: ["finance", "direktur"], tahap: { dikembalikan: ke("aktif", "Kembalikan ke aktif"), diklaim: ke("aktif", "Kembalikan ke aktif") } },
+  dana: {
+    peran: ["finance", "direktur"],
+    tahap: {
+      disetujui: ke("menunggu", "Batalkan persetujuan", belumDiputus),
+      ditolak: ke("menunggu", "Batalkan penolakan", belumDiputus),
+      dicairkan: ke("disetujui", "Batalkan pencairan", { dicairkan_at: null }),
+      selesai: ke("dicairkan", "Buka lagi realisasi", { realisasi: null }),
+    },
+  },
+  kasbon: {
+    peran: ["hr", "finance", "direktur"],
+    tahap: { disetujui: ke("menunggu", "Batalkan persetujuan", belumDiputus), ditolak: ke("menunggu", "Batalkan penolakan", belumDiputus) },
+    sebelum: async (ctx, r) => {
+      if (r.employee_id === ctx.pegawai.id && !punyaPeran(ctx, ["direktur"])) throw new GalatApi(403, "Kasbon sendiri diputuskan oleh orang lain.", "tanpa_izin");
+      const { data } = await ctx.admin.from("kasbon_potongan").select("kasbon_id").eq("kasbon_id", r.id).limit(1);
+      if (data?.length) throw new GalatApi(409, "Kasbon ini sudah dipotong di payroll, jadi persetujuannya tidak bisa dibatalkan.", "terkunci");
+    },
+  },
+  sewa: { peran: ["pm", "finance", "direktur"], tahap: { kembali: ke("aktif", "Kembalikan ke disewa") } },
+  surat_jalan: { peran: ["pm", "finance", "direktur"], tahap: { dikirim: ke("draf", "Kembalikan ke draf"), diterima: ke("dikirim", "Batalkan tanda diterima") } },
+  tiket: { peran: ["pm", "direktur"], tahap: { ditangani: ke("terbuka", "Kembalikan ke terbuka", { teknisi_nama: null }), selesai: ke("ditangani", "Buka lagi") } },
+  insiden: { peran: ["hse", "direktur"], tahap: { diselidiki: ke("dilaporkan", "Kembalikan ke dilaporkan"), ditutup: ke("diselidiki", "Buka lagi", { ditutup_oleh: null }) } },
+  temuan: { peran: ["pm", "direktur"], tahap: { selesai: ke("terbuka", "Buka lagi") } },
+  itp: {
+    peran: ["pm", "direktur"],
+    tahap: {
+      menunggu_saksi: ke("belum", "Batalkan jadwal saksi", { saksi_jadwal: null }),
+      lulus: (r) => ({ ke: r.saksi_jadwal ? "menunggu_saksi" : "belum", label: "Batalkan penilaian" }),
+      gagal: (r) => ({ ke: r.saksi_jadwal ? "menunggu_saksi" : "belum", label: "Batalkan penilaian" }),
+    },
+  },
+  mutasi_bank: { peran: ["finance", "direktur"], tahap: { cocok: ke("perlu_cek", "Lepas pasangan", { referensi_tipe: null, referensi_no: null }), manual: ke("perlu_cek", "Kembalikan ke perlu dicek") } },
+  pelatihan: { peran: ["hr", "hse", "direktur"], tahap: { selesai: ke("direncanakan", "Kembalikan ke rencana"), batal: ke("direncanakan", "Buka lagi") } },
+  pelamar: { peran: ["hr", "direktur"], tahap: { diterima: ke("seleksi", "Kembalikan ke seleksi"), ditolak: ke("seleksi", "Kembalikan ke seleksi") } },
+};
+
+async function labelMundur(ctx: Konteks, jenis: string, a: Aturan, r: Baris) {
+  const m = MUNDUR[jenis as JenisKelola];
+  const t = m?.tahap[status(r)];
+  return m && t && punyaPeran(ctx, m.peran, await proyekBaris(ctx, a, r)) ? t(r).label : null;
+}
+
+/** Membatalkan keputusan terakhir pada satu data (salah tekan, salah tandai). */
+export async function mundurKelola(ctx: Konteks, jenis: string, id: string) {
+  wajibInternal(ctx);
+  const a = aturan(jenis);
+  const m = MUNDUR[jenis as JenisKelola];
+  if (!m) throw new GalatApi(400, "Status data ini tidak bisa dikembalikan.", "aksi_tidak_dikenal");
+  const { r } = await ambilBaris(ctx, { ...a, milik: undefined }, id, m.peran);
+  const t = m.tahap[status(r)]?.(r);
+  if (!t) throw new GalatApi(409, "Status data ini sudah di tahap awal. Muat ulang halaman.", "status_tidak_valid");
+  await m.sebelum?.(ctx, r);
+  const { data, error } = await ctx.admin.from(a.tabel).update({ status: t.ke, ...t.nilai }).eq("id", id).eq("status", r.status).select("id");
+  if (error) galatDb(error, "Status gagal dikembalikan.");
+  if (!data?.length) throw new GalatApi(409, "Data baru saja diubah orang lain. Muat ulang halaman.", "sudah_diputuskan");
+  await catat(ctx, `${jenis.toUpperCase()}_MUNDUR`, a.tabel, { id, dari: r.status, ke: t.ke });
   return { id };
 }
 

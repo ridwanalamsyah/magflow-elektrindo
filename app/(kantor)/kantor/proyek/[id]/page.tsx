@@ -101,6 +101,7 @@ export default async function DetailProyek({ params, searchParams }: { params: P
               {p.status !== "berjalan" && p.status !== "selesai" && <TombolAksi aksi="proyek_status" payload={{ id, status: "berjalan" }} label="Mulai berjalan" />}
               {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "ditunda" }} label="Tunda" />}
               {p.status === "berjalan" && <TombolAksi aksi="proyek_status" payload={{ id, status: "selesai" }} label="Tandai selesai" tahan />}
+              {p.status === "selesai" && <TombolAksi aksi="proyek_status" payload={{ id, status: "berjalan" }} label="Buka kembali" tahan />}
             </>
           ) : null}
           </>
@@ -486,8 +487,8 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                     <Lencana nada={n}>{lb}</Lencana>
                   </Sel>
                   <Sel kanan>
-                    {kelola && t.status !== "lulus" && (
-                      <span className="inline-flex gap-2">
+                    {kelola && (
+                      <span className="inline-flex flex-wrap justify-end gap-2">
                         {t.status === "belum" && (
                           <TombolAksi
                             aksi="itp_status"
@@ -497,8 +498,8 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                             kunciAlasan="jadwal"
                           />
                         )}
-                        {(t.status === "belum" || t.status === "menunggu_saksi") && <Kelola jenis="itp" id={t.id as string} />}
-                        {t.status !== "belum" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "lulus" }} label="Lulus" tahan />}
+                        <Kelola jenis="itp" id={t.id as string} terkunci={t.status === "lulus" || t.status === "gagal"} />
+                        {(t.status === "menunggu_saksi" || t.status === "gagal") && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "lulus" }} label="Lulus" tahan />}
                         {t.status === "menunggu_saksi" && <TombolAksi aksi="itp_status" payload={{ id: t.id, status: "gagal" }} label="Gagal" varian="bahaya" />}
                       </span>
                     )}
@@ -553,7 +554,7 @@ async function Mutu({ ctx, id, kelola, namaEmp }: { ctx: Ctx; id: string; kelola
                 <Sel>{(t.penanggung_jawab as string) ?? "–"}</Sel>
                 <Sel>{t.batas_waktu ? formatTanggalPendek(t.batas_waktu as string) : "–"}</Sel>
                 <Sel kanan>
-                  {t.status === "selesai" ? <Lencana nada="baik">Selesai</Lencana> : kelola ? <span className="inline-flex flex-wrap justify-end gap-2"><TombolAksi aksi="ncr_tutup" payload={{ id: t.id }} label="Tutup temuan" tahan /><Kelola jenis="temuan" id={t.id as string} /></span> : <Lencana nada="peringatan">Terbuka</Lencana>}
+                  {t.status === "selesai" ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><Lencana nada="baik">Selesai</Lencana>{kelola && <Kelola jenis="temuan" id={t.id as string} terkunci />}</span> : kelola ? <span className="inline-flex flex-wrap justify-end gap-2"><TombolAksi aksi="ncr_tutup" payload={{ id: t.id }} label="Tutup temuan" tahan /><Kelola jenis="temuan" id={t.id as string} /></span> : <Lencana nada="peringatan">Terbuka</Lencana>}
                 </Sel>
               </tr>
             ))}

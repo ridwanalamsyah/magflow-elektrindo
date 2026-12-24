@@ -17,8 +17,8 @@ export default async function LayoutKantor({ children }: { children: React.React
   const menu = menuUntuk(ctx).map(({ id, label, href, sub }) => ({ id, label, href, sub: sub?.map(({ label, href }) => ({ label, href })) }));
   const saran = [
     "Apa saja yang perlu saya putuskan hari ini?",
-    ...(punyaGlobal(ctx, ["finance", "direktur"]) ? ["Tagihan mana yang terlambat atau jatuh tempo minggu ini?"] : []),
-    ...(punya(ctx, ["hr", "hse", "direktur", "pm"]) ? ["Sertifikat siapa yang habis dalam 30 hari?"] : []),
+    ...(punyaGlobal(ctx, ["finance", "direktur"]) ? ["Buatkan invoice baru untuk klien lama, ulangi pesanan terakhirnya.", "Tagihan mana yang terlambat atau jatuh tempo minggu ini?"] : []),
+    ...(punya(ctx, ["hr", "hse", "direktur", "pm"]) ? ["Sertifikat siapa yang habis dalam 30 hari? Jadwalkan pelatihannya."] : []),
     "Ringkas kondisi proyek yang sedang berjalan.",
   ].slice(0, 3);
   return (

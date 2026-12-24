@@ -33,7 +33,7 @@ export function PutusanPindah({ id, terkunci = false }: { id: string; terkunci?:
     router.refresh();
   }
 
-  if (terkunci) return <p className="text-label text-samar">Dijawab oleh investor dari akunnya sendiri.</p>;
+  if (terkunci) return <p className="text-label text-teks/75">Dijawab oleh investor dari akunnya sendiri.</p>;
   const kelas = "w-full rounded-tombol border border-garis bg-white px-3.5 text-isi focus:border-aksen focus:outline-none";
   return (
     <div className="space-y-3">

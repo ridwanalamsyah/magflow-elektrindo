@@ -13,8 +13,22 @@ interface Tagihan {
 /** Semua tindakan untuk satu tagihan sesuai statusnya. `rinci` menambah tindakan yang jarang dipakai. */
 export function AksiTagihan({ t, rinci = false, utama = false }: { t: Tagihan; rinci?: boolean; utama?: boolean }) {
   const p = { id: t.id };
-  if (t.batal) return <TombolAksi aksi="tagihan_aktifkan" payload={p} label="Aktifkan lagi" />;
-  if (t.status === "lunas") return <TombolAksi aksi="tagihan_mundur" payload={p} label="Batalkan tanda lunas" tahan varian="bahaya" />;
+  const hapus = <TombolAksi aksi="termin_hapus" payload={p} label="Hapus" varian="bahaya" tahan />;
+  if (t.batal)
+    return (
+      <>
+        <TombolAksi aksi="tagihan_aktifkan" payload={p} label="Aktifkan lagi" />
+        {hapus}
+      </>
+    );
+  if (t.status === "lunas")
+    return (
+      <>
+        <TombolAksi aksi="tagihan_mundur" payload={p} label="Batalkan tanda lunas" />
+        {/* Ditolak server dengan penjelasan: tanda lunasnya dibatalkan dulu. */}
+        <TombolAksi aksi="termin_hapus" payload={p} label="Hapus" varian="bahaya" />
+      </>
+    );
   if (t.status === "draf") {
     return (
       <>
@@ -26,16 +40,29 @@ export function AksiTagihan({ t, rinci = false, utama = false }: { t: Tagihan; r
           </Link>
         )}
         <TombolAksi aksi="invoice_status" payload={{ ...p, status: "terkirim" }} label="Tandai terkirim" varian={utama ? "utama" : "kedua"} />
-        <TombolAksi aksi="termin_hapus" payload={p} label="Hapus" varian="bahaya" tahan />
+        {hapus}
       </>
     );
   }
+  const jarang = (
+    <>
+      {(rinci || !t.kontrakId) && <TombolAksi aksi="tagihan_mundur" payload={p} label="Kembalikan ke draf" />}
+      <TombolAksi aksi="tagihan_batal" payload={p} label="Batalkan" varian="bahaya" alasan={{ label: "Alasan pembatalan", wajib: true }} />
+    </>
+  );
   return (
     <>
       <Kelola jenis="tagihan" id={t.id} />
       <TombolAksi aksi="invoice_status" payload={{ ...p, status: "lunas" }} label="Tandai lunas" tahan />
-      {(rinci || !t.kontrakId) && <TombolAksi aksi="tagihan_mundur" payload={p} label="Kembalikan ke draf" />}
-      <TombolAksi aksi="tagihan_batal" payload={p} label="Batalkan" varian="bahaya" alasan={{ label: "Alasan pembatalan", wajib: true }} />
+      {hapus}
+      {rinci ? (
+        jarang
+      ) : (
+        <details>
+          <summary className="tombol tombol-kedua ml-auto !min-h-9 w-fit cursor-pointer list-none !px-3.5 text-label [&::-webkit-details-marker]:hidden">Lainnya</summary>
+          <span className="mt-2 flex flex-wrap justify-end gap-2">{jarang}</span>
+        </details>
+      )}
     </>
   );
 }

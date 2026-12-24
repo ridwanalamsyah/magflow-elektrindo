@@ -118,5 +118,25 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "UPDATE audit_log SET data_baru = json_remove(data_baru, '$.nama', '$.no_hp', '$.domisili', '$.pengalaman') WHERE aksi = 'PELAMAR_HAPUS';",
       "UPDATE audit_log SET data_baru = json_remove(data_baru, '$.nama', '$.perusahaan', '$.no_hp', '$.email', '$.ringkasan') WHERE aksi = 'PROSPEK_HAPUS';"
     ]
+  },
+  {
+    "id": "0010_invoice_langsung",
+    "sql": [
+      "ALTER TABLE invoices ADD COLUMN batal_at TEXT;",
+      "ALTER TABLE invoices ADD COLUMN batal_alasan TEXT;",
+      "ALTER TABLE invoices ADD COLUMN batal_oleh TEXT REFERENCES employees(id);",
+      "ALTER TABLE kontrak_klien ADD COLUMN langsung INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE kontrak_klien ADD COLUMN referensi TEXT;",
+      "ALTER TABLE projects ADD COLUMN foto TEXT NOT NULL DEFAULT '[]';"
+    ]
+  },
+  {
+    "id": "0011_ganti_direktur",
+    "sql": [
+      "DROP TRIGGER IF EXISTS user_roles_guard_upd;",
+      "DROP TRIGGER IF EXISTS user_roles_guard_del;",
+      "CREATE TRIGGER IF NOT EXISTS user_roles_guard_upd BEFORE UPDATE ON user_roles FOR EACH ROW WHEN OLD.role = 'direktur' BEGIN SELECT RAISE(ABORT, 'Peran direktur tidak bisa dicabut dari aplikasi'); END;",
+      "CREATE TRIGGER IF NOT EXISTS user_roles_guard_del BEFORE DELETE ON user_roles FOR EACH ROW WHEN OLD.role = 'direktur' AND NOT EXISTS (SELECT 1 FROM user_roles r JOIN employees e ON e.id = r.employee_id WHERE r.role = 'direktur' AND r.project_id IS NULL AND e.aktif = 1 AND r.id <> OLD.id) BEGIN SELECT RAISE(ABORT, 'Peran direktur terakhir tidak bisa dicabut.'); END;"
+    ]
   }
 ];

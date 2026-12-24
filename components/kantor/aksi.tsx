@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { kabari } from "@/components/kantor/kabar";
 import { useRouter } from "next/navigation";
 import { TombolTahan } from "@/components/web/tombol-tahan";
+import { unggahFotoProyek } from "@/components/kantor/foto-proyek";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 type Payload = Record<string, unknown>;
@@ -40,6 +41,13 @@ const KABAR_LABEL: Record<string, string> = {
   "Mulai selidiki": "Penyelidikan dimulai",
   Tutup: "Ditutup",
   Hapus: "Dihapus",
+  "Hapus draf": "Dihapus",
+  Batalkan: "Dibatalkan",
+  "Aktifkan lagi": "Aktif lagi sebagai draf",
+  "Kembalikan ke draf": "Kembali menjadi draf",
+  "Batalkan tanda lunas": "Kembali ke belum dibayar",
+  "Tandai terkirim": "Ditandai terkirim",
+  "Tandai lunas": "Ditandai lunas",
   Perpanjang: "Masa berlaku diperbarui",
   "Bagikan ke klien": "Laporan uji dibagikan ke klien",
   "Perbarui kalibrasi": "Kalibrasi diperbarui",
@@ -161,7 +169,7 @@ export function TombolAksi({
 export interface IsianForm {
   nama: string;
   label: string;
-  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "waktu" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas";
+  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "waktu" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas" | "foto";
   opsi?: { nilai: string; label: string }[];
   wajib?: boolean;
   bawaan?: string;
@@ -169,6 +177,8 @@ export interface IsianForm {
   /** Nilai kosong dikirim sebagai null (untuk pilihan opsional). */
   kosongNull?: boolean;
   lebar?: "penuh" | "setengah";
+  /** Isian yang pernah dipakai, muncul saat mengetik. */
+  saran?: string[];
 }
 
 /** Form generik: nama isian = kunci payload. Angka/rupiah dikirim sebagai number. */
@@ -197,11 +207,14 @@ function IsiFormAksi({
   tahan = false,
   bisaTutup,
 }: PropsForm) {
+  const router = useRouter();
   const { kirim, sibuk, galat } = usePengirim();
   const awal = () => Object.fromEntries(isian.map((i) => [i.nama, i.bawaan ?? (i.tipe === "centang" ? "" : "")]));
   const [nilai, setNilai] = useState<Record<string, string>>(awal);
   const [sukses, setSukses] = useState<string | null>(null);
   const [buka, setBuka] = useState(!bisaTutup);
+  const [foto, setFoto] = useState<File[]>([]);
+  const idSaran = useId();
 
   const lengkap = isian.every((i) => !i.wajib || (nilai[i.nama] ?? "").trim() !== "");
 
@@ -209,6 +222,7 @@ function IsiFormAksi({
     if (!lengkap || sibuk) return;
     const payload: Payload = { ...tetap };
     for (const i of isian) {
+      if (i.tipe === "foto") continue;
       const v = (nilai[i.nama] ?? "").trim();
       if (i.tipe === "centang") payload[i.nama] = v === "ya";
       else if (v === "") {
@@ -219,6 +233,12 @@ function IsiFormAksi({
     }
     const r = await kirim(aksi, payload);
     if (r) {
+      if (foto.length) {
+        const gagal = await unggahFotoProyek(String(r.id), foto);
+        if (gagal) kabari(`Data tersimpan, tetapi foto belum: ${gagal}`);
+        setFoto([]);
+        router.refresh();
+      }
       setNilai(awal());
       const nomor = (r.nomor ?? r.bastNomor) as string | undefined;
       const pesan = berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.";
@@ -278,6 +298,14 @@ function IsiFormAksi({
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.value }))}
                 className="w-full resize-none rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none"
               />
+            ) : i.tipe === "foto" ? (
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => setFoto([...(e.target.files ?? [])])}
+                className="block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks"
+              />
             ) : i.tipe === "berkas" ? (
               <input
                 type="file"
@@ -302,12 +330,20 @@ function IsiFormAksi({
             ) : (
               <input
                 type={i.tipe === "tanggal" ? "date" : i.tipe === "waktu" ? "datetime-local" : i.tipe === "bulan" ? "month" : i.tipe === "email" ? "email" : i.tipe === "hp" ? "tel" : "text"}
+                list={i.saran?.length ? `${idSaran}-${i.nama}` : undefined}
                 inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : undefined}
                 value={i.tipe === "rupiah" && nilai[i.nama] ? Number(nilai[i.nama].replace(/\D/g, "") || 0).toLocaleString("id-ID") : nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: i.tipe === "rupiah" ? e.target.value.replace(/\D/g, "") : e.target.value }))}
                 className="h-10 w-full rounded-lg border border-garis px-3 text-isi tabular-nums focus:border-aksen focus:outline-none"
               />
             )}
+            {i.saran?.length ? (
+              <datalist id={`${idSaran}-${i.nama}`}>
+                {i.saran.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            ) : null}
             {i.petunjuk && i.tipe !== "centang" && <span className="block text-[12px] text-samar">{i.petunjuk}</span>}
           </label>
         ))}

@@ -123,8 +123,8 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
   const D = <T,>(r: { data: unknown }) => (r.data ?? []) as T[];
 
   type R = Record<string, unknown>;
-  // Pemohon tidak memutuskan pengajuannya sendiri.
-  const bukanSaya = (r: R) => r.employee_id !== ctx.pegawai.id;
+  // Pemohon tidak memutuskan pengajuannya sendiri, kecuali direktur karena tidak ada atasan lagi.
+  const bukanSaya = (r: R) => dir || r.employee_id !== ctx.pegawai.id;
   const proyekPegangan = proyekSaya(ctx);
   const pegang = (id: unknown) => !proyekPegangan || proyekPegangan.includes(id as string);
 

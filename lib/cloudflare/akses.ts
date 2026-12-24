@@ -413,7 +413,7 @@ export function cekIzinTulis(
     case "attendance":
       if (operasi === "INSERT") return { boleh: internal && barisBaru?.employee_id === me };
       if (operasi === "UPDATE") {
-        if (barisLama?.employee_id === me) return { boleh: false, pesan: "Tidak bisa menyetujui absen sendiri." };
+        if (barisLama?.employee_id === me && !adaPeranGlobal(aktor, ["direktur"])) return { boleh: false, pesan: "Tidak bisa menyetujui absen sendiri." };
         return { boleh: internal && (adaPeranGlobal(aktor, ["hr", "direktur"]) || adaPeran(aktor, ["site_lead", "pm"])) };
       }
       return { boleh: false };
@@ -421,7 +421,8 @@ export function cekIzinTulis(
     case "requests":
       if (operasi === "INSERT") return { boleh: internal && barisBaru?.employee_id === me };
       if (operasi === "UPDATE") {
-        if (barisLama?.employee_id === me) {
+        // Direktur tidak punya atasan, jadi boleh memutuskan pengajuannya sendiri; tetap tercatat.
+        if (barisLama?.employee_id === me && !adaPeranGlobal(aktor, ["direktur"])) {
           return { boleh: barisLama?.status === "menunggu" && barisBaru?.status === "dibatalkan" };
         }
         return { boleh: internal && (adaPeranGlobal(aktor, ["hr", "direktur"]) || adaPeran(aktor, ["site_lead", "hse", "pm", "direktur"])) };
@@ -431,7 +432,7 @@ export function cekIzinTulis(
     case "reimbursements":
       if (operasi === "INSERT") return { boleh: internal && barisBaru?.employee_id === me };
       if (operasi === "UPDATE") {
-        if (barisLama?.employee_id === me) return { boleh: false };
+        if (barisLama?.employee_id === me && !adaPeranGlobal(aktor, ["direktur"])) return { boleh: false };
         return { boleh: internal && (adaPeranGlobal(aktor, ["finance", "direktur"]) || adaPeran(aktor, ["site_lead", "hse", "pm", "direktur"])) };
       }
       return { boleh: false };

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { bacaKonteks, galatDb, GalatApi, peranWajibDuaLangkah, punyaPeranGlobal, tangani, wajibInternal, type Konteks } from "@/lib/server/konteks";
+import { bacaKonteks, galatDb, GalatApi, jagaAkunDirektur, peranWajibDuaLangkah, punyaPeranGlobal, tangani, wajibInternal, type Konteks } from "@/lib/server/konteks";
 import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 import { buatKlienServer } from "@/lib/cloudflare/client";
 import { cekBatasLajuPersisten } from "@/lib/server/batas-laju";
@@ -38,6 +38,7 @@ export const POST = tangani(async (req: Request) => {
     await bacaKonteks(req); // mereset milik orang lain butuh sesi yang sudah lolos dua langkah
     if (!punyaPeranGlobal(ctx, ["hr", "direktur"])) throw new GalatApi(403, "Hanya HR atau direktur yang bisa mereset verifikasi dua langkah.", "tanpa_hak");
     if (d.employeeId === me) throw new GalatApi(403, "Matikan verifikasi dua langkah Anda sendiri lewat kode aplikasi.", "tanpa_hak");
+    await jagaAkunDirektur(ctx, d.employeeId);
     const { error } = await ctx.admin.from("employee_totp").delete().eq("employee_id", d.employeeId);
     if (error) galatDb(error, "Reset gagal.");
     await audit(ctx, "TOTP_RESET", { employee_id: d.employeeId });

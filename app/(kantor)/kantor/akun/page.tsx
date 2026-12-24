@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { DuaLangkah } from "@/components/kantor/dua-langkah";
 import { GantiSandi } from "@/components/web/ganti-sandi";
 import { Bagian, Kepala } from "@/components/kantor/ui";
 import { LABEL_PERAN } from "@/lib/peran";
-import { konteksKantor } from "@/lib/server/kantor";
+import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { peranWajibDuaLangkah } from "@/lib/server/konteks";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +32,20 @@ export default async function AkunSaya() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-label text-samar">Perubahan data diri dilakukan oleh HR.</p>
+          {punyaGlobal(ctx, ["hr", "direktur"]) ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link prefetch={false} href={`/kantor/tim/${ctx.pegawai.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                Ubah data saya
+              </Link>
+              <Link prefetch={false} href="/kantor/akses" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                Atur akun dan peran
+              </Link>
+            </div>
+          ) : (
+            <p className="mt-4 text-label text-samar">Data diri diubah oleh HR atau direktur.</p>
+          )}
         </Bagian>
-        <Bagian judul="Kata sandi" keterangan="Ganti bila Anda masih memakai kata sandi awal dari HR.">
+        <Bagian judul="Kata sandi" keterangan="Ganti bila Anda masih memakai kata sandi awal.">
           <GantiSandi />
         </Bagian>
         <Bagian

@@ -32,6 +32,7 @@ function validIdSql(nama: string): string {
 
 const PESAN_TRIGGER_BISNIS = [
   "Peran direktur tidak bisa dicabut dari aplikasi",
+  "Peran direktur terakhir tidak bisa dicabut.",
   "Hak akses direktur tidak bisa dicabut",
   "Data absen tidak bisa diubah, hanya status persetujuannya",
   "Sertifikat AK3 kedaluwarsa, penugasan ke site diblokir",

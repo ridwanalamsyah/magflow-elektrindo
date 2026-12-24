@@ -44,6 +44,9 @@ export interface Kontrak {
   ppn_persen: number;
   dpp_pembilang: number;
   dpp_penyebut: number;
+  /** Invoice tanpa PO: baris PO dan persen progres tidak dicetak. */
+  langsung?: boolean;
+  referensi?: string | null;
 }
 
 export interface Item {
@@ -306,9 +309,9 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   const meta: [string, string][] = [
     ["Invoice No.", t.nomor],
     ["Invoice Date", tanggalInvoice(t.tanggal)],
-    ["SPK/PO/WO No.", k.nomor_po],
-    ["Ref No.", ""],
-    ["SPK/PO/WO Date", tanggalInvoice(k.tanggal_po)],
+    ["SPK/PO/WO No.", k.langsung ? "-" : k.nomor_po],
+    ["Ref No.", k.referensi ?? ""],
+    ["SPK/PO/WO Date", k.langsung ? "-" : tanggalInvoice(k.tanggal_po)],
     ["Ship Date", "-"],
     ["Ship Via", "-"],
     ["", ""],
@@ -386,7 +389,7 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   const rr = 13.5;
   const ringkas: [string, string, number, RGB | undefined, boolean][] = [
     ["TOTAL", "", total, ABU_MUDA, false],
-    [`PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, KUNING, false],
+    ...(k.langsung ? [] : ([[`PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, KUNING, false]] as [string, string, number, RGB | undefined, boolean][])),
     ["DPP", `${k.dpp_pembilang}/${k.dpp_penyebut}`, t.dpp, undefined, false],
     ["VAT", `${angkaDokumen(Number(k.ppn_persen))}%`, t.ppn, undefined, false],
     ["GRAND TOTAL", "", t.nominal, HIJAU, false],
@@ -407,7 +410,7 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   });
   h.kotak(L, yRingkas, R - L, tinggiR, { tebal: 1.1 });
   h.kotak(xa, yRingkas, R - xa, tinggiR, { tebal: 1.1 });
-  h.garis(c[4], yRingkas + rr, c[4], yRingkas + rr * 4, 0.5);
+  h.garis(c[4], yRingkas + rr, c[4], yRingkas + rr * (ringkas.length - 1), 0.5);
   h.garis(xRp, yRingkas, xRp, yRingkas + tinggiR, 0.5);
   const yAkhir = yRingkas + tinggiR;
 
@@ -441,11 +444,16 @@ function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | nul
     h.t(b, L, y, { size: u });
   }
   y += 20;
-  h.t("No PO", L, y, { size: u });
-  h.t(`: ${k.nomor_po}`, L + 80, y, { size: u });
-  y += j;
-  h.t("Date Order", L, y, { size: u });
-  h.t(`: ${tanggalSurat(k.tanggal_po).replace(/^0/, "")}`, L + 80, y, { size: u });
+  if (!k.langsung) {
+    h.t("No PO", L, y, { size: u });
+    h.t(`: ${k.nomor_po}`, L + 80, y, { size: u });
+    y += j;
+    h.t("Date Order", L, y, { size: u });
+    h.t(`: ${tanggalSurat(k.tanggal_po).replace(/^0/, "")}`, L + 80, y, { size: u });
+  } else if (k.referensi) {
+    h.t("Referensi", L, y, { size: u });
+    h.t(`: ${k.referensi}`, L + 80, y, { size: u });
+  }
   y += 19;
   h.t("Dengan hormat,", L, y, { size: u });
   y += j;
@@ -455,8 +463,12 @@ function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | nul
       ["Sehubungan dengan pelaksanaan pekerjaan ", false],
       [k.pekerjaan, true],
       [", bersama ini kami mengajukan ", false],
-      [`permohonan pembayaran ${persenDokumen(t.persen)}`, true],
-      [" dari total nilai kontrak pekerjaan sesuai dengan kesepakatan kerja sama yang telah ditandatangani. Dengan total nilai sebagai berikut:", false],
+      ...((k.langsung
+        ? [["permohonan pembayaran", true], [" dengan total nilai sebagai berikut:", false]]
+        : [
+            [`permohonan pembayaran ${persenDokumen(t.persen)}`, true],
+            [" dari total nilai kontrak pekerjaan sesuai dengan kesepakatan kerja sama yang telah ditandatangani. Dengan total nilai sebagai berikut:", false],
+          ]) as [string, boolean][]),
     ],
     L,
     y,
@@ -473,7 +485,7 @@ function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | nul
   }
   y += 26;
   h.t("Sebagai referensi, kami lampirkan dokumen berikut:", L, y, { size: u });
-  ["Invoice", "Payment Request", "Payment Receipt", "Faktur Pajak", "Signed PO", "BAPP"].forEach((s, i) => {
+  (k.langsung ? ["Invoice", "Payment Request", "Payment Receipt", ...(t.ppn > 0 ? ["Faktur Pajak"] : [])] : ["Invoice", "Payment Request", "Payment Receipt", "Faktur Pajak", "Signed PO", "BAPP"]).forEach((s, i) => {
     y += j;
     h.t(`${i + 1}.`, L + 3, y, { size: u });
     h.t(s, L + 22, y, { size: u });

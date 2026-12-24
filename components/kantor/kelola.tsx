@@ -11,23 +11,36 @@ import type { DataKelola, IsianKelola, JenisKelola } from "@/lib/kelola";
 type Nilai = Record<string, unknown>;
 const KELAS_ISIAN = "h-11 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none sm:h-10";
 
+/** Nomor surat dan tagihan tidak punya tombol hapus di sini: nomornya harus urut, tagihan punya tombolnya sendiri. */
+const TANPA_HAPUS: JenisKelola[] = ["nomor_surat", "tagihan"];
+
 /**
  * Tombol untuk mencatat (`id` kosong), mengubah, atau menghapus satu data.
  * Form disusun server sesuai jenis data; di ponsel tampil sebagai lembar dari bawah.
  */
-export function Kelola({ jenis, id, label, utama = false, tetap, kembali }: { jenis: JenisKelola; id?: string; label?: string; utama?: boolean; tetap?: Record<string, string>; kembali?: string }) {
-  const [buka, setBuka] = useState(false);
+export function Kelola({ jenis, id, label, utama = false, tetap, kembali, terkunci = false }: { jenis: JenisKelola; id?: string; label?: string; utama?: boolean; terkunci?: boolean; tetap?: Record<string, string>; kembali?: string }) {
+  const [buka, setBuka] = useState<"" | "isi" | "hapus">("");
+  const adaHapus = Boolean(id) && (!label || label.startsWith("Ubah")) && !TANPA_HAPUS.includes(jenis);
   return (
-    <>
-      <button type="button" onClick={() => setBuka(true)} className={`tombol ${utama ? "tombol-utama" : "tombol-kedua"} !min-h-9 !px-3.5 text-label whitespace-nowrap`}>
-        {label ?? "Ubah"}
-      </button>
-      {buka && createPortal(<Lembar jenis={jenis} id={id} tetap={tetap} kembali={kembali} tutup={() => setBuka(false)} />, document.body)}
-    </>
+    <span className="inline-flex items-center gap-1.5">
+      {!terkunci && (
+        <button type="button" onClick={() => setBuka("isi")} className={`tombol ${utama ? "tombol-utama" : "tombol-kedua"} !min-h-9 !px-3.5 text-label whitespace-nowrap`}>
+          {label ?? "Ubah"}
+        </button>
+      )}
+      {adaHapus && (
+        <button type="button" onClick={() => setBuka("hapus")} aria-label="Hapus" title="Hapus" className={`tombol tombol-kedua !min-h-9 !px-2.5 ${terkunci ? "text-samar" : "text-bahaya"}`}>
+          <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2.5 4.2h11M6.2 4.2V2.7h3.6v1.5M4 4.2l.6 9.1h6.8l.6-9.1M6.6 6.8v4M9.4 6.8v4" />
+          </svg>
+        </button>
+      )}
+      {buka && createPortal(<Lembar jenis={jenis} id={id} tetap={tetap} kembali={kembali} hapus={buka === "hapus"} tutup={() => setBuka("")} />, document.body)}
+    </span>
   );
 }
 
-function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?: string; tetap?: Record<string, string>; kembali?: string; tutup: () => void }) {
+function Lembar({ jenis, id, tetap, kembali, hapus, tutup }: { jenis: JenisKelola; id?: string; tetap?: Record<string, string>; kembali?: string; hapus: boolean; tutup: () => void }) {
   const router = useRouter();
   const [data, setData] = useState<DataKelola | null>(null);
   const [nilai, setNilai] = useState<Nilai>({});
@@ -74,7 +87,7 @@ function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?:
   }
 
   const sebutan = data?.sebutan ?? "";
-  const bisaIsi = data && !data.kunciUbah && data.isian.length > 0;
+  const bisaIsi = !hapus && data && !data.kunciUbah && data.isian.length > 0;
   return (
     <div role="dialog" aria-modal="true" aria-label={id ? `Kelola ${sebutan}` : sebutan} className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={tutup}>
       <form
@@ -88,7 +101,7 @@ function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?:
       >
         <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-isi-lg font-semibold text-teks">{!data ? "Memuat…" : id ? sebutan : `Catat ${sebutan.toLowerCase()}`}</h2>
+            <h2 className="text-isi-lg font-semibold text-teks">{!data ? "Memuat…" : hapus ? `Hapus ${sebutan.toLowerCase()}` : id ? sebutan : `Catat ${sebutan.toLowerCase()}`}</h2>
             {data?.judul && <p className="truncate text-label text-teks-2">{data.judul}</p>}
           </div>
           <button type="button" onClick={tutup} aria-label="Tutup" className="-mr-2 grid size-10 shrink-0 place-items-center rounded-lg text-teks-2 hover:bg-latar">
@@ -99,7 +112,7 @@ function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?:
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
           {!data && !galat && <div className="kerangka h-40 rounded-lg" />}
-          {data?.kunciUbah && data.isian.length > 0 && <p className="rounded-lg bg-latar px-4 py-3 text-label text-teks-2">{data.kunciUbah}</p>}
+          {!hapus && data?.kunciUbah && data.isian.length > 0 && <p className="rounded-lg bg-latar px-4 py-3 text-label text-teks-2">{data.kunciUbah}</p>}
           {bisaIsi && (
             <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
               {data.isian.filter((i) => i.tipe !== "sembunyi").map((i) => (
@@ -107,13 +120,14 @@ function Lembar({ jenis, id, tetap, kembali, tutup }: { jenis: JenisKelola; id?:
               ))}
             </div>
           )}
+          {hapus && data && !data.bisaHapus && <p className="text-label text-teks-2">Peran Anda tidak bisa menghapus data ini. Minta direktur atau penanggung jawabnya.</p>}
           {id && data?.bisaHapus && (
             <div className={bisaIsi ? "border-t border-garis pt-4" : ""}>
               {data.kunciHapus ? (
-                data.kunciHapus !== data.kunciUbah && <p className="text-label text-samar">Tidak bisa dihapus: {data.kunciHapus}</p>
+                (hapus || data.kunciHapus !== data.kunciUbah) && <p className="text-label text-samar">Tidak bisa dihapus: {data.kunciHapus}</p>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-label text-teks-2">Salah catat? Tekan dan tahan untuk menghapus.</p>
+                  <p className="text-label text-teks-2">{hapus ? "Data ini hilang dari daftar. Tekan dan tahan untuk menghapus." : "Salah catat? Tekan dan tahan untuk menghapus."}</p>
                   <TombolTahan kecil varian="bahaya" sibuk={sibuk} onKonfirmasi={() => void jalankan("kelola_hapus", { jenis, id }, `${sebutan} dihapus`)}>
                     Hapus
                   </TombolTahan>

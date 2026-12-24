@@ -19,7 +19,7 @@ export const LABEL_PERAN: Record<Peran, string> = {
   pm: "Project manager",
   finance: "Finance",
   hr: "HR",
-  direktur: "Direktur",
+  direktur: "Direktur (admin)",
   klien: "Klien",
 };
 

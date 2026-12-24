@@ -819,3 +819,13 @@ body {
 
 /* Tombol asisten tidak menutupi lembar menu yang sedang terbuka. */
 body:has(.lembar-latar) .asisten-tombol { display: none; }
+
+/* Tombol baris tabel turun ke baris berikutnya, tidak terpotong di tepi kanan. */
+@media (min-width: 640px) {
+  .tabel-tumpuk .isi-sel > span.inline-flex.flex-wrap { max-width: 19rem; }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .tabel-tumpuk .isi-sel > span.inline-flex.flex-wrap { max-width: 10.5rem; }
+  .tabel-tumpuk td, .tabel-tumpuk th { padding-left: 10px; padding-right: 10px; }
+  .tabel-tumpuk td:first-child, .tabel-tumpuk th:first-child { padding-left: 20px; }
+}

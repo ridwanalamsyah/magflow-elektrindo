@@ -20,6 +20,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   if (tab === "kinerja") return punya(ctx, ["pm", "hr", "direktur"]) ? <Kinerja ctx={ctx} periode={periode} /> : <TanpaAkses />;
   if (tab === "pengumuman") return punya(ctx, ["pm", "hr", "hse", "finance", "direktur"]) ? <Pengumuman ctx={ctx} /> : <TanpaAkses />;
   if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
+  const dir = punyaGlobal(ctx, ["direktur"]);
   const hr = punyaGlobal(ctx, ["hr", "direktur"]);
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -101,7 +102,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
                       <Link href={`/kantor/tim/${e.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
                         Kelola
                       </Link>
-                      {hr && e.id !== ctx.pegawai.id && (
+                      {hr && e.id !== ctx.pegawai.id && (dir || !pr.includes(LABEL_PERAN.direktur)) && (
                         <TombolAksi aksi="karyawan_aktif" payload={{ id: e.id, aktif: !e.aktif }} label={e.aktif ? "Nonaktifkan" : "Aktifkan"} varian={e.aktif ? "bahaya" : "kedua"} tahan={Boolean(e.aktif)} />
                       )}
                       {hr && !e.auth_user_id && <Kelola jenis="karyawan" id={e.id as string} label="Hapus" />}

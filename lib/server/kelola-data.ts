@@ -701,6 +701,10 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
         ["reimbursements", "project_id"], ["announcements", "project_id"], ["vehicle_logs", "project_id"], ["weekly_reports", "project_id"],
       ),
     ],
+    sesudahHapus: async (ctx, r) => {
+      const foto = (Array.isArray(r.foto) ? r.foto : []) as string[];
+      if (foto.length) await ctx.admin.storage.from("fieldops-media").remove(foto);
+    },
   },
   site: {
     tabel: "sites",
@@ -874,7 +878,7 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "jatuh_tempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
       { nama: "nomor_faktur", label: "Nomor faktur pajak" },
     ],
-    kunciUbah: (r) => (status(r) === "lunas" ? "Tagihan ini sudah lunas." : null),
+    kunciUbah: (r) => (r.batal_at ? "Tagihan ini sudah dibatalkan." : status(r) === "lunas" ? "Tagihan ini sudah lunas." : null),
     sebelumUbah: (_c, n, lama) => (lama.status === "lewat_tempo" && String(n.jatuh_tempo) >= hariIni() ? { ...n, status: "terkirim" } : n),
   },
   mutasi_bank: {
@@ -945,7 +949,7 @@ function terpakai(pesan: string, ...pasangan: [string, string][]) {
 }
 
 const adaTagihan = async (ctx: Konteks, kontrakId: unknown) => {
-  const { data } = await ctx.admin.from("invoices").select("id").eq("kontrak_id", String(kontrakId)).limit(1);
+  const { data } = await ctx.admin.from("invoices").select("id").eq("kontrak_id", String(kontrakId)).is("batal_at", null).limit(1);
   return Boolean(data?.length);
 };
 

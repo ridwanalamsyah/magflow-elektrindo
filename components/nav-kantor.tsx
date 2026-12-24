@@ -329,12 +329,12 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                     className="absolute top-full right-0 z-50 mt-2 w-52 rounded-xl border border-garis bg-kartu p-1.5 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.2)]"
                   >
                     {[
-                      { id: "proyek", label: "Proyek & Site", href: "/kantor/proyek" },
-                      { id: "keuangan", label: "Tagihan & Keuangan", href: "/kantor/keuangan" },
+                      { id: "proyek", label: "Proyek", href: "/kantor/proyek" },
+                      { id: "invoice", label: "Invoice", href: "/kantor/keuangan/invoice" },
                       { id: "tim", label: "Pengumuman Tim", href: "/kantor/tim?tab=pengumuman" },
                       { id: "situs", label: "Edit Situs Web", href: "/kantor/situs" },
                     ]
-                      .filter((it) => menu.some((m) => m.id === it.id))
+                      .filter((it) => (it.id === "invoice" ? menu.some((m) => m.sub?.some((x) => x.href === "/kantor/keuangan")) : menu.some((m) => m.id === it.id)))
                       .map((it) => (
                         <Link
                           key={it.href}

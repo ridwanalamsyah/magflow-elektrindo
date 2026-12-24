@@ -4,9 +4,11 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
 import { formatRupiah } from "@/lib/format";
+import { PilihKlien } from "@/components/kantor/pilih-klien";
+import { saranKode, type KlienTersimpan, type PesananLama } from "@/lib/klien";
 import { hitungTermin, JENIS_ARSIP, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 
-const KELAS = "h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
+export const KELAS = "h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
 const KELAS_KECIL = "h-9 w-full rounded-lg border border-garis bg-kartu px-2.5 text-label tabular-nums focus:border-aksen focus:outline-none";
 const KELAS_BERKAS =
   "block w-full text-label text-teks-2 file:mr-3 file:rounded-lg file:border file:border-garis file:bg-kartu file:px-3 file:py-2 file:text-label file:text-teks";
@@ -20,7 +22,7 @@ export function angkaId(s: string): number {
   return Number(t);
 }
 
-function Isian({ label, children, opsional, lebar }: { label: string; children: React.ReactNode; opsional?: boolean; lebar?: boolean }) {
+export function Isian({ label, children, opsional, lebar }: { label: string; children: React.ReactNode; opsional?: boolean; lebar?: boolean }) {
   return (
     <label className={`block space-y-1 ${lebar ? "sm:col-span-2" : ""}`}>
       <span className="text-label text-teks-2">
@@ -32,7 +34,7 @@ function Isian({ label, children, opsional, lebar }: { label: string; children: 
   );
 }
 
-function useKirim() {
+export function useKirim() {
   const router = useRouter();
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -55,16 +57,66 @@ function useKirim() {
 // Kontrak baru
 // ---------------------------------------------------------------------
 
-interface BarisItem {
+export interface BarisItem {
   judul: string;
   uraian: string;
   qty: string;
   satuan: string;
   harga: string;
 }
-const ITEM_KOSONG: BarisItem = { judul: "", uraian: "", qty: "1", satuan: "Lot", harga: "" };
+export const ITEM_KOSONG: BarisItem = { judul: "", uraian: "", qty: "1", satuan: "Lot", harga: "" };
 
-export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[] }) {
+/** Baris barang atau jasa yang bisa ditambah dan dikurangi, dipakai PO klien dan invoice langsung. */
+export function DaftarItem({ item, setItem, label, total }: { item: BarisItem[]; setItem: React.Dispatch<React.SetStateAction<BarisItem[]>>; label: string; total: number }) {
+  return (
+    <>
+      <div className="space-y-3">
+        {item.map((it, i) => {
+          const set = (k: keyof BarisItem) => (e: React.ChangeEvent<HTMLInputElement>) => setItem((a) => a.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)));
+          return (
+            <div key={i} className="grid grid-cols-6 gap-2 rounded-daftar border border-garis p-3 sm:grid-cols-12">
+              <input className={`${KELAS_KECIL} col-span-6 sm:col-span-4`} placeholder="Judul, mis. INSTALLATION" value={it.judul} onChange={set("judul")} aria-label="Judul item" />
+              <input className={`${KELAS_KECIL} col-span-6 sm:col-span-4`} placeholder="Uraian, mis. Panel Remote end" value={it.uraian} onChange={set("uraian")} aria-label="Uraian item" />
+              <input className={`${KELAS_KECIL} col-span-1 sm:col-span-1`} inputMode="decimal" value={it.qty} onChange={set("qty")} aria-label="Jumlah" />
+              <input className={`${KELAS_KECIL} col-span-2 sm:col-span-1`} value={it.satuan} onChange={set("satuan")} aria-label="Satuan" />
+              <input className={`${KELAS_KECIL} col-span-3 sm:col-span-2`} inputMode="numeric" placeholder="Harga satuan" value={it.harga ? (angkaId(it.harga) || 0).toLocaleString("id-ID") : ""} onChange={(e) => setItem((a) => a.map((x, j) => (j === i ? { ...x, harga: e.target.value.replace(/\D/g, "") } : x)))} aria-label="Harga satuan" />
+              {item.length > 1 && (
+                <button type="button" onClick={() => setItem((a) => a.filter((_, j) => j !== i))} className="col-span-6 justify-self-start text-[12px] text-bahaya sm:col-span-12">
+                  Hapus item
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => setItem((a) => [...a, { ...ITEM_KOSONG }])} className="tombol tombol-kedua !min-h-9 text-label">
+          Tambah item
+        </button>
+        <p className="text-label text-teks-2">
+          {label} <span className="font-semibold text-teks tabular-nums">{formatRupiah(total)}</span>
+        </p>
+      </div>
+    </>
+  );
+}
+
+export const keBaris = (p: PesananLama): BarisItem[] => p.item.map((i) => ({ judul: i.judul, uraian: i.uraian, qty: String(i.qty).replace(".", ","), satuan: i.satuan, harga: String(i.harga) }));
+
+/** Isian form dari klien yang dipilih; yang belum pernah dicatat dikosongkan supaya data klien lain tidak terbawa. */
+export const isiKlien = (k: KlienTersimpan): Record<string, string> => ({
+  klienNama: k.nama,
+  klienKode: k.kode || saranKode(k.nama),
+  klienAlamat: k.alamat,
+  klienNpwp: k.npwp,
+  kontakNama: k.kontakNama,
+  kontakHp: k.kontakHp,
+  proyek: k.projectId,
+  ...(k.ppn != null ? { ppn: String(k.ppn).replace(".", ","), dppA: String(k.dppA), dppB: String(k.dppB), hari: String(k.hari) } : {}),
+});
+
+export function FormKontrak({ proyek, klien }: { proyek: { id: string; label: string }[]; klien: KlienTersimpan[] }) {
+  const [aktif, setAktif] = useState(-1);
   const { kirim, sibuk, galat, setGalat } = useKirim();
   const [buka, setBuka] = useState(false);
   const [v, setV] = useState<Record<string, string>>({ ppn: "12", dppA: "11", dppB: "12", hari: "45" });
@@ -102,6 +154,7 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
       setSukses(`Kontrak PO ${v.nomorPo} tersimpan.`);
       setV({ ppn: "12", dppA: "11", dppB: "12", hari: "45" });
       setItem([{ ...ITEM_KOSONG }]);
+      setAktif(-1);
       setBuka(false);
     }
   }
@@ -122,9 +175,21 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
     <form onSubmit={simpan} className="space-y-6">
       <fieldset className="space-y-3">
         <legend className="mb-2 text-isi font-semibold text-teks">Klien</legend>
+        <PilihKlien
+          klien={klien}
+          aktif={aktif}
+          onPilih={(n) => {
+            setAktif(n);
+            setV((x) => ({ ...x, ...(n < 0 ? { klienNama: "", klienKode: "", klienAlamat: "", klienNpwp: "", kontakNama: "", kontakHp: "", proyek: "" } : isiKlien(klien[n])) }));
+          }}
+          onUlang={(p) => {
+            setV((x) => ({ ...x, judul: p.judul, pekerjaan: p.pekerjaan, lokasi: p.lokasi }));
+            setItem(keBaris(p));
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <Isian label="Nama perusahaan klien">
-            <input className={KELAS} value={v.klienNama ?? ""} onChange={ubah("klienNama")} placeholder="PT. Siemens Energy Indonesia" />
+            <input className={KELAS} value={v.klienNama ?? ""} onChange={ubah("klienNama")} onBlur={() => setV((x) => (x.klienKode ? x : { ...x, klienKode: saranKode(x.klienNama ?? "") }))} placeholder="PT. Siemens Energy Indonesia" />
           </Isian>
           <Isian label="Kode klien di nomor invoice">
             <input className={`${KELAS} uppercase`} maxLength={10} value={v.klienKode ?? ""} onChange={ubah("klienKode")} placeholder="SEI" />
@@ -190,33 +255,7 @@ export function FormKontrak({ proyek }: { proyek: { id: string; label: string }[
 
       <fieldset className="space-y-3">
         <legend className="mb-2 text-isi font-semibold text-teks">Item PO</legend>
-        <div className="space-y-3">
-          {item.map((it, i) => {
-            const set = (k: keyof BarisItem) => (e: React.ChangeEvent<HTMLInputElement>) => setItem((a) => a.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)));
-            return (
-              <div key={i} className="grid grid-cols-6 gap-2 rounded-daftar border border-garis p-3 sm:grid-cols-12">
-                <input className={`${KELAS_KECIL} col-span-6 sm:col-span-4`} placeholder="Judul, mis. INSTALLATION" value={it.judul} onChange={set("judul")} aria-label="Judul item" />
-                <input className={`${KELAS_KECIL} col-span-6 sm:col-span-4`} placeholder="Uraian, mis. Panel Remote end" value={it.uraian} onChange={set("uraian")} aria-label="Uraian item" />
-                <input className={`${KELAS_KECIL} col-span-1 sm:col-span-1`} inputMode="decimal" value={it.qty} onChange={set("qty")} aria-label="Jumlah" />
-                <input className={`${KELAS_KECIL} col-span-2 sm:col-span-1`} value={it.satuan} onChange={set("satuan")} aria-label="Satuan" />
-                <input className={`${KELAS_KECIL} col-span-3 sm:col-span-2`} inputMode="numeric" placeholder="Harga satuan" value={it.harga ? (angkaId(it.harga) || 0).toLocaleString("id-ID") : ""} onChange={(e) => setItem((a) => a.map((x, j) => (j === i ? { ...x, harga: e.target.value.replace(/\D/g, "") } : x)))} aria-label="Harga satuan" />
-                {item.length > 1 && (
-                  <button type="button" onClick={() => setItem((a) => a.filter((_, j) => j !== i))} className="col-span-6 justify-self-start text-[12px] text-bahaya sm:col-span-12">
-                    Hapus item
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => setItem((a) => [...a, { ...ITEM_KOSONG }])} className="tombol tombol-kedua !min-h-9 text-label">
-            Tambah item
-          </button>
-          <p className="text-label text-teks-2">
-            Nilai PO sebelum pajak <span className="font-semibold text-teks tabular-nums">{formatRupiah(total)}</span>
-          </p>
-        </div>
+        <DaftarItem item={item} setItem={setItem} label="Nilai PO sebelum pajak" total={total} />
       </fieldset>
 
       {galat && <p role="alert" className="text-label text-bahaya">{galat}</p>}

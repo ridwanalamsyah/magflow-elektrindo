@@ -807,7 +807,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     async muat(ctx) {
       const { data } = await ctx.sb
         .from("invoices")
-        .select("nomor, keterangan, nominal, jatuh_tempo, status, projects(kode, klien), kontrak_klien(klien_nama, nomor_po)")
+        .select("nomor, keterangan, nominal, jatuh_tempo, status, batal_at, projects(kode, klien), kontrak_klien(klien_nama, nomor_po, langsung)")
         .order("jatuh_tempo", { ascending: false });
       const hi = hariIni();
       return {
@@ -829,7 +829,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
               const k = rel<R>(i.kontrak_klien);
               const pr = rel<R>(i.projects);
               const lewat = (i.status === "terkirim" || i.status === "lewat_tempo") && String(i.jatuh_tempo) < hi;
-              return [i.nomor as string, (k?.klien_nama ?? pr?.klien) as string, (k?.nomor_po ?? pr?.kode) as string, i.keterangan as string, Number(i.nominal), i.jatuh_tempo as string, lewat ? "Lewat tempo" : label(L_INV, i.status)];
+              return [i.nomor as string, (k?.klien_nama ?? pr?.klien) as string, (k?.langsung ? "Tanpa PO" : (k?.nomor_po ?? pr?.kode)) as string, i.keterangan as string, i.batal_at ? 0 : Number(i.nominal), i.jatuh_tempo as string, i.batal_at ? "Dibatalkan" : lewat ? "Lewat tempo" : label(L_INV, i.status)];
             }),
           ),
         ],

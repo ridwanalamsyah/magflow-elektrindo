@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { Kelola } from "@/components/kantor/kelola";
+import { AksiTagihan } from "../../aksi-tagihan";
 import { FormTermin, UnggahArsip } from "@/components/kantor/penagihan";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -68,7 +69,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
   const [{ data: k }, { data: item }, { data: termin }, { data: arsip }, { data: semuaNomor }] = await Promise.all([
     ctx.sb.from("kontrak_klien").select("*, projects(kode, nama)").eq("id", id).maybeSingle(),
     ctx.sb.from("kontrak_item").select("id, judul, uraian, qty, satuan, harga_satuan").eq("kontrak_id", id).order("urut"),
-    ctx.sb.from("invoices").select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, jatuh_tempo, status, nomor_faktur").eq("kontrak_id", id).order("progres_ke"),
+    ctx.sb.from("invoices").select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, jatuh_tempo, status, nomor_faktur, batal_at, batal_alasan").eq("kontrak_id", id).order("progres_ke"),
     ctx.sb.from("arsip_dokumen").select("id, jenis, judul, nomor, invoice_id, created_at").eq("kontrak_id", id).order("created_at"),
     ctx.sb.from("invoices").select("nomor"),
   ]);
@@ -76,11 +77,13 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
 
   const total = totalKontrak((item ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
   const rows = termin ?? [];
-  const ditagih = rows.reduce((n, t) => n + Number(t.nilai_progres ?? 0), 0);
-  const lunas = rows.filter((t) => t.status === "lunas").reduce((n, t) => n + Number(t.nominal), 0);
+  const langsung = Boolean(k.langsung);
+  const hidup = rows.filter((t) => !t.batal_at);
+  const ditagih = hidup.reduce((n, t) => n + Number(t.nilai_progres ?? 0), 0);
+  const lunas = hidup.filter((t) => t.status === "lunas").reduce((n, t) => n + Number(t.nominal), 0);
   const persenTagih = total ? (ditagih / total) * 100 : 0;
   const saranUrut = Math.max(0, ...(semuaNomor ?? []).map((r) => urutDariNomor(r.nomor as string) ?? 0)) + 1;
-  const ubahItem = rows.length === 0 && k.status === "berjalan";
+  const ubahItem = !langsung && hidup.length === 0 && k.status === "berjalan";
   const ars = (arsip ?? []) as Arsip[];
   const arsipKontrak = ars.filter((a) => !a.invoice_id);
   const adaPo = arsipKontrak.some((a) => a.jenis === "po_klien" || a.jenis === "kontrak");
@@ -92,14 +95,14 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
       <Kepala
         atas={
           <>
-            <Link prefetch={false} href="/kantor/keuangan?tab=kontrak">Kontrak klien</Link>
+            {langsung ? <Link prefetch={false} href="/kantor/keuangan">Tagihan</Link> : <Link prefetch={false} href="/kantor/keuangan?tab=kontrak">Kontrak klien</Link>}
             <span> / {k.nomor_po as string}</span>
           </>
         }
         judul={k.klien_nama as string}
         keterangan={
           <>
-            PO {k.nomor_po as string} · {formatTanggalPendek(k.tanggal_po as string)} · {k.judul as string}
+            {langsung ? "Invoice tanpa PO" : `PO ${k.nomor_po}`} · {formatTanggalPendek(k.tanggal_po as string)} · {k.judul as string}
             {proyek && (
               <>
                 {" · "}
@@ -111,6 +114,11 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
           </>
         }
         aksi={
+          langsung ? (
+            <Link prefetch={false} href={`/kantor/keuangan/invoice?ulang=${id}`} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+              Buat invoice serupa
+            </Link>
+          ) : (
           <>
           <Kelola jenis="kontrak" id={id} label="Ubah kontrak" kembali="/kantor/keuangan?tab=kontrak" />
           {k.status === "berjalan" ? (
@@ -119,12 +127,13 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
             <TombolAksi aksi="kontrak_status" payload={{ id, status: "berjalan" }} label="Buka kembali kontrak" />
           )}
           </>
+          )
         }
         angka={
           <>
-        <Angka label="Nilai PO" nilai={formatRupiahRingkas(total)} ket="sebelum pajak" />
-        <Angka label="Sudah ditagih" nilai={`${persenTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`} ket={formatRupiah(ditagih)} />
-        <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} />
+        <Angka label={langsung ? "Nilai invoice" : "Nilai PO"} nilai={formatRupiahRingkas(total)} ket="sebelum pajak" />
+        {!langsung && <Angka label="Sudah ditagih" nilai={`${persenTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`} ket={formatRupiah(ditagih)} />}
+        {!langsung && <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} />}
         <Angka label="Sudah dibayar" nilai={formatRupiahRingkas(lunas)} ket="termasuk PPN" />
           </>
         }
@@ -132,27 +141,27 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
-          <Bagian judul="Tagihan progres" keterangan="Invoice, surat permohonan, dan payment receipt dibuat otomatis. Faktur pajak, BAPP, dan lembar progres yang sudah diteken diunggah dari sini.">
+          <Bagian judul={langsung ? "Invoice" : "Tagihan progres"} keterangan={langsung ? "Invoice, surat permohonan, dan payment receipt dibuat otomatis. Faktur pajak diunggah dari sini." : "Invoice, surat permohonan, dan payment receipt dibuat otomatis. Faktur pajak, BAPP, dan lembar progres yang sudah diteken diunggah dari sini."}>
             {rows.length === 0 ? (
               <Kosong>Belum ada tagihan untuk PO ini.</Kosong>
             ) : (
               <div className="space-y-4">
-                {rows.map((t, i) => {
+                {rows.map((t) => {
                   const ini = ars.filter((a) => a.invoice_id === t.id);
                   const adaFaktur = ini.some((a) => a.jenis === "faktur_pajak");
                   const adaBapp = ini.some((a) => a.jenis === "bapp");
                   const adaProgres = ini.some((a) => a.jenis === "progres");
                   const lewat = (t.status === "terkirim" || t.status === "lewat_tempo") && (t.jatuh_tempo as string) < hariIni;
-                  const [l, n] = lewat ? (["Lewat tempo", "bahaya"] as const) : ((INV[t.status as keyof typeof INV] ?? [t.status, "netral"]) as readonly [string, N]);
+                  const [l, n] = t.batal_at ? (["Dibatalkan", "netral"] as const) : lewat ? (["Lewat tempo", "bahaya"] as const) : ((INV[t.status as keyof typeof INV] ?? [t.status, "netral"]) as readonly [string, N]);
                   const pdf = (dok: string, unduh = false) => `/api/kantor/tagihan/${t.id}/pdf?dok=${dok}${unduh ? "&unduh=1" : ""}`;
                   return (
                     <article key={t.id as string} className="rounded-daftar border border-garis p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-[12px] font-medium tracking-wide text-samar uppercase">Progres {t.progres_ke as number}</p>
+                          {!langsung && <p className="text-[12px] font-medium text-samar">Progres {t.progres_ke as number}</p>}
                           <h3 className="text-isi font-semibold break-all text-teks">{t.nomor as string}</h3>
                           <p className="text-label text-teks-2 tabular-nums">
-                            {Number(t.persen).toLocaleString("id-ID", { maximumFractionDigits: 2 })}% · {formatRupiah(Number(t.nilai_progres))} + PPN {formatRupiah(Number(t.ppn))}
+                            {langsung ? "" : `${Number(t.persen).toLocaleString("id-ID", { maximumFractionDigits: 2 })}% · `}{formatRupiah(Number(t.nilai_progres))} + PPN {formatRupiah(Number(t.ppn))}
                           </p>
                         </div>
                         <div className="w-full sm:w-auto sm:text-right">
@@ -164,6 +173,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                         </div>
                       </div>
 
+                      {t.batal_at ? <p className="mt-3 text-label text-teks-2">Dibatalkan {formatTanggalPendek((t.batal_at as string).slice(0, 10))}: {t.batal_alasan as string}</p> : (
                       <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                           <p className="text-[12px] font-medium text-samar">Dokumen Magflow</p>
@@ -183,12 +193,17 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                           <p className="text-[12px] font-medium text-samar">Kelengkapan paket</p>
                           <ul className="space-y-1.5">
                             <Cek ada={adaFaktur}>Faktur pajak{t.nomor_faktur ? ` ${t.nomor_faktur}` : ""}</Cek>
-                            <Cek ada={adaPo}>PO bertanda tangan</Cek>
-                            <Cek ada={adaBapp}>BAPP bertanda tangan</Cek>
-                            <Cek ada={adaProgres}>Lembar progres bertanda tangan</Cek>
+                            {!langsung && (
+                              <>
+                                <Cek ada={adaPo}>PO bertanda tangan</Cek>
+                                <Cek ada={adaBapp}>BAPP bertanda tangan</Cek>
+                                <Cek ada={adaProgres}>Lembar progres bertanda tangan</Cek>
+                              </>
+                            )}
                           </ul>
                         </div>
                       </div>
+                      )}
 
                       {ini.length > 0 && (
                         <div className="mt-4">
@@ -197,21 +212,20 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                       )}
 
                       <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-garis pt-4">
-                        <a href={pdf("paket", true)} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
-                          Unduh paket lengkap
-                        </a>
-                        <UnggahArsip invoiceId={t.id as string} jenis={["faktur_pajak", "bapp", "progres", "bukti_transfer", "lainnya"]} label="Unggah dokumen" />
-                        {t.status !== "lunas" && <Kelola jenis="tagihan" id={t.id as string} />}
-                        {t.status === "draf" && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "terkirim" }} label="Tandai terkirim" />}
-                        {(t.status === "terkirim" || t.status === "lewat_tempo") && <TombolAksi aksi="invoice_status" payload={{ id: t.id, status: "lunas" }} label="Tandai lunas" tahan />}
-                        {t.status === "draf" && i === rows.length - 1 && <TombolAksi aksi="termin_hapus" payload={{ id: t.id }} label="Hapus draf" varian="bahaya" tahan />}
+                        {!t.batal_at && (
+                          <a href={pdf("paket", true)} className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
+                            Unduh paket lengkap
+                          </a>
+                        )}
+                        {!t.batal_at && <UnggahArsip invoiceId={t.id as string} jenis={["faktur_pajak", "bapp", "progres", "bukti_transfer", "lainnya"]} label="Unggah dokumen" />}
+                        <AksiTagihan rinci t={{ id: t.id as string, status: t.status as string, batal: Boolean(t.batal_at), kontrakId: id, langsung }} />
                       </div>
                     </article>
                   );
                 })}
               </div>
             )}
-            {k.status === "berjalan" && total - ditagih > 0 && (
+            {!langsung && k.status === "berjalan" && total - ditagih > 0 && (
               <div className={rows.length ? "mt-5 border-t border-garis pt-5" : "mt-4"}>
                 <FormTermin
                   kontrakId={id}
@@ -226,7 +240,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
             )}
           </Bagian>
 
-          <Bagian rapat judul="Item PO" keterangan={rows.length ? "Item terkunci karena tagihan sudah dibuat dari PO ini." : undefined} aksi={ubahItem ? <Kelola jenis="kontrak_item" tetap={{ kontrak_id: id }} label="Tambah item" /> : undefined}>
+          <Bagian rapat judul={langsung ? "Isi invoice" : "Item PO"} keterangan={!langsung && hidup.length ? "Item terkunci karena tagihan sudah dibuat dari PO ini." : undefined} aksi={ubahItem ? <Kelola jenis="kontrak_item" tetap={{ kontrak_id: id }} label="Tambah item" /> : undefined}>
             <div className="px-5">
               <Tabel kepala={["Item", "Jumlah", "Harga satuan", "Total", ""]} kanan={[1, 2, 3]}>
                 {(item ?? []).map((i) => (
@@ -249,10 +263,10 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
         </div>
 
         <div className="space-y-5">
-          <Bagian judul="Dokumen kontrak" keterangan="PO dari klien ikut digabung ke setiap paket tagihan.">
+          <Bagian judul={langsung ? "Dokumen pendukung" : "Dokumen kontrak"} keterangan={langsung ? "Surat pesanan atau bukti lain dari klien, bila ada." : "PO dari klien ikut digabung ke setiap paket tagihan."}>
             <div className="space-y-3">
-              {arsipKontrak.length ? <DaftarArsip arsip={arsipKontrak} kelola /> : <Kosong>PO bertanda tangan belum diunggah.</Kosong>}
-              <UnggahArsip kontrakId={id} jenis={["po_klien", "kontrak", "surat", "lainnya"]} label="Unggah PO / dokumen" varian={adaPo ? "kedua" : "utama"} />
+              {arsipKontrak.length ? <DaftarArsip arsip={arsipKontrak} kelola /> : <Kosong>{langsung ? "Belum ada dokumen." : "PO bertanda tangan belum diunggah."}</Kosong>}
+              <UnggahArsip kontrakId={id} jenis={["po_klien", "kontrak", "surat", "lainnya"]} label={langsung ? "Unggah dokumen" : "Unggah PO / dokumen"} varian={adaPo || langsung ? "kedua" : "utama"} />
             </div>
           </Bagian>
           <Bagian judul="Data penagihan">

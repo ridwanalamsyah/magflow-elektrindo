@@ -7,9 +7,12 @@ import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } fro
 import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek, statusTagihan, rapikanTanggal } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
-import { konteksKantor, proyekSaya, punya } from "@/lib/server/kantor";
+import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+import { FotoProyek } from "@/components/kantor/foto-proyek";
+import { saranKlien, saranVendor } from "@/lib/server/klien-tersimpan";
+import { AksiTagihan } from "../../keuangan/aksi-tagihan";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { Biaya, Jadwal, Rapat } from "./lanjutan";
 
@@ -36,7 +39,7 @@ export default async function DetailProyek({ params, searchParams }: { params: P
   if (ids && !ids.includes(id)) return <TanpaAkses />;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const { data: p } = await ctx.sb.from("projects").select("id, kode, nama, klien, nilai_kontrak, mulai, selesai, status").eq("id", id).maybeSingle();
+  const { data: p } = await ctx.sb.from("projects").select("id, kode, nama, klien, nilai_kontrak, mulai, selesai, status, foto").eq("id", id).maybeSingle();
   if (!p) notFound();
   const tab: TabId = (TAB as readonly string[]).includes(tabQ ?? "") ? (tabQ as TabId) : "ringkasan";
   const kelola = punyaPeran(ctx, ["pm", "direktur"], id);
@@ -106,6 +109,13 @@ export default async function DetailProyek({ params, searchParams }: { params: P
       <Tab item={tabItem} aktif={tab} />
 
       {tab === "ringkasan" && <Ringkasan ctx={ctx} id={id} sites={sites} prog={prog.get(id)} progSite={progSite} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
+      {tab === "ringkasan" && (kelola || bolehBast || ((p.foto as string[] | null) ?? []).length > 0) && (
+        <div className="mt-5">
+          <Bagian judul="Foto proyek" keterangan="Dilihat tim kantor. Foto untuk pengunjung situs diatur di Situs web, Proyek portofolio.">
+            <FotoProyek id={id} foto={(p.foto as string[] | null) ?? []} kelola={kelola || bolehBast} />
+          </Bagian>
+        </div>
+      )}
       {tab === "ringkasan" && kelola && (
         <div className="mt-5">
           <Bagian judul="Data proyek" keterangan="Kode, nama, klien, nilai kontrak, dan jadwal. Nilai kontrak hanya dapat diubah direktur.">
@@ -117,14 +127,14 @@ export default async function DetailProyek({ params, searchParams }: { params: P
               berhasil="Data proyek tersimpan"
               isian={[
                 { nama: "kode", label: "Kode proyek", wajib: true, bawaan: p.kode as string },
-                { nama: "klien", label: "Klien", wajib: true, bawaan: p.klien as string },
+                { nama: "klien", label: "Klien", wajib: true, saran: await saranKlien(ctx), bawaan: p.klien as string },
                 { nama: "nama", label: "Nama proyek", wajib: true, bawaan: p.nama as string, lebar: "penuh" },
                 { nama: "nilaiKontrak", label: "Nilai kontrak (Rp)", tipe: "rupiah", wajib: true, bawaan: String(p.nilai_kontrak ?? 0) },
                 { nama: "mulai", label: "Mulai", tipe: "tanggal", bawaan: (p.mulai as string) ?? "", kosongNull: true },
                 { nama: "selesai", label: "Target selesai", tipe: "tanggal", bawaan: (p.selesai as string) ?? "", kosongNull: true },
               ]}
             />
-            {(p.status === "rencana" || p.status === "ditunda") && bolehKelola(ctx, "proyek") && (
+            {bolehKelola(ctx, "proyek") && (
               <div className="mt-4 border-t border-garis pt-4">
                 <Kelola jenis="proyek" id={id} label="Hapus proyek" kembali="/kantor/proyek" />
               </div>
@@ -607,9 +617,10 @@ async function Keuangan({
   nilaiKontrak: number;
 }) {
   const [{ data: inv }, { data: po }] = await Promise.all([
-    lihatUang ? ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    lihatUang ? ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, batal_at, kontrak_id, kontrak_klien(langsung)").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
     lihatUang ? ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
+  const uangPusat = punyaGlobal(ctx, ["finance", "direktur"]);
   const sisa = 100 - terminTerpakai;
   return (
     <div className="space-y-5">
@@ -701,19 +712,26 @@ async function Keuangan({
             {(inv ?? []).length === 0 ? (
               <Kosong>Belum ada tagihan.</Kosong>
             ) : (
-              <Tabel kepala={["Tagihan", "Nominal", "Jatuh tempo", "Status"]} kanan={[1]}>
+              <Tabel kepala={["Tagihan", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[1]}>
                 {(inv ?? []).map((i) => {
-                  const [t, n] = L(LABEL_INV, statusTagihan(i.status as string, i.jatuh_tempo as string));
+                  const [t, n] = i.batal_at ? (["Dibatalkan", "netral"] as const) : L(LABEL_INV, statusTagihan(i.status as string, i.jatuh_tempo as string));
                   return (
                     <tr key={i.id as string}>
                       <Sel>
-                        {i.nomor as string}
+                        {i.kontrak_id && uangPusat ? <Link prefetch={false} href={`/kantor/keuangan/kontrak/${i.kontrak_id}`} className="font-medium hover:text-aksen">{i.nomor as string}</Link> : (i.nomor as string)}
                         <Sub>{i.keterangan as string}</Sub>
                       </Sel>
                       <Sel kanan>{formatRupiah(Number(i.nominal))}</Sel>
                       <Sel>{formatTanggalPendek(i.jatuh_tempo as string)}</Sel>
                       <Sel>
                         <Lencana nada={n}>{t}</Lencana>
+                      </Sel>
+                      <Sel kanan>
+                        {uangPusat && (
+                          <span className="inline-flex flex-wrap justify-end gap-2">
+                            <AksiTagihan t={{ id: i.id as string, status: i.status as string, batal: Boolean(i.batal_at), kontrakId: i.kontrak_id as string | null, langsung: Boolean((i.kontrak_klien as unknown as { langsung?: boolean } | null)?.langsung) }} />
+                          </span>
+                        )}
                       </Sel>
                     </tr>
                   );
@@ -736,7 +754,7 @@ async function Keuangan({
                       <Sel>
                         <Lencana nada={n}>{t}</Lencana>
                       </Sel>
-                      <Sel kanan>{(o.status === "menunggu" || o.status === "menunggu_direktur") && bolehKelola(ctx, "po", id) && <Kelola jenis="po" id={o.id as string} />}</Sel>
+                      <Sel kanan>{bolehKelola(ctx, "po", id) && <Kelola jenis="po" id={o.id as string} terkunci={o.status !== "menunggu" && o.status !== "menunggu_direktur"} />}</Sel>
                     </tr>
                   );
                 })}
@@ -750,7 +768,7 @@ async function Keuangan({
                 tombol="Kirim untuk persetujuan"
                 berhasil="PO dibuat dan menunggu persetujuan"
                 isian={[
-                  { nama: "vendor", label: "Vendor", wajib: true },
+                  { nama: "vendor", label: "Vendor", wajib: true, saran: await saranVendor(ctx) },
                   { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true, petunjuk: "Di atas Rp200 juta perlu persetujuan direktur." },
                   { nama: "uraian", label: "Uraian barang atau jasa", tipe: "panjang", wajib: true },
                 ]}

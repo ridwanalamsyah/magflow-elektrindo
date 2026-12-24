@@ -21,6 +21,7 @@ const FOLDER: Record<string, { peran: Peran[]; global?: boolean }> = {
   tiket: { peran: KANTOR },
   dokumen: { peran: KANTOR },
   dokproyek: { peran: KANTOR },
+  "foto-proyek": { peran: KANTOR },
   sertifikat: { peran: KANTOR },
   situs: { peran: KANTOR },
   reimburse: { peran: ["pm", "hr", "finance", "direktur"] },

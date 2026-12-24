@@ -13,10 +13,11 @@ export async function unduhBerkas(admin: KlienCloudflare, path: string): Promise
 export async function muatTagihan(admin: KlienCloudflare, invoiceId: string): Promise<{ data: DataTagihan; kontrakId: string }> {
   const { data: inv } = await admin
     .from("invoices")
-    .select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, kontrak_id")
+    .select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, kontrak_id, batal_at")
     .eq("id", invoiceId)
     .maybeSingle();
   if (!inv || !inv.kontrak_id) throw new GalatApi(404, "Tagihan tidak ditemukan atau bukan tagihan kontrak.", "tidak_ada");
+  if (inv.batal_at) throw new GalatApi(409, "Tagihan ini sudah dibatalkan. Aktifkan lagi untuk membuat dokumennya.", "terkunci");
   const kontrakId = inv.kontrak_id as string;
   const [{ data: profil }, { data: kontrak }, { data: item }] = await Promise.all([
     admin.from("profil_perusahaan").select("*").maybeSingle(),

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { FormAksi } from "@/components/kantor/aksi";
+import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { FormKontrak, UnggahArsip, UnggahTtd } from "@/components/kantor/penagihan";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { proyekSaya, type konteksKantor } from "@/lib/server/kantor";
+import { muatKlienTersimpan } from "@/lib/server/klien-tersimpan";
 import { JENIS_ARSIP, totalKontrak } from "@/lib/tagihan";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
@@ -12,16 +13,18 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
   const ids = proyekSaya(ctx);
   let qp = ctx.sb.from("projects").select("id, kode, nama").order("kode");
   if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  const [{ data: kontrak }, { data: proyek }] = await Promise.all([
+  const [{ data: kontrak }, { data: proyek }, klien] = await Promise.all([
     ctx.sb
       .from("kontrak_klien")
-      .select("id, klien_nama, klien_kode, nomor_po, tanggal_po, judul, status, kontrak_item(qty, harga_satuan), invoices(nilai_progres, nominal, status, progres_ke)")
+      .select("id, klien_nama, klien_kode, nomor_po, tanggal_po, judul, status, kontrak_item(qty, harga_satuan), invoices(nilai_progres, nominal, status, progres_ke, batal_at)")
+      .eq("langsung", false)
       .order("tanggal_po", { ascending: false }),
     qp,
+    muatKlienTersimpan(ctx),
   ]);
   const rows = (kontrak ?? []).map((k) => {
     const total = totalKontrak(((k.kontrak_item as { qty: number; harga_satuan: number }[]) ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
-    const inv = (k.invoices as { nilai_progres: number; nominal: number; status: string }[]) ?? [];
+    const inv = ((k.invoices as { nilai_progres: number; nominal: number; status: string; batal_at: string | null }[]) ?? []).filter((i) => !i.batal_at);
     const ditagih = inv.reduce((n, i) => n + Number(i.nilai_progres ?? 0), 0);
     const lunas = inv.filter((i) => i.status === "lunas").reduce((n, i) => n + Number(i.nominal), 0);
     const piutang = inv.filter((i) => i.status === "terkirim" || i.status === "lewat_tempo").reduce((n, i) => n + Number(i.nominal), 0);
@@ -86,7 +89,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
           )}
         </Bagian>
         <Bagian judul="PO / kontrak baru">
-          <FormKontrak proyek={(proyek ?? []).map((p) => ({ id: p.id as string, label: `${p.kode} · ${p.nama}` }))} />
+          <FormKontrak klien={klien} proyek={(proyek ?? []).map((p) => ({ id: p.id as string, label: `${p.kode} · ${p.nama}` }))} />
         </Bagian>
       </div>
     </>
@@ -96,7 +99,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
 export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
   let q = ctx.sb
     .from("arsip_dokumen")
-    .select("id, jenis, judul, nomor, tanggal, ukuran, created_at, kontrak_id, kontrak_klien(klien_nama, nomor_po), invoices(nomor)")
+    .select("id, jenis, judul, nomor, tanggal, ukuran, created_at, kontrak_id, kontrak_klien(klien_nama, nomor_po, langsung), invoices(nomor)")
     .order("created_at", { ascending: false })
     // batas-ok: arsip terbaru, saring per jenis untuk yang lama
     .limit(300);
@@ -147,7 +150,8 @@ export async function Arsip({ ctx, jenis }: { ctx: Ctx; jenis?: string }) {
                     <Sel kanan>
                       <a href={`/api/kantor/arsip?id=${a.id}`} target="_blank" rel="noreferrer" className="text-label font-medium text-aksen hover:underline">
                         Buka
-                      </a>
+                      </a>{" "}
+                      <TombolAksi aksi="arsip_hapus" payload={{ id: a.id }} label="Hapus" varian="bahaya" tahan />
                     </Sel>
                   </tr>
                 );

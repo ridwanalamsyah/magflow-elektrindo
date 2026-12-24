@@ -4,7 +4,7 @@ import { BUTIR_PADAM, hitungLemburJam, namaInsiden, type AksiHp, type DataAksi }
 import { nilaiUji, normalisasiKolom } from "@/lib/kontrak/uji";
 import { tanggalLokal } from "@/lib/salat";
 import { buatPermintaan } from "@/lib/server/aksi-lanjutan";
-import { galatDb, GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
+import { galatDb, GalatApi, jagaAkunDirektur, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import type { Peran } from "@/lib/peran";
 import { kirimWa, konfigWa } from "@/lib/server/wa";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -210,7 +210,7 @@ const fit_to_work: Penangan<"fit_to_work"> = async (ctx, d) => {
 
 const tbm: Penangan<"tbm"> = async (ctx, d) => {
   const site = await siteSaya(ctx, d.siteId);
-  if (!punyaPeran(ctx, ["hse", "site_lead"], site.project_id)) {
+  if (!punyaPeran(ctx, ["hse", "site_lead", "direktur"], site.project_id)) {
     throw new GalatApi(403, "Rapat pagi dipimpin HSE atau site lead.", "tanpa_hak");
   }
   fotoMilik(ctx, [d.fotoPath]);
@@ -435,7 +435,7 @@ const laporan_periksa: Penangan<"laporan_periksa"> = async (ctx, d) => {
 
 const absen_tim: Penangan<"absen_tim"> = async (ctx, d) => {
   const site = await siteSaya(ctx, d.siteId);
-  if (!punyaPeran(ctx, ["site_lead"], site.project_id)) {
+  if (!punyaPeran(ctx, ["site_lead", "direktur"], site.project_id)) {
     throw new GalatApi(403, "Absen tim hanya untuk site lead.", "tanpa_hak");
   }
   const { data: tugas } = await ctx.admin.from("assignments").select("employee_id").eq("site_id", site.id);
@@ -591,6 +591,8 @@ const pengajuan_batal: Penangan<"pengajuan_batal"> = async (ctx, d) => {
 
 const putuskan: Penangan<"putuskan"> = async (ctx, d) => {
   if (d.objek === "devices") {
+    const { data: hp } = await ctx.admin.from("devices").select("employee_id").eq("id", d.id).maybeSingle();
+    if (hp) await jagaAkunDirektur(ctx, hp.employee_id as string);
     const { error } = await ctx.sb.rpc("setujui_pindah_hp", {
       p_device_row_id: d.id,
       p_setuju: d.keputusan === "disetujui",
@@ -600,7 +602,7 @@ const putuskan: Penangan<"putuskan"> = async (ctx, d) => {
     return { id: d.id };
   }
   const { data: milik } = await ctx.admin.from(d.objek).select("employee_id").eq("id", d.id).maybeSingle();
-  if (milik?.employee_id === ctx.pegawai.id) {
+  if (milik?.employee_id === ctx.pegawai.id && !punyaPeran(ctx, ["direktur"])) {
     throw new GalatApi(403, "Pengajuan Anda sendiri diputuskan oleh atasan lain.", "tanpa_hak");
   }
   const kolomPenyetuju = d.objek === "attendance" ? "disetujui_oleh" : "penyetuju_id";

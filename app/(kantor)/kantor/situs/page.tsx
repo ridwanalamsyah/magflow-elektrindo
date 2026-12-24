@@ -16,12 +16,13 @@ import {
   Kepala,
   Kosong,
   Lencana,
-  Sel,
-  Sub,
   Tab,
-  Tabel,
   TanpaAkses,
 } from "@/components/kantor/ui";
+import { TombolAksi } from "@/components/kantor/aksi";
+import { Kelola } from "@/components/kantor/kelola";
+import { RincianProspek } from "@/components/kantor/rincian-prospek";
+import { bolehKelola } from "@/lib/server/kelola-data";
 import { formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
@@ -65,10 +66,11 @@ export default async function SitusWeb({
       ? t
       : "beranda";
 
-  const { count: baru } = await ctx.admin
-    .from("prospects")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "baru");
+  const [{ count: pesanBaru }, { count: lamaranBaru }] = await Promise.all([
+    ctx.admin.from("prospects").select("id", { count: "exact", head: true }).eq("status", "baru"),
+    bolehEdit ? ctx.admin.from("daily_worker_applications").select("id", { count: "exact", head: true }).eq("status", "baru") : Promise.resolve({ count: 0 }),
+  ]);
+  const baru = (pesanBaru ?? 0) + (lamaranBaru ?? 0);
   const item = [
     ...(bolehEdit
       ? [
@@ -92,9 +94,9 @@ export default async function SitusWeb({
       : []),
     {
       id: "pesan",
-      label: "Pesan masuk",
+      label: "Formulir masuk",
       href: "/kantor/situs?tab=pesan",
-      jumlah: baru ?? 0,
+      jumlah: baru,
     },
   ];
 
@@ -109,7 +111,7 @@ export default async function SitusWeb({
       {tab === "proyek" && <Proyek ctx={ctx} />}
       {tab === "cerita" && <Cerita ctx={ctx} />}
       {tab === "kontak" && <Kontak ctx={ctx} />}
-      {tab === "pesan" && <Pesan ctx={ctx} />}
+      {tab === "pesan" && <Pesan ctx={ctx} bolehLamaran={bolehEdit} />}
     </>
   );
 }
@@ -366,80 +368,130 @@ async function Kontak({ ctx }: { ctx: Ctx }) {
   );
 }
 
-async function Pesan({ ctx }: { ctx: Ctx }) {
-  const { data } = await terbukaDanTerbaru(() => ctx.admin
-    .from("prospects")
-    .select(
-      "id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, status, created_at",
-    )
-    .order("created_at", { ascending: false }), (q) => q.eq("status", "baru"), 100);
+const LAMARAN = { baru: ["Baru", "peringatan"], seleksi: ["Seleksi", "aksen"], diterima: ["Diterima", "baik"], ditolak: ["Ditolak", "netral"] } as const;
+const waLink = (n: unknown) => `https://wa.me/${String(n ?? "").replace(/\D/g, "").replace(/^0/, "62")}`;
+
+/** Semua isian formulir situs: kontak, kalkulator PLTS, estimator, dan lamaran kerja. */
+async function Pesan({ ctx, bolehLamaran }: { ctx: Ctx; bolehLamaran: boolean }) {
+  const jual = punya(ctx, ["pm", "finance", "direktur"]);
+  const [{ data }, { data: lamaran }, { data: lowongan }] = await Promise.all([
+    terbukaDanTerbaru(
+      () => ctx.admin.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, status, created_at, detail").order("created_at", { ascending: false }),
+      (q) => q.eq("status", "baru"),
+      100,
+    ),
+    bolehLamaran
+      ? terbukaDanTerbaru(
+          () => ctx.admin.from("daily_worker_applications").select("id, opening_id, nama, no_hp, domisili, pengalaman, punya_ak3, status, created_at").order("created_at", { ascending: false }),
+          (q) => q.eq("status", "baru"),
+          100,
+        )
+      : Promise.resolve({ data: [] }),
+    bolehLamaran ? ctx.admin.from("job_openings").select("id, judul") : Promise.resolve({ data: [] }),
+  ]);
+  const pesan = (data ?? []).filter((x) => (x.detail as { input?: string } | null)?.input !== "manual");
+  const posisi = new Map((lowongan ?? []).map((l) => [l.id as string, l.judul as string]));
   return (
-    <Bagian
-      judul="Pesan masuk dari situs"
-      keterangan="Isian formulir kontak, kalkulator PLTS, dan estimator T&C. Tindak lanjut (dihubungi, jadi penawaran) dilakukan di menu Penjualan."
-      aksi={
-        punya(ctx, ["pm", "finance", "direktur"]) ? (
-          <Link
-            prefetch={false}
-            href="/kantor/penjualan"
-            className="tombol tombol-kedua !min-h-9 !px-3.5 text-label"
-          >
-            Buka Penjualan
-          </Link>
-        ) : undefined
-      }
-    >
-      {(data ?? []).length === 0 ? (
-        <Kosong>Belum ada pesan dari situs.</Kosong>
-      ) : (
-        <Tabel kepala={["Pengirim", "Pesan", "Sumber", "Status"]}>
-          {(data ?? []).map((x) => {
-            const [l, n] = STATUS[x.status as keyof typeof STATUS] ?? [
-              String(x.status),
-              "netral",
-            ];
-            const wa = String(x.no_hp ?? "")
-              .replace(/\D/g, "")
-              .replace(/^0/, "62");
-            return (
-              <tr key={x.id as string}>
-                <Sel>
-                  {x.nama as string}
-                  <Sub>
-                    {[x.perusahaan, x.email].filter(Boolean).join(" · ")}
-                    {wa && (
-                      <>
+    <div className="space-y-5">
+      <Bagian
+        judul={`Kontak dan kalkulator (${pesan.length})`}
+        keterangan="Isian formulir kontak, kalkulator PLTS, dan estimator T&C."
+        aksi={
+          jual ? (
+            <Link prefetch={false} href="/kantor/penjualan" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+              Buka Penjualan
+            </Link>
+          ) : undefined
+        }
+      >
+        {pesan.length === 0 ? (
+          <Kosong>Belum ada isian dari situs.</Kosong>
+        ) : (
+          <ul className="divide-y divide-garis">
+            {pesan.map((x) => {
+              const [l, n] = STATUS[x.status as keyof typeof STATUS] ?? [String(x.status), "netral"];
+              return (
+                <li key={x.id as string} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-isi font-medium text-teks">
+                      {x.nama as string}
+                      {x.perusahaan ? <span className="font-normal text-teks-2"> · {x.perusahaan as string}</span> : null}
+                    </p>
+                    <p className="text-label break-words whitespace-pre-line text-teks-2">{x.ringkasan as string}</p>
+                    <p className="text-[12px] text-samar">
+                      {[SUMBER[x.sumber as string] ?? x.sumber, x.layanan, formatTanggalPendek(x.created_at as string)].filter(Boolean).join(" · ")}
+                      {x.no_hp && x.no_hp !== "-" ? (
+                        <>
+                          {" · "}
+                          <a className="text-aksen underline underline-offset-2" href={waLink(x.no_hp)} target="_blank" rel="noreferrer">
+                            {String(x.no_hp).replace(/^\+62/, "0")}
+                          </a>
+                        </>
+                      ) : null}
+                      {x.email ? (
+                        <>
+                          {" · "}
+                          <a className="text-aksen underline underline-offset-2" href={`mailto:${x.email}`}>
+                            {x.email as string}
+                          </a>
+                        </>
+                      ) : null}
+                    </p>
+                    <RincianProspek detail={x.detail} />
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Lencana nada={n}>{l}</Lencana>
+                    {jual && x.status === "baru" && <TombolAksi aksi="prospek_status" payload={{ id: x.id, status: "dihubungi" }} label="Sudah dihubungi" />}
+                    {bolehKelola(ctx, "prospek") && <Kelola jenis="prospek" id={x.id as string} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Bagian>
+      {bolehLamaran && (
+        <Bagian
+          judul={`Lamaran kerja (${(lamaran ?? []).length})`}
+          keterangan="Isian dari halaman Karier."
+          aksi={
+            <Link prefetch={false} href="/kantor/rekrutmen" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+              Buka Rekrutmen
+            </Link>
+          }
+        >
+          {(lamaran ?? []).length === 0 ? (
+            <Kosong>Belum ada lamaran masuk.</Kosong>
+          ) : (
+            <ul className="divide-y divide-garis">
+              {(lamaran ?? []).map((x) => {
+                const [l, n] = LAMARAN[x.status as keyof typeof LAMARAN] ?? [String(x.status), "netral"];
+                return (
+                  <li key={x.id as string} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-isi font-medium text-teks">
+                        {x.nama as string}
+                        <span className="font-normal text-teks-2"> · {posisi.get(x.opening_id as string) ?? "Lamaran umum"}</span>
+                      </p>
+                      <p className="text-label break-words whitespace-pre-line text-teks-2">{((x.pengalaman as string | null) ?? "").replace(/^\[[^\]]*\]\s*/, "") || "Pengalaman tidak diisi"}</p>
+                      <p className="text-[12px] text-samar">
+                        {[x.domisili, x.punya_ak3 ? "Punya sertifikat AK3" : null, formatTanggalPendek(x.created_at as string)].filter(Boolean).join(" · ")}
                         {" · "}
-                        <a
-                          className="text-aksen hover:underline"
-                          href={`https://wa.me/${wa}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {x.no_hp as string}
+                        <a className="text-aksen underline underline-offset-2" href={waLink(x.no_hp)} target="_blank" rel="noreferrer">
+                          {String(x.no_hp).replace(/^\+?62/, "0")}
                         </a>
-                      </>
-                    )}
-                  </Sub>
-                </Sel>
-                <Sel>
-                  <span className="line-clamp-3">{x.ringkasan as string}</span>
-                  {x.layanan ? <Sub>{x.layanan as string}</Sub> : null}
-                </Sel>
-                <Sel>
-                  {SUMBER[x.sumber as string] ?? String(x.sumber)}
-                  <Sub>
-                    {formatTanggalPendek(x.created_at as string, false)}
-                  </Sub>
-                </Sel>
-                <Sel>
-                  <Lencana nada={n}>{l}</Lencana>
-                </Sel>
-              </tr>
-            );
-          })}
-        </Tabel>
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <Lencana nada={n}>{l}</Lencana>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Bagian>
       )}
-    </Bagian>
+    </div>
   );
 }

@@ -58,7 +58,7 @@ export default async function Rekrutmen() {
                         <Lencana nada={nd}>{lb}</Lencana>
                       </Sel>
                       <Sel kanan>
-                        <span className="inline-flex justify-end gap-2">
+                        <span className="inline-flex flex-wrap justify-end gap-2">
                           {l.status === "baru" && <TombolAksi aksi="pelamar_status" payload={{ id: l.id, status: "seleksi" }} label="Seleksi" />}
                           {(l.status === "baru" || l.status === "seleksi") && (
                             <>

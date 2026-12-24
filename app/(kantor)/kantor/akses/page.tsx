@@ -24,6 +24,7 @@ const PERUBAHAN: Record<string, string> = {
   TOTP_CADANGAN_BARU: "Kode cadangan dibuat ulang",
   PULIHKAN_DATABASE: "Data dipulihkan dari cadangan",
   UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
+  DIREKTUR_GANTI: "Direktur ditetapkan",
   GANTI_SANDI_SENDIRI: "Kata sandi diganti sendiri",
   TERBIT_SANDI_APLIKASI: "Kata sandi baru diterbitkan",
 };
@@ -130,6 +131,8 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
               <Tabel kepala={[tab === "klien" ? "Klien" : "Karyawan", tab === "klien" ? "Proyek" : "Peran", tab === "klien" ? "Masuk portal" : "HP terdaftar", ""]}>
                 {daftar.map((e) => {
                   const pr = (peran ?? []).filter((r) => r.employee_id === e.id);
+                  // Akun direktur hanya diatur direktur.
+                  const bolehAkun = direktur || !pr.some((r) => r.role === "direktur");
                   const hp = (dev ?? []).find((d) => d.employee_id === e.id && d.aktif);
                   return (
                     <tr key={e.id as string}>
@@ -167,17 +170,15 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
                         )}
                       </Sel>
                       <Sel kanan>
-                        <span className="inline-flex flex-col items-end gap-1.5">
-                          {tab === "klien" && (
-                            <Link prefetch={false} href={`/kantor/tim/${e.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
-                              Ubah data
-                            </Link>
-                          )}
+                        <span className="inline-flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                          <Link prefetch={false} href={`/kantor/tim/${e.id}`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+                            Ubah data
+                          </Link>
                           {tab === "klien" && !e.auth_user_id && <Kelola jenis="karyawan" id={e.id as string} label="Hapus" />}
-                          <FormSandi employeeId={e.id as string} nama={e.nama as string} sudahAda={Boolean(e.auth_user_id)} />
+                          {bolehAkun && <FormSandi employeeId={e.id as string} nama={e.nama as string} sudahAda={Boolean(e.auth_user_id)} />}
                           {totpAktif.has(e.id as string) && (
                             <span className="inline-flex items-center gap-2 text-[12px] text-samar">
-                              2FA aktif{e.id !== ctx.pegawai.id && <ResetDuaLangkah employeeId={e.id as string} nama={e.nama as string} />}
+                              2FA aktif{bolehAkun && e.id !== ctx.pegawai.id && <ResetDuaLangkah employeeId={e.id as string} nama={e.nama as string} />}
                             </span>
                           )}
                         </span>
@@ -212,6 +213,29 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
               ]}
             />
           </Bagian>
+
+          {tab === "karyawan" && direktur && (
+            <Bagian judul="Ganti atau tambah direktur" keterangan="Direktur adalah admin: bisa membuka semua menu, menyetujui semua pengajuan, dan mengubah semua akun, tanpa lewat HR.">
+              <FormAksi
+                aksi="direktur_ganti"
+                bisaTutup="Tetapkan direktur"
+                tombol="Tahan untuk menetapkan"
+                tahan
+                berhasil="Direktur ditetapkan"
+                isian={[
+                  {
+                    nama: "employeeId",
+                    label: "Karyawan yang menjadi direktur",
+                    tipe: "pilih",
+                    wajib: true,
+                    petunjuk: "Hanya yang sudah punya kata sandi.",
+                    opsi: daftar.filter((e) => e.auth_user_id && e.id !== ctx.pegawai.id).map((e) => ({ nilai: e.id as string, label: e.nama as string })),
+                  },
+                  { nama: "lepas", label: "Peran saya", tipe: "centang", petunjuk: "Lepas peran direktur dari akun saya. Kosongkan bila keduanya tetap direktur." },
+                ]}
+              />
+            </Bagian>
+          )}
 
           {tab === "klien" && (
             <Bagian judul="Akun klien baru" keterangan="Klien masuk portal dengan email dan kata sandi.">

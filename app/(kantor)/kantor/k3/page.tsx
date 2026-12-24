@@ -142,7 +142,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
                         {kelola && i.status !== "ditutup" && (
                           <TombolAksi aksi="insiden_status" payload={{ id: i.id, status: "ditutup" }} label="Tutup" alasan={{ label: "Tindakan perbaikan yang sudah dilakukan", wajib: true }} kunciAlasan="tindakan" />
                         )}
-                        {i.status !== "ditutup" && bolehKelola(ctx, "insiden", proyekSite.get(i.site_id as string)) && <Kelola jenis="insiden" id={i.id as string} />}
+                        {bolehKelola(ctx, "insiden", proyekSite.get(i.site_id as string)) && <Kelola jenis="insiden" id={i.id as string} terkunci={i.status === "ditutup"} />}
                       </div>
                     </li>
                   );

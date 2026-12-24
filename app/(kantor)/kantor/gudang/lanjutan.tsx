@@ -3,6 +3,7 @@ import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { saranVendor } from "@/lib/server/klien-tersimpan";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { proyekSaya, punya, type konteksKantor } from "@/lib/server/kantor";
@@ -35,7 +36,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
   if (ids) q = q.in("project_id", ids.length ? ids : [KOSONG]);
   let pq = ctx.sb.from("projects").select("id, kode, nama").in("status", ["rencana", "berjalan"]).order("kode");
   if (ids) pq = pq.in("id", ids.length ? ids : [KOSONG]);
-  const [{ data, error }, { data: proyek }, { data: po }] = await Promise.all([q, pq, ctx.sb.from("purchase_orders").select("id, nomor, status")]);
+  const [{ data, error }, { data: proyek }, { data: po }, vendor] = await Promise.all([q, pq, ctx.sb.from("purchase_orders").select("id, nomor, status"), saranVendor(ctx)]);
   const poMap = new Map((po ?? []).map((p) => [p.id as string, p]));
   const finance = punya(ctx, ["finance", "direktur"]);
   const rows = (data ?? []) as R[];
@@ -141,7 +142,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                     tombol="Simpan penawaran"
                     berhasil="Penawaran dicatat"
                     isian={[
-                      { nama: "vendor", label: "Vendor", wajib: true },
+                      { nama: "vendor", label: "Vendor", wajib: true, saran: vendor },
                       { nama: "nilai", label: "Total harga (Rp)", tipe: "rupiah", wajib: true },
                       { nama: "waktuHari", label: "Waktu kirim (hari)", tipe: "angka", kosongNull: true },
                       { nama: "catatan", label: "Catatan (merek, garansi, ongkir)", kosongNull: true },
@@ -149,7 +150,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                   />
                 )}
                 {r.status === "dipesan" && <TombolAksi aksi="permintaan_terima" payload={{ id: r.id as string }} label="Tandai barang diterima" />}
-                {["menunggu", "ditolak", "dibatalkan"].includes(r.status as string) && bolehKelola(ctx, "permintaan", r.project_id as string) && <Kelola jenis="permintaan" id={r.id as string} />}
+                {bolehKelola(ctx, "permintaan", r.project_id as string) && <Kelola jenis="permintaan" id={r.id as string} terkunci={!["menunggu", "ditolak", "dibatalkan"].includes(r.status as string)} />}
               </div>
             </Bagian>
           );

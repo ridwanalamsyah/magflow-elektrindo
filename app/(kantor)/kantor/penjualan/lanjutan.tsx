@@ -1,3 +1,4 @@
+import { saranKlien } from "@/lib/server/klien-tersimpan";
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
@@ -93,7 +94,7 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
           berhasil="Tender tersimpan"
           isian={[
             { nama: "nama", label: "Nama paket", wajib: true, petunjuk: "Mis. Pekerjaan uji proteksi GI 150 kV Cikarang" },
-            { nama: "pemberi", label: "Pemberi kerja", wajib: true, petunjuk: "Mis. PLN UIT JBT, PT Siemens" },
+            { nama: "pemberi", label: "Pemberi kerja", wajib: true, saran: await saranKlien(ctx), petunjuk: "Mis. PLN UIT JBT, PT Siemens" },
             { nama: "nilaiHps", label: "Nilai HPS", tipe: "rupiah" },
             { nama: "batas", label: "Batas pemasukan dokumen", tipe: "tanggal" },
             { nama: "catatan", label: "Catatan", tipe: "panjang", petunjuk: "Syarat SBU/KBLI, link LPSE, jadwal aanwijzing" },

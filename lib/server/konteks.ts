@@ -276,3 +276,10 @@ export function galatDb(error: { message?: string; code?: string } | null, cadan
   if (error?.code === "P0001" && pesan) throw new GalatApi(422, pesan, "aturan_bisnis");
   throw new GalatApi(400, cadangan, "galat_data");
 }
+
+/** Kata sandi, kode dua langkah, HP, dan status akun direktur hanya diatur direktur, supaya akun tertinggi tidak bisa diambil alih. */
+export async function jagaAkunDirektur(ctx: Konteks, employeeId: string) {
+  if (punyaPeranGlobal(ctx, ["direktur"]) || employeeId === ctx.pegawai.id) return;
+  const { data } = await ctx.admin.from("user_roles").select("id").eq("employee_id", employeeId).eq("role", "direktur").limit(1);
+  if (data?.length) throw new GalatApi(403, "Akun direktur hanya bisa diatur direktur.", "tanpa_hak");
+}

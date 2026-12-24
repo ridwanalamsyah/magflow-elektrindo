@@ -5,6 +5,8 @@ import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkse
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
+import { RincianProspek } from "@/components/kantor/rincian-prospek";
+import { saranKlien } from "@/lib/server/klien-tersimpan";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { SurveiAtap, Tender } from "./lanjutan";
 
@@ -28,6 +30,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
     // Nilai menang dan rasionya dari seluruh penawaran, bukan hanya yang tampil di daftar.
     ctx.sb.from("quotations").select("total, status").in("status", ["menang", "kalah"]),
   ]);
+  const klien = await saranKlien(ctx);
   const p = prospek ?? [];
   const q = qt ?? [];
   const dariProspek = dari ? p.find((x) => x.id === dari) : undefined;
@@ -103,6 +106,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                           </>
                         ) : null}
                       </p>
+                      <RincianProspek detail={x.detail} />
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Lencana nada={n}>{l}</Lencana>
@@ -130,7 +134,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
               berhasil="Prospek tercatat"
               isian={[
                 { nama: "nama", label: "Nama kontak", wajib: true },
-                { nama: "perusahaan", label: "Perusahaan" },
+                { nama: "perusahaan", label: "Perusahaan", saran: klien },
                 { nama: "noHp", label: "Nomor HP / WhatsApp", tipe: "hp" },
                 { nama: "email", label: "Email", tipe: "email" },
                 { nama: "layanan", label: "Layanan yang ditanyakan", petunjuk: "Contoh: T&C GI, PLTS atap" },
@@ -178,7 +182,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                                 <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" />
                               </>
                             )}
-                            {(x.status === "draf" || x.status === "menunggu_direktur") && bolehKelola(ctx, "penawaran") && <Kelola jenis="penawaran" id={x.id as string} />}
+                            {bolehKelola(ctx, "penawaran") && <Kelola jenis="penawaran" id={x.id as string} terkunci={x.status !== "draf" && x.status !== "menunggu_direktur"} />}
                           </span>
                         </Sel>
                       </tr>
@@ -196,7 +200,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
               berhasil="Penawaran tersimpan"
               tetap={dariProspek ? { prospectId: dariProspek.id } : {}}
               isian={[
-                { nama: "klien", label: "Klien", wajib: true, bawaan: (dariProspek?.perusahaan as string) ?? (dariProspek?.nama as string) ?? "" },
+                { nama: "klien", label: "Klien", wajib: true, saran: klien, bawaan: (dariProspek?.perusahaan as string) ?? (dariProspek?.nama as string) ?? "" },
                 { nama: "judul", label: "Lingkup pekerjaan", wajib: true, bawaan: (dariProspek?.ringkasan as string) ?? "" },
                 { nama: "subtotal", label: "Nilai sebelum PPN (Rp)", tipe: "rupiah", wajib: true, bawaan: dariProspek?.estimasi_nilai ? String(dariProspek.estimasi_nilai) : "" },
                 { nama: "hpp", label: "Perkiraan HPP (Rp)", tipe: "rupiah", wajib: true },

@@ -100,7 +100,7 @@ export default async function Layanan({ searchParams }: { searchParams: Promise<
                               />
                             )}
                             {x.status !== "selesai" && <TombolAksi aksi="tiket_tangani" payload={{ id: x.id, status: "selesai" }} label="Selesai" tahan />}
-                            {x.status !== "selesai" && bolehKelola(ctx, "tiket", x.project_id as string | null) && <Kelola jenis="tiket" id={x.id as string} />}
+                            {bolehKelola(ctx, "tiket", x.project_id as string | null) && <Kelola jenis="tiket" id={x.id as string} terkunci={x.status === "selesai"} />}
                           </span>
                         </Sel>
                       </tr>

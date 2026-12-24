@@ -219,7 +219,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                         <div className="flex flex-wrap items-center gap-2">
                         <TombolUnduh href={`/api/dokumen/surat_jalan/${s.id}`} jenis="pdf" label="PDF" />
                         {s.status === "draf" && <TombolAksi aksi="surat_jalan_kirim" payload={{ id: s.id }} label="Kirim" varian="utama" />}
-                        {s.status === "draf" && bolehKelola(ctx, "surat_jalan") && <Kelola jenis="surat_jalan" id={s.id as string} />}
+                        {bolehKelola(ctx, "surat_jalan") && <Kelola jenis="surat_jalan" id={s.id as string} terkunci={s.status !== "draf"} />}
                         {s.status === "dikirim" && <TombolAksi aksi="surat_jalan_terima" payload={{ id: s.id }} label="Sudah diterima" />}
                         </div>
                       </Sel>

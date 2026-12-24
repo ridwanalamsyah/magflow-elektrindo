@@ -17,8 +17,8 @@ export const GET = tangani(async (req: Request) => {
     ctx.sb.from("employees").select("id, nama, jabatan").eq("aktif", true).ilike("nama", pola).limit(5),
     ctx.sb.from("projects").select("id, kode, nama, klien").or(`nama.ilike.${pola},kode.ilike.${pola},klien.ilike.${pola}`).limit(5),
     punyaPeranGlobal(ctx, ["finance", "direktur"])
-      ? ctx.sb.from("invoices").select("id, nomor, keterangan, status").ilike("nomor", pola).limit(5)
-      : Promise.resolve({ data: [] as { id: string; nomor: string; keterangan: string | null; status: string }[] }),
+      ? ctx.sb.from("invoices").select("id, nomor, keterangan, status, batal_at, kontrak_id").ilike("nomor", pola).limit(5)
+      : Promise.resolve({ data: [] as { id: string; nomor: string; keterangan: string | null; status: string; batal_at: string | null; kontrak_id: string | null }[] }),
   ]);
 
   const data = [
@@ -37,8 +37,8 @@ export const GET = tangani(async (req: Request) => {
     ...(tag.data ?? []).map((r) => ({
       jenis: "Tagihan",
       judul: r.nomor as string,
-      sub: [(r.keterangan as string | null) ?? "", r.status].filter(Boolean).join(" · "),
-      href: "/kantor/keuangan",
+      sub: [(r.keterangan as string | null) ?? "", r.batal_at ? "dibatalkan" : r.status].filter(Boolean).join(" · "),
+      href: r.kontrak_id ? `/kantor/keuangan/kontrak/${r.kontrak_id}` : "/kantor/keuangan",
     })),
   ];
   return NextResponse.json({ ok: true, data });

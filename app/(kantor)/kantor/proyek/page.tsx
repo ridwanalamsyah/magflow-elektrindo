@@ -5,6 +5,7 @@ import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
+import { saranKlien } from "@/lib/server/klien-tersimpan";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function DaftarProyek() {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["hse", "pm", "finance", "direktur"])) return <TanpaAkses />;
   const ids = proyekSaya(ctx);
-  let q = ctx.sb.from("projects").select("id, kode, nama, klien, nilai_kontrak, mulai, selesai, status").order("status").order("kode");
+  let q = ctx.sb.from("projects").select("id, kode, nama, klien, nilai_kontrak, mulai, selesai, status, foto").order("status").order("kode");
   if (ids) q = q.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
   const { data: proyek } = await q;
   const daftar = proyek ?? [];
@@ -42,7 +43,11 @@ export default async function DaftarProyek() {
             const termin = (bast ?? []).filter((b) => b.project_id === p.id && b.status === "ditandatangani").reduce((n, b) => n + Number(b.termin_persen), 0);
             const tunggu = (bast ?? []).filter((b) => b.project_id === p.id && b.status === "menunggu_ttd").length;
             return (
-              <TautanSiap  key={p.id as string} href={`/kantor/proyek/${p.id}`} className="kartu group block p-5">
+              <TautanSiap  key={p.id as string} href={`/kantor/proyek/${p.id}`} className="kartu group block overflow-hidden p-5">
+                {(p.foto as string[] | null)?.[0] && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/kantor/berkas?path=${encodeURIComponent((p.foto as string[])[0])}`} alt="" loading="lazy" className="-mx-5 -mt-5 mb-4 block h-40 w-[calc(100%+2.5rem)] max-w-none object-cover" />
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[12px] text-samar">
@@ -82,11 +87,12 @@ export default async function DaftarProyek() {
               berhasil="Proyek tersimpan"
               isian={[
                 { nama: "kode", label: "Kode proyek", wajib: true, petunjuk: "Contoh: MEP-2027-001" },
-                { nama: "klien", label: "Klien", wajib: true },
+                { nama: "klien", label: "Klien", wajib: true, saran: await saranKlien(ctx) },
                 { nama: "nama", label: "Nama proyek", wajib: true, lebar: "penuh" },
                 { nama: "nilaiKontrak", label: "Nilai kontrak (Rp)", tipe: "rupiah", wajib: true },
                 { nama: "mulai", label: "Mulai", tipe: "tanggal" },
                 { nama: "selesai", label: "Target selesai", tipe: "tanggal" },
+                { nama: "foto", label: "Foto proyek", tipe: "foto", lebar: "penuh", petunjuk: "Boleh lebih dari satu, paling banyak 12. Yang pertama menjadi sampul." },
               ]}
             />
           </Bagian>

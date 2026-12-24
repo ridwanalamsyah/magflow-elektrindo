@@ -10,7 +10,8 @@ const migrasi = berkas.map((f) => {
     .split("\n")
     .filter((b) => !b.trim().startsWith("--"))
     .join("\n");
-  if (/CREATE\s+TRIGGER/i.test(isi)) throw new Error(`${f}: trigger belum didukung pemecah sederhana`);
+  // Pemecah di bawah memisah di akhir baris, jadi satu trigger harus ditulis dalam satu baris.
+  if (isi.split("\n").some((b) => /CREATE\s+TRIGGER/i.test(b) && !/\bEND;\s*$/i.test(b))) throw new Error(`${f}: tulis trigger dalam satu baris`);
   const sql = isi.split(/;\s*\n/).map((s) => s.trim().replace(/;$/, "")).filter(Boolean).map((s) => `${s};`);
   return { id: f.replace(/\.sql$/, ""), sql };
 });

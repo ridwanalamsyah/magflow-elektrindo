@@ -23,7 +23,7 @@ export async function muatKonteksAsisten(ctx: Konteks): Promise<string> {
   const [antrean, proyek, tagihan, insiden, tender, sertifikat, pelatihan, umum] = await Promise.all([
     muatAntrean(ctx),
     sb.from("projects").select("kode, nama, klien, status, mulai, selesai" + (lihatUang ? ", nilai_kontrak" : "")).order("created_at", { ascending: false }).limit(40),
-    lihatUang ? sb.from("invoices").select("nomor, keterangan, nominal, jatuh_tempo, status").in("status", ["terkirim", "lewat_tempo", "draf"]).order("jatuh_tempo").limit(30) : kosong,
+    lihatUang ? sb.from("invoices").select("nomor, keterangan, nominal, jatuh_tempo, status").in("status", ["terkirim", "lewat_tempo", "draf"]).is("batal_at", null).order("jatuh_tempo").limit(30) : kosong,
     sb.from("incidents").select("jenis, cedera, status, created_at").neq("status", "ditutup").order("created_at", { ascending: false }).limit(20),
     lihatPenjualan ? sb.from("tenders").select("nama, pemberi, batas, status" + (lihatUang ? ", nilai_hps" : "")).in("status", ["pantau", "daftar", "submit"]).order("batas").limit(20) : kosong,
     lihatSdm ? sb.from("certificates").select("jenis, berlaku_sampai, employees(nama)").lte("berlaku_sampai", tigaPuluhHari).order("berlaku_sampai").limit(30) : kosong,

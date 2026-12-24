@@ -45,6 +45,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   projects: {
     pk: "id",
     autoUuid: true,
+    jsons: ["foto"],
     timestamptz: ["created_at"],
     audit: true,
   },
@@ -217,6 +218,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   kontrak_klien: {
     pk: "id",
     autoUuid: true,
+    booleans: ["langsung"],
     timestamptz: ["created_at"],
   },
   kontrak_item: {
@@ -226,7 +228,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   invoices: {
     pk: "id",
     autoUuid: true,
-    timestamptz: ["created_at"],
+    timestamptz: ["batal_at", "created_at"],
   },
   arsip_dokumen: {
     pk: "id",

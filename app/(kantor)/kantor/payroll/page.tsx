@@ -173,7 +173,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           </div>
 
           {tanpaKomp.length > 0 && !terkunci && (
-            <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
+            <p className="rounded-daftar border border-peringatan/20 bg-lembut-waspada px-4 py-3 text-label text-peringatan">
               {tanpaKomp.length} karyawan belum punya komponen gaji, sehingga dihitung sebagai gaji bulanan nol.{" "}
               <Link prefetch={false} href={`/kantor/payroll?tab=komponen&bulan=${bulan}`} className="font-medium underline">
                 Lengkapi komponen gaji
@@ -182,13 +182,13 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           )}
 
           {separuh.length > 0 && !terkunci && (
-            <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
+            <p className="rounded-daftar border border-peringatan/20 bg-lembut-waspada px-4 py-3 text-label text-peringatan">
               {separuh.map((e) => e.nama as string).join(", ")} mulai atau berhenti bekerja di tengah periode ini, sedangkan gaji pokoknya dihitung sebulan penuh. Sesuaikan lewat penyesuaian bila gajinya dibayar sebanding.
             </p>
           )}
 
           {nonaktifHadir.length > 0 && (
-            <p className="rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan">
+            <p className="rounded-daftar border border-peringatan/20 bg-lembut-waspada px-4 py-3 text-label text-peringatan">
               {nonaktifHadir.map((x) => namaEmp.get(x)?.nama as string).join(", ")} sudah nonaktif tetapi punya hari kerja di periode ini. Gaji bulanannya tidak ikut direkap. Aktifkan
               sementara di menu Tim bila gaji terakhirnya belum dibayar.
             </p>
@@ -206,7 +206,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
 
           {ringkas.size > 0 && (
             <Bagian judul="Biaya tenaga kerja per site" keterangan="Upah harian, uang makan, transport, tunjangan site, lembur, dan iuran BPJS pekerja harian yang jatuh di tiap site.">
-              <Tabel kepala={["Site", "Karyawan", "Hari kerja", "Biaya"]} kanan={[1, 2, 3]}>
+              <Tabel kepala={["Site", "Karyawan", "Hari kerja", "Biaya"]} kanan={[1, 2, 3]} ringkas={3}>
                 {[...ringkas.entries()]
                   .sort((a, b2) => b2[1].biaya - a[1].biaya)
                   .map(([k, s]) => (
@@ -228,7 +228,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
               </div>
             ) : (
               <div className="px-5">
-                <Tabel kepala={["Karyawan", "Kehadiran", "Gaji / upah", "Tunjangan & makan", "Lembur, dinas, bonus", "Potongan", "Bersih", ""]} kanan={[2, 3, 4, 5, 6]}>
+                <Tabel kepala={["Karyawan", "Kehadiran", "Gaji / upah", "Tunjangan & makan", "Lembur, dinas, bonus", "Potongan", "Bersih", ""]} kanan={[2, 3, 4, 5, 6]} ringkas={6}>
                   {(baris ?? [])
                     .sort((a, b2) => String(namaEmp.get(a.employee_id as string)?.nama).localeCompare(String(namaEmp.get(b2.employee_id as string)?.nama)))
                     .map((r) => {
@@ -345,7 +345,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
         <div className="space-y-5">
           <Bagian rapat>
             <div className="px-5">
-              <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "Status pajak"]} kanan={[2, 3, 4, 5, 6]}>
+              <Tabel kepala={["Karyawan", "Skema", "Gaji pokok / upah harian", "Tunjangan jabatan", "Tunjangan site / hari", "Lembur / jam", "Status pajak"]} kanan={[2, 3, 4, 5, 6]} ringkas={2}>
                 {(emp ?? []).map((e) => {
                   const k = kompMap.get(e.id as string);
                   return (
@@ -387,6 +387,11 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                 aksi="gaji_atur"
                 tombol="Simpan komponen"
                 berhasil="Komponen gaji tersimpan"
+                langkah={[
+                  { judul: "Karyawan dan gaji", isian: ["employeeId", "skema", "gajiPokok", "upahHarian"] },
+                  { judul: "Tunjangan dan lembur", isian: ["tunjanganJabatan", "tunjanganSiteHarian", "tarifLemburJam", "uangSppdHarian"] },
+                  { judul: "Pajak", isian: ["statusPtkp", "npwp"] },
+                ]}
                 isian={[
                   { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, lebar: "penuh", opsi: opsiEmp },
                   { nama: "skema", label: "Skema gaji", tipe: "pilih", wajib: true, bawaan: "bulanan", opsi: [{ nilai: "bulanan", label: "Bulanan" }, { nilai: "harian", label: "Harian (per hari hadir)" }] },

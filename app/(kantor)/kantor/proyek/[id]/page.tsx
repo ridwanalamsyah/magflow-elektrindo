@@ -7,6 +7,8 @@ import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } fro
 import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek, statusTagihan, rapikanTanggal } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
+import { persenSerapan, tingkatAnggaran } from "@/lib/anggaran";
+import { muatAnggaran } from "@/lib/server/anggaran";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { punyaPeran } from "@/lib/server/konteks";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
@@ -59,6 +61,7 @@ export default async function DetailProyek({ params, searchParams }: { params: P
     ctx.sb.from("quality_findings").select("id", { count: "exact", head: true }).eq("project_id", id).eq("status", "terbuka"),
     ctx.sb.from("bast_handovers").select("id, nomor, judul, termin_persen, nilai_termin, status, penandatangan, ditandatangani_at, diajukan_at, revisi_catatan, revisi_at").eq("project_id", id).order("diajukan_at", { ascending: false }),
   ]);
+  const rab = lihatUang ? (await muatAnggaran(ctx.admin.db)).find((a) => a.id === id) : undefined;
   const terminTerpakai = (bast.data ?? []).reduce((n, b) => n + Number(b.termin_persen), 0);
 
   const tabItem = [
@@ -108,6 +111,12 @@ export default async function DetailProyek({ params, searchParams }: { params: P
         }
       />
       <Tab item={tabItem} aktif={tab} />
+      {rab && tingkatAnggaran(rab) !== "aman" && (
+        <p role="alert" className={`mb-5 rounded-xl px-4 py-3 text-label text-teks ${tingkatAnggaran(rab) === "lewat" ? "bg-lembut-bahaya" : "bg-lembut-waspada"}`}>
+          {tingkatAnggaran(rab) === "lewat" ? "Biaya sudah melewati RAB" : "Biaya mendekati batas RAB"}: {persenSerapan(rab)}% terpakai, {formatRupiah(rab.biaya)} dari {formatRupiah(rab.rab)}.
+          {tab !== "biaya" && <> <Link prefetch={false} href={`/kantor/proyek/${id}?tab=biaya`} className="font-medium text-aksen hover:underline">Periksa biaya</Link></>}
+        </p>
+      )}
 
       {tab === "ringkasan" && <Ringkasan ctx={ctx} id={id} sites={sites} prog={prog.get(id)} progSite={progSite} siteIds={tanpaSite} namaSite={namaSite} namaEmp={namaEmp} />}
       {tab === "ringkasan" && (kelola || bolehBast || ((p.foto as string[] | null) ?? []).length > 0) && (

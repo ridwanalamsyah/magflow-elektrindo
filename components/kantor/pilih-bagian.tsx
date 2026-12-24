@@ -39,7 +39,7 @@ export function PilihBagian({ item, aktif, judul, className = "", ringkas = fals
         aria-haspopup="dialog"
         aria-expanded={buka}
         onClick={() => setBuka(true)}
-        className={ringkas ? "flex min-h-11 items-center gap-1 text-left" : "flex min-h-11 w-full items-center gap-2 rounded-xl border border-garis bg-kartu px-4 text-left active:bg-latar"}
+        className={ringkas ? "bilah-bagian flex min-h-11 items-center gap-1 text-left" : "flex min-h-11 w-full items-center gap-2 rounded-xl border border-garis bg-kartu px-4 text-left active:bg-latar"}
       >
         {/* Nama tombol dirangkai dari teks yang terlihat, jadi perintah suara dan pembaca layar menyebut hal yang sama. */}
         {!ringkas && <span className="sr-only">{judul}: </span>}

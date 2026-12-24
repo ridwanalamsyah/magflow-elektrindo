@@ -37,7 +37,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <body className={`${inter.variable} ${geist.variable} font-sans antialiased`}>
         <PenyediaBahasa>{children}</PenyediaBahasa>
         <BersihkanPwaLama />

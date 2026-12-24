@@ -53,7 +53,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Kontrak", "PO", "Nilai PO", "Ditagih", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Kontrak", "PO", "Nilai PO", "Ditagih", "Status", ""]} kanan={[2]} ringkas={2}>
                 {rows.map((r) => {
                   const persen = r.total ? Math.round((r.ditagih / r.total) * 1000) / 10 : 0;
                   return (

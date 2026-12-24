@@ -579,6 +579,8 @@ const RELASI_0002: Record<string, Record<string, RelasiMeta>> = {
   vehicles: { employees: { target: "employees", jenis: "m2o", kolomAsal: "dipegang_oleh", kolomTarget: "id" } },
   guarantees: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   letter_numbers: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  salary_components: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  project_tasks: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   maintenance_plans: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   client_assets: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   trainings: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },

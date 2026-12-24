@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TautanSiap } from "@/components/kantor/tautan-siap";
+import { LipatTabel } from "@/components/kantor/lipat-tabel";
 import { Hitung, TabGeser } from "@/components/kantor/gerak";
 import { PilihBagian } from "@/components/kantor/pilih-bagian";
 import { Children, cloneElement, Fragment, isValidElement } from "react";
@@ -85,10 +86,10 @@ export function Kosong({ children }: { children: React.ReactNode }) {
 export type Nada = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const KELAS_NADA: Record<Nada, string> = {
   netral: "bg-latar text-teks-2",
-  baik: "bg-[#E8F5EC] text-baik",
-  peringatan: "bg-[#FDF3E1] text-peringatan",
-  bahaya: "bg-[#FDECEC] text-bahaya",
-  aksen: "bg-[#EAF0F9] text-aksen",
+  baik: "bg-lembut-baik text-baik",
+  peringatan: "bg-lembut-waspada text-peringatan",
+  bahaya: "bg-lembut-bahaya text-bahaya",
+  aksen: "bg-lembut text-aksen",
 };
 
 export function Lencana({ nada = "netral", children }: { nada?: Nada; children: React.ReactNode }) {
@@ -100,37 +101,49 @@ export function Lencana({ nada = "netral", children }: { nada?: Nada; children: 
 }
 
 /** Sisipkan label kolom ke tiap sel agar di ponsel baris tampil sebagai kartu berlabel. */
-function beriLabel(children: React.ReactNode, kepala: string[]): React.ReactNode {
+function beriLabel(children: React.ReactNode, kepala: string[], ringkas?: number): React.ReactNode {
   return Children.map(children, (baris) => {
     if (!isValidElement<{ children?: React.ReactNode }>(baris)) return baris;
-    if (baris.type === Fragment) return cloneElement(baris, {}, beriLabel(baris.props.children, kepala));
+    if (baris.type === Fragment) return cloneElement(baris, {}, beriLabel(baris.props.children, kepala, ringkas));
     if (baris.type !== "tr") return baris;
     let i = 0;
-    const sel = Children.map(baris.props.children, (c) => {
-      if (!isValidElement(c)) return c;
-      const label = kepala[i++] ?? "";
-      return cloneElement(c as React.ReactElement<{ "data-label"?: string }>, { "data-label": label });
-    });
-    return cloneElement(baris, {}, sel);
+    const isi = (c: React.ReactNode): React.ReactNode =>
+      Children.map(c, (x) => {
+        if (!isValidElement<{ children?: React.ReactNode }>(x)) return x;
+        // Sel bersyarat sering dibungkus fragmen; labelnya tetap harus urut.
+        if (x.type === Fragment) return isi(x.props.children);
+        const ke = i++;
+        return cloneElement(x as React.ReactElement<{ "data-label"?: string; "data-nilai"?: string }>, { "data-label": kepala[ke] ?? "", ...(ke === ringkas ? { "data-nilai": "" } : {}) });
+      });
+    return cloneElement(baris, {}, isi(baris.props.children));
   });
 }
 
-export function Tabel({ kepala, children, kanan = [] }: { kepala: string[]; children: React.ReactNode; kanan?: number[] }) {
+/** Banyaknya baris, termasuk yang dibungkus fragmen. */
+const hitungBaris = (children: React.ReactNode): number =>
+  Children.toArray(children).reduce<number>((n, c) => n + (isValidElement<{ children?: React.ReactNode }>(c) ? (c.type === Fragment ? hitungBaris(c.props.children) : 1) : 0), 0);
+
+/** `ringkas` = kolom yang tampil di kanan nama pada ponsel; kolom lain menjadi satu baris kecil di bawahnya. */
+export function Tabel({ kepala, children, kanan = [], ringkas }: { kepala: string[]; children: React.ReactNode; kanan?: number[]; ringkas?: number }) {
+  const tabel = (
+    <table className="w-full border-collapse text-label sm:min-w-[640px]">
+      <thead>
+        <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
+          {kepala.map((k, i) => (
+            <th key={k + i} scope="col" className={`px-5 py-2.5 font-medium whitespace-nowrap ${kanan.includes(i) ? "text-right" : ""}`}>
+              {k}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr:hover]:bg-lembar">{beriLabel(children, kepala, ringkas)}</tbody>
+    </table>
+  );
+  if (ringkas === undefined) return <div className="tabel-tumpuk -mx-5 overflow-x-auto">{tabel}</div>;
   return (
-    <div className="tabel-tumpuk -mx-5 overflow-x-auto">
-      <table className="w-full border-collapse text-label sm:min-w-[640px]">
-        <thead>
-          <tr className="border-b border-garis bg-latar/60 text-left text-[11px] font-semibold tracking-wide text-samar uppercase">
-            {kepala.map((k, i) => (
-              <th key={k + i} scope="col" className={`px-5 py-2.5 font-medium whitespace-nowrap ${kanan.includes(i) ? "text-right" : ""}`}>
-                {k}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-garis [&>tr]:transition-colors [&>tr:hover]:bg-[#FAFAFA]">{beriLabel(children, kepala)}</tbody>
-      </table>
-    </div>
+    <LipatTabel jumlah={hitungBaris(children)} batas={8}>
+      {tabel}
+    </LipatTabel>
   );
 }
 
@@ -139,14 +152,16 @@ export function Sel({
   kanan = false,
   lebar,
   "data-label": label,
+  "data-nilai": nilai,
 }: {
   children: React.ReactNode;
   kanan?: boolean;
   lebar?: string;
   "data-label"?: string;
+  "data-nilai"?: string;
 }) {
   return (
-    <td data-label={label} className={`px-5 py-3 align-middle text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
+    <td data-label={label} data-nilai={nilai} className={`px-5 py-3 align-middle text-teks ${kanan ? "text-right tabular-nums" : ""} ${lebar ?? ""}`}>
       <div className="isi-sel min-w-0">{children}</div>
     </td>
   );
@@ -186,10 +201,10 @@ export function IkonPanel({ nama, className = "size-5" }: { nama: NamaIkon; clas
 
 const CIP_NADA: Record<Nada, string> = {
   netral: "bg-latar text-teks-2",
-  baik: "bg-[#E8F5EC] text-baik",
-  peringatan: "bg-[#FDF3E1] text-peringatan",
-  bahaya: "bg-[#FDECEC] text-bahaya",
-  aksen: "bg-[#EAF0F9] text-aksen",
+  baik: "bg-lembut-baik text-baik",
+  peringatan: "bg-lembut-waspada text-peringatan",
+  bahaya: "bg-lembut-bahaya text-bahaya",
+  aksen: "bg-lembut text-aksen",
 };
 
 /** Ikon bawaan kartu angka ditebak dari labelnya agar semua halaman konsisten. */
@@ -265,7 +280,7 @@ export function Saring({ item, aktif, label = "Saring" }: { item: { id: string; 
           scroll={false}
           aria-current={s.id === aktif ? "true" : undefined}
           className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-label whitespace-nowrap transition-colors ${
-            s.id === aktif ? "border-transparent bg-[#EAF0F9] font-medium text-aksen" : "border-transparent bg-latar text-teks-2 hover:text-teks"
+            s.id === aktif ? "border-transparent bg-lembut font-medium text-aksen" : "border-transparent bg-latar text-teks-2 hover:text-teks"
           }`}
         >
           {s.label}

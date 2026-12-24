@@ -42,7 +42,7 @@ export async function Pelatihan({ ctx }: { ctx: Ctx }) {
   const total = (biaya ?? []).reduce((a, r) => a + Number(r.biaya ?? 0), 0);
 
   const tabel = (daftar: R[]) => (
-    <Tabel kepala={["Karyawan", "Pelatihan", "Jadwal", "Biaya", "Status", ""]} kanan={[3]}>
+    <Tabel kepala={["Karyawan", "Pelatihan", "Jadwal", "Biaya", "Status", ""]} kanan={[3]} ringkas={4}>
       {daftar.map((r) => {
         const [l, n] = STATUS_LATIH[r.status as string] ?? [String(r.status), "netral"];
         const e = rel(r.employees);
@@ -238,7 +238,7 @@ export async function Pengumuman({ ctx }: { ctx: Ctx }) {
   const kartu = (r: R, redup = false) => {
     const p = rel(r.projects);
     return (
-      <li key={r.id as string} className={`rounded-xl border p-4 ${r.penting ? "border-bahaya/25 bg-[#FEF2F2]/60" : "border-garis bg-kartu"} ${redup ? "opacity-60" : ""}`}>
+      <li key={r.id as string} className={`rounded-xl border p-4 ${r.penting ? "border-bahaya/25 bg-lembut-bahaya/60" : "border-garis bg-kartu"} ${redup ? "opacity-60" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-medium text-teks">
@@ -308,7 +308,7 @@ export async function Pengajuan({ ctx }: { ctx: Ctx }) {
   const tunggu = rows.filter((r) => r.status === "menunggu");
   const tabel = (isi: typeof rows) => (
     <div className="px-5">
-      <Tabel kepala={["Karyawan", "Pengajuan", "Tanggal", "Status", ""]}>
+      <Tabel kepala={["Karyawan", "Pengajuan", "Tanggal", "Status", ""]} ringkas={3}>
         {isi.map((r) => {
           const e = nama.get(r.employee_id as string);
           const [l, n] = STATUS_PENGAJUAN[r.status as keyof typeof STATUS_PENGAJUAN] ?? [String(r.status), "netral"];

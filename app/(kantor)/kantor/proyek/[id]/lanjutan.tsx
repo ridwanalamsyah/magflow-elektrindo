@@ -1,3 +1,4 @@
+import { BATAS_HAMPIR } from "@/lib/anggaran";
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
@@ -141,8 +142,8 @@ function Gantt({ tugas, hariIni }: { tugas: Tugas[]; hariIni: string }) {
       <svg viewBox={`0 0 ${lebar} ${tinggi}`} className="min-w-[640px] w-full" role="img" aria-label="Diagram Gantt jadwal pekerjaan">
         {bulan.map((b) => (
           <g key={b.x}>
-            <line x1={b.x} x2={b.x} y1={18} y2={tinggi} stroke="#E5E7EB" />
-            <text x={b.x + 3} y={12} fontSize={10} fill="#6B7280">
+            <line x1={b.x} x2={b.x} y1={18} y2={tinggi} stroke="var(--color-garis)" />
+            <text x={b.x + 3} y={12} fontSize={10} fill="var(--color-samar)">
               {b.label}
             </text>
           </g>
@@ -155,12 +156,12 @@ function Gantt({ tugas, hariIni }: { tugas: Tugas[]; hariIni: string }) {
           const telat = t.selesai < hariIni && t.progres < 100;
           return (
             <g key={t.id}>
-              <text x={0} y={y + 13} fontSize={11} fill="#111827">
+              <text x={0} y={y + 13} fontSize={11} fill="var(--color-teks)">
                 {t.nama.length > 30 ? `${t.nama.slice(0, 29)}…` : t.nama}
               </text>
-              <rect x={x1} y={y + 3} width={w} height={14} rx={4} fill={telat ? "#FDE2E2" : "#E0ECFF"} />
-              <rect x={x1} y={y + 3} width={(w * t.progres) / 100} height={14} rx={4} fill={t.progres >= 100 ? "#16A34A" : telat ? "#DC2626" : "#2563EB"} />
-              <text x={x2 + 4} y={y + 14} fontSize={10} fill="#6B7280">
+              <rect x={x1} y={y + 3} width={w} height={14} rx={4} fill={telat ? "var(--color-lembut-bahaya)" : "var(--color-lembut)"} />
+              <rect x={x1} y={y + 3} width={(w * t.progres) / 100} height={14} rx={4} fill={t.progres >= 100 ? "var(--color-grafik-nyata)" : telat ? "var(--color-bahaya)" : "var(--color-grafik-rencana)"} />
+              <text x={x2 + 4} y={y + 14} fontSize={10} fill="var(--color-samar)">
                 {t.progres}%
               </text>
             </g>
@@ -168,8 +169,8 @@ function Gantt({ tugas, hariIni }: { tugas: Tugas[]; hariIni: string }) {
         })}
         {xHari != null && (
           <g>
-            <line x1={xHari} x2={xHari} y1={16} y2={tinggi} stroke="#F59E0B" strokeDasharray="3 3" />
-            <text x={xHari + 3} y={tinggi - 2} fontSize={9} fill="#B45309">
+            <line x1={xHari} x2={xHari} y1={16} y2={tinggi} stroke="var(--color-grafik-kini)" strokeDasharray="3 3" />
+            <text x={xHari + 3} y={tinggi - 2} fontSize={9} fill="var(--color-peringatan)">
               Hari ini
             </text>
           </g>
@@ -198,32 +199,32 @@ function GrafikKurvaS({ titik, hariIni }: { titik: { tanggal: string; rencana: n
       <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[560px] w-full" role="img" aria-label="Kurva S rencana dan realisasi">
         {[0, 25, 50, 75, 100].map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#EEF0F3" />
-            <text x={pad.l - 6} y={y(v) + 3} fontSize={10} textAnchor="end" fill="#6B7280">
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-garis)" />
+            <text x={pad.l - 6} y={y(v) + 3} fontSize={10} textAnchor="end" fill="var(--color-samar)">
               {v}%
             </text>
           </g>
         ))}
         {titik.map((p, i) =>
           i % langkahLabel === 0 ? (
-            <text key={p.tanggal} x={x(i)} y={H - 8} fontSize={10} textAnchor="middle" fill="#6B7280">
+            <text key={p.tanggal} x={x(i)} y={H - 8} fontSize={10} textAnchor="middle" fill="var(--color-samar)">
               {formatTanggalPendek(p.tanggal)}
             </text>
           ) : null,
         )}
-        {iHari > 0 && <line x1={x(iHari)} x2={x(iHari)} y1={pad.t} y2={H - pad.b} stroke="#F59E0B" strokeDasharray="3 3" />}
-        <polyline points={garis(titik.map((p) => p.rencana))} fill="none" stroke="#2563EB" strokeWidth={2} />
-        <polyline points={garis(titik.map((p) => p.realisasi))} fill="none" stroke="#16A34A" strokeWidth={2.5} />
+        {iHari > 0 && <line x1={x(iHari)} x2={x(iHari)} y1={pad.t} y2={H - pad.b} stroke="var(--color-grafik-kini)" strokeDasharray="3 3" />}
+        <polyline points={garis(titik.map((p) => p.rencana))} fill="none" stroke="var(--color-grafik-rencana)" strokeWidth={2} />
+        <polyline points={garis(titik.map((p) => p.realisasi))} fill="none" stroke="var(--color-grafik-nyata)" strokeWidth={2.5} />
       </svg>
       <div className="mt-2 flex gap-4 text-[12px] text-samar">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 bg-[#2563EB]" /> Rencana
+          <span className="inline-block h-0.5 w-4 bg-grafik-rencana" /> Rencana
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 bg-[#16A34A]" /> Realisasi
+          <span className="inline-block h-0.5 w-4 bg-grafik-nyata" /> Realisasi
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 border-t border-dashed border-[#F59E0B]" /> Hari ini
+          <span className="inline-block h-0.5 w-4 border-t border-dashed border-grafik-kini" /> Hari ini
         </span>
       </div>
     </div>
@@ -241,7 +242,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Angka label="RAB" nilai={formatRupiahRingkas(b.totalRab)} ket={!b.totalRab ? "Belum diisi" : b.nilaiKontrak ? `Rencana margin ${formatPersen(marginRencana)}` : undefined} ikon="uang" />
-        <Angka label="Realisasi biaya" nilai={formatRupiahRingkas(b.totalReal)} ket={b.totalRab ? `${formatPersen(serap)} dari RAB` : "RAB belum diisi"} nada={serap > 100 ? "bahaya" : serap > 90 ? "peringatan" : "netral"} ikon="uang" />
+        <Angka label="Realisasi biaya" nilai={formatRupiahRingkas(b.totalReal)} ket={b.totalRab ? `${formatPersen(serap)} dari RAB` : "RAB belum diisi"} nada={serap > 100 ? "bahaya" : serap >= BATAS_HAMPIR ? "peringatan" : "netral"} ikon="uang" />
         <Angka label="Sudah ditagih" nilai={formatRupiahRingkas(b.tertagih)} ket={`Diterima ${formatRupiahRingkas(b.diterima)}`} ikon="uang" />
         <Angka label="Laba kotor berjalan" nilai={formatRupiahRingkas(b.labaBerjalan)} ket={b.tertagih ? `Margin ${formatPersen(marginBerjalan)} dari tagihan` : "Belum ada tagihan"} nada={b.labaBerjalan < 0 ? "bahaya" : "baik"} />
       </div>
@@ -251,7 +252,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
         keterangan="Realisasi terkumpul otomatis dari PO disetujui, opname subkon, biaya site di payroll, dana operasional, reimburse, dan BBM kendaraan proyek."
         aksi={<TombolUnduh href={`/api/kantor/ekspor/biaya_proyek?proyek=${id}`} label="Excel" />}
       >
-        <Tabel kepala={["Kategori", "RAB", "Realisasi", "Sisa", "Serapan"]} kanan={[1, 2, 3, 4]}>
+        <Tabel kepala={["Kategori", "RAB", "Realisasi", "Sisa", "Serapan"]} kanan={[1, 2, 3, 4]} ringkas={4}>
           {KATEGORI_BIAYA.filter((k) => b.rabPer[k] || b.realPer[k]).map((k) => {
             const s = b.rabPer[k] ? (b.realPer[k] / b.rabPer[k]) * 100 : null;
             return (
@@ -262,7 +263,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
                 <Sel kanan>
                   <span className={b.rabPer[k] - b.realPer[k] < 0 ? "text-bahaya" : ""}>{formatRupiah(b.rabPer[k] - b.realPer[k])}</span>
                 </Sel>
-                <Sel kanan>{s == null ? <Lencana nada="peringatan">Tanpa RAB</Lencana> : <Lencana nada={s > 100 ? "bahaya" : s > 90 ? "peringatan" : "baik"}>{s.toFixed(0)}%</Lencana>}</Sel>
+                <Sel kanan>{s == null ? <Lencana nada="peringatan">Tanpa RAB</Lencana> : <Lencana nada={s > 100 ? "bahaya" : s >= BATAS_HAMPIR ? "peringatan" : "baik"}>{s.toFixed(0)}%</Lencana>}</Sel>
               </tr>
             );
           })}
@@ -296,7 +297,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
 
       <Bagian judul="Butir RAB" keterangan="Anggaran biaya per kategori. PM, finance, dan direktur dapat mengubah.">
         {b.rab.length ? (
-          <Tabel kepala={["Kategori", "Uraian", "Nilai", ""]} kanan={[2]}>
+          <Tabel kepala={["Kategori", "Uraian", "Nilai", ""]} kanan={[2]} ringkas={2}>
             {b.rab.map((r) => (
               <tr key={r.id}>
                 <Sel>{LABEL_KATEGORI[r.kategori]}</Sel>
@@ -325,7 +326,7 @@ export async function Biaya({ ctx, id, kelola }: { ctx: Ctx; id: string; kelola:
 
       <Bagian judul="Rincian realisasi" keterangan={`${b.rincian.length} transaksi`}>
         {b.rincian.length ? (
-          <Tabel kepala={["Tanggal", "Sumber", "Uraian", "Kategori", "Nilai"]} kanan={[4]}>
+          <Tabel kepala={["Tanggal", "Sumber", "Uraian", "Kategori", "Nilai"]} kanan={[4]} ringkas={4}>
             {b.rincian.slice(0, 60).map((r, i) => (
               <tr key={i}>
                 <Sel>{formatTanggalPendek(r.tanggal)}</Sel>

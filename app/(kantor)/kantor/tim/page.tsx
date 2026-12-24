@@ -50,7 +50,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
           className="h-10 w-full max-w-xs rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none"
         />
         <label className="flex items-center gap-2 text-label text-teks-2">
-          <input type="checkbox" name="nonaktif" value="1" defaultChecked={Boolean(nonaktif)} className="size-4 accent-[#18181b]" />
+          <input type="checkbox" name="nonaktif" value="1" defaultChecked={Boolean(nonaktif)} className="size-4 accent-aksen" />
           Tampilkan yang nonaktif
         </label>
         <button className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">Terapkan</button>
@@ -62,7 +62,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
           </div>
         ) : (
           <div className="px-5">
-            <Tabel kepala={["Karyawan", "Kontrak", "Penugasan", "Sertifikat", hr ? "Peran" : "Cuti", ""]}>
+            <Tabel kepala={["Karyawan", "Kontrak", "Penugasan", "Sertifikat", hr ? "Peran" : "Cuti", ""]} ringkas={1}>
               {daftar.map((e) => {
                 const s = (sert ?? []).filter((c) => c.employee_id === e.id);
                 const t = (tugas ?? []).filter((a) => a.employee_id === e.id).map((a) => (a.sites as unknown as { nama: string } | null)?.nama).filter(Boolean);

@@ -129,7 +129,7 @@ export default async function AksesKantor({ searchParams }: { searchParams: Prom
         <div className="space-y-5">
           <Bagian rapat>
             <div className="px-5">
-              <Tabel kepala={[tab === "klien" ? "Klien" : "Karyawan", tab === "klien" ? "Proyek" : "Peran", tab === "klien" ? "Masuk portal" : "HP terdaftar", ""]}>
+              <Tabel kepala={[tab === "klien" ? "Klien" : "Karyawan", tab === "klien" ? "Proyek" : "Peran", tab === "klien" ? "Masuk portal" : "HP terdaftar", ""]} ringkas={2}>
                 {daftar.map((e) => {
                   const pr = (peran ?? []).filter((r) => r.employee_id === e.id);
                   // Akun direktur hanya diatur direktur.

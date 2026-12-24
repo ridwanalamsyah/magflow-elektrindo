@@ -10,7 +10,7 @@ type R = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
 const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: "Harian" };
 const RISIKO = ["sangat rendah", "rendah", "sedang", "tinggi", "sangat tinggi"];
-const KOTAK = "rounded-daftar border border-peringatan/20 bg-[#FDF3E1] px-4 py-3 text-label text-peringatan";
+const KOTAK = "rounded-daftar border border-peringatan/20 bg-lembut-waspada px-4 py-3 text-label text-peringatan";
 
 export async function TabBpjs(p: {
   orang?: string;
@@ -74,7 +74,7 @@ export async function TabBpjs(p: {
 
       <Bagian rapat judul="Peserta" keterangan={belum.length ? `${belum.length} karyawan aktif belum ikut BPJS dan gajinya tidak dipotong.` : "Semua karyawan aktif sudah ikut BPJS."}>
         <div className="px-5">
-          <Tabel kepala={["Karyawan", "Kontrak", "Ketenagakerjaan", "Kesehatan", "Upah dilaporkan", ""]} kanan={[4]}>
+          <Tabel kepala={["Karyawan", "Kontrak", "Ketenagakerjaan", "Kesehatan", "Upah dilaporkan", ""]} kanan={[4]} ringkas={4}>
             {daftar.map((e) => {
               const x = status(e);
               return (

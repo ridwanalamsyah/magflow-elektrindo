@@ -35,17 +35,17 @@ function pesanPenagihan(t: { nomor: string; nominal: number; jatuhTempo: string;
   return `https://wa.me/${(nomorWa([t.hp])[0] ?? "").replace(/^0/, "62")}?text=${encodeURIComponent(isi)}`;
 }
 
-export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string; lihat?: string; bulan?: string; akun?: string; tahun?: string }> }) {
+export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string; lihat?: string; bulan?: string; akun?: string; tahun?: string; saldo?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
   const fin = punyaGlobal(ctx, ["finance", "direktur"]);
-  const { tab: t, jenis, saring, lihat, bulan, akun, tahun } = await searchParams;
+  const { tab: t, jenis, saring, lihat, bulan, akun, tahun, saldo } = await searchParams;
   const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" || t === "buku" || t === "pajak" ? t : "tagihan";
 
   if (tab === "kontrak") return <DaftarKontrak ctx={ctx} />;
   if (tab === "arsip") return <Arsip ctx={ctx} jenis={jenis} />;
   if (tab === "profil") return <ProfilKop ctx={ctx} />;
-  if (tab === "arus") return <ArusKasHalaman ctx={ctx} />;
+  if (tab === "arus") return <ArusKasHalaman ctx={ctx} saldo={saldo} />;
   if (tab === "buku") return <Pembukuan ctx={ctx} lihat={lihat} bulan={bulan} akun={akun} />;
   if (tab === "pajak") return <Pajak ctx={ctx} lihat={lihat} bulan={bulan} tahun={tahun} />;
   if (tab === "jaminan") return <Jaminan ctx={ctx} />;
@@ -107,7 +107,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Tagihan", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Tagihan", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]} ringkas={2}>
                 {tampil.map((r) => {
                   const [l, n] = r.batal_at ? (["Dibatalkan", "netral"] as const) : r.lewat ? (["Lewat tempo", "bahaya"] as const) : lb(INV, r.status);
                   const p = r.projects as unknown as { kode: string; klien: string } | null;
@@ -179,7 +179,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Tagihan vendor", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Tagihan vendor", "Proyek", "Nominal", "Jatuh tempo", "Status", ""]} kanan={[2]} ringkas={2}>
                 {rows.map((r) => {
                   const lewat = r.status !== "lunas" && (r.jatuh_tempo as string) < hariIni;
                   const [l, n] = lewat ? (["Lewat tempo", "bahaya"] as const) : lb(VB, r.status);
@@ -267,7 +267,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
               </div>
             ) : (
               <div className="px-5">
-                <Tabel kepala={["PO", "Proyek", "Nominal", "Status", ""]} kanan={[2]}>
+                <Tabel kepala={["PO", "Proyek", "Nominal", "Status", ""]} kanan={[2]} ringkas={2}>
                   {(data ?? []).map((r) => {
                     const [l, n] = lb(PO, r.status);
                     const p = r.projects as unknown as { kode: string; nama: string } | null;
@@ -360,7 +360,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Untuk", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Untuk", "Status", ""]} kanan={[2]} ringkas={2}>
                 {rows.map((r) => {
                   const [l, n] = lb(BANK, r.status);
                   return (

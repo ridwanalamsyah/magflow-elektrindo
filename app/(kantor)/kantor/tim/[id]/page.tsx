@@ -153,6 +153,11 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
                 tetap={{ id }}
                 tombol="Simpan perubahan"
                 berhasil="Data karyawan tersimpan"
+                langkah={[
+                  { judul: "Data diri", isian: ["nama", "nik", "noHp", "email", "jabatan"] },
+                  { judul: "Kontrak", isian: ["statusKontrak", "mulaiKerja", "kontrakMulai", "kontrakSampai", "berhenti", "sisaCuti"] },
+                  { judul: "BPJS dan rekening", isian: ["bpjsTk", "bpjsKes", "rekening"] },
+                ]}
                 isian={[
                   { nama: "nama", label: "Nama lengkap", wajib: true, bawaan: e.nama as string },
                   { nama: "nik", label: "NIK karyawan", bawaan: (e.nik as string) ?? "", kosongNull: true },

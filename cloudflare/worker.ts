@@ -10,6 +10,8 @@ import { hapusFotoAbsenLama } from "../lib/server/retensi.ts";
 import { konfigWa } from "../lib/server/wa.ts";
 import { konfigLuar, salinKeLuar } from "../lib/server/cadangan-luar.ts";
 import { AWALAN_SKRIP, sajikanSkrip } from "../lib/cloudflare/aset.ts";
+import { NAMA_COOKIE_SESI } from "../lib/cloudflare/jwt.ts";
+import { bolehTembolok, buangSalinan, sajikanHalaman } from "../lib/cloudflare/tembolok-html.ts";
 import { MagflowSqliteDO } from "./sqlite-do.ts";
 
 export { MagflowSqliteDO };
@@ -45,13 +47,37 @@ const catatTugasGagal = (db: Parameters<typeof catatGalat>[0], tugas = "tugas te
   await catatGalat(db, { sumber: "server", pesan: `${g.name}: ${g.message}`, lokasi: tugas, rincian: g.stack ?? "" }).catch(() => undefined);
 };
 
+type Aset = { fetch: (r: Request) => Promise<Response> };
+const asetDari = (env: CloudflareEnv) => (env as unknown as { ASSETS: Aset }).ASSETS;
+
+/** Tanda rilis ini. Salinan halaman dari rilis lama menunjuk ke berkas yang sudah tidak ada, jadi tidak boleh terpakai. */
+let versiRilis: Promise<string | null> | null = null;
+function bacaVersi(env: CloudflareEnv): Promise<string | null> {
+  versiRilis ??= asetDari(env)
+    .fetch(new Request("https://aset.local/BUILD_ID"))
+    .then(async (r) => (r.ok ? (await r.text()).trim() || null : null))
+    .catch(() => null)
+    .then((v) => {
+      if (!v) versiRilis = null;
+      return v;
+    });
+  return versiRilis;
+}
+
+async function halamanPublik(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
+  const versi = await bacaVersi(env);
+  if (!versi || !env.MEDIA_KV) return handler.fetch(request, env, ctx);
+  return sajikanHalaman(request, { kv: env.MEDIA_KV, versi, ctx, sajikan: (r) => handler.fetch(r, env, ctx) });
+}
+
 const worker = {
-  fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
-    if (new URL(request.url).pathname.startsWith(AWALAN_SKRIP)) {
-      const aset = (env as unknown as { ASSETS: { fetch: (r: Request) => Promise<Response> } }).ASSETS;
-      return sajikanSkrip(request, (r) => aset.fetch(r));
-    }
-    return handler.fetch(request, env, ctx);
+  async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith(AWALAN_SKRIP)) return sajikanSkrip(request, (r) => asetDari(env).fetch(r));
+    if (bolehTembolok(request, NAMA_COOKIE_SESI)) return halamanPublik(request, env, ctx);
+    const res: Response = await handler.fetch(request, env, ctx);
+    if (request.method !== "GET" && res.ok && pathname.startsWith("/api/kantor/situs") && env.MEDIA_KV) ctx.waitUntil(buangSalinan(env.MEDIA_KV).catch(() => undefined));
+    return res;
   },
   async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext) {
     if (controller.cron === "15 3 * * *") {

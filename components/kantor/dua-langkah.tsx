@@ -72,7 +72,7 @@ export function DuaLangkah({ aktif, wajib = false, sisaCadangan }: { aktif: bool
     <div className="space-y-4">
       {pesan && <p className="rounded-daftar border border-baik/25 bg-baik/10 px-3.5 py-2.5 text-label text-baik">{pesan}</p>}
       {galat && (
-        <p role="alert" className="rounded-daftar border border-bahaya/25 bg-[#FEF2F2] px-3.5 py-2.5 text-label text-bahaya">
+        <p role="alert" className="rounded-daftar border border-bahaya/25 bg-lembut-bahaya px-3.5 py-2.5 text-label text-bahaya">
           {galat}
         </p>
       )}

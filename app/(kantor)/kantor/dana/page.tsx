@@ -76,7 +76,7 @@ export default async function DanaSite({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Site", "Keperluan", "Nominal", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Site", "Keperluan", "Nominal", "Status", ""]} kanan={[2]} ringkas={2}>
                 {tampil.map((d) => {
                   const [lb, nd] = STATUS[d.status as keyof typeof STATUS] ?? ["", "netral"];
                   const s = site.get(d.site_id as string);

@@ -13,7 +13,7 @@ export function UnggahBerkas({ tetap, isian = [], label = "Unggah berkas", tombo
   const [buka, setBuka] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
-  const kelas = "h-10 w-full rounded-lg border border-garis bg-white px-3 text-isi focus:border-aksen focus:outline-none";
+  const kelas = "h-10 w-full rounded-lg border border-garis bg-kartu px-3 text-isi focus:border-aksen focus:outline-none";
 
   async function kirim(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

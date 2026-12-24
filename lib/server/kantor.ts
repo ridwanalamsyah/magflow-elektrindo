@@ -54,7 +54,17 @@ export interface MenuKantor {
 }
 
 export const MENU_KANTOR: MenuKantor[] = [
-  { id: "hari-ini", label: "Hari ini", href: "/kantor", peran: ["hse", "pm", "finance", "hr", "direktur"] },
+  {
+    id: "hari-ini",
+    label: "Hari ini",
+    href: "/kantor",
+    peran: ["hse", "pm", "finance", "hr", "direktur"],
+    sub: [
+      { label: "Hari ini", href: "/kantor" },
+      { label: "Kalender", href: "/kantor/kalender" },
+      { label: "Panduan awal", href: "/kantor/mulai", peran: ["hr", "finance", "direktur"] },
+    ],
+  },
   { id: "proyek", label: "Proyek", href: "/kantor/proyek", peran: ["hse", "pm", "finance", "direktur"] },
   {
     id: "tim",

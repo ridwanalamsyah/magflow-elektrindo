@@ -20,6 +20,8 @@ import { kirimWa as kirimPesanWa, type KonfigWa } from "./wa.ts";
 import { geserBulan } from "../buku.ts";
 import { berkontrak, geserHari, HARI_RAYA, ingatKontrak } from "../hak-kerja.ts";
 import { JENIS_LAPOR, tenggat } from "../pajak-masa.ts";
+import { persenSerapan, tingkatAnggaran } from "../anggaran.ts";
+import { muatAnggaran } from "./anggaran.ts";
 
 type Kategori = "persetujuan" | "k3" | "tugas" | "sistem";
 interface Opsi {
@@ -226,6 +228,7 @@ export async function tugasPagi(db: D1Database) {
   const tagihan = await pengingatTagihan(db, tanggal);
   await pengingatPajak(db, tanggal);
   await pengingatKaryawan(db, tanggal);
+  await pengingatAnggaran(db);
 
   // 7. Jenis gangguan baru sejak kemarin (rinciannya di panel, tab Gangguan).
   const galat = Number((await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM galat_log WHERE selesai = 0 AND pertama >= ?", new Date(Date.now() - 86_400_000).toISOString()))?.n ?? 0);
@@ -243,6 +246,18 @@ export function saatnyaDiingatkan(sisaHari: number) {
 
 const sisaHari = (jatuhTempo: string, tanggal: string) => Math.round((Date.parse(`${jatuhTempo}T00:00:00Z`) - Date.parse(`${tanggal}T00:00:00Z`)) / 86_400_000);
 const kapan = (sisa: number) => (sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`);
+
+/** Biaya proyek menyentuh 80% RAB, lalu sekali lagi saat melewatinya. Tiap tingkat hanya dikabarkan sekali per orang. */
+export async function pengingatAnggaran(db: D1Database) {
+  for (const a of await muatAnggaran(db)) {
+    const t = tingkatAnggaran(a);
+    if (t === "aman") continue;
+    const judul = t === "lewat" ? `Biaya ${a.kode} melewati RAB` : `Biaya ${a.kode} mendekati batas RAB`;
+    const sudah = new Set((await semua<{ employee_id: string }>(db, "SELECT employee_id FROM notifications WHERE judul = ?", judul)).map((x) => x.employee_id));
+    const ke = (await peran(db, ["pm", "finance", "direktur"], a.id)).map((x) => x.id).filter((id) => !sudah.has(id));
+    if (ke.length) await kabari(db, ke, "tugas", judul, `${a.nama}: terpakai ${rp(a.biaya)} dari RAB ${rp(a.rab)} (${persenSerapan(a)}%).`, `/kantor/proyek/${a.id}?tab=biaya`);
+  }
+}
 
 /** Kontrak yang akan berakhir, tenggat THR, dan jatah cuti awal tahun. */
 async function pengingatKaryawan(db: D1Database, tanggal: string) {

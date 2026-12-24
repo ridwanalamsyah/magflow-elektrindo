@@ -23,7 +23,7 @@ export async function Pajak({ ctx, lihat: l, bulan: bq, tahun: tq }: { ctx: Ctx;
   const b = await muatBuku(ctx.admin, lihat === "tahunan" ? `${tahun}-12` : bulan);
   const tab = <Tab aktif={lihat} item={(Object.keys(LIHAT) as Lihat[]).map((id) => ({ id, label: LIHAT[id], href: `/kantor/keuangan?tab=pajak&lihat=${id}${id === "bulanan" ? `&bulan=${bulan}` : ""}` }))} />;
   const ingat = b.atur.pphKlien === "belum" && lihat !== "atur" && (
-    <p className="rounded-xl bg-[#FFF7E8] px-4 py-3 text-label text-teks">
+    <p className="rounded-xl bg-lembut-waspada px-4 py-3 text-label text-teks">
       Jenis PPh yang dipotong klien belum dipastikan. Tanyakan ke konsultan pajak, lalu pilih di{" "}
       <Link prefetch={false} href="/kantor/keuangan?tab=pajak&lihat=atur" className="font-medium text-aksen hover:underline">Pengaturan</Link>.
     </p>
@@ -82,7 +82,7 @@ export async function Pajak({ ctx, lihat: l, bulan: bq, tahun: tq }: { ctx: Ctx;
           {ingat}
           <Bagian
             judul={`PPh badan ${tahun}`}
-            aksi={tahunan.length > 1 ? <span className="flex gap-2">{tahunan.map((x) => <Link key={x} prefetch={false} scroll={false} href={`/kantor/keuangan?tab=pajak&lihat=tahunan&tahun=${x}`} aria-current={x === tahun ? "true" : undefined} className={`rounded-lg px-3 py-1.5 text-label ${x === tahun ? "bg-[#EAF0F9] font-medium text-aksen" : "bg-latar text-teks-2"}`}>{x}</Link>)}</span> : undefined}
+            aksi={tahunan.length > 1 ? <span className="flex gap-2">{tahunan.map((x) => <Link key={x} prefetch={false} scroll={false} href={`/kantor/keuangan?tab=pajak&lihat=tahunan&tahun=${x}`} aria-current={x === tahun ? "true" : undefined} className={`rounded-lg px-3 py-1.5 text-label ${x === tahun ? "bg-lembut font-medium text-aksen" : "bg-latar text-teks-2"}`}>{x}</Link>)}</span> : undefined}
           >
             {!b.atur.mulai ? (
               <Kosong>Atur dulu bulan mulai di Pembukuan.</Kosong>

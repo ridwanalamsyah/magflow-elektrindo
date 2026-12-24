@@ -6,26 +6,28 @@ import { UnggahBerkas } from "@/components/kantor/unggah-berkas";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import type { konteksKantor } from "@/lib/server/kantor";
+import type { JenisKas } from "@/lib/kas";
+import { muatPerkiraanKas } from "@/lib/server/kas";
 import { muatArusKas } from "@/lib/server/keuangan-lanjutan";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
 type R = Record<string, unknown>;
 const rel = (v: unknown) => ((Array.isArray(v) ? v[0] : v) ?? null) as R | null;
 
-export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
-  const a = await muatArusKas(ctx.sb);
-  const maks = Math.max(1, ...a.realisasi.flatMap((r) => [r.masuk, r.keluar]), ...a.proyeksi.flatMap((r) => [r.masuk, r.keluar]));
-  let saldo = 0;
+const LABEL_KAS: [Exclude<JenisKas, "tagihan">, string][] = [["hutang", "Tagihan vendor"], ["gaji", "Gaji dan BPJS"], ["hak", "THR dan kompensasi"], ["pajak", "Pajak"]];
+const namaBulanKas = (b: string) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${b}-01T00:00:00Z`));
+
+export async function ArusKasHalaman({ ctx, saldo }: { ctx: Ctx; saldo?: string }) {
+  const ketik = saldo?.replace(/[^\d-]/g, "");
+  const [a, k] = await Promise.all([muatArusKas(ctx.sb), muatPerkiraanKas(ctx.admin, ketik ? Number(ketik) : null)]);
+  const maks = Math.max(1, ...a.realisasi.flatMap((r) => [r.masuk, r.keluar]));
+  const kurang = k.bulan.find((b) => b.akhir < 0) ?? null;
   return (
     <>
       <Kepala
         judul="Arus kas"
-        keterangan="Realisasi 6 bulan dari mutasi bank. Proyeksi 12 minggu dari tagihan yang belum lunas (sesuai jatuh tempo), hutang vendor, dan rata-rata payroll."
-        aksi={
-          <>
-            <TombolUnduh href="/api/kantor/ekspor/arus_kas" label="Arus kas" />
-          </>
-        }
+        keterangan="Perkiraan tiga bulan ke depan dan uang yang benar-benar masuk dan keluar selama enam bulan terakhir."
+        aksi={<TombolUnduh href={`/api/kantor/ekspor/arus_kas${ketik ? `?saldo=${ketik}` : ""}`} label="Arus kas" />}
         angka={
           <>
           <Angka label="Arus bersih 6 bulan" nilai={formatRupiahRingkas(a.saldoBersih6Bulan)} nada={a.saldoBersih6Bulan < 0 ? "bahaya" : "baik"} ikon="uang" />
@@ -36,9 +38,76 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
         }
       />
       <div className="space-y-5">
+        <Bagian judul="Perkiraan kas tiga bulan" keterangan="Dari tagihan klien, tagihan vendor, gaji, THR, dan pajak yang sudah diketahui. Tagihan yang lewat tempo dihitung masuk bulan ini. Pekerjaan yang belum ditagih belum ikut.">
+          <form className="mb-5 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="tab" value="arus" />
+            <label className="space-y-1 text-label text-teks-2">
+              <span className="block">Uang di bank dan kas sekarang (Rp)</span>
+              <input name="saldo" inputMode="numeric" defaultValue={k.sumberSaldo === "kosong" ? "" : k.saldo.toLocaleString("id-ID")} className="h-10 w-56 rounded-lg border border-garis bg-kartu px-3 text-isi tabular-nums focus:border-aksen focus:outline-none" />
+            </label>
+            <button className="tombol tombol-kedua !min-h-10 !px-3.5 text-label">Hitung</button>
+            <p className="basis-full text-[12px] text-samar">
+              {k.sumberSaldo === "buku" ? "Diambil dari pembukuan. Ganti bila berbeda dengan saldo bank Anda." : k.sumberSaldo === "ketik" ? "Memakai angka yang Anda ketik. Tidak disimpan." : "Pembukuan belum dimulai, jadi hitungan mulai dari nol. Ketik saldo bank Anda."}
+            </p>
+          </form>
+          {kurang && (
+            <p role="alert" className="mb-5 rounded-xl bg-lembut-bahaya px-4 py-3 text-label text-teks">
+              Kas diperkirakan kurang {formatRupiah(-kurang.akhir)} di akhir {namaBulanKas(kurang.bulan)}. Percepat penagihan atau atur ulang jadwal bayar vendor.
+            </p>
+          )}
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
+            {k.bulan.map((b) => (
+              <section key={b.bulan} aria-label={namaBulanKas(b.bulan)} data-kas={b.bulan}>
+                <h3 className="text-isi-lg font-semibold text-teks">{namaBulanKas(b.bulan)}</h3>
+                <dl className="mt-2 text-label">
+                  {([["Saldo awal", b.awal], ["Tagihan klien masuk", b.per.tagihan], ...LABEL_KAS.map(([j, l]) => [l, -b.per[j]])] as [string, number][]).map(([l, v]) => (
+                    <div key={l} className="flex justify-between gap-4 border-b border-garis py-2">
+                      <dt className="text-teks-2">{l}</dt>
+                      <dd className="text-teks tabular-nums">{v === 0 ? "–" : formatRupiah(v)}</dd>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-4 py-2 font-semibold">
+                    <dt className="text-teks">Saldo akhir</dt>
+                    <dd className={`tabular-nums ${b.akhir < 0 ? "text-bahaya" : "text-teks"}`}>{formatRupiah(b.akhir)}</dd>
+                  </div>
+                </dl>
+                {b.butir.length > 0 && (
+                  <details className="text-label">
+                    <summary className="min-h-9 cursor-pointer py-1.5 font-medium text-aksen">Rincian ({b.butir.length})</summary>
+                    <ul className="mt-1 space-y-2">
+                      {b.butir.map((x, i) => (
+                        <li key={i} className="flex justify-between gap-4">
+                          <span className="min-w-0 text-teks-2">
+                            {x.label}
+                            <span className="block text-[12px] text-samar">{x.tanggal < k.hariIni ? "Lewat tempo, " : ""}{formatTanggalPendek(x.tanggal)}{x.perkiraan ? ", perkiraan" : ""}</span>
+                          </span>
+                          <span className={`shrink-0 tabular-nums ${x.jenis === "tagihan" ? "text-baik" : "text-teks"}`}>{formatRupiah(x.jenis === "tagihan" ? x.nilai : -x.nilai)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
+            ))}
+          </div>
+          {k.draf.jumlah > 0 && <p className="mt-5 text-label text-samar">{k.draf.jumlah} invoice masih draf ({formatRupiah(k.draf.nilai)}) dan belum dihitung.</p>}
+        </Bagian>
 
-        <Bagian judul="Realisasi per bulan">
-          <Tabel kepala={["Bulan", "Masuk", "Keluar", "Bersih", ""]} kanan={[1, 2, 3]}>
+        {k.minggu.some((r) => r.butir.length) && <Bagian judul="Perkiraan per minggu" keterangan="Hanya minggu yang ada uang masuk atau keluar.">
+          <Tabel kepala={["Minggu", "Masuk", "Keluar", "Saldo"]} kanan={[1, 2, 3]} ringkas={3}>
+            {k.minggu.filter((r) => r.butir.length).map((r) => (
+              <tr key={r.awal}>
+                <Sel>{formatTanggalPendek(r.awal, false)} sampai {formatTanggalPendek(r.sampai, false)}</Sel>
+                <Sel kanan>{formatRupiah(r.masuk)}</Sel>
+                <Sel kanan>{formatRupiah(r.keluar)}</Sel>
+                <Sel kanan><span className={r.akhir < 0 ? "font-medium text-bahaya" : ""}>{formatRupiah(r.akhir)}</span></Sel>
+              </tr>
+            ))}
+          </Tabel>
+        </Bagian>}
+
+        <Bagian judul="Realisasi per bulan" keterangan="Dari mutasi bank yang sudah diunggah.">
+          <Tabel kepala={["Bulan", "Masuk", "Keluar", "Bersih", ""]} kanan={[1, 2, 3]} ringkas={3}>
             {a.realisasi.map((r) => (
               <tr key={r.awal}>
                 <Sel>{r.label}</Sel>
@@ -52,36 +121,6 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
                 </Sel>
               </tr>
             ))}
-          </Tabel>
-        </Bagian>
-
-        <Bagian judul="Proyeksi 12 minggu" keterangan="Tagihan dan hutang yang sudah lewat jatuh tempo dihitung di minggu pertama. Kumulatif dihitung dari nol (tanpa saldo awal bank).">
-          <Tabel kepala={["Minggu", "Perkiraan masuk", "Perkiraan keluar", "Kumulatif", ""]} kanan={[1, 2, 3]}>
-            {a.proyeksi.map((r) => {
-              saldo += r.masuk - r.keluar;
-              return (
-                <tr key={r.awal}>
-                  <Sel>
-                    {r.label}
-                    <Sub>mulai&nbsp;{formatTanggalPendek(r.awal)}</Sub>
-                  </Sel>
-                  <Sel kanan>
-                    {formatRupiah(r.masuk)}
-                    {r.rincianMasuk.length ? <Sub>{r.rincianMasuk.slice(0, 3).join(", ")}{r.rincianMasuk.length > 3 ? ` +${r.rincianMasuk.length - 3}` : ""}</Sub> : null}
-                  </Sel>
-                  <Sel kanan>
-                    {formatRupiah(r.keluar)}
-                    {r.rincianKeluar.length ? <Sub>{r.rincianKeluar.slice(0, 3).join(", ")}{r.rincianKeluar.length > 3 ? ` +${r.rincianKeluar.length - 3}` : ""}</Sub> : null}
-                  </Sel>
-                  <Sel kanan>
-                    <span className={saldo < 0 ? "font-medium text-bahaya" : ""}>{formatRupiah(saldo)}</span>
-                  </Sel>
-                  <Sel lebar="sm:w-48">
-                    <Batang masuk={r.masuk} keluar={r.keluar} maks={maks} />
-                  </Sel>
-                </tr>
-              );
-            })}
           </Tabel>
         </Bagian>
       </div>

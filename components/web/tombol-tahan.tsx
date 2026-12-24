@@ -77,7 +77,7 @@ export function TombolTahan({
   }, []);
 
   const garis = kecil && varian === "bahaya";
-  const warna = garis ? "border border-bahaya/30 bg-kartu !text-bahaya hover:bg-[#FDECEC]" : varian === "bahaya" ? "bg-bahaya" : "bg-aksen";
+  const warna = garis ? "border border-bahaya/30 bg-kartu !text-bahaya hover:bg-lembut-bahaya" : varian === "bahaya" ? "bg-bahaya" : "bg-aksen";
   return (
     <button
       type="button"

@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import { NavKantor } from "@/components/nav-kantor";
 import { HalamanMasuk, ProgresNavigasi } from "@/components/kantor/gerak";
 import { LatarPanel } from "@/components/kantor/latar-panel";
+import { PenjagaTema } from "@/components/kantor/tema";
 import { WadahKabar } from "@/components/kantor/kabar";
 import { AsistenMengambang } from "@/components/kantor/asisten";
 import { jumlahAntrean } from "@/lib/server/antrean";
+import { SKRIP_TEMA } from "@/lib/tema";
 import { konteksKantor, menuUntuk, punya, punyaGlobal } from "@/lib/server/kantor";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export default async function LayoutKantor({ children }: { children: React.React
   ].slice(0, 3);
   return (
     <LatarPanel>
+      <script dangerouslySetInnerHTML={{ __html: SKRIP_TEMA }} />
+      <PenjagaTema />
       <Suspense fallback={null}>
         <ProgresNavigasi />
       </Suspense>

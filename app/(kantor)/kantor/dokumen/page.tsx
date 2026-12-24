@@ -56,7 +56,7 @@ async function Perusahaan({ ctx, status, kelola }: { ctx: Ctx; status: FnStatus;
           </div>
         ) : (
           <div className="px-5">
-            <Tabel kepala={["Dokumen", "Kategori", "Berlaku sampai", "Status", ""]}>
+            <Tabel kepala={["Dokumen", "Kategori", "Berlaku sampai", "Status", ""]} ringkas={3}>
               {(data ?? []).map((d) => {
                 const [l, n] = status(d.berlaku_sampai as string | null);
                 return (
@@ -122,7 +122,7 @@ async function Sertifikat({ ctx, status }: { ctx: Ctx; status: FnStatus }) {
         </div>
       ) : (
         <div className="px-5">
-          <Tabel kepala={["Karyawan", "Sertifikat", "Berlaku sampai", "Status", ""]}>
+          <Tabel kepala={["Karyawan", "Sertifikat", "Berlaku sampai", "Status", ""]} ringkas={3}>
             {(data ?? []).map((c) => {
               const [l, n] = status(c.berlaku_sampai as string | null);
               return (

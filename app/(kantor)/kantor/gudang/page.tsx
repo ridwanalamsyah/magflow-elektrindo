@@ -44,7 +44,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
               </div>
             ) : (
               <div className="px-5">
-                <Tabel kepala={["Alat", "Posisi", "Kalibrasi", "Serah terima terakhir", ""]}>
+                <Tabel kepala={["Alat", "Posisi", "Kalibrasi", "Serah terima terakhir", ""]} ringkas={2}>
                   {(alat ?? []).map((a) => {
                     const [l, n] = lb(ALAT, a.status);
                     const habis = (a.kalibrasi_sampai as string) < hariIni;

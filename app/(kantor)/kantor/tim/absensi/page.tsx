@@ -124,7 +124,7 @@ export default async function Absensi({ searchParams }: { searchParams: Promise<
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Karyawan", "Site", "Masuk", "Pulang"]}>
+              <Tabel kepala={["Karyawan", "Site", "Masuk", "Pulang"]} ringkas={2}>
                 {[...baris.values()].map((b) => (
                   <tr key={`${b.employee_id}${b.site_id}`}>
                     <Sel>

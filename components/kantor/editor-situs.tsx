@@ -6,7 +6,7 @@ import { kabari } from "@/components/kantor/kabar";
 import { PROYEK_LIST } from "@/components/situs/data";
 import { WILAYAH } from "@/components/situs/wilayah";
 
-const kelasInput = "w-full rounded-lg border border-garis bg-white px-3 py-2.5 text-isi text-teks focus:border-aksen focus:outline-none";
+const kelasInput = "w-full rounded-lg border border-garis bg-kartu px-3 py-2.5 text-isi text-teks focus:border-aksen focus:outline-none";
 
 async function kirim(body: unknown): Promise<{ ok?: boolean; galat?: string; id?: string }> {
   const res = await fetch("/api/kantor/situs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);

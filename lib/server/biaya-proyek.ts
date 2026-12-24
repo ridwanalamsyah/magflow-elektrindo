@@ -1,3 +1,4 @@
+import { cocokProyek } from "../anggaran.ts";
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
 
 /**
@@ -49,10 +50,7 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
   const { data: p } = await db.from("projects").select("kode, nama, nilai_kontrak").eq("id", projectId).maybeSingle();
   const { data: sites } = await db.from("sites").select("id").eq("project_id", projectId);
   const siteIds = (sites ?? []).map((s) => s.id as string).concat("00000000-0000-0000-0000-000000000000");
-  const cocokNama = (s: unknown) => {
-    const t = String(s ?? "").toLowerCase();
-    return !!p && (t.includes(String(p.kode).toLowerCase()) || t.includes(String(p.nama).toLowerCase()) || String(p.nama).toLowerCase().includes(t));
-  };
+  const cocokNama = (t: unknown) => !!p && cocokProyek(t, { kode: String(p.kode), nama: String(p.nama) });
 
   const [rab, po, opn, pls, dana, rb, bbm, inv] = await Promise.all([
     db.from("project_budget").select("id, kategori, uraian, nilai").eq("project_id", projectId).order("kategori").order("created_at"),

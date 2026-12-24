@@ -11,6 +11,8 @@ export interface ButirAntrean {
   rincian: string;
   waktu: string;
   tautan?: { href: string; label: string };
+  /** Harus diputuskan satu per satu, tidak ikut persetujuan bersama. */
+  sendiri?: boolean;
 }
 
 export interface GrupAntrean {
@@ -171,6 +173,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
           .filter(Boolean)
           .join(" · "),
         waktu: `${tgl(r.waktu_server as string)}, ${jam(r.waktu_server as string)}`,
+        sendiri: r.wajah_cocok === false,
       })),
     },
     {

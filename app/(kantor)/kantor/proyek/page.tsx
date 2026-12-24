@@ -3,6 +3,8 @@ import { FormAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, TanpaAkses } from "@/components/kantor/ui";
 import { ProgresMiring } from "@/components/ui-moments";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
+import { PeringatanRab } from "@/components/kantor/peringatan-rab";
+import { muatAnggaran } from "@/lib/server/anggaran";
 import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { saranKlien } from "@/lib/server/klien-tersimpan";
@@ -28,6 +30,7 @@ export default async function DaftarProyek() {
   ]);
   const { proyek: progres } = await progresProyek(ctx.sb, (sites ?? []) as { id: string; project_id: string }[]);
   const lihatNilai = punya(ctx, ["pm", "finance", "direktur"]);
+  const anggaran = new Map(lihatNilai ? (await muatAnggaran(ctx.admin.db)).map((a) => [a.id, a]) : []);
   const direktur = punyaGlobal(ctx, ["direktur"]);
 
   return (
@@ -72,6 +75,7 @@ export default async function DaftarProyek() {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {anggaran.has(p.id as string) && <PeringatanRab a={anggaran.get(p.id as string)!} />}
               </TautanSiap>
             );
           })}

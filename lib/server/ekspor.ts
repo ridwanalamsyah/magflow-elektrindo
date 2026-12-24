@@ -2,6 +2,7 @@ import { GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
+import { muatPerkiraanKas } from "@/lib/server/kas";
 import { muatArusKas } from "@/lib/server/keuangan-lanjutan";
 import { AKUN, DAFTAR_AKUN, labelAkun } from "@/lib/akun";
 import { akhirBulan, akumulasi, bukuBesar, dipungutPembeli, labaRugi, neraca, neracaSaldo, tanggalBill, tanggalInvoice, type BarisLaporan } from "@/lib/buku";
@@ -609,18 +610,25 @@ export const EKSPOR: Record<string, DefEkspor> = {
   arus_kas: {
     peran: ["finance", "direktur"],
     global: true,
-    async muat(ctx) {
-      const a = await muatArusKas(ctx.sb);
+    async muat(ctx, q) {
+      const saldo = q.get("saldo")?.replace(/[^\d-]/g, "");
+      const [a, k] = await Promise.all([muatArusKas(ctx.sb), muatPerkiraanKas(ctx.admin, saldo ? Number(saldo) : null)]);
       return {
         judul: "Arus kas",
-        keterangan: "Realisasi dari mutasi bank; proyeksi dari tagihan terbuka, hutang vendor, dan rata-rata payroll",
+        keterangan: "Realisasi dari mutasi bank; perkiraan dari tagihan, tagihan vendor, gaji, THR, dan pajak",
         berkas: `Arus-kas-${hariIni()}`,
         lembar: [
           lembar("Realisasi", [{ judul: "Bulan", lebar: 14 }, { judul: "Masuk", tipe: "rupiah", total: true }, { judul: "Keluar", tipe: "rupiah", total: true }, { judul: "Bersih", tipe: "rupiah", total: true }], a.realisasi.map((r) => [r.label, r.masuk, r.keluar, r.masuk - r.keluar])),
           lembar(
-            "Proyeksi 12 minggu",
-            [{ judul: "Minggu", lebar: 12 }, { judul: "Mulai", tipe: "tanggal" }, { judul: "Masuk", tipe: "rupiah", total: true }, { judul: "Keluar", tipe: "rupiah", total: true }, { judul: "Rincian masuk", lebar: 40 }, { judul: "Rincian keluar", lebar: 40 }],
-            a.proyeksi.map((r) => [r.label, r.awal, r.masuk, r.keluar, r.rincianMasuk.join(", "), r.rincianKeluar.join(", ")]),
+            "Perkiraan 3 bulan",
+            [{ judul: "Bulan", lebar: 12 }, { judul: "Saldo awal", tipe: "rupiah" }, { judul: "Tagihan klien", tipe: "rupiah", total: true }, { judul: "Tagihan vendor", tipe: "rupiah", total: true }, { judul: "Gaji dan BPJS", tipe: "rupiah", total: true }, { judul: "THR dan kompensasi", tipe: "rupiah", total: true }, { judul: "Pajak", tipe: "rupiah", total: true }, { judul: "Saldo akhir", tipe: "rupiah" }],
+            k.bulan.map((b) => [b.bulan, b.awal, b.per.tagihan, b.per.hutang, b.per.gaji, b.per.hak, b.per.pajak, b.akhir]),
+            k.sumberSaldo === "kosong" ? "Saldo awal belum diketahui, jadi dihitung dari nol." : undefined,
+          ),
+          lembar(
+            "Rincian perkiraan",
+            [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Uraian", lebar: 50 }, { judul: "Masuk", tipe: "rupiah", total: true }, { judul: "Keluar", tipe: "rupiah", total: true }, { judul: "Sifat", lebar: 12 }],
+            k.bulan.flatMap((b) => b.butir).map((x) => [x.tanggal, x.label, x.jenis === "tagihan" ? x.nilai : null, x.jenis === "tagihan" ? null : x.nilai, x.perkiraan ? "Perkiraan" : "Tercatat"]),
           ),
         ],
       };

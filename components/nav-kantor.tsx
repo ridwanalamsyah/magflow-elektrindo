@@ -195,7 +195,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
             {sorot && (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-[#eef3fb] ${sorot.siap ? "sorot-menu" : ""}`}
+                className={`pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-lembut ${sorot.siap ? "sorot-menu" : ""}`}
                 style={{ transform: `translateY(${sorot.y}px)`, height: sorot.h }}
               />
             )}
@@ -215,7 +215,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                             data-menu={m.id}
                             aria-current={ini && !punyaSub ? "page" : undefined}
                             className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-label transition-colors duration-150 ${
-                              ini ? "font-semibold text-teks" : "text-teks-2 hover:bg-black/[0.04] hover:text-teks"
+                              ini ? "font-semibold text-teks" : "text-teks-2 hover:bg-latar hover:text-teks"
                             }`}
                           >
                             <Ikon id={m.id} className={`size-[18px] shrink-0 ${ini ? "text-aksen" : "text-samar group-hover:text-teks-2"}`} />
@@ -448,7 +448,7 @@ export function NavKantor({ menu, nama, jabatan, antrean }: { menu: MenuNav[]; n
                         return (
                           <li key={m.id}>
                             <TautanSiap  href={m.href} onClick={tandaiKlik(m.href)} aria-current={ini ? "page" : undefined} className="flex min-h-[60px] items-center gap-3.5 py-2 active:opacity-60">
-                              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${ini ? "bg-aksen text-white" : "bg-[#eef3fb] text-aksen"}`}>
+                              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${ini ? "bg-aksen text-white" : "bg-lembut text-aksen"}`}>
                                 <Ikon id={m.id} />
                               </span>
                               <span className="min-w-0 flex-1">

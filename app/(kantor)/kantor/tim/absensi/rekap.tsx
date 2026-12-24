@@ -98,7 +98,7 @@ export async function RekapBulanan({ ctx, bulan, siteId }: { ctx: KonteksKantor;
                     {r.tanggal.map((t) => {
                       const h = k.hari[t];
                       return (
-                        <td key={t} className={`px-0.5 py-1.5 text-center ${hariMinggu(t) ? "bg-[#FDF2F2]" : ""}`}>
+                        <td key={t} className={`px-0.5 py-1.5 text-center ${hariMinggu(t) ? "bg-lembut-bahaya" : ""}`}>
                           {h ? (
                             <span
                               title={`${kode.get(h.site)?.nama ?? "Site"}${h.manual ? " (absen manual)" : ""}`}

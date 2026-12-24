@@ -45,7 +45,7 @@ export async function TabHak({ atur, raya, bayar }: { atur: boolean; raya?: stri
           <Kosong>Belum ada karyawan kontrak dengan tanggal berakhir. Tanggalnya diisi di halaman Karyawan.</Kosong>
         ) : (
           <div className="px-5">
-            <Tabel kepala={["Karyawan", "Kontrak", "Masa kerja", "Kompensasi", ""]} kanan={[2, 3, 4]}>
+            <Tabel kepala={["Karyawan", "Kontrak", "Masa kerja", "Kompensasi", ""]} kanan={[2, 3, 4]} ringkas={3}>
               {h.kontrak.map((k) => (
                 <tr key={k.id}>
                   <Sel>
@@ -100,7 +100,7 @@ export async function TabHak({ atur, raya, bayar }: { atur: boolean; raya?: stri
         ) : (
           <>
             {thrTerkunci && <p className="mb-3 text-label text-bahaya">Payroll {namaBulan(bulanThr)} sudah dikunci. Pilih bulan lain.</p>}
-            <Tabel kepala={["Karyawan", "Mulai bekerja", "Upah sebulan", "THR", ""]} kanan={[2, 3, 4]}>
+            <Tabel kepala={["Karyawan", "Mulai bekerja", "Upah sebulan", "THR", ""]} kanan={[2, 3, 4]} ringkas={3}>
               {h.thr.map((t) => (
                 <tr key={t.id}>
                   <Sel><span className="font-medium">{t.nama}</span></Sel>
@@ -129,7 +129,7 @@ export async function TabHak({ atur, raya, bayar }: { atur: boolean; raya?: stri
       <Bagian judul="Gaji sebelum memakai panel" keterangan="Untuk karyawan yang sudah digaji di tahun ini sebelum payroll dicatat di sini. Tanpa ini, pajak bulan Desember tidak bisa dihitung setahun. Isi jumlah seluruh bulannya, bukan per bulan.">
         {(awal ?? []).length > 0 && (
           <div className="mb-5">
-            <Tabel kepala={["Karyawan", "Bulan", "Penghasilan", "PPh 21 dipotong", ""]} kanan={[2, 3, 4]}>
+            <Tabel kepala={["Karyawan", "Bulan", "Penghasilan", "PPh 21 dipotong", ""]} kanan={[2, 3, 4]} ringkas={2}>
               {(awal ?? []).map((a) => (
                 <tr key={`${a.employee_id}-${a.tahun}`}>
                   <Sel>{nama.get(a.employee_id) ?? "Karyawan"}</Sel>
@@ -146,6 +146,12 @@ export async function TabHak({ atur, raya, bayar }: { atur: boolean; raya?: stri
           <FormAksi
             aksi="gaji_awal_simpan"
             tombol="Simpan"
+            bisaTutup="Isi gaji sebelum panel"
+            langkah={[
+              { judul: "Karyawan dan bulan", isian: ["employeeId", "tahun", "mulaiBulan", "sampaiBulan"] },
+              { judul: "Penghasilan", isian: ["gaji", "lain", "bonus", "asuransi"] },
+              { judul: "Potongan", isian: ["iuran", "pajak"] },
+            ]}
             berhasil="Tersimpan. Rekap ulang bulan terakhirnya agar pajaknya ikut berubah"
             isian={[
               { nama: "employeeId", label: "Karyawan", tipe: "pilih", wajib: true, opsi },

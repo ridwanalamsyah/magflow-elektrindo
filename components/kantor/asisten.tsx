@@ -60,7 +60,7 @@ function KartuTindakan({ t, kunci, jalankan, batal }: { t: Tindakan; kunci: bool
           <>
             {t.status === "gagal" && <p className="mb-2 text-bahaya">{t.hasil}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={kunci} onClick={jalankan} className={`tombol !min-h-9 !px-3.5 text-label ${t.peka ? "border border-bahaya/30 bg-kartu text-bahaya hover:bg-[#FDECEC]" : "tombol-utama"}`}>
+              <button type="button" disabled={kunci} onClick={jalankan} className={`tombol !min-h-9 !px-3.5 text-label ${t.peka ? "border border-bahaya/30 bg-kartu text-bahaya hover:bg-lembut-bahaya" : "tombol-utama"}`}>
                 {t.status === "jalan" ? "Menjalankan…" : t.status === "gagal" ? "Coba lagi" : "Jalankan"}
               </button>
               <button type="button" disabled={kunci} onClick={batal} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
@@ -446,7 +446,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             className="border-t border-garis p-3"
           >
             {galat && (
-              <p role="alert" className="mb-2 rounded-lg bg-[#FDECEC] px-3 py-2 text-[12px] text-bahaya">
+              <p role="alert" className="mb-2 rounded-lg bg-lembut-bahaya px-3 py-2 text-[12px] text-bahaya">
                 {galat}
               </p>
             )}

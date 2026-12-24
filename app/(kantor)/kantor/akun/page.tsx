@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DuaLangkah } from "@/components/kantor/dua-langkah";
 import { GantiSandi } from "@/components/web/ganti-sandi";
+import { PilihTema } from "@/components/kantor/tema";
 import { Bagian, Kepala } from "@/components/kantor/ui";
 import { LABEL_PERAN } from "@/lib/peran";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
@@ -44,6 +45,9 @@ export default async function AkunSaya() {
           ) : (
             <p className="mt-4 text-label text-samar">Data diri diubah oleh HR atau direktur.</p>
           )}
+        </Bagian>
+        <Bagian judul="Tampilan" keterangan="Berlaku di perangkat ini saja. Situs dan portal tidak ikut berubah.">
+          <PilihTema />
         </Bagian>
         <Bagian judul="Kata sandi" keterangan="Ganti bila Anda masih memakai kata sandi awal.">
           <GantiSandi />

@@ -59,7 +59,7 @@ const KABAR_LABEL: Record<string, string> = {
 const KELAS_VARIAN = {
   utama: "tombol tombol-utama",
   kedua: "tombol tombol-kedua",
-  bahaya: "tombol border border-bahaya/30 bg-kartu text-bahaya hover:bg-[#FDECEC]",
+  bahaya: "tombol border border-bahaya/30 bg-kartu text-bahaya hover:bg-lembut-bahaya",
 } as const;
 
 /**
@@ -190,7 +190,13 @@ type PropsForm = {
   berhasil?: string;
   tahan?: boolean;
   bisaTutup?: string;
+  /** Membagi isian panjang menjadi langkah. Semua nama isian harus tercakup. */
+  langkah?: LangkahForm[];
 };
+export interface LangkahForm {
+  judul: string;
+  isian: string[];
+}
 
 /** Diberi key per aksi+isian+nilai awal: dua form beda di posisi pohon yang sama (mis. saat ganti tab)
  *  tidak boleh berbagi state, dan form ubah memuat nilai terbaru setelah tersimpan. */
@@ -206,6 +212,7 @@ function IsiFormAksi({
   berhasil,
   tahan = false,
   bisaTutup,
+  langkah,
 }: PropsForm) {
   const router = useRouter();
   const { kirim, sibuk, galat } = usePengirim();
@@ -216,7 +223,20 @@ function IsiFormAksi({
   const [foto, setFoto] = useState<File[]>([]);
   const idSaran = useId();
 
-  const lengkap = isian.every((i) => !i.wajib || (nilai[i.nama] ?? "").trim() !== "");
+  const terisi = (i: IsianForm) => !i.wajib || (nilai[i.nama] ?? "").trim() !== "";
+  const lengkap = isian.every(terisi);
+
+  const [ke, setKe] = useState(0);
+  const kepalaRef = useRef<HTMLDivElement>(null);
+  const isiLangkah = (n: number) => isian.filter((i) => langkah![n].isian.includes(i.nama));
+  const tampil = langkah ? isiLangkah(ke) : isian;
+  const terakhir = !langkah || ke === langkah.length - 1;
+  // Mengubah data yang sudah ada boleh disimpan dari langkah mana pun.
+  const mengubah = isian.some((i) => i.wajib && i.tipe !== "pilih" && i.bawaan && i.bawaan !== "0");
+  const pindah = (n: number) => {
+    setKe(n);
+    requestAnimationFrame(() => kepalaRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  };
 
   async function kirimForm() {
     if (!lengkap || sibuk) return;
@@ -240,6 +260,7 @@ function IsiFormAksi({
         router.refresh();
       }
       setNilai(awal());
+      setKe(0);
       const nomor = (r.nomor ?? r.bastNomor) as string | undefined;
       const pesan = berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.";
       setSukses(pesan);
@@ -268,11 +289,33 @@ function IsiFormAksi({
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!tahan) void kirimForm();
+        if (!terakhir && !mengubah) {
+          if (tampil.every(terisi)) pindah(ke + 1);
+        } else if (!tahan) void kirimForm();
       }}
     >
+      {langkah && (
+        <div ref={kepalaRef} className="scroll-mt-24 border-b border-garis">
+          <p className="text-[12px] text-samar">Langkah {ke + 1} dari {langkah.length}</p>
+          <ol className="flex flex-wrap gap-x-5">
+            {langkah.map((l, n) => (
+              <li key={l.judul}>
+                <button
+                  type="button"
+                  aria-current={n === ke ? "step" : undefined}
+                  disabled={n > ke && !langkah.slice(0, n).every((_, m) => isiLangkah(m).every(terisi))}
+                  onClick={() => pindah(n)}
+                  className={`-mb-px min-h-11 border-b-2 text-label transition-colors disabled:opacity-50 ${n === ke ? "border-aksen font-semibold text-aksen" : "border-transparent text-teks-2 hover:text-teks"}`}
+                >
+                  {l.judul}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {isian.map((i) => (
+        {tampil.map((i) => (
           <label key={i.nama} className={`block space-y-1 ${i.lebar === "setengah" ? "" : i.tipe === "panjang" || i.lebar === "penuh" ? "sm:col-span-2" : ""}`}>
             <span className="text-label text-teks-2">
               {i.label}
@@ -323,7 +366,7 @@ function IsiFormAksi({
                   type="checkbox"
                   checked={nilai[i.nama] === "ya"}
                   onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: e.target.checked ? "ya" : "" }))}
-                  className="size-4 accent-[#18181b]"
+                  className="size-4 accent-aksen"
                 />
                 <span className="text-label text-teks">{i.petunjuk ?? "Ya"}</span>
               </span>
@@ -359,7 +402,17 @@ function IsiFormAksi({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        {tahan ? (
+        {langkah && ke > 0 && (
+          <button type="button" onClick={() => pindah(ke - 1)} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">
+            Kembali
+          </button>
+        )}
+        {!terakhir && (
+          <button type={mengubah ? "button" : "submit"} onClick={mengubah ? () => pindah(ke + 1) : undefined} disabled={!tampil.every(terisi)} className={`tombol ${mengubah ? "tombol-kedua" : "tombol-utama"} !min-h-9 !px-3.5 text-label`}>
+            Lanjut
+          </button>
+        )}
+        {!terakhir && !mengubah ? null : tahan ? (
           <div className="w-full sm:w-64">
             <TombolTahan onKonfirmasi={() => void kirimForm()} disabled={!lengkap} sibuk={sibuk}>
               {tombol}

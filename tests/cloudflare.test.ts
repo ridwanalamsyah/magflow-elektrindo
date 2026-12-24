@@ -1,12 +1,14 @@
 import { MIGRASI } from "../cloudflare/sql-migrasi.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { buatKlienAdmin, buatKlienAnon, buatKlienPengguna } from "../lib/cloudflare/client.ts";
 import { aturBindingUji } from "../lib/cloudflare/env.ts";
+import { muatAnggaran } from "../lib/server/anggaran.ts";
+import { muatBiayaProyek } from "../lib/server/biaya-proyek.ts";
 import { verifikasiMedia } from "../lib/cloudflare/jwt.ts";
 
 /** Adapter D1Database di atas node:sqlite in-memory untuk pengujian integrasi penuh. */
@@ -274,4 +276,43 @@ test("skema D1, relasi bersarang, kontrol akses peran, trigger AK3/absen/surat j
   assert.equal(dl.data?.size, isiFoto.byteLength);
 
   aturBindingUji(null);
+});
+
+test("total biaya di daftar proyek sama dengan rincian di halaman proyek", async () => {
+  const db = buatD1Memori();
+  aturBindingUji({ db, media: buatR2Memori(), authSecret: "uji-rahasia-yang-cukup-panjang-123456" });
+  const satu = async (sql: string) => (await db.prepare(sql).first<{ id: string }>())!.id;
+  const karyawan = await satu("SELECT id FROM employees LIMIT 1");
+  const proyek = (await db.prepare("SELECT id, kode FROM projects WHERE status = 'berjalan'").all<{ id: string; kode: string }>()).results;
+  await db.exec("INSERT INTO vehicles (id, nama, nopol) VALUES ('v1', 'Uji', 'D 1 X'); INSERT INTO payroll_periods (id, bulan) VALUES ('pp1', '2031-01-01'), ('pp2', '2031-02-01')");
+  for (const p of ["pp1", "pp2"]) await db.exec(`INSERT INTO payroll_lines (id, period_id, employee_id) VALUES ('l-${p}', '${p}', '${karyawan}')`);
+  for (const [i, p] of proyek.entries()) {
+    const k = i + 1;
+    await db.exec(`INSERT INTO sites (id, project_id, nama, lat, lng, radius_m) VALUES ('s${k}', '${p.id}', 'S', 0, 0, 100);
+      INSERT INTO project_budget (project_id, kategori, uraian, nilai) VALUES ('${p.id}', 'material', 'a', ${k * 1000}), ('${p.id}', 'upah', 'b', ${k * 77});
+      INSERT INTO purchase_orders (nomor, vendor, project_id, nominal, status) VALUES ('U${k}-1', 'V', '${p.id}', ${k * 11}, 'disetujui'), ('U${k}-2', 'V', '${p.id}', 5000000, 'ditolak');
+      INSERT INTO payroll_line_sites (line_id, site_id, upah, uang_makan, transport, tunjangan_site, lembur, bpjs) VALUES ('l-pp1', 's${k}', ${k}, 2, 3, 4, 5, 6), ('l-pp2', 's${k}', 7, 8, 9, 10, 11, 12);
+      INSERT INTO dana_operasional (site_id, diajukan_oleh, keperluan, nominal, status, realisasi) VALUES ('s${k}', '${karyawan}', 'uji', 900, 'selesai', ${k * 13}), ('s${k}', '${karyawan}', 'uji', 800, 'dicairkan', NULL), ('s${k}', '${karyawan}', 'uji', 70000, 'disetujui', NULL);
+      INSERT INTO reimbursements (employee_id, project_id, kategori, tanggal, nominal, keterangan, struk_url, status) VALUES ('${karyawan}', '${p.id}', 'material', '2031-01-01', ${k * 17}, 'x', 'y', 'disetujui'), ('${karyawan}', '${p.id}', 'makan', '2031-01-01', 60000, 'x', 'y', 'menunggu');
+      INSERT INTO vehicle_logs (vehicle_id, employee_id, project_id, tanggal, tujuan, km_awal, bbm_rp) VALUES ('v1', '${karyawan}', '${p.id}', '2031-01-01', 't', 1, ${k * 19});
+      INSERT INTO subcon_opnames (subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status) VALUES ('s', 'p', '${p.kode} tahap 1', 10, ${k * 23}, 'disetujui'), ('s', 'p', '${p.kode}', 10, 40000, 'menunggu')`);
+  }
+  const ringkas = await muatAnggaran(db);
+  assert.ok(ringkas.length >= 2);
+  const klien = await buatKlienAdmin();
+  for (const a of ringkas) {
+    const b = await muatBiayaProyek(klien, a.id);
+    assert.equal(a.rab, b.totalRab, a.kode);
+    assert.equal(a.biaya, b.totalReal, a.kode);
+  }
+});
+
+test("tidak ada kueri dengan UNION lebih dari lima bagian (batas SQLite di Durable Object)", () => {
+  const langgar: string[] = [];
+  for (const dir of ["lib", "app", "cloudflare"])
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
+      if (!/\.tsx?$/.test(f)) continue;
+      for (const [q] of readFileSync(path.join(dir, f), "utf8").matchAll(/`[^`]*`/g)) if ((q.match(/\bUNION\b/g) ?? []).length > 4) langgar.push(f);
+    }
+  assert.deepEqual(langgar, []);
 });

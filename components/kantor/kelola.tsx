@@ -199,7 +199,7 @@ function Isian({ i, v, ubah, rapat = false }: { i: IsianKelola; v: unknown; ubah
         <textarea rows={3} required={i.wajib} maxLength={i.maks ?? 1000} value={teks} onChange={(e) => ubah(e.target.value)} className="w-full rounded-lg border border-garis px-3 py-2 text-isi focus:border-aksen focus:outline-none" />
       ) : i.tipe === "centang" ? (
         <span className="flex h-11 items-center gap-2.5 sm:h-10">
-          <input type="checkbox" checked={teks === "ya"} onChange={(e) => ubah(e.target.checked ? "ya" : "")} className="size-5 accent-[#18181b]" />
+          <input type="checkbox" checked={teks === "ya"} onChange={(e) => ubah(e.target.checked ? "ya" : "")} className="size-5 accent-aksen" />
           <span className="text-isi text-teks">{i.petunjuk ?? "Ya"}</span>
         </span>
       ) : (
@@ -264,7 +264,7 @@ function IsianBanyak({ i, v, ubah, judul }: { i: IsianKelola; v: string[]; ubah:
       <div className="max-h-48 overflow-y-auto rounded-lg bg-latar p-1.5">
         {tampil.map((o) => (
           <label key={o.nilai} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 text-label hover:bg-kartu">
-            <input type="checkbox" checked={ada.has(o.nilai)} onChange={(e) => ubah(e.target.checked ? [...v, o.nilai] : v.filter((x) => x !== o.nilai))} className="size-5 accent-[#18181b]" />
+            <input type="checkbox" checked={ada.has(o.nilai)} onChange={(e) => ubah(e.target.checked ? [...v, o.nilai] : v.filter((x) => x !== o.nilai))} className="size-5 accent-aksen" />
             {o.label}
           </label>
         ))}

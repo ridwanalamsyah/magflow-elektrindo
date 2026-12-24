@@ -103,7 +103,7 @@ export async function Pembukuan({ ctx, lihat: l, bulan: bq, akun: aq }: { ctx: C
       <div className="space-y-5">
         <Tab aktif={lihat} item={(Object.keys(LIHAT) as Lihat[]).map((id) => ({ id, label: LIHAT[id], href: `/kantor/keuangan?tab=buku&lihat=${id}&bulan=${bulan}` }))} />
         {!saldoAwal && (
-          <p className="rounded-xl bg-[#FFF7E8] px-4 py-3 text-label text-teks">
+          <p className="rounded-xl bg-lembut-waspada px-4 py-3 text-label text-teks">
             Saldo awal belum diisi, jadi neraca belum lengkap. <span className="ml-1 inline-block align-middle"><Kelola jenis="jurnal_manual" label="Isi saldo awal" tetap={{ jenis: "saldo_awal", tanggal: mulai, keterangan: `Saldo awal ${namaBulan(mulai.slice(0, 7))}` }} /></span>
           </p>
         )}
@@ -250,7 +250,7 @@ function BukuBesar({ b, akun, a, z, bulan }: { b: Buku; akun: Akun; a: string; z
         </label>
         <button type="submit" className="tombol tombol-kedua !min-h-10 !px-3.5 text-label">Tampilkan</button>
       </form>
-      <Tabel kepala={["Tanggal", "Keterangan", "Debit", "Kredit", "Saldo"]} kanan={[2, 3, 4]}>
+      <Tabel kepala={["Tanggal", "Keterangan", "Debit", "Kredit", "Saldo"]} kanan={[2, 3, 4]} ringkas={4}>
         <tr>
           <Sel>{formatTanggalPendek(a)}</Sel>
           <Sel>Saldo awal</Sel>
@@ -279,7 +279,7 @@ function NeracaSaldo({ b, a, z, bulan }: { b: Buku; a: string; z: string; bulan:
   return (
     <Bagian judul="Neraca saldo" keterangan="Saldo dalam kurung berarti kredit." aksi={<Lencana nada={d === k ? "baik" : "bahaya"}>{d === k ? "Seimbang" : "Tidak seimbang"}</Lencana>}>
       {ns.length === 0 ? <Kosong>Belum ada transaksi.</Kosong> : (
-        <Tabel kepala={["Akun", "Saldo awal", "Debit", "Kredit", "Saldo akhir"]} kanan={[1, 2, 3, 4]}>
+        <Tabel kepala={["Akun", "Saldo awal", "Debit", "Kredit", "Saldo akhir"]} kanan={[1, 2, 3, 4]} ringkas={4}>
           {ns.map((x) => (
             <tr key={x.akun}>
               <Sel><Link prefetch={false} href={`/kantor/keuangan?tab=buku&lihat=besar&akun=${x.akun}&bulan=${bulan}`} className="text-aksen hover:underline">{AKUN[x.akun][1]}</Link><Sub>{AKUN[x.akun][0]}</Sub></Sel>
@@ -347,7 +347,7 @@ function Aset({ b, bulan }: { b: Buku; bulan: string }) {
   return (
     <Bagian judul="Aset tetap" keterangan="Penyusutan garis lurus dihitung otomatis tiap bulan. Aset yang dibeli sebelum pembukuan dimulai otomatis masuk saldo awal, jadi jangan diisi lagi di sana." aksi={<Kelola jenis="aset_tetap" label="Tambah aset" utama />}>
       {aset.length === 0 ? <Kosong>Belum ada aset. Catat alat uji, kendaraan, dan inventaris kantor.</Kosong> : (
-        <Tabel kepala={["Aset", "Tanggal beli", "Harga beli", "Nilai sekarang", ""]} kanan={[2, 3]}>
+        <Tabel kepala={["Aset", "Tanggal beli", "Harga beli", "Nilai sekarang", ""]} kanan={[2, 3]} ringkas={3}>
           {aset.map((x) => (
             <tr key={x.id as string}>
               <Sel>{x.nama as string}<Sub>{AKUN[x.kelompok as Akun][1]}{x.dilepas ? ` · dilepas ${formatTanggalPendek(x.dilepas as string)}` : ""}</Sub></Sel>

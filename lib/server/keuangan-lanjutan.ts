@@ -30,7 +30,7 @@ export async function muatArusKas(db: KlienCloudflare): Promise<ArusKas> {
     db.from("bank_transactions").select("tanggal, arah, nominal").gte("tanggal", awal6),
     db.from("invoices").select("nomor, nominal, jatuh_tempo, status, projects(kode)").in("status", ["terkirim", "lewat_tempo"]),
     db.from("vendor_bills").select("nomor, vendor, nominal, jatuh_tempo, status").in("status", ["terbuka", "dijadwalkan"]),
-    db.from("payroll_periods").select("id, bulan, payroll_lines(bersih)").order("bulan", { ascending: false }).limit(3),
+    db.from("payroll_periods").select("id, bulan, payroll_lines(bersih, pph21, potongan_bpjs, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p)").order("bulan", { ascending: false }).limit(3),
   ]);
 
   const realisasi: BarisArus[] = [];
@@ -46,7 +46,9 @@ export async function muatArusKas(db: KlienCloudflare): Promise<ArusKas> {
     });
   }
 
-  const totalPer = ((per ?? []) as R[]).map((p) => ((p.payroll_lines ?? []) as R[]).reduce((s, l) => s + n(l.bersih), 0)).filter((x) => x > 0);
+  // Uang yang benar-benar keluar: gaji bersih, setoran PPh 21, dan BPJS kedua bagian.
+  const UANG_KELUAR = ["bersih", "pph21", "potongan_bpjs", "bpjs_jht_p", "bpjs_jp_p", "bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p"];
+  const totalPer = ((per ?? []) as R[]).map((p) => ((p.payroll_lines ?? []) as R[]).reduce((s, l) => s + UANG_KELUAR.reduce((x, k) => x + n(l[k]), 0), 0)).filter((x) => x > 0);
   const payrollRata = totalPer.length ? Math.round(totalPer.reduce((a, b) => a + b, 0) / totalPer.length) : 0;
 
   // 12 minggu ke depan; yang sudah lewat jatuh tempo dimasukkan ke minggu pertama.
@@ -63,7 +65,7 @@ export async function muatArusKas(db: KlienCloudflare): Promise<ArusKas> {
       const t = tambahHari(a, h);
       if (t.endsWith("-25") && payrollRata) {
         keluar += payrollRata;
-        rincianKeluar.push("Perkiraan payroll");
+        rincianKeluar.push("Perkiraan gaji, BPJS, dan pajak");
       }
     }
     proyeksi.push({
@@ -107,6 +109,7 @@ export const AKUN = {
   pendapatan: ["4-1000", "Pendapatan proyek"],
   biayaProyek: ["5-1000", "Biaya langsung proyek"],
   bebanGaji: ["6-1000", "Beban gaji & upah"],
+  bebanBpjs: ["6-1100", "Beban BPJS bagian perusahaan"],
   bebanOps: ["6-2000", "Beban operasional"],
   biayaBank: ["6-9000", "Biaya administrasi bank"],
   lain: ["9-9999", "Belum dipetakan"],
@@ -130,7 +133,7 @@ export async function muatJurnal(db: KlienCloudflare, bulan: string): Promise<Ba
     db.from("invoices").select("nomor, tanggal, created_at, keterangan, nominal, dpp, ppn, status").neq("status", "draf"),
     db.from("vendor_bills").select("nomor, vendor, proyek_nama, nominal, created_at").gte("created_at", a).lt("created_at", b),
     db.from("bank_transactions").select("tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no").gte("tanggal", a).lt("tanggal", b),
-    db.from("payroll_periods").select("bulan, status, payroll_lines(gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, bersih)").eq("bulan", a),
+    db.from("payroll_periods").select("bulan, status, payroll_lines(gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21, potongan_lain, potongan_kasbon, bersih)").eq("bulan", a),
     db.from("reimbursements").select("tanggal, keterangan, nominal").eq("status", "disetujui").gte("tanggal", a).lt("tanggal", b),
     db.from("dana_operasional").select("tanggal, keperluan, nominal, status").in("status", ["dicairkan", "selesai"]).gte("tanggal", a).lt("tanggal", b),
   ]);
@@ -172,6 +175,7 @@ export async function muatJurnal(db: KlienCloudflare, bulan: string): Promise<Ba
     j.push({ tanggal: t, bukti, akun: "hutangPph21", keterangan: `PPh 21 ${bulan}`, debit: 0, kredit: jum("pph21") });
     j.push({ tanggal: t, bukti, akun: "hutangBpjs", keterangan: `BPJS ${bulan}`, debit: 0, kredit: jum("potongan_bpjs") });
     j.push({ tanggal: t, bukti, akun: "piutangKaryawan", keterangan: `Potongan kasbon ${bulan}`, debit: 0, kredit: jum("potongan_kasbon") });
+    dua(t, bukti, `Iuran BPJS perusahaan ${bulan}`, "bebanBpjs", "hutangBpjs", ["bpjs_jht_p", "bpjs_jp_p", "bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p"].reduce((s, k) => s + jum(k), 0));
     const sisa = bruto - jum("bersih") - jum("pph21") - jum("potongan_bpjs") - jum("potongan_kasbon");
     j.push({ tanggal: t, bukti, akun: "hutangLain", keterangan: `Potongan lain ${bulan}`, debit: sisa < 0 ? -sisa : 0, kredit: sisa > 0 ? sisa : 0 });
   }

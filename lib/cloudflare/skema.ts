@@ -387,6 +387,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     timestamptz: ["diperbarui"],
     audit: true,
   },
+  bpjs_peserta: { pk: "employee_id", autoUuid: false, booleans: ["kes"], timestamptz: ["diperbarui"], audit: true },
   payroll_lines: {
     pk: "id",
     autoUuid: true,
@@ -544,6 +545,9 @@ export const RELASI_TABEL: Record<string, Record<string, RelasiMeta>> = {
       kolomTarget: "id",
     },
     payroll_periods: { target: "payroll_periods", jenis: "m2o", kolomAsal: "period_id", kolomTarget: "id" },
+  },
+  payroll_periods: {
+    payroll_lines: { target: "payroll_lines", jenis: "o2m", kolomAsal: "id", kolomTarget: "period_id" },
   },
   payroll_line_sites: {
     sites: { target: "sites", jenis: "m2o", kolomAsal: "site_id", kolomTarget: "id" },

@@ -58,7 +58,7 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
     db.from("project_budget").select("id, kategori, uraian, nilai").eq("project_id", projectId).order("kategori").order("created_at"),
     db.from("purchase_orders").select("nomor, vendor, uraian, nominal, created_at").eq("project_id", projectId).eq("status", "disetujui"),
     db.from("subcon_opnames").select("subkon, pekerjaan, proyek_nama, nominal_termin, status, created_at").in("status", ["disetujui", "lunas"]),
-    db.from("payroll_line_sites").select("site_id, upah, uang_makan, transport, tunjangan_site, lembur, payroll_lines(payroll_periods(bulan))").in("site_id", siteIds),
+    db.from("payroll_line_sites").select("site_id, upah, uang_makan, transport, tunjangan_site, lembur, bpjs, payroll_lines(payroll_periods(bulan))").in("site_id", siteIds),
     db.from("dana_operasional").select("keperluan, nominal, realisasi, status, tanggal").in("site_id", siteIds).in("status", ["dicairkan", "selesai"]),
     db.from("reimbursements").select("kategori, keterangan, nominal, tanggal").eq("project_id", projectId).eq("status", "disetujui"),
     db.from("vehicle_logs").select("tujuan, bbm_rp, tanggal").eq("project_id", projectId).gt("bbm_rp", 0),
@@ -79,7 +79,7 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
     const line = (Array.isArray(x.payroll_lines) ? x.payroll_lines[0] : x.payroll_lines) as Record<string, unknown> | null;
     const per = (line && (Array.isArray(line.payroll_periods) ? line.payroll_periods[0] : line.payroll_periods)) as Record<string, unknown> | null;
     const bulan = String(per?.bulan ?? "").slice(0, 7) || "-";
-    upahBulan.set(bulan, (upahBulan.get(bulan) ?? 0) + n(x.upah) + n(x.uang_makan) + n(x.transport) + n(x.tunjangan_site) + n(x.lembur));
+    upahBulan.set(bulan, (upahBulan.get(bulan) ?? 0) + n(x.upah) + n(x.uang_makan) + n(x.transport) + n(x.tunjangan_site) + n(x.lembur) + n(x.bpjs));
   }
   for (const [bulan, nilai] of upahBulan) rincian.push({ kategori: "upah", sumber: "Payroll", uraian: `Biaya tenaga kerja site ${bulan}`, tanggal: `${bulan}-01`, nilai });
   for (const x of dana.data ?? []) {

@@ -33,6 +33,10 @@ export interface BarisSlip {
   sppd: number;
   bonus: number;
   potongan_bpjs: number;
+  bpjs_jht: number;
+  bpjs_jp: number;
+  bpjs_kes: number;
+  bpjs_perusahaan: number;
   pph21: number;
   potongan_lain: number;
   potongan_kasbon: number;
@@ -63,7 +67,7 @@ export async function muatSlip(admin: KlienCloudflare, bulan: string, employeeId
   let q = admin
     .from("payroll_lines")
     .select(
-      "id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, pph21, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nama, nik, jabatan, status_kontrak, rekening)",
+      "id, employee_id, hari_masuk, lembur_jam, hari_sppd, gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21, potongan_lain, potongan_kasbon, bersih, catatan, employees!payroll_lines_employee_id_fkey(nama, nik, jabatan, status_kontrak, rekening)",
     )
     .eq("period_id", per.id);
   if (employeeId) q = q.eq("employee_id", employeeId);
@@ -102,6 +106,10 @@ export async function muatSlip(admin: KlienCloudflare, bulan: string, employeeId
       sppd: n(l.sppd),
       bonus: n(l.bonus),
       potongan_bpjs: n(l.potongan_bpjs),
+      bpjs_jht: n(l.bpjs_jht),
+      bpjs_jp: n(l.bpjs_jp),
+      bpjs_kes: n(l.bpjs_kes),
+      bpjs_perusahaan: n(l.bpjs_jht_p) + n(l.bpjs_jp_p) + n(l.bpjs_kes_p) + n(l.bpjs_jkk_p) + n(l.bpjs_jkm_p),
       pph21: n(l.pph21),
       potongan_lain: n(l.potongan_lain),
       potongan_kasbon: n(l.potongan_kasbon),
@@ -212,7 +220,10 @@ function halSlip(h: Hal, d: DataSlip, b: BarisSlip) {
     ["Pengembalian PPh 21", Math.max(0, -b.pph21)],
   ].filter(([, v], i) => i === 0 || v) as [string, number][];
   const potongan: [string, number][] = [
-    ["BPJS karyawan", b.potongan_bpjs],
+    ["BPJS Jaminan Hari Tua (2%)", b.bpjs_jht],
+    ["BPJS Jaminan Pensiun (1%)", b.bpjs_jp],
+    ["BPJS Kesehatan (1%)", b.bpjs_kes],
+    ["BPJS karyawan", b.potongan_bpjs - b.bpjs_jht - b.bpjs_jp - b.bpjs_kes],
     ["PPh 21", Math.max(0, b.pph21)],
     ["Cicilan kasbon", b.potongan_kasbon],
     ["Potongan lain", b.potongan_lain],
@@ -242,6 +253,10 @@ function halSlip(h: Hal, d: DataSlip, b: BarisSlip) {
   y += 22;
   h.t(b.bersih >= 0 ? `(${terbilangRupiah(b.bersih)})` : "Minus: periksa potongan", L + 6, y + 14, { size: 8.6, font: h.f.tebalMiring });
   y += 26;
+  if (b.bpjs_perusahaan) {
+    h.t(`Iuran BPJS yang dibayar perusahaan untuk Anda bulan ini: ${rp(b.bpjs_perusahaan)}. Tidak dipotong dari gaji.`, L + 6, y, { size: 8, warna: ABU });
+    y += 14;
+  }
   if (b.catatan) {
     y = h.bungkus(`Catatan: ${b.catatan}`, L + 6, y + 2, R - L - 12, { size: u, warna: ABU }) + 6;
   }

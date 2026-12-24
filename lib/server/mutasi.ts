@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { STATUS_PTKP } from "@/lib/pajak";
+import { TARIF_JKK } from "@/lib/bpjs";
 import { z } from "zod";
 import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
 import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
@@ -198,7 +199,6 @@ export const SKEMA = {
     uangSppdHarian: z.number().int().min(0).optional(),
     skema: z.enum(["bulanan", "harian"]).optional(),
     upahHarian: z.number().int().min(0).optional(),
-    bpjsPersen: z.number().min(0).max(20).optional(),
     statusPtkp: z.enum(["", ...STATUS_PTKP]).optional(),
   }),
   lowongan_buat: z.object({
@@ -293,6 +293,20 @@ export const SKEMA = {
     tarifLemburJam: z.number().int().min(0).max(100_000_000).optional(),
   }),
   tarif_site_hapus: z.object({ id: uuid }),
+  bpjs_atur: z.object({
+    employeeId: uuid,
+    tkProgram: z.enum(["tidak", "jkk_jkm", "jht", "lengkap"]),
+    noTk: z.string().trim().max(40).nullable().optional(),
+    kes: z.enum(["ikut", "tidak"]),
+    noKes: z.string().trim().max(40).nullable().optional(),
+    upah: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  }),
+  bpjs_setelan: z.object({
+    jkkPersen: z.enum(TARIF_JKK).optional(),
+    batasJp: z.number().int().min(1_000_000).max(100_000_000),
+    batasKes: z.number().int().min(1_000_000).max(100_000_000),
+    upahMin: z.number().int().min(0).max(20_000_000).nullable().optional(),
+  }),
   payroll_cutoff: z.object({ mulai: z.coerce.number().int().min(1).max(28) }),
   payroll_baris_ubah: z.object({
     employeeId: uuid,
@@ -1183,7 +1197,6 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         uang_sppd_harian: d.uangSppdHarian ?? 0,
         skema: d.skema ?? "bulanan",
         upah_harian: d.upahHarian ?? 0,
-        ...(d.bpjsPersen !== undefined ? { bpjs_persen_karyawan: d.bpjsPersen } : {}),
         ...(d.statusPtkp !== undefined ? { status_ptkp: d.statusPtkp || null } : {}),
         diperbarui: new Date().toISOString(),
       });
@@ -1588,6 +1601,35 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const { error } = await ctx.admin.from("profil_perusahaan").update({ payroll_mulai_tanggal: d.mulai }).eq("id", true);
       if (error) galatDb(error, "Periode payroll gagal disimpan.");
       await catatAudit(ctx, "PAYROLL_CUTOFF", "profil_perusahaan", d);
+      return {};
+    }
+
+    case "bpjs_atur": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"bpjs_atur">;
+      bukanUntukDiriSendiri(ctx, d.employeeId, "BPJS");
+      const e = await ambil(ctx, "employees", d.employeeId, "id, jenis, bpjs_tk, bpjs_kes");
+      if (e.jenis !== "internal") throw new GalatApi(422, "BPJS hanya untuk karyawan.", "data_tidak_valid");
+      if (d.tkProgram !== "tidak" && !d.noTk) throw new GalatApi(422, "Isi nomor BPJS Ketenagakerjaan dulu.", "isian_tidak_lengkap");
+      if (d.kes === "ikut" && !d.noKes) throw new GalatApi(422, "Isi nomor BPJS Kesehatan dulu.", "isian_tidak_lengkap");
+      const { data: sebelum } = await ctx.admin.from("bpjs_peserta").select("*").eq("employee_id", d.employeeId).maybeSingle();
+      const { error: en } = await ctx.admin.from("employees").update({ bpjs_tk: d.noTk || null, bpjs_kes: d.noKes || null, updated_at: new Date().toISOString() }).eq("id", d.employeeId);
+      if (en) galatDb(en, "Nomor BPJS gagal disimpan.");
+      const { error } = await ctx.admin.from("bpjs_peserta").upsert({ employee_id: d.employeeId, tk_program: d.tkProgram, kes: d.kes === "ikut", upah: d.upah ?? 0, diperbarui: new Date().toISOString() });
+      if (error) galatDb(error, "Status BPJS gagal disimpan.");
+      await catatAudit(ctx, "BPJS_ATUR", "bpjs_peserta", { employee_id: d.employeeId, sebelum, sesudah: d });
+      return { id: d.employeeId };
+    }
+
+    case "bpjs_setelan": {
+      wajibPeran(ctx, ["hr", "direktur"]);
+      const d = data as D<"bpjs_setelan">;
+      const { error } = await ctx.admin
+        .from("profil_perusahaan")
+        .update({ ...(d.jkkPersen ? { bpjs_jkk_persen: Number(d.jkkPersen) } : {}), bpjs_batas_jp: d.batasJp, bpjs_batas_kes: d.batasKes, bpjs_upah_min: d.upahMin ?? 0 })
+        .eq("id", true);
+      if (error) galatDb(error, "Tarif BPJS gagal disimpan.");
+      await catatAudit(ctx, "BPJS_SETELAN", "profil_perusahaan", d);
       return {};
     }
 

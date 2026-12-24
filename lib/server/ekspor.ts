@@ -7,6 +7,7 @@ import { muatRekapAbsen } from "@/lib/server/rekap-absen";
 import type { Kolom, Lembar, Sel } from "@/lib/server/xlsx";
 import { muatBuktiSmk3 } from "@/lib/server/smk3";
 import type { Peran } from "@/lib/peran";
+import { PROGRAM_TK, programTkSah } from "@/lib/bpjs";
 
 /**
  * Daftar ekspor Excel Panel Kantor. Tiap jenis memakai hak akses dan kueri yang sama dengan halamannya
@@ -240,7 +241,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
         .eq("period_id", per.id);
       const { data: rinci } = await ctx.sb
         .from("payroll_line_sites")
-        .select("line_id, hari, upah, uang_makan, transport, tunjangan_site, lembur, sites(nama)")
+        .select("line_id, hari, upah, uang_makan, transport, tunjangan_site, lembur, bpjs, sites(nama)")
         .in("line_id", (baris ?? []).map((b) => b.id as string).concat(KOSONG));
       const perSite = new Map<string, string>();
       const biayaSite = new Map<string, { hari: number; biaya: number; orang: number }>();
@@ -249,7 +250,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
         if (!Number(r.hari)) continue;
         perSite.set(r.line_id as string, [perSite.get(r.line_id as string), `${nama} ${r.hari} hr`].filter(Boolean).join(", "));
         const b = biayaSite.get(nama) ?? { hari: 0, biaya: 0, orang: 0 };
-        const biaya = ["upah", "uang_makan", "transport", "tunjangan_site", "lembur"].reduce((n, k) => n + Number(r[k] ?? 0), 0);
+        const biaya = ["upah", "uang_makan", "transport", "tunjangan_site", "lembur", "bpjs"].reduce((n, k) => n + Number(r[k] ?? 0), 0);
         biayaSite.set(nama, { hari: b.hari + Number(r.hari), biaya: b.biaya + biaya, orang: b.orang + 1 });
       }
       const urut = [...(baris ?? [])].sort((a, b) => String(rel<R>(a.employees)?.nama ?? "").localeCompare(String(rel<R>(b.employees)?.nama ?? "")));
@@ -306,6 +307,58 @@ export const EKSPOR: Record<string, DefEkspor> = {
             "Biaya per site",
             [{ judul: "Site" }, { judul: "Karyawan", tipe: "angka", total: true }, { judul: "Hari kerja", tipe: "angka", total: true }, { judul: "Biaya tenaga kerja", tipe: "rupiah", total: true }],
             [...biayaSite.entries()].sort((a, b) => b[1].biaya - a[1].biaya).map(([n, v]) => [n, v.orang, v.hari, v.biaya]),
+          ),
+        ],
+      };
+    },
+  },
+
+  bpjs: {
+    peran: ["hr", "finance", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const bulan = bacaBulan(q, true)!;
+      const { data: per } = await ctx.sb.from("payroll_periods").select("id, status").eq("bulan", `${bulan}-01`).maybeSingle();
+      if (!per) throw new GalatApi(404, "Periode ini belum direkap.", "tidak_ada");
+      const [{ data: baris }, { data: peserta }, { data: emp }] = await Promise.all([
+        ctx.sb.from("payroll_lines").select("employee_id, potongan_bpjs, bpjs_dasar, bpjs_jht, bpjs_jp, bpjs_kes, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p").eq("period_id", per.id),
+        ctx.admin.from("bpjs_peserta").select("employee_id, tk_program, kes"),
+        ctx.admin.from("employees").select("id, nik, nama, status_kontrak, kontrak_sampai, bpjs_tk, bpjs_kes, aktif").eq("jenis", "internal").order("nama"),
+      ]);
+      const line = new Map((baris ?? []).map((b) => [b.employee_id as string, b as R]));
+      const ikut = new Map((peserta ?? []).map((p) => [p.employee_id as string, p as R]));
+      const rp = (judul: string): Kolom => ({ judul, tipe: "rupiah", total: true });
+      const KOLOM = ["bpjs_jht", "bpjs_jp", "bpjs_kes", "bpjs_jht_p", "bpjs_jp_p", "bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p"];
+      const jum = (b: R, k: string[]) => k.reduce((s, x) => s + Number(b[x] ?? 0), 0);
+      const setor = (emp ?? []).filter((e) => Number(line.get(e.id as string)?.bpjs_dasar ?? 0) > 0);
+      const program = (id: unknown) => {
+        const p = ikut.get(id as string)?.tk_program;
+        return programTkSah(p) ? PROGRAM_TK[p] : PROGRAM_TK.tidak;
+      };
+      return {
+        judul: `Iuran BPJS ${namaBulan(bulan)}`,
+        keterangan: `${per.status === "dikunci" ? "Periode sudah dikunci" : "BELUM DIKUNCI: angka masih bisa berubah"}. Cocokkan dengan tagihan BPJS sebelum membayar.`,
+        berkas: `BPJS-${bulan}${per.status === "dikunci" ? "" : "-draf"}`,
+        lembar: [
+          lembar(
+            "Iuran",
+            [
+              { judul: "NIK" }, { judul: "Nama" }, { judul: "No. Ketenagakerjaan" }, { judul: "No. Kesehatan" }, rp("Dasar upah"),
+              rp("JHT karyawan"), rp("JP karyawan"), rp("Kesehatan karyawan"), rp("JHT perusahaan"), rp("JP perusahaan"), rp("Kesehatan perusahaan"), rp("JKK"), rp("JKM"),
+              rp("Setor Ketenagakerjaan"), rp("Setor Kesehatan"),
+            ],
+            setor.map((e) => {
+              const b = line.get(e.id as string)!;
+              const kes = jum(b, ["bpjs_kes", "bpjs_kes_p"]);
+              return [e.nik as string, e.nama as string, e.bpjs_tk as string, e.bpjs_kes as string, Number(b.bpjs_dasar), ...KOLOM.map((k) => Number(b[k] ?? 0)), jum(b, KOLOM) - kes, kes];
+            }),
+          ),
+          lembar(
+            "Status peserta",
+            [{ judul: "NIK" }, { judul: "Nama" }, { judul: "Kontrak" }, { judul: "Kontrak sampai", tipe: "tanggal" }, { judul: "Karyawan" }, { judul: "Ketenagakerjaan", lebar: 30 }, { judul: "Kesehatan" }],
+            (emp ?? [])
+              .filter((e) => e.aktif || (ikut.get(e.id as string)?.tk_program ?? "tidak") !== "tidak" || ikut.get(e.id as string)?.kes)
+              .map((e) => [e.nik as string, e.nama as string, String(e.status_kontrak ?? "").toUpperCase(), e.kontrak_sampai as string, e.aktif ? "Aktif" : "Nonaktif", e.bpjs_tk ? program(e.id) : PROGRAM_TK.tidak, ikut.get(e.id as string)?.kes && e.bpjs_kes ? "Ikut" : "Tidak ikut"]),
           ),
         ],
       };

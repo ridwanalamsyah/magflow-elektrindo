@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { FormSertifikat } from "@/components/kantor/form-sertifikat";
 import { Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
+import { PROGRAM_TK, programTkSah } from "@/lib/bpjs";
 import { formatTanggalPendek } from "@/lib/format";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { bolehBukaKaryawan, bolehBukaProyek, konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
@@ -27,10 +28,11 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
   if (!e) notFound();
   const klien = e.jenis === "klien";
   if (klien && !kelolaData) notFound();
-  const [{ data: sert }, { data: tugas }, { data: peran }] = await Promise.all([
+  const [{ data: sert }, { data: tugas }, { data: peran }, { data: bpjs }] = await Promise.all([
     ctx.sb.from("certificates").select("id, jenis, nomor, berlaku_sampai, file_url").eq("employee_id", id).order("berlaku_sampai"),
     ctx.sb.from("assignments").select("id, tanggal_mulai, sites(nama, project_id, projects(kode, nama))").eq("employee_id", id).is("tanggal_selesai", null),
     ctx.sb.from("user_roles").select("role, project_id").eq("employee_id", id),
+    kelolaData ? ctx.admin.from("bpjs_peserta").select("tk_program, kes").eq("employee_id", id).maybeSingle() : { data: null },
   ]);
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -245,6 +247,18 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
               </Link>
             )}
           </Bagian>
+          {!klien && kelolaData && (
+            <Bagian judul="BPJS" keterangan="Nomor saja belum memotong gaji. Program yang diikuti diatur di Payroll.">
+              <p className="text-label text-teks">
+                Ketenagakerjaan: {bpjs && e.bpjs_tk && programTkSah(bpjs.tk_program) ? PROGRAM_TK[bpjs.tk_program] : PROGRAM_TK.tidak}
+                <br />
+                Kesehatan: {bpjs?.kes && e.bpjs_kes ? "Ikut" : "Tidak ikut"}
+              </p>
+              <Link href={`/kantor/payroll?tab=bpjs&orang=${id}`} className="mt-4 inline-block text-label font-medium text-aksen hover:underline">
+                Atur BPJS
+              </Link>
+            </Bagian>
+          )}
         </div>
       </div>
     </>

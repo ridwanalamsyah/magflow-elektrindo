@@ -1,6 +1,7 @@
-import { LOGO_BIRU, LOGO_MERAH, LOGO_VIEWBOX } from "@/components/logo";
 import fontkit from "@pdf-lib/fontkit";
 import { CARLITO_BOLD, CARLITO_BOLDITALIC, CARLITO_ITALIC, CARLITO_REGULAR } from "@/lib/server/font-carlito";
+import { CALADEA_BOLD, CALADEA_REGULAR } from "@/lib/server/font-caladea";
+import { LOGO_ASLI, LOGO_BCA } from "@/lib/server/logo-dokumen";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb, type RGB } from "pdf-lib";
 import {
   angkaDokumen,
@@ -90,11 +91,14 @@ export type JenisDokumen = "invoice" | "surat" | "kwitansi";
 
 export const A4: [number, number] = [595.28, 841.89];
 const A4L: [number, number] = [841.89, 595.28];
-export const HITAM = rgb(0.08, 0.08, 0.1);
+/** Ukuran Letter, sama dengan lembar invoice asli. */
+const LETTER: [number, number] = [612, 792];
+export const HITAM = rgb(0, 0, 0);
 export const ABU = rgb(0.4, 0.4, 0.45);
 export const GARIS = rgb(0.15, 0.15, 0.18);
 export const KUNING = rgb(1, 0.96, 0.45);
 export const HIJAU = rgb(0.6, 0.82, 0.45);
+const ABU_INVOICE = rgb(0.851, 0.851, 0.851);
 export const ABU_MUDA = rgb(0.9, 0.9, 0.92);
 
 export interface Font {
@@ -102,7 +106,7 @@ export interface Font {
   tebal: PDFFont;
   miring: PDFFont;
   tebalMiring: PDFFont;
-  /** Serif tebal untuk tulisan MAGFLOW & rekening, seperti kop asli. */
+  /** Serif (setara Cambria) untuk rekening dan catatan kaki, seperti dokumen asli. */
   serif: PDFFont;
   serifReg: PDFFont;
 }
@@ -174,6 +178,17 @@ export class Hal {
     this.p.drawLine({ start: { x: x1, y: this.h - y1 }, end: { x: x2, y: this.h - y2 }, thickness: tebal, color: warna });
   }
 
+  /** Kotak terisi tanpa garis tepi, dari sudut kiri atas ke kanan bawah. */
+  isi(x1: number, y1: number, x2: number, y2: number, warna: RGB = HITAM) {
+    this.p.drawRectangle({ x: x1, y: this.h - y2, width: x2 - x1, height: y2 - y1, color: warna });
+  }
+
+  /** Teks yang ukurannya mengecil bila lebih panjang dari `w`. */
+  muat(s: string, x: number, y: number, w: number, o: { size: number; font?: PDFFont; warna?: RGB }) {
+    const l = this.lebar(s, o.size, o.font);
+    return this.t(s, x, y, { ...o, size: l > w ? (o.size * w) / l : o.size });
+  }
+
   gambar(img: PDFImage, x: number, y: number, w: number) {
     const h = (img.height / img.width) * w;
     this.p.drawImage(img, { x, y: this.h - y - h, width: w, height: h });
@@ -198,16 +213,18 @@ function pecahBaris(s: string, w: number, size: number, font: PDFFont): string[]
   return hasil;
 }
 
-/** Logo Magflow (vektor yang sama dengan public/logo.svg) dengan tulisan MAGFLOW di bawahnya, seperti kop asli. */
-/** Warna logo di dokumen cetak mengikuti kop asli (biru & merah terang), bukan warna situs. */
-const LOGO_DOKUMEN = { biru: "#0707EC", merah: "#E91011" };
-
-function logo(h: Hal, x: number, y: number, skala: number) {
+/** Logo dan tulisan MAGFLOW dari kop asli; warnanya mengikuti dokumen asli, bukan warna situs. */
+function logo(h: Hal, x: number, y: number, sx: number, sy = sx) {
   const yy = h.h - y;
-  for (const d of LOGO_BIRU) h.p.drawSvgPath(d, { x, y: yy, scale: skala, color: warnaHex(LOGO_DOKUMEN.biru) });
-  for (const d of LOGO_MERAH) h.p.drawSvgPath(d, { x, y: yy, scale: skala, color: warnaHex(LOGO_DOKUMEN.merah) });
-  const tinggi = Number(LOGO_VIEWBOX.split(" ")[3]) * skala;
-  h.t("MAGFLOW", x + 58 * skala, y + tinggi + 26 * skala, { size: 25 * skala, font: h.f.serif, tengah: true });
+  h.p.drawSvgPath(skalaJalur(LOGO_ASLI.biru, sx, sy), { x, y: yy, color: warnaHex("#0000FE") });
+  h.p.drawSvgPath(skalaJalur(LOGO_ASLI.merah, sx, sy), { x, y: yy, color: warnaHex("#FE0000") });
+  h.p.drawSvgPath(skalaJalur(LOGO_ASLI.tulisan, sx, sy), { x, y: yy, color: HITAM });
+}
+
+/** Skala lebar dan tinggi terpisah: logo di kop surat asli sedikit lebih ramping daripada di invoice. */
+function skalaJalur(d: string, sx: number, sy: number) {
+  let n = 0;
+  return d.replace(/-?\d+\.?\d*/g, (v) => `${(Number(v) * (n++ % 2 ? sy : sx)).toFixed(3)} `);
 }
 
 function warnaHex(hex: string) {
@@ -215,56 +232,57 @@ function warnaHex(hex: string) {
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-/** Kop surat gaya surat resmi (tengah, garis tebal). Mengembalikan y di bawah kop. */
+/** Kop surat (logo kiri, identitas di tengah, garis tebal). Mengembalikan y di bawah kop. */
 export function kopSurat(h: Hal, d: { profil: Profil }) {
-  const W = h.p.getWidth();
-  logo(h, 58, 26, 0.53);
-  const cx = W / 2 + 74;
-  h.t(d.profil.nama, cx, 44, { size: 16, font: h.f.tebal, tengah: true });
-  if (d.profil.tagline) h.t(d.profil.tagline, cx, 59, { size: 11.5, tengah: true });
-  if (d.profil.alamat) h.t(d.profil.alamat, cx, 72, { size: 9, tengah: true });
+  logo(h, 41.75, 24.04, 0.3607, 0.3985);
+  const cx = 370.1;
+  const tengah = (s: string, y: number, size: number, font = h.f.reg) => {
+    const l = h.lebar(s, size, font);
+    h.t(s, cx, y, { size: l > 370 ? (size * 370) / l : size, font, tengah: true });
+  };
+  tengah(d.profil.nama, 43.6, 16, h.f.tebal);
+  if (d.profil.tagline) tengah(d.profil.tagline, 60.2, 13);
+  if (d.profil.alamat) tengah(d.profil.alamat, 73.3, 10);
   const kontak = [d.profil.email && `Email: ${d.profil.email}`, d.profil.telepon && `Telp: ${d.profil.telepon}`].filter(Boolean).join("   ");
-  if (kontak) h.t(kontak, cx, 84, { size: 9, tengah: true });
-  h.garis(40, 101, W - 28, 101, 2.4);
+  if (kontak) tengah(kontak, 85.6, 10);
+  h.isi(39.1, 100.5, 555.7, 102.6);
   return 112;
 }
 
 export function kaki(h: Hal, d: { profil: Profil }) {
   if (!d.profil.workshop) return;
-  const W = h.p.getWidth();
-  h.garis(36, h.h - 52, W - 36, h.h - 52, 0.5, ABU);
-  h.t(`Workshop : ${d.profil.workshop}`, 36, h.h - 43, { size: 7, font: h.f.serifReg, warna: ABU });
+  h.isi(34.6, h.h - 50.6, 560.9, h.h - 50.2, rgb(0.647, 0.647, 0.647));
+  h.t(`Workshop : ${d.profil.workshop}`, 36, h.h - 41.7, { size: 8, font: h.f.serifReg, warna: rgb(0.498, 0.498, 0.498) });
 }
 
-function blokRekening(h: Hal, d: DataTagihan, x: number, y: number) {
-  if (!d.profil.bank_rekening) return y;
-  const bank = (d.profil.bank_nama ?? "Bank").toUpperCase();
-  const wb = h.t(bank, x, y, { size: 15, font: h.f.tebalMiring, warna: rgb(0.05, 0.1, 0.35) });
-  h.t(d.profil.bank_rekening, x + wb + 8, y - 1, { size: 11, font: h.f.serif });
-  y += 18;
-  if (d.profil.bank_atas_nama) h.t(d.profil.bank_atas_nama.toUpperCase(), x, y, { size: 9, font: h.f.serif });
-  y += 12;
-  if (d.profil.bank_cabang) h.t(d.profil.bank_cabang.toUpperCase(), x, y, { size: 9, font: h.f.serif });
-  return y + 12;
-}
-
-/** Tanda tangan penandatangan perusahaan (gambar cap + ttd bila ada). */
-export function blokTtd(h: Hal, d: { profil: Profil }, ttd: PDFImage | null, cx: number, y: number, o: { garisBawahNama?: boolean; garisPanjang?: boolean; ukuran?: number } = {}) {
-  const w = o.ukuran ?? 80;
-  // Ruang tanda tangan tetap sama tinggi walau gambar cap berbeda rasio.
-  const tinggi = w * 0.86;
-  if (ttd) {
-    const hh = (ttd.height / ttd.width) * w;
-    const skala = hh > tinggi ? tinggi / hh : 1;
-    h.gambar(ttd, cx - (w * skala) / 2, y + (tinggi - hh * skala) / 2, w * skala);
+/** Rekening tujuan: logo bank, nomor, nama, cabang. `s` = skala terhadap gambar di dokumen asli. */
+function blokRekening(h: Hal, d: DataTagihan, x: number, y: number, s: number) {
+  if (!d.profil.bank_rekening) return;
+  const f = h.f.serif;
+  const bank = (d.profil.bank_nama ?? "Bank").trim().toUpperCase();
+  let xNomor = x + 177 * s;
+  if (/^(PT\.?\s*)?(BANK\s*)?(BCA|CENTRAL ASIA)\b/.test(bank)) {
+    const yy = h.h - y;
+    h.p.drawSvgPath(skalaJalur(LOGO_BCA.isi, s, s), { x, y: yy, color: HITAM });
+    h.p.drawSvgPath(skalaJalur(LOGO_BCA.kecil, s, s), { x, y: yy, color: HITAM });
+    h.p.drawSvgPath(skalaJalur(LOGO_BCA.bingkai, s, s), { x, y: yy, borderColor: HITAM, borderWidth: 1.5 * s });
+  } else {
+    xNomor = x + 9 * s + h.t(bank, x + 9 * s, y + 50 * s, { size: 36 * s, font: h.f.tebal }) + 14 * s;
   }
-  const yNama = y + tinggi + 8;
-  const nama = d.profil.penandatangan_nama ?? "";
-  const ukuranHuruf = o.garisPanjang ? 8.6 : 10;
-  h.t(nama, cx, yNama, { size: ukuranHuruf, font: h.f.tebal, tengah: true, garisBawah: o.garisBawahNama });
-  if (o.garisPanjang) h.garis(cx - 89, yNama + 5, cx + 89, yNama + 5, 0.8);
-  const jabatan = d.profil.penandatangan_jabatan ?? "";
-  h.t(o.garisPanjang ? jabatan.toUpperCase().replace(/^DIREKTUR$/, "DIRECTOR") : jabatan, cx, yNama + (o.garisPanjang ? 14 : 13), { size: ukuranHuruf, font: h.f.tebal, tengah: true });
+  for (const c of d.profil.bank_rekening) xNomor += h.t(c, xNomor, y + 50 * s, { size: 30.4 * s, font: f }) + 3.3 * s;
+  let yy = y + 101 * s;
+  if (d.profil.bank_atas_nama) {
+    h.t(d.profil.bank_atas_nama.toUpperCase(), x + 8.5 * s, yy, { size: 27.6 * s, font: f });
+    yy += 36 * s;
+  }
+  if (d.profil.bank_cabang) h.t(d.profil.bank_cabang.toUpperCase(), x + 8.5 * s, yy, { size: 27 * s, font: f });
+}
+
+/** Cap dan tanda tangan, dipaskan ke tengah kotak `w` x `t`. */
+function gambarCap(h: Hal, ttd: PDFImage | null, cx: number, y: number, w: number, t: number) {
+  if (!ttd) return;
+  const s = Math.min(w / ttd.width, t / ttd.height);
+  h.gambar(ttd, cx - (ttd.width * s) / 2, y + (t - ttd.height * s) / 2, ttd.width * s);
 }
 
 // ---------------------------------------------------------------------
@@ -273,188 +291,239 @@ export function blokTtd(h: Hal, d: { profil: Profil }, ttd: PDFImage | null, cx:
 
 /** Kop invoice asli: logo kiri, identitas perusahaan rata kiri di sebelahnya. Mengembalikan y kotak judul. */
 export function kopInvoice(h: Hal, d: { profil: Profil }) {
-  const f = h.f;
-  logo(h, 98, 60, 0.53);
-  h.t(d.profil.nama, 295, 79, { size: 13.5, font: f.tebal });
-  h.t("ELECTRICAL SERVICE AND MAINTENANCE", 295, 95, { size: 9, font: f.tebal });
-  if (d.profil.alamat) h.t(d.profil.alamat, 295, 110, { size: 7.6, font: f.tebal });
-  if (d.profil.email) h.t(`Email : ${d.profil.email}`, 295, 122, { size: 7.6, font: f.tebal });
-  return 144;
+  // Ukuran diambil dari lembar Letter; di kertas A4 digeser agar tetap di tengah.
+  const g = (h.p.getWidth() - LETTER[0]) / 2;
+  const font = h.f.tebal;
+  const x = 303.6 + g;
+  const w = 589.8 + g - x;
+  logo(h, 83.7 + g, 56.6, 0.3613);
+  h.muat(d.profil.nama, x, 74.2, w, { size: 14.6, font });
+  h.t("ELECTRICAL SERVICE AND MAINTENANCE", x, 89.5, { size: 10.2, font });
+  if (d.profil.alamat) h.muat(d.profil.alamat, x, 103.9, w, { size: 8.8, font });
+  if (d.profil.email) h.muat(`Email : ${d.profil.email}`, x, 114.9, w, { size: 8.8, font });
+  return 136;
 }
 
-function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | null) {
-  const h = new Hal(pdf.addPage(A4), f);
-  const W = A4[0];
-  const L = 24;
-  const R = W - 22;
+/** Bagian atas invoice: kop, judul, tujuan tagihan, dan nomor-nomor. */
+function kepalaInvoice(h: Hal, d: DataTagihan) {
+  const f = h.f;
   const k = d.kontrak;
   const t = d.termin;
-  const ukuran = 8.6;
-  const tb = { size: ukuran, font: f.tebal };
-
+  const u = 8.8;
+  const tb = { size: u, font: f.tebal };
+  const potong = (s: string, w: number, font: PDFFont) => pecahBaris(s, w, u, font);
+  const datar = (x1: number, y: number, x2: number) => h.isi(x1, y, x2, y + 0.7);
   kopInvoice(h, d);
+  h.isi(25.1, 225.4, 589, 226.85);
+  datar(25.1, 238.5, 589);
+  for (let i = 0; i < 7; i++) datar(302.3, 251.2 + i * 12.717, 589);
+  h.isi(301.6, 226.8, 302.3, 341);
+  h.isi(406.3, 226.8, 407, 341);
+  h.t("INVOICE", 307.4, 167.2, { size: 10.2, font: f.tebal, tengah: true });
+  const wi = h.lebar("INVOICE", 10.2, f.tebal) / 2;
+  datar(307.4 - wi, 168.4, 307.4 + wi);
+  potong(k.judul.toUpperCase(), 540, f.tebal)
+    .slice(0, 3)
+    .forEach((b, i) => h.t(b, 307.1, 189.1 + i * 11.2, { ...tb, tengah: true }));
 
-  // Judul
-  const yJ = 144;
-  const tinggiJ = 96;
-  h.kotak(L, yJ, R - L, tinggiJ, { tebal: 1.1 });
-  h.t("INVOICE", W / 2, yJ + 34, { size: 9.5, font: f.tebal, tengah: true, garisBawah: true });
-  h.t(k.judul.toUpperCase(), W / 2, yJ + 56, { size: 7.6, font: f.tebal, tengah: true });
-
-  // Bill to & meta
-  const yB = yJ + tinggiJ;
-  const tengah = 294;
-  const kol = 392;
-  const rb = 13.5;
+  // Tujuan tagihan dan nomor-nomor
+  h.t("Bill To", 163.6, 235.2, { size: 9.5, font: f.tebal, tengah: true });
   const meta: [string, string][] = [
     ["Invoice No.", t.nomor],
     ["Invoice Date", tanggalInvoice(t.tanggal)],
-    ["SPK/PO/WO No.", k.langsung ? "-" : k.nomor_po],
+    ["SPK/PO/WO No.", k.langsung ? " -" : k.nomor_po],
     ["Ref No.", k.referensi ?? ""],
-    ["SPK/PO/WO Date", k.langsung ? "-" : tanggalInvoice(k.tanggal_po)],
-    ["Ship Date", "-"],
-    ["Ship Via", "-"],
-    ["", ""],
-    ["", ""],
+    ["SPK/PO/WO Date", k.langsung ? " -" : tanggalInvoice(k.tanggal_po)],
+    ["Ship Date", " -"],
+    ["Ship Via", " -"],
   ];
-  const tinggiB = rb * meta.length;
-  h.kotak(L, yB, R - L, tinggiB, { tebal: 1.1 });
-  h.garis(tengah, yB, tengah, yB + tinggiB);
-  h.garis(L, yB + rb, tengah, yB + rb, 0.5);
-  h.t("Bill To", (L + tengah) / 2, yB + 10, { ...tb, tengah: true });
   meta.forEach(([a, b], i) => {
-    const y = yB + i * rb;
-    if (i > 0) h.garis(tengah, y, R, y, 0.5);
-    if (a) {
-      h.t(a, tengah + 2, y + 10, tb);
-      h.t(":", kol - 3, y + 10, tb);
-      h.t(b, kol + 1, y + 10, { size: ukuran });
-    }
+    const y = 235 + i * 12.717;
+    h.t(a, 304.2, y, tb);
+    h.t(":", 402.6, y, tb);
+    h.muat(b, 408.3, y + 0.4, 179, { size: u });
   });
-  h.garis(kol, yB, kol, yB + tinggiB, 0.5);
-  h.t(`Acc -  ${k.klien_nama.toUpperCase()}`, L + 1, yB + rb + 10, tb);
-  let yk = yB + rb * 3 + 10;
-  for (const b of k.klien_alamat.split(/\r?\n/).slice(0, 4)) {
-    h.t(b, L + 42, yk, tb);
-    yk += rb;
-  }
-  h.garis(L, yB + rb * 7, tengah, yB + rb * 7, 0.5);
+  h.t("Acc -", 26, 247.7, tb);
+  potong(k.klien_nama.toUpperCase(), 248, f.tebal)
+    .slice(0, 2)
+    .forEach((b, i) => h.t(b, 49.5, 247.7 + i * 11.2, tb));
+  k.klien_alamat
+    .split(/\r?\n/)
+    .flatMap((b) => potong(b, 242, f.tebal))
+    .slice(0, 4)
+    .forEach((b, i) => h.t(b, 56.3, 273.2 + i * 12.7, tb));
   if (k.kontak_nama) {
-    h.t("CP", L + 1, yB + rb * 7 + 10, tb);
-    h.t(`:  ${k.kontak_nama}`, L + 50, yB + rb * 7 + 10, tb);
+    h.t("CP", 27, 324.1, tb);
+    h.t(":", 77, 324.1, tb);
+    h.muat(k.kontak_nama, 84, 324.1, 214, tb);
   }
   if (k.kontak_hp) {
-    h.t("Phone", L + 1, yB + rb * 8 + 10, tb);
-    h.t(`:  ${k.kontak_hp}`, L + 50, yB + rb * 8 + 10, tb);
+    h.t("Phone", 26.2, 336.8, tb);
+    h.t(":", 77, 336.8, tb);
+    h.muat(k.kontak_hp, 84, 336.8, 214, tb);
+  }
+}
+
+function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | null) {
+  const k = d.kontrak;
+  const t = d.termin;
+  const u = 8.8;
+  const tb = { size: u, font: f.tebal };
+  const potong = (s: string, w: number, font: PDFFont) => pecahBaris(s, w, u, font);
+
+  const baris = d.item.map((it, i) => {
+    const judul = potong(it.judul.toUpperCase(), 246, f.tebal);
+    const uraian = it.uraian ? potong(it.uraian, 246, f.reg) : [];
+    return { it, no: i + 1, judul, uraian, tinggi: 11.2 * (judul.length + uraian.length - 1) };
+  });
+  const ringkas: [string, string, number, RGB][] = [
+    ["TOTAL", "", d.item.reduce((n, i) => n + Math.round(i.qty * i.harga_satuan), 0), ABU_INVOICE],
+    ...(k.langsung ? [] : ([[`PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, rgb(1, 1, 0)]] as [string, string, number, RGB][])),
+    ["DPP", `${k.dpp_pembilang}/${k.dpp_penyebut}`, t.dpp, ABU_INVOICE],
+    ["VAT", `${angkaDokumen(Number(k.ppn_persen))}%`, t.ppn, ABU_INVOICE],
+    ["GRAND TOTAL", "", t.nominal, rgb(0.573, 0.816, 0.314)],
+  ];
+  const rr = 12.72;
+  /** Dari garis bawah tabel sampai jabatan penandatangan. */
+  const penutup = rr * ringkas.length + 170;
+
+  // Baris dibagi per halaman: yang tidak muat bersama ringkasan dilanjutkan ke halaman berikutnya.
+  const KEPALA = 340.2;
+  const KEPALA_LANJUT = 64;
+  type Lembar = { atas: number; T: number; isi: ((typeof baris)[number] & { y: number })[] };
+  const lembar: Lembar[] = [];
+  let sisa = baris;
+  do {
+    const atas = lembar.length ? KEPALA_LANJUT : KEPALA;
+    let y = atas + 42.5;
+    const isi: Lembar["isi"] = [];
+    for (const b of sisa) {
+      if (isi.length && y + b.tinggi + 18.7 > LETTER[1] - 40) break;
+      isi.push({ ...b, y });
+      y += b.tinggi + 22.3;
+    }
+    let dasar = y - 22.3 + 18.7;
+    // Halaman terakhir juga harus memuat ringkasan; bila tidak, satu baris dipindah ke halaman baru.
+    if (isi.length === sisa.length && dasar + penutup > LETTER[1] && isi.length > 1) {
+      const b = isi.pop()!;
+      dasar = b.y - 22.3 + 18.7;
+    }
+    sisa = sisa.slice(isi.length);
+    lembar.push({ atas, T: Math.max(lembar.length ? 0 : 468.4, dasar), isi });
+  } while (sisa.length);
+
+  const halaman = lembar.map((l, i) => {
+    const h = new Hal(pdf.addPage(LETTER), f);
+    if (i) h.t(`INVOICE  ${t.nomor}`, 25, 50, tb);
+    if (lembar.length > 1) h.t(`Page ${i + 1} / ${lembar.length}`, 589, i ? 50 : 780, { ...tb, kanan: true });
+    return { ...l, h, ujung: i === lembar.length - 1 };
+  });
+  for (const l of halaman) tabelInvoice(l.h, l.atas, l.T, l.isi, l.ujung ? l.T + rr * ringkas.length + 1.5 : l.T + 1.45);
+
+  /** Kepala kolom, garis, dan isi tabel dari `atas` sampai `T`; bingkai luar diteruskan sampai `E`. */
+  function tabelInvoice(h: Hal, atas: number, T: number, isi: Lembar["isi"], E: number) {
+    const datar = (x1: number, y: number, x2: number) => h.isi(x1, y, x2, y + 0.7);
+    const tegak = (x: number, y1: number, y2: number) => h.isi(x, y1, x + 0.7, y2);
+    const atasBingkai = atas === KEPALA ? 135.6 : atas;
+    h.isi(23.6, atasBingkai, 25.1, E);
+    h.isi(589, atasBingkai, 590.4, E);
+    h.isi(23.6, atasBingkai, 590.4, atasBingkai + 1.45);
+    h.isi(23.6, T, 590.4, T + 1.45);
+    datar(25.1, atas, 589);
+    datar(25.1, atas + 22.4, 589);
+    datar(407, atas + 11.2, 589);
+    for (const x of [81.6, 333.9, 363.3, 406.3, 496.3]) tegak(x, atas + 0.8, T);
+    const pusat = { no: 53.6, uraian: 208.5, qty: 349.4, unit: 385.5, harga: 452, total: 543.5 };
+    const kt = { ...tb, tengah: true };
+    h.t("NO", pusat.no, atas + 14.1, kt);
+    h.t("DESCRIPTION", pusat.uraian, atas + 14.1, kt);
+    h.t("QTY", pusat.qty, atas + 14.1, kt);
+    h.t("UNIT", pusat.unit, atas + 14.1, kt);
+    h.t("CURRENT", pusat.harga, atas + 8.9, kt);
+    h.t("PRICE UNIT ( Rp )", pusat.harga, atas + 20.1, kt);
+    h.t("TOTAL", 544.2, atas + 8.9, kt);
+    h.t("(Rp)", pusat.total, atas + 20.1, kt);
+    for (const { it, no, y, judul, uraian } of isi) {
+      h.t(String(no), pusat.no, y - 0.5, { size: u, tengah: true });
+      judul.forEach((b, n) => h.t(b, 83.7, y + n * 11.2, tb));
+      uraian.forEach((b, n) => h.t(b, 83.7, y + (judul.length + n) * 11.2, { size: u }));
+      h.t(angkaDokumen(it.qty, Number.isInteger(it.qty) ? 0 : 2), pusat.qty, y, { size: u, tengah: true });
+      h.t(it.satuan, pusat.unit, y, { size: u, tengah: true });
+      h.t("Rp", 412, y, { size: u });
+      h.t(angkaDokumen(it.harga_satuan), 492.4, y, { size: u, kanan: true });
+      h.t("Rp", 501.5, y, { size: u });
+      h.t(angkaDokumen(Math.round(it.qty * it.harga_satuan)), 585.4, y, { size: u, kanan: true });
+    }
   }
 
-  // Tabel item
-  const yT = yB + tinggiB;
-  const c = [L, 79, 325, 354, 395, 482, R];
-  const tinggiKepala = 25;
-  h.kotak(L, yT, R - L, tinggiKepala, { tebal: 1.1 });
-  for (const x of c.slice(1, -1)) h.garis(x, yT, x, yT + tinggiKepala, 0.5);
-  h.garis(c[4], yT + 11, R, yT + 11, 0.5);
-  const tengahKol = (i: number) => (c[i] + c[i + 1]) / 2;
-  h.t("NO", tengahKol(0), yT + 15.5, { ...tb, tengah: true });
-  h.t("DESCRIPTION", tengahKol(1), yT + 15.5, { ...tb, tengah: true });
-  h.t("QTY", tengahKol(2), yT + 15.5, { ...tb, tengah: true });
-  h.t("UNIT", tengahKol(3), yT + 15.5, { ...tb, tengah: true });
-  h.t("CURRENT", tengahKol(4), yT + 10, { ...tb, tengah: true });
-  h.t("PRICE UNIT ( Rp )", tengahKol(4), yT + 21.5, { ...tb, tengah: true });
-  h.t("TOTAL", tengahKol(5), yT + 10, { ...tb, tengah: true });
-  h.t("(Rp)", tengahKol(5), yT + 21.5, { ...tb, tengah: true });
+  kepalaInvoice(halaman[0].h, d);
+  const { h, T } = halaman.at(-1)!;
+  const E = T + rr * ringkas.length + 1.5;
+  /** Garis tipis dokumen asli: 0,7 pt. */
+  const datar = (x1: number, y: number, x2: number) => h.isi(x1, y, x2, y + 0.7);
 
-  const yIsi = yT + tinggiKepala;
-  let y = yIsi + 16;
-  d.item.forEach((it, i) => {
-    h.t(String(i + 1), tengahKol(0), y, { size: ukuran, tengah: true });
-    h.t(it.judul.toUpperCase(), c[1] + 3, y, tb);
-    let yy = y + 13;
-    if (it.uraian) yy = h.bungkus(it.uraian, c[1] + 3, yy, c[2] - c[1] - 8, { size: ukuran, jarak: 12 });
-    h.t(angkaDokumen(it.qty, Number.isInteger(it.qty) ? 0 : 2), tengahKol(2), y, { size: ukuran, tengah: true });
-    h.t(it.satuan, tengahKol(3), y, { size: ukuran, tengah: true });
-    h.t("Rp", c[4] + 4, y, { size: ukuran });
-    h.t(angkaDokumen(it.harga_satuan), c[5] - 3, y, { size: ukuran, kanan: true });
-    h.t("Rp", c[5] + 4, y, { size: ukuran });
-    h.t(angkaDokumen(Math.round(it.qty * it.harga_satuan)), R - 3, y, { size: ukuran, kanan: true });
-    y = Math.max(yy, y + 13) + 10;
-  });
-  const yRingkas = Math.max(y, yIsi + 112);
-  h.kotak(L, yIsi, R - L, yRingkas - yIsi, { tebal: 1.1 });
-  for (const x of c.slice(1, -1)) h.garis(x, yIsi, x, yRingkas, 0.5);
+  // Warna ringkasan digambar lebih dulu supaya garis berada di atasnya.
+  ringkas.forEach((b, i) => h.isi(334.3, T + 1.45 + i * rr - (i ? 0.65 : 0), 589, T + 0.8 + (i + 1) * rr, b[3]));
+  h.isi(23.6, E - 1.5, 590.4, E);
+  h.isi(333.6, T, 335, E);
+  for (let i = 1; i < ringkas.length; i++) datar(335, T + 0.4 + i * rr, 589);
+  h.isi(406.3, T + rr + 1, 407, T + rr * (ringkas.length - 1) + 1);
+  h.isi(496.3, T + 1.4, 497, E - 1.4);
 
   // Ringkasan
-  const total = d.item.reduce((n, i) => n + Math.round(i.qty * i.harga_satuan), 0);
-  const rr = 13.5;
-  const ringkas: [string, string, number, RGB | undefined, boolean][] = [
-    ["TOTAL", "", total, ABU_MUDA, false],
-    ...(k.langsung ? [] : ([[`PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, KUNING, false]] as [string, string, number, RGB | undefined, boolean][])),
-    ["DPP", `${k.dpp_pembilang}/${k.dpp_penyebut}`, t.dpp, undefined, false],
-    ["VAT", `${angkaDokumen(Number(k.ppn_persen))}%`, t.ppn, undefined, false],
-    ["GRAND TOTAL", "", t.nominal, HIJAU, false],
-  ];
-  const xa = c[2];
-  const xRp = c[5];
-  const tinggiR = rr * ringkas.length;
-  ringkas.forEach(([a, b, n, warna, sorot], i) => {
-    const yy = yRingkas + i * rr;
-    if (warna) h.kotak(xa, yy, R - xa, rr, { isi: warna, garis: null });
-    h.garis(xa, yy, R, yy, 0.5);
-    const merah = sorot ? rgb(0.75, 0.1, 0.1) : HITAM;
-    if (a === "GRAND TOTAL") h.t(a, (xa + xRp) / 2, yy + 10, { ...tb, tengah: true });
-    else h.t(a, xa + 2, yy + 10, { ...tb, warna: merah });
-    if (b) h.t(b, tengahKol(4), yy + 10, { ...tb, tengah: true, warna: merah });
-    h.t("Rp", xRp + 4, yy + 10, tb);
-    h.t(angkaDokumen(n), R - 3, yy + 10, { ...tb, kanan: true, warna: merah });
+  ringkas.forEach(([a, b, n], i) => {
+    const y = T + 10 + i * rr;
+    if (a === "GRAND TOTAL") h.t(a, 415.9, y, { ...tb, tengah: true });
+    else h.t(a, 335.9, y - 0.3, tb);
+    if (b) h.t(b, 452.1, y, { ...tb, tengah: true });
+    h.t("Rp", 501.8, y, tb);
+    h.t(angkaDokumen(n), 585.4, y, { ...tb, kanan: true });
   });
-  h.kotak(L, yRingkas, R - L, tinggiR, { tebal: 1.1 });
-  h.kotak(xa, yRingkas, R - xa, tinggiR, { tebal: 1.1 });
-  h.garis(c[4], yRingkas + rr, c[4], yRingkas + rr * (ringkas.length - 1), 0.5);
-  h.garis(xRp, yRingkas, xRp, yRingkas + tinggiR, 0.5);
-  const yAkhir = yRingkas + tinggiR;
 
-  h.t("Please Transfer to  :", 80, yAkhir + 30, { size: 8.6, font: f.tebal });
-  blokRekening(h, d, 80, yAkhir + 54);
-  const cx = (c[4] + R) / 2;
-  h.t("Sincerely,", cx, yAkhir + 70, { size: 8.6, font: f.tebal, tengah: true });
-  blokTtd(h, d, ttd, cx, yAkhir + 76, { garisPanjang: true, ukuran: 80 });
+  h.t("Please Transfer to  :", 83.7, E + 30.1, tb);
+  blokRekening(h, d, 80.7, E + 37.6, 0.36);
+  h.t("Sincerely,", 498.6, E + 68.3, { ...tb, tengah: true });
+  gambarCap(h, ttd, 497, E + 70, 76, 73);
+  h.t(d.profil.penandatangan_nama ?? "", 498.6, E + 148.2, { ...tb, tengah: true });
+  datar(406.6, E + 151.7, 589.8);
+  h.t((d.profil.penandatangan_jabatan ?? "").toUpperCase().replace(/^DIREKTUR$/, "DIRECTOR"), 498.6, E + 160.9, { ...tb, tengah: true });
 }
 
 function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | null) {
   const h = new Hal(pdf.addPage(A4), f);
-  const W = A4[0];
-  const L = 64;
-  const R = W - 62;
+  const L = 64.3;
+  const R = 532.4;
   const k = d.kontrak;
   const t = d.termin;
   const u = 10;
   const j = 12.2;
+  const tengah = 298.3;
   kopSurat(h, d);
-  h.t(`${d.profil.kota_surat}, ${tanggalSurat(t.tanggal)}`, R, 124, { size: u, kanan: true });
-  h.t("Nomor", L, 136, { size: u });
-  h.t(`:  ${t.nomor}`, L + 76, 136, { size: u });
-  h.t("Perihal", L, 148, { size: u });
-  h.t(":  Permohonan Pembayaran", L + 76, 148, { size: u });
-  h.t("Kepada Yth.", L, 176, { size: u });
-  let y = 209;
+  h.t(`${d.profil.kota_surat}, ${tanggalSurat(t.tanggal)}`, R, 124.2, { size: u, kanan: true });
+  h.t("Nomor", L, 136.6, { size: u });
+  h.t(`:  ${t.nomor}`, 141, 136.6, { size: u });
+  h.t("Perihal", L, 149.1, { size: u });
+  h.t(":  Permohonan Pembayaran", 141, 149.1, { size: u });
+  h.t("Kepada Yth.", L, 185.7, { size: u });
+  let y = 210.1;
   h.t(k.klien_nama.toUpperCase(), L, y, { size: u, font: f.tebal });
-  for (const b of k.klien_alamat.split(/\r?\n/).slice(0, 4)) {
+  for (const b of k.klien_alamat.split(/\r?\n/).flatMap((b) => pecahBaris(b, 300, u, f.reg)).slice(0, 4)) {
     y += j;
     h.t(b, L, y, { size: u });
   }
-  y += 20;
   if (!k.langsung) {
+    y += 18.3;
     h.t("No PO", L, y, { size: u });
-    h.t(`: ${k.nomor_po}`, L + 80, y, { size: u });
+    h.t(`: ${k.nomor_po}`, 144, y, { size: u });
     y += j;
     h.t("Date Order", L, y, { size: u });
-    h.t(`: ${tanggalSurat(k.tanggal_po).replace(/^0/, "")}`, L + 80, y, { size: u });
+    h.t(`: ${tanggalSurat(k.tanggal_po).replace(/^0/, "")}`, 144, y, { size: u });
   } else if (k.referensi) {
+    y += 18.3;
     h.t("Referensi", L, y, { size: u });
-    h.t(`: ${k.referensi}`, L + 80, y, { size: u });
+    h.t(`: ${k.referensi}`, 144, y, { size: u });
   }
-  y += 19;
+  y += 24.4;
   h.t("Dengan hormat,", L, y, { size: u });
   y += j;
   y = paragrafTebal(
@@ -476,70 +545,91 @@ function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | nul
     u,
     j,
   );
-  y += 20;
-  h.t(rupiahDokumen(t.nominal), W / 2, y, { size: 14, font: f.tebal, tengah: true, garisBawah: true });
-  y += 14;
-  for (const b of pecahBaris(`(${terbilangRupiah(t.nominal)})`, R - L, 9.5, f.tebalMiring)) {
-    h.t(b, W / 2, y, { size: 9.5, font: f.tebalMiring, tengah: true });
-    y += 12;
+  y += 16.1;
+  const nilai = rupiahDokumen(t.nominal);
+  const wn = h.t(nilai, tengah, y, { size: 14, font: f.tebal, tengah: true });
+  h.isi(tengah - wn / 2, y + 1.6, tengah + wn / 2, y + 2.5);
+  y += 13.3;
+  for (const b of pecahBaris(`(${terbilangRupiah(t.nominal)})`, R - L, u, f.tebalMiring)) {
+    h.t(b, tengah, y, { size: u, font: f.tebalMiring, tengah: true });
+    y += j;
   }
-  y += 26;
+  y += 22;
   h.t("Sebagai referensi, kami lampirkan dokumen berikut:", L, y, { size: u });
   (k.langsung ? ["Invoice", "Payment Request", "Payment Receipt", ...(t.ppn > 0 ? ["Faktur Pajak"] : [])] : ["Invoice", "Payment Request", "Payment Receipt", "Faktur Pajak", "Signed PO", "BAPP"]).forEach((s, i) => {
     y += j;
-    h.t(`${i + 1}.`, L + 3, y, { size: u });
-    h.t(s, L + 22, y, { size: u });
+    h.t(`${i + 1}.`, 68.2, y, { size: u });
+    h.t(s, 86.2, y, { size: u });
   });
-  y += 23;
+  y += 24.4;
   h.t("Pembayaran dapat di transfer ke rekening berikut:", L, y, { size: u });
-  y += 27;
+  y += 24.4;
   if (d.profil.bank_rekening)
-    h.t(`BANK ${(d.profil.bank_nama ?? "").toUpperCase()} a.n ${titel(d.profil.bank_atas_nama ?? d.profil.nama)} No. Rekening ${d.profil.bank_rekening}`, L, y, { size: u, font: f.tebal });
-  y += 29;
+    h.muat(`BANK ${(d.profil.bank_nama ?? "").toUpperCase()} a.n ${titel(d.profil.bank_atas_nama ?? d.profil.nama)} No. Rekening ${d.profil.bank_rekening}`, L, y, R - L, { size: u, font: f.tebal });
+  y += 24.4;
   y = paragrafTebal(h, [["Demikian permohonan pembayaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.", false]], L, y, R - L, u, j);
-  y += 7;
-  const cx = R - 85;
+  y += 12.3;
+  const cx = 447.9;
   h.t("Hormat kami,", cx, y, { size: u, font: f.tebal, tengah: true });
-  blokTtd(h, d, ttd, cx, y + 4, { garisBawahNama: true, ukuran: 80 });
+  gambarCap(h, ttd, cx, y + 1.5, 87, 83);
+  h.t(d.profil.penandatangan_nama ?? "", cx, y + 89.4, { size: u, font: f.tebal, tengah: true, garisBawah: true });
+  h.t(d.profil.penandatangan_jabatan ?? "", cx, y + 101.5, { size: u, font: f.tebal, tengah: true });
   kaki(h, d);
 }
 
 function halKwitansi(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | null) {
   const h = new Hal(pdf.addPage(A4), f);
-  const W = A4[0];
-  const L = 96;
+  const L = 69.7;
+  const kol = 221.2;
+  const w = 527 - kol;
+  const u = 12;
+  const tb = { size: u, font: f.tebal };
   const t = d.termin;
   const k = d.kontrak;
-  let y = kopSurat(h, d) + 50;
-  h.t("PAYMENT RECEIPT", W / 2, y, { size: 22, font: f.tebal, tengah: true, garisBawah: true });
-  y += 30;
+  kopSurat(h, d);
+  const wj = h.t("PAYMENT RECEIPT", 298.3, 137.3, { size: 24, font: f.tebal, tengah: true });
+  h.isi(298.3 - wj / 2, 140.1, 298.3 + wj / 2, 141.6);
   const urut = /^(\d+)\//.exec(t.nomor)?.[1] ?? t.nomor;
-  h.t(`No:${urut}`, W / 2, y, { size: 16, font: f.tebal, tengah: true });
-  y += 80;
-  const kol = L + 190;
-  const baris = (a: string, b: string, gaya?: { garisBawah?: boolean }) => {
-    h.t(a, L, y, { size: 11, font: f.tebal });
-    h.t(":", kol - 12, y, { size: 11, font: f.tebal });
-    const lines = pecahBaris(b, W - kol - 70, 11, f.tebal);
-    lines.forEach((ln, i) => h.t(ln, kol, y + i * 15, { size: 11, font: f.tebal, garisBawah: gaya?.garisBawah && i === 0 }));
-    y += lines.length * 15;
+  const wNo = h.lebar(`No:${urut}`, 20, f.tebal);
+  h.t(`No:${urut}`, 298.3 - wNo / 2, 165.6, { size: 20, font: f.tebal });
+  // Garis bawah titik-titik di bawah angka, seperti aslinya.
+  for (let x = 298.3 + wNo / 2 - h.lebar(urut, 20, f.tebal); x < 298.3 + wNo / 2 - 1; x += 2.88) h.isi(x, 167.9, x + 1.45, 169.2);
+
+  let y = 223.7;
+  const label = (a: string) => {
+    h.t(a, L, y, tb);
+    h.t(":", 206.7, y, tb);
   };
-  baris("Telah diterima dari", k.klien_nama.toUpperCase());
-  y += 22;
-  baris("Untuk Pembayaran", k.pekerjaan.replace(/\s+[–-]\s+Project\s+/i, " - "));
-  y += 22;
-  baris("Jumlah Pembayaran", rupiahDokumen(t.nominal), { garisBawah: true });
-  for (const ln of pecahBaris(`(${terbilangRupiah(t.nominal)})`, W - kol - 70, 11, f.tebalMiring)) {
-    h.t(ln, kol, y, { size: 11, font: f.tebalMiring });
-    y += 15;
+  const isian = (s: string) => {
+    for (const b of pecahBaris(s, w, u, f.tebal)) {
+      h.t(b, kol, y, tb);
+      y += 14.65;
+    }
+    y += 14.65;
+  };
+  label("Telah diterima dari");
+  isian(k.klien_nama.toUpperCase());
+  label("Untuk Pembayaran");
+  const kerja = k.pekerjaan.replace(/\s+[–-]\s+Project\s+/i, " - ");
+  // Lokasi ditulis di baris sendiri seperti aslinya bila tidak muat sebaris.
+  isian(h.lebar(kerja, u, f.tebal) > w ? kerja.replace(/ - /, " -\n") : kerja);
+  label("Jumlah Pembayaran");
+  const wn = h.t(rupiahDokumen(t.nominal), kol, y, tb);
+  h.isi(kol, y + 1.3, kol + wn, y + 2.2);
+  y += 16.9;
+  for (const b of pecahBaris(`(${terbilangRupiah(t.nominal)})`, w, u, f.tebalMiring)) {
+    h.t(b, kol, y, { size: u, font: f.tebalMiring });
+    y += 14.65;
   }
-  y += 80;
-  h.t("Pembayaran dapat ditransfer ke rekening:", L, y, { size: 11, font: f.tebal });
-  blokRekening(h, d, L, y + 30);
-  y += 110;
-  const cx = W - 150;
-  h.t(`${d.profil.kota_surat}, ${tanggalSurat(t.tanggal)}`, cx, y, { size: 11, font: f.tebal, tengah: true });
-  blokTtd(h, d, ttd, cx, y + 6, { garisBawahNama: true });
+  y = Math.max(406.1, y + 40);
+  h.t("Pembayaran dapat ditransfer ke rekening:", L, y, tb);
+  blokRekening(h, d, 69.8, y + 3.2, 0.475);
+  y += 147.2;
+  const cx = 448;
+  h.t(`${d.profil.kota_surat}, ${tanggalSurat(t.tanggal)}`, cx, y, { ...tb, tengah: true });
+  gambarCap(h, ttd, cx + 4, y + 5, 84, 78);
+  h.t(d.profil.penandatangan_nama ?? "", cx, y + 87.8, { ...tb, tengah: true, garisBawah: true });
+  h.t(d.profil.penandatangan_jabatan ?? "", cx, y + 102.5, { ...tb, tengah: true });
   kaki(h, d);
 }
 
@@ -565,7 +655,8 @@ function paragrafTebal(h: Hal, potong: [string, boolean][], x: number, y: number
   let lebar = 0;
   for (const k of kata) {
     const tambah = (baris.at(-1)!.length && !k.rapat ? spasi : 0) + k.w;
-    if (lebar + tambah > w && baris.at(-1)!.length) {
+    // Kelebihan sampai 4 pt dirapatkan di spasi, seperti pengolah kata.
+    if (lebar + tambah > w + 4 && baris.at(-1)!.length) {
       baris.push([]);
       lebar = 0;
       k.rapat = false;
@@ -576,7 +667,7 @@ function paragrafTebal(h: Hal, potong: [string, boolean][], x: number, y: number
   baris.forEach((bs, i) => {
     const celah = bs.filter((k, n) => n > 0 && !k.rapat).length;
     const isi = bs.reduce((n, k, idx) => n + k.w + (idx > 0 && !k.rapat ? spasi : 0), 0);
-    const ekstra = i < baris.length - 1 && celah ? (w - isi) / celah : 0;
+    const ekstra = celah && (i < baris.length - 1 || isi > w) ? (w - isi) / celah : 0;
     let cx = x;
     bs.forEach((k, n) => {
       if (n > 0 && !k.rapat) cx += spasi + ekstra;
@@ -603,17 +694,15 @@ function dariBase64(b64: string) {
   return out;
 }
 
-let cacheCarlito: Uint8Array[] | null = null;
+let cacheFont: Uint8Array[] | null = null;
 
 /** Dokumen memakai Carlito (setara Calibri, seperti dokumen asli); Helvetica bila gagal dimuat. */
 export async function siapkan() {
   const pdf = await PDFDocument.create();
-  const serif = await pdf.embedFont(StandardFonts.TimesRomanBold);
-  const serifReg = await pdf.embedFont(StandardFonts.TimesRoman);
   try {
     pdf.registerFontkit(fontkit);
-    cacheCarlito ??= [CARLITO_REGULAR, CARLITO_BOLD, CARLITO_ITALIC, CARLITO_BOLDITALIC].map(dariBase64);
-    const [reg, tebal, miring, tebalMiring] = await Promise.all(cacheCarlito.map((b) => pdf.embedFont(b)));
+    cacheFont ??= [CARLITO_REGULAR, CARLITO_BOLD, CARLITO_ITALIC, CARLITO_BOLDITALIC, CALADEA_BOLD, CALADEA_REGULAR].map(dariBase64);
+    const [reg, tebal, miring, tebalMiring, serif, serifReg] = await Promise.all(cacheFont.map((b) => pdf.embedFont(b)));
     return { pdf, f: { reg, tebal, miring, tebalMiring, serif, serifReg } satisfies Font };
   } catch {
     const f: Font = {
@@ -621,8 +710,8 @@ export async function siapkan() {
       tebal: await pdf.embedFont(StandardFonts.HelveticaBold),
       miring: await pdf.embedFont(StandardFonts.HelveticaOblique),
       tebalMiring: await pdf.embedFont(StandardFonts.HelveticaBoldOblique),
-      serif,
-      serifReg,
+      serif: await pdf.embedFont(StandardFonts.TimesRomanBold),
+      serifReg: await pdf.embedFont(StandardFonts.TimesRoman),
     };
     return { pdf, f };
   }

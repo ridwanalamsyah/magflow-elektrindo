@@ -7,6 +7,11 @@ import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
 import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
 import { jalankanTagihan, SKEMA_TAGIHAN, type AksiTagihan } from "@/lib/server/aksi-tagihan";
+import { jalankanBuku, SKEMA_BUKU, type AksiBuku } from "@/lib/server/aksi-buku";
+import { hariIniWib, wajibBulanTerbuka } from "@/lib/server/buku";
+import { OPSI_TAGIHAN_VENDOR } from "@/lib/akun";
+import { dipungutPembeli } from "@/lib/buku";
+import { hargaInvoice, nilaiPotong, PPH_KLIEN, pphKlienSah } from "@/lib/pajak-masa";
 import { jagaAkunInvestor, jalankanInvestor, SKEMA_INVESTOR, type AksiInvestor } from "@/lib/server/aksi-investor";
 import {
   galatDb,
@@ -168,6 +173,12 @@ export const SKEMA = {
     projectId: uuid.nullable().optional(),
     nominal: z.number().int().min(1).max(100_000_000_000),
     jatuhTempo: tanggal,
+    tanggal: tanggal.optional(),
+    akun: z.enum(OPSI_TAGIHAN_VENDOR.map((o) => o.nilai) as [string, ...string[]]).optional(),
+    ppn: z.number().int().min(0).max(100_000_000_000).optional(),
+    nomorFaktur: z.string().trim().max(40).optional(),
+    tanggalFaktur: tanggal.optional(),
+    npwp: z.string().trim().max(30).optional(),
   }),
   prospek_buat: z.object({
     nama: z.string().trim().min(2).max(120),
@@ -200,6 +211,7 @@ export const SKEMA = {
     skema: z.enum(["bulanan", "harian"]).optional(),
     upahHarian: z.number().int().min(0).optional(),
     statusPtkp: z.enum(["", ...STATUS_PTKP]).optional(),
+    npwp: z.string().trim().transform((v) => v.replace(/\D/g, "")).refine((v) => !v || v.length === 16, "NIK KTP atau NPWP terdiri dari 16 angka").optional(),
   }),
   lowongan_buat: z.object({
     judul: teks(160),
@@ -1072,9 +1084,15 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"hutang_buat">;
       let proyekNama = "Umum";
       if (d.projectId) proyekNama = (await ambil(ctx, "projects", d.projectId, "nama")).nama as string;
+      if ((d.ppn ?? 0) >= d.nominal) throw new GalatApi(422, "PPN harus lebih kecil dari total tagihan.", "data_tidak_valid");
+      const tgl = d.tanggal ?? hariIniWib();
+      await wajibBulanTerbuka(ctx.admin, tgl);
       const { data: v, error } = await ctx.admin
         .from("vendor_bills")
-        .insert({ vendor: d.vendor, nomor: d.nomor, proyek_nama: proyekNama, nominal: d.nominal, jatuh_tempo: d.jatuhTempo })
+        .insert({
+          vendor: d.vendor, nomor: d.nomor, proyek_nama: proyekNama, nominal: d.nominal, jatuh_tempo: d.jatuhTempo, tanggal: tgl, akun: d.akun ?? null, ppn: d.ppn ?? 0,
+          nomor_faktur: d.nomorFaktur || null, tanggal_faktur: d.tanggalFaktur ?? null, npwp: (d.npwp ?? "").replace(/\D/g, "") || null,
+        })
         .select("id, nomor")
         .single();
       if (error || !v) galatDb(error, "Tagihan vendor gagal disimpan.");
@@ -1176,7 +1194,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       wajibPeran(ctx, ["pm", "hr", "direktur"], pid);
       const { error } = await ctx.admin
         .from("assignments")
-        .update({ tanggal_selesai: new Date().toISOString().slice(0, 10) })
+        .update({ tanggal_selesai: new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) })
         .eq("id", d.id);
       if (error) galatDb(error, "Penugasan gagal diakhiri.");
       return { id: d.id };
@@ -1198,6 +1216,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         skema: d.skema ?? "bulanan",
         upah_harian: d.upahHarian ?? 0,
         ...(d.statusPtkp !== undefined ? { status_ptkp: d.statusPtkp || null } : {}),
+        ...(d.npwp ? { npwp: d.npwp } : {}),
         diperbarui: new Date().toISOString(),
       });
       if (error) galatDb(error, "Komponen gaji gagal disimpan.");
@@ -1222,14 +1241,24 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"bank_impor">;
       const baris = parseMutasiCsv(d.csv);
       if (!baris.length) throw new GalatApi(422, "Tidak ada baris yang terbaca. Format: tanggal,keterangan,masuk/keluar,nominal", "data_tidak_valid");
-      const [{ data: inv }, { data: vb }, { data: ada }] = await Promise.all([
-        ctx.admin.from("invoices").select("nomor, nominal, projects(klien), kontrak_klien(klien_nama)").in("status", ["terkirim", "lewat_tempo"]),
-        ctx.admin.from("vendor_bills").select("nomor, nominal, vendor").in("status", ["terbuka", "dijadwalkan"]),
+      const [{ data: inv }, { data: vb }, { data: ada }, { data: ptg }, { data: prof }] = await Promise.all([
+        ctx.admin.from("invoices").select("id, nomor, nominal, ppn, projects(klien), kontrak_klien(klien_nama, kode_faktur)").in("status", ["terkirim", "lewat_tempo"]),
+        ctx.admin.from("vendor_bills").select("id, nomor, nominal, vendor").in("status", ["terbuka", "dijadwalkan"]),
         ctx.admin.from("bank_transactions").select("tanggal, keterangan, nominal"),
+        ctx.admin.from("pajak_potong").select("invoice_id, bill_id, nilai"),
+        ctx.admin.from("profil_perusahaan").select("pajak_pph_klien").maybeSingle(),
       ]);
+      const potong = new Map((ptg ?? []).map((p) => [(p.invoice_id ?? p.bill_id) as string, Number(p.nilai)]));
+      const tarif = pphKlienSah(prof?.pajak_pph_klien) ? PPH_KLIEN[prof.pajak_pph_klien].tarif : 0;
+      /** Uang yang benar-benar diterima setelah PPh dipotong dan PPN dipungut klien. */
+      const terima = (i: Record<string, unknown>) => {
+        const pph = potong.get(i.id as string) ?? nilaiPotong(hargaInvoice(i), tarif);
+        const pungut = dipungutPembeli({ kode_faktur: (i.kontrak_klien as { kode_faktur?: string } | null)?.kode_faktur }) ? Number(i.ppn ?? 0) : 0;
+        return [Number(i.nominal) - pph, Number(i.nominal) - pungut, Number(i.nominal) - pph - pungut];
+      };
       const ref = [
-        ...(inv ?? []).map((i) => ({ nomor: i.nomor as string, pihak: (i.kontrak_klien as unknown as { klien_nama?: string } | null)?.klien_nama ?? (i.projects as unknown as { klien?: string } | null)?.klien ?? "", nominal: Number(i.nominal), arah: "masuk" as const })),
-        ...(vb ?? []).map((v) => ({ nomor: v.nomor as string, pihak: v.vendor as string, nominal: Number(v.nominal), arah: "keluar" as const })),
+        ...(inv ?? []).map((i) => ({ nomor: i.nomor as string, pihak: (i.kontrak_klien as unknown as { klien_nama?: string } | null)?.klien_nama ?? (i.projects as unknown as { klien?: string } | null)?.klien ?? "", nominal: Number(i.nominal), alternatif: terima(i), arah: "masuk" as const })),
+        ...(vb ?? []).map((v) => ({ nomor: v.nomor as string, pihak: v.vendor as string, nominal: Number(v.nominal), alternatif: [Number(v.nominal) - (potong.get(v.id as string) ?? 0)], arah: "keluar" as const })),
       ];
       const sudah = new Set((ada ?? []).map((a) => `${a.tanggal}|${a.keterangan}|${a.nominal}`));
       const baru = baris.filter((b) => !sudah.has(`${b.tanggal}|${b.keterangan}|${b.nominal}`));
@@ -1792,7 +1821,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "dana_selesai": {
       wajibPeran(ctx, ["finance", "direktur"]);
       const d = data as D<"dana_selesai">;
-      await ubahBila(ctx, "dana_operasional", d.id, "dicairkan", { status: "selesai", realisasi: d.realisasi });
+      await ubahBila(ctx, "dana_operasional", d.id, "dicairkan", { status: "selesai", realisasi: d.realisasi, selesai_at: new Date().toISOString() });
       await catatAudit(ctx, "DANA_SELESAI", "dana_operasional", d);
       return { id: d.id };
     }
@@ -1838,6 +1867,9 @@ export async function jalankanMutasi(ctx: Konteks, nama: string | undefined, pay
   }
   if (nama && Object.hasOwn(SKEMA_INVESTOR, nama)) {
     return jalankanInvestor(ctx, nama as AksiInvestor, periksa(SKEMA_INVESTOR[nama as AksiInvestor]));
+  }
+  if (nama && Object.hasOwn(SKEMA_BUKU, nama)) {
+    return jalankanBuku(ctx, nama as AksiBuku, periksa(SKEMA_BUKU[nama as AksiBuku]));
   }
   if (!nama || !Object.hasOwn(SKEMA, nama)) throw new GalatApi(400, "Tindakan tidak dikenal.", "aksi_tidak_dikenal");
   return jalankan(ctx, nama as Aksi, periksa(SKEMA[nama as Aksi]));

@@ -12,7 +12,7 @@ export async function BuktiSmk3({ ctx, tahun }: { ctx: Ctx; tahun: number }) {
   const wajib = elemen.flatMap((e) => e.butir.filter((b) => b.wajib));
   const terpenuhi = wajib.filter((b) => b.jumlah > 0).length;
   const persen = Math.round((terpenuhi / Math.max(1, wajib.length)) * 100);
-  const kini = new Date().getFullYear();
+  const kini = new Date(Date.now() + 7 * 3_600_000).getUTCFullYear();
 
   return (
     <>

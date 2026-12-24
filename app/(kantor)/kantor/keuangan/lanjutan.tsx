@@ -14,7 +14,6 @@ const rel = (v: unknown) => ((Array.isArray(v) ? v[0] : v) ?? null) as R | null;
 
 export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
   const a = await muatArusKas(ctx.sb);
-  const bulanLalu = new Date(Date.now() + 7 * 3_600_000 - 15 * 86_400_000).toISOString().slice(0, 7);
   const maks = Math.max(1, ...a.realisasi.flatMap((r) => [r.masuk, r.keluar]), ...a.proyeksi.flatMap((r) => [r.masuk, r.keluar]));
   let saldo = 0;
   return (
@@ -25,7 +24,6 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
         aksi={
           <>
             <TombolUnduh href="/api/kantor/ekspor/arus_kas" label="Arus kas" />
-            <TombolUnduh href={`/api/kantor/ekspor/jurnal?bulan=${bulanLalu}`} label="Jurnal bulan lalu" />
           </>
         }
         angka={
@@ -86,18 +84,6 @@ export async function ArusKasHalaman({ ctx }: { ctx: Ctx }) {
             })}
           </Tabel>
         </Bagian>
-
-        <Bagian judul="Ekspor jurnal umum" keterangan="Jurnal berpasangan (debit/kredit) dari tagihan, hutang vendor, mutasi bank, payroll, reimburse, dan dana site, dengan bagan akun umum yang kodenya bisa dipetakan ke software akuntansi (Accurate, Jurnal.id, Zahir, dan lain-lain).">
-          <form action="/api/kantor/ekspor/jurnal" method="get" target="_blank" className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1">
-              <span className="block text-label text-teks-2">Bulan</span>
-              <input type="month" name="bulan" defaultValue={bulanLalu} required className="h-10 rounded-lg border border-garis bg-white px-3 text-isi" />
-            </label>
-            <button type="submit" className="tombol tombol-utama !min-h-9 !px-3.5 text-label">
-              Unduh jurnal (Excel)
-            </button>
-          </form>
-        </Bagian>
       </div>
     </>
   );
@@ -127,7 +113,7 @@ export const LABEL_JAMINAN: Record<string, string> = {
 
 export async function Jaminan({ ctx }: { ctx: Ctx }) {
   const hari = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const sebulan = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const sebulan = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
   const [{ data }, { data: proyek }] = await Promise.all([
     ctx.sb.from("guarantees").select("id, jenis, nomor, penerbit, project_id, nilai, premi, mulai, sampai, file_url, status, projects(kode)").order("sampai"),
     ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode"),
@@ -242,7 +228,7 @@ export const KODE_SURAT = [
 ];
 
 export async function NomorSurat({ ctx }: { ctx: Ctx }) {
-  const tahun = Number(new Date().toISOString().slice(0, 4));
+  const tahun = Number(new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 4));
   const [{ data }, { data: proyek }] = await Promise.all([
     // batas-ok: riwayat nomor surat terbaru
     ctx.sb.from("letter_numbers").select("id, nomor, kode, tanggal, perihal, tujuan, project_id, dibuat_oleh, projects(kode)").order("created_at", { ascending: false }).limit(100),

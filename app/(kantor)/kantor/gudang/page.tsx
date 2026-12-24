@@ -23,7 +23,7 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
   if (t === "kendaraan") return <Kendaraan ctx={ctx} />;
   const tab = t === "sewa" || t === "surat" ? t : "alat";
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const sebulan = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const sebulan = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
   const kelolaSewa = punya(ctx, ["pm", "finance", "direktur"]);
 
   if (tab === "alat") {

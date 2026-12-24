@@ -381,6 +381,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                   { nama: "tarifLemburJam", label: "Upah lembur per jam", tipe: "rupiah" },
                   { nama: "uangSppdHarian", label: "Uang perjalanan dinas per hari", tipe: "rupiah" },
                   { nama: "statusPtkp", label: "Status pajak (PTKP)", tipe: "pilih", opsi: STATUS_PTKP.map((s) => ({ nilai: s, label: LABEL_PTKP(s) })), petunjuk: "Setelah diisi, PPh 21 dihitung otomatis tiap rekap." },
+                  { nama: "npwp", label: "NIK KTP atau NPWP", petunjuk: "16 angka, dipakai di bukti potong PPh 21." },
                 ]}
               />
             </Bagian>

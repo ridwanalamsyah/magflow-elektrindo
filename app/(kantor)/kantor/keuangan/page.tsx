@@ -11,6 +11,9 @@ import { saranVendor } from "@/lib/server/klien-tersimpan";
 import { AksiTagihan } from "./aksi-tagihan";
 import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
 import { ArusKasHalaman, Jaminan } from "./lanjutan";
+import { Pembukuan } from "./buku";
+import { Pajak } from "./pajak";
+import { akunSah, AKUN, OPSI_TAGIHAN_VENDOR } from "@/lib/akun";
 import { TombolUnduh } from "@/components/kantor/unduh";
 
 export const dynamic = "force-dynamic";
@@ -32,17 +35,19 @@ function pesanPenagihan(t: { nomor: string; nominal: number; jatuhTempo: string;
   return `https://wa.me/${(nomorWa([t.hp])[0] ?? "").replace(/^0/, "62")}?text=${encodeURIComponent(isi)}`;
 }
 
-export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string }> }) {
+export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string; lihat?: string; bulan?: string; akun?: string; tahun?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
   const fin = punyaGlobal(ctx, ["finance", "direktur"]);
-  const { tab: t, jenis, saring } = await searchParams;
-  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" ? t : "tagihan";
+  const { tab: t, jenis, saring, lihat, bulan, akun, tahun } = await searchParams;
+  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" || t === "buku" || t === "pajak" ? t : "tagihan";
 
   if (tab === "kontrak") return <DaftarKontrak ctx={ctx} />;
   if (tab === "arsip") return <Arsip ctx={ctx} jenis={jenis} />;
   if (tab === "profil") return <ProfilKop ctx={ctx} />;
   if (tab === "arus") return <ArusKasHalaman ctx={ctx} />;
+  if (tab === "buku") return <Pembukuan ctx={ctx} lihat={lihat} bulan={bulan} akun={akun} />;
+  if (tab === "pajak") return <Pajak ctx={ctx} lihat={lihat} bulan={bulan} tahun={tahun} />;
   if (tab === "jaminan") return <Jaminan ctx={ctx} />;
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
@@ -224,8 +229,14 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                     opsi: (proyekHutang ?? []).map((p) => ({ nilai: p.id as string, label: `${p.kode} · ${p.nama}` })),
                     petunjuk: "Kosongkan untuk biaya umum kantor",
                   },
-                  { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true },
+                  { nama: "akun", label: "Jenis biaya", tipe: "pilih", opsi: OPSI_TAGIHAN_VENDOR, petunjuk: "Kosongkan untuk biaya proyek atau operasional kantor" },
+                  { nama: "nominal", label: "Total tagihan termasuk PPN (Rp)", tipe: "rupiah", wajib: true },
+                  { nama: "ppn", label: "PPN di dalamnya (Rp)", tipe: "rupiah" },
+                  { nama: "tanggal", label: "Tanggal tagihan", tipe: "tanggal", bawaan: hariIni },
                   { nama: "jatuhTempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
+                  { nama: "nomorFaktur", label: "Nomor faktur pajak" },
+                  { nama: "tanggalFaktur", label: "Tanggal faktur pajak", tipe: "tanggal" },
+                  { nama: "npwp", label: "NPWP atau NIK vendor", petunjuk: "16 angka, dipakai untuk bukti potong" },
                 ]}
               />
             </Bagian>
@@ -314,7 +325,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
     );
   }
 
-  const { data } = await terbukaDanTerbaru(() => ctx.sb.from("bank_transactions").select("id, tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no, status").order("tanggal", { ascending: false }), (q) => q.eq("status", "perlu_cek"), 200);
+  const { data } = await terbukaDanTerbaru(() => ctx.sb.from("bank_transactions").select("id, tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no, akun, status").order("tanggal", { ascending: false }), (q) => q.eq("status", "perlu_cek"), 200);
   const rows = data ?? [];
   return (
     <>
@@ -349,7 +360,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Cocok dengan", "Status", ""]} kanan={[2]}>
+              <Tabel kepala={["Tanggal", "Keterangan", "Nominal", "Untuk", "Status", ""]} kanan={[2]}>
                 {rows.map((r) => {
                   const [l, n] = lb(BANK, r.status);
                   return (
@@ -362,7 +373,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                           {formatRupiah(Number(r.nominal))}
                         </span>
                       </Sel>
-                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : <span className="text-samar">–</span>}</Sel>
+                      <Sel>{r.referensi_no ? `${r.referensi_tipe === "biaya_bank" ? "Biaya bank" : r.referensi_no}` : akunSah(r.akun) ? AKUN[r.akun][1] : <span className="text-samar">–</span>}</Sel>
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>

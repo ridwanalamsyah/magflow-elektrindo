@@ -23,7 +23,7 @@ export default async function K3({ searchParams }: { searchParams: Promise<{ tab
   if (t === "smk3") {
     if (!punyaGlobal(ctx, ["hse", "direktur"])) return <TanpaAkses />;
     const th = Number(tahun);
-    return <BuktiSmk3 ctx={ctx} tahun={th >= 2020 && th <= 2100 ? th : new Date().getFullYear()} />;
+    return <BuktiSmk3 ctx={ctx} tahun={th >= 2020 && th <= 2100 ? th : new Date(Date.now() + 7 * 3_600_000).getUTCFullYear()} />;
   }
   const tab = t === "izin" || t === "harian" ? t : "insiden";
   const ids = proyekSaya(ctx);
@@ -260,7 +260,7 @@ async function Izin({
 }
 
 async function Harian({ ctx, sidQ, namaSite, nama }: { ctx: Ctx; sidQ: string[]; namaSite: Map<string, string>; nama: Map<string, string> }) {
-  const tujuh = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+  const tujuh = new Date(Date.now() + 7 * 3_600_000 - 7 * 86_400_000).toISOString().slice(0, 10);
   const [{ data: tbm }, { data: ftw }, { data: insp }] = await Promise.all([
     ctx.sb.from("toolbox_meetings").select("id, site_id, tanggal, topik, pemimpin_id, peserta, nomor_izin, loto_terpasang, pembumian_terpasang").in("site_id", sidQ).gte("tanggal", tujuh).order("tanggal", { ascending: false }),
     ctx.sb.from("fit_to_work_checks").select("id, employee_id, site_id, tanggal, tidur_cukup, tidak_sakit, tidak_obat_kantuk, siap_ketinggian, perlu_perhatian_hse").in("site_id", sidQ).gte("tanggal", tujuh).eq("perlu_perhatian_hse", true).order("tanggal", { ascending: false }),

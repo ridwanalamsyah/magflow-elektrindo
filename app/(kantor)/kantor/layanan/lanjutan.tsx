@@ -16,7 +16,7 @@ export async function Perawatan({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
   const kode = new Map(proyek.map((p) => [p.id, p.kode]));
   const { data } = await ctx.sb.from("maintenance_plans").select("id, project_id, judul, interval_bulan, berikut, sampai, nilai_per_kunjungan, aktif").in("project_id", pid.length ? pid : [KOSONG]).order("aktif", { ascending: false }).order("berikut");
   const hari = hariIni();
-  const minggu = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const minggu = new Date(Date.now() + 7 * 3_600_000 + 7 * 86_400_000).toISOString().slice(0, 10);
   return (
     <div className="space-y-5">
       <Bagian
@@ -84,7 +84,7 @@ export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
   const { data: uji } = await ctx.sb.from("test_records").select("id, kode_verif, judul, tanggal, lulus").in("id", tid.length ? tid : [KOSONG]);
   const ujiMap = new Map((uji ?? []).map((u) => [u.id as string, u]));
   const hari = hariIni();
-  const tigaBulan = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+  const tigaBulan = new Date(Date.now() + 7 * 3_600_000 + 90 * 86_400_000).toISOString().slice(0, 10);
   return (
     <div className="space-y-5">
       <Bagian judul="Aset terpasang dan garansi" keterangan="Peralatan yang dipasang di klien, masa garansinya, dan riwayat uji yang ditautkan lewat kode verifikasi laporan uji. Klien melihat daftar ini di Portal.">

@@ -183,7 +183,7 @@ const STATUS_KD: Record<string, readonly [string, N]> = { tersedia: ["Tersedia",
 
 export async function Kendaraan({ ctx }: { ctx: Ctx }) {
   const hari = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const duaMinggu = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const duaMinggu = new Date(Date.now() + 7 * 3_600_000 + 14 * 86_400_000).toISOString().slice(0, 10);
   const [{ data: ken }, { data: log }, { data: emp }, { data: proyek }] = await Promise.all([
     ctx.sb.from("vehicles").select("id, nopol, nama, pajak_sampai, kir_sampai, servis_km, km, dipegang_oleh, status").eq("arsip", 0).order("nopol"),
     terbukaDanTerbaru(() => ctx.sb.from("vehicle_logs").select("id, vehicle_id, employee_id, project_id, tanggal, tujuan, km_awal, km_akhir, bbm_rp").order("created_at", { ascending: false }), (q) => q.is("km_akhir", null), 100),

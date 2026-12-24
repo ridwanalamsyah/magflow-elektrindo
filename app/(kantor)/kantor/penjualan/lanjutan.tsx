@@ -35,7 +35,7 @@ export async function Tender({ ctx }: { ctx: Ctx }) {
   ]);
   const rows = (data ?? []) as R[];
   const kini = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const seminggu = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const seminggu = new Date(Date.now() + 7 * 3_600_000 + 7 * 86_400_000).toISOString().slice(0, 10);
   const aktif = rows.filter((r) => ["pantau", "daftar", "submit"].includes(r.status as string)).sort((a, b) => String(a.batas ?? "").localeCompare(String(b.batas ?? "")));
   const selesai = rows.filter((r) => !["pantau", "daftar", "submit"].includes(r.status as string));
   const tertutup = tutup ?? [];

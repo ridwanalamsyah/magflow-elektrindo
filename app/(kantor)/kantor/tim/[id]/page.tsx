@@ -35,7 +35,7 @@ export default async function DetailKaryawan({ params }: { params: Promise<{ id:
     kelolaData ? ctx.admin.from("bpjs_peserta").select("tk_program, kes").eq("employee_id", id).maybeSingle() : { data: null },
   ]);
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const batas = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
   const statusSert = (t: string | null): [string, "baik" | "peringatan" | "bahaya" | "netral"] =>
     !t ? ["Tanpa batas", "netral"] : t < hariIni ? ["Habis", "bahaya"] : t <= batas ? ["Segera habis", "peringatan"] : ["Berlaku", "baik"];
 

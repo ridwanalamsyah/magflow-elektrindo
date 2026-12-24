@@ -938,10 +938,10 @@ export async function kaitSesudahUpdate(
     const jatuhTempo = tambahHari(tanggalWibHariIni(), 14);
     await db
       .prepare(
-        `INSERT INTO vendor_bills (id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status)
-         VALUES (?, ?, ?, ?, ?, ?, 'terbuka')`,
+        `INSERT INTO vendor_bills (id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, tanggal, akun, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'biayaSubkon', 'terbuka')`,
       )
-      .bind(crypto.randomUUID(), noOpn, baru.subkon, baru.proyek_nama, baru.nominal_termin, jatuhTempo)
+      .bind(crypto.randomUUID(), noOpn, baru.subkon, baru.proyek_nama, baru.nominal_termin, jatuhTempo, tanggalWibHariIni())
       .run();
   }
 

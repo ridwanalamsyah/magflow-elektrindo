@@ -17,6 +17,9 @@ import { kirimWa as kirimPesanWa, type KonfigWa } from "./wa.ts";
  * WhatsApp diatur (lihat lib/server/wa.ts), pesan penting juga dikirim lewat WhatsApp.
  */
 
+import { geserBulan } from "../buku.ts";
+import { JENIS_LAPOR, tenggat } from "../pajak-masa.ts";
+
 type Kategori = "persetujuan" | "k3" | "tugas" | "sistem";
 interface Opsi {
   wa?: KonfigWa | null;
@@ -220,6 +223,7 @@ export async function tugasPagi(db: D1Database) {
   }
   // 6. Tagihan klien dan hutang vendor yang mendekati atau lewat jatuh tempo.
   const tagihan = await pengingatTagihan(db, tanggal);
+  await pengingatPajak(db, tanggal);
 
   // 7. Jenis gangguan baru sejak kemarin (rinciannya di panel, tab Gangguan).
   const galat = Number((await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM galat_log WHERE selesai = 0 AND pertama >= ?", new Date(Date.now() - 86_400_000).toISOString()))?.n ?? 0);
@@ -237,6 +241,25 @@ export function saatnyaDiingatkan(sisaHari: number) {
 
 const sisaHari = (jatuhTempo: string, tanggal: string) => Math.round((Date.parse(`${jatuhTempo}T00:00:00Z`) - Date.parse(`${tanggal}T00:00:00Z`)) / 86_400_000);
 const kapan = (sisa: number) => (sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`);
+
+/** Lima dan satu hari sebelum tenggat setor dan lapor pajak bulan lalu; berhenti setelah dicatat selesai. */
+async function pengingatPajak(db: D1Database, tanggal: string) {
+  const masa = geserBulan(tanggal.slice(0, 7), -1);
+  const p = await satu<{ buku_mulai: string | null; pajak_pkp: number }>(db, "SELECT buku_mulai, pajak_pkp FROM profil_perusahaan LIMIT 1");
+  // Perusahaan yang belum memakai pembukuan di panel tidak perlu diingatkan.
+  if (!p?.buku_mulai) return;
+  const catatan = await semua<{ jenis: string; setor_tanggal: string | null; lapor_tanggal: string | null }>(db, "SELECT jenis, setor_tanggal, lapor_tanggal FROM pajak_lapor WHERE masa = ?", masa);
+  const isi: string[] = [];
+  for (const j of ["pph21", "unifikasi", "ppn"] as const) {
+    if (j === "ppn" && !p.pajak_pkp) continue;
+    const c = catatan.find((x) => x.jenis === j);
+    const t = tenggat(masa, j);
+    if (c?.lapor_tanggal) continue;
+    if (!c?.setor_tanggal && [5, 1].includes(sisaHari(t.setor, tanggal))) isi.push(`setor ${JENIS_LAPOR[j]} ${kapan(sisaHari(t.setor, tanggal))}`);
+    if (t.lapor && t.lapor !== t.setor && [5, 1].includes(sisaHari(t.lapor, tanggal))) isi.push(`lapor ${JENIS_LAPOR[j]} ${kapan(sisaHari(t.lapor, tanggal))}`);
+  }
+  if (isi.length) await kabari(db, (await peran(db, ["finance", "direktur"])).map((f) => f.id), "tugas", "Tenggat pajak mendekat", isi.join("; "), `/kantor/keuangan?tab=pajak&bulan=${masa}`);
+}
 
 /** Pengingat untuk bagian keuangan. Klien tidak dihubungi otomatis; pesannya dikirim orang dari halaman Tagihan. */
 async function pengingatTagihan(db: D1Database, tanggal: string) {

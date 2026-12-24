@@ -2,6 +2,9 @@ import { hitungHariCuti, kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, punyaPeran, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
 import type { DataKelola, IsianKelola, JenisKelola } from "@/lib/kelola";
 import type { Peran } from "@/lib/peran";
+import { akunSah, bankSah, KELOMPOK_ASET, OPSI_AKUN, OPSI_BANK, OPSI_TAGIHAN_VENDOR } from "@/lib/akun";
+import { tanggalBill } from "@/lib/buku";
+import { bulanTertutup, wajibBulanTerbuka } from "@/lib/server/buku";
 
 /**
  * Satu mekanisme untuk mencatat, mengubah, dan menghapus data panel.
@@ -361,11 +364,26 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
     isian: [
       { nama: "vendor", label: "Vendor", wajib: true },
       { nama: "nomor", label: "Nomor invoice vendor", wajib: true },
-      { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true, min: 1 },
+      { nama: "nominal", label: "Total tagihan termasuk PPN (Rp)", tipe: "rupiah", wajib: true, min: 1 },
       { nama: "jatuh_tempo", label: "Jatuh tempo", tipe: "tanggal", wajib: true },
+      { nama: "tanggal", label: "Tanggal tagihan", tipe: "tanggal" },
+      { nama: "akun", label: "Jenis biaya", tipe: "pilih", opsi: OPSI_TAGIHAN_VENDOR },
+      { nama: "ppn", label: "PPN di dalamnya (Rp)", tipe: "rupiah", kosongNol: true },
+      { nama: "ppn_kredit", label: "Pajak masukan", tipe: "centang", petunjuk: "PPN bisa dikreditkan" },
+      { nama: "nomor_faktur", label: "Nomor faktur pajak" },
+      { nama: "tanggal_faktur", label: "Tanggal faktur pajak", tipe: "tanggal" },
+      { nama: "npwp", label: "NPWP atau NIK vendor", petunjuk: "16 angka, dipakai untuk bukti potong" },
     ],
     kunciUbah: selain(["terbuka", "dijadwalkan"], "Tagihan ini sudah lunas. Kembalikan dulu bila salah tandai."),
     kunciHapus: selain(["terbuka"], "tagihan sudah dijadwalkan atau lunas. Kembalikan dulu ke belum dibayar."),
+    kunciData: (ctx, r) => bulanTertutup(ctx.admin, tanggalBill(r)),
+    sebelumUbah: async (ctx, n, lama) => {
+      if (Number(n.ppn) >= Number(n.nominal)) throw new GalatApi(422, "PPN harus lebih kecil dari total tagihan.", "data_tidak_valid");
+      const { data: p } = await ctx.admin.from("pajak_potong").select("id").eq("bill_id", String(lama.id)).limit(1);
+      if (p?.length && (Number(n.nominal) !== Number(lama.nominal) || Number(n.ppn) !== Number(lama.ppn))) throw new GalatApi(409, "Pajak tagihan ini sudah dipotong. Hapus dulu catatan potongannya di Pajak.", "terkunci");
+      if (n.tanggal) await wajibBulanTerbuka(ctx.admin, n.tanggal);
+      return { ...n, tanggal: n.tanggal || lama.tanggal, ppn_kredit: n.ppn_kredit ? 1 : 0, npwp: String(n.npwp ?? "").replace(/\D/g, "") || null };
+    },
   },
   opname: {
     tabel: "subcon_opnames",
@@ -841,6 +859,8 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "klien_kode", label: "Kode klien", wajib: true, petunjuk: "2 sampai 10 huruf atau angka, dipakai di nomor invoice" },
       { nama: "klien_alamat", label: "Alamat penagihan", tipe: "panjang", wajib: true, maks: 500 },
       { nama: "klien_npwp", label: "NPWP" },
+      { nama: "kode_faktur", label: "Kode faktur pajak", tipe: "pilih", wajib: true, bawaan: "04", opsi: pilih({ "04": "04 · Umum (DPP nilai lain)", "02": "02 · Instansi pemerintah memungut PPN", "03": "03 · BUMN atau pemungut lain memungut PPN", "01": "01 · DPP penuh" }) },
+      { nama: "klien_nitku", label: "NITKU klien", petunjuk: "22 angka. Kosongkan bila kantor pusat." },
       { nama: "project_id", label: "Proyek", tipe: "pilih", sumber: "proyek" },
       { nama: "kontak_nama", label: "Nama kontak" },
       { nama: "kontak_hp", label: "HP kontak" },
@@ -912,11 +932,81 @@ export const ATURAN: Record<JenisKelola, Aturan> = {
       { nama: "arah", label: "Arah", tipe: "pilih", wajib: true, bawaan: "masuk", opsi: pilih({ masuk: "Masuk", keluar: "Keluar" }) },
       { nama: "nominal", label: "Nominal", tipe: "rupiah", wajib: true, min: 1 },
       { nama: "referensi_no", label: "Nomor tagihan terkait" },
+      { nama: "akun", label: "Untuk apa", tipe: "pilih", opsi: OPSI_BANK, lebar: "penuh", petunjuk: "Kosongkan bila nomor tagihan sudah diisi." },
       { nama: "keterangan", label: "Keterangan", wajib: true, lebar: "penuh" },
     ],
+    kunciData: (ctx, r) => bulanTertutup(ctx.admin, r.tanggal),
     kunciUbah: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan. Kembalikan dulu bila salah pasang." : null),
     kunciHapus: (r) => (status(r) === "cocok" ? "Mutasi ini sudah cocok dengan tagihan. Kembalikan dulu bila salah pasang." : null),
-    sebelumBuat: async (_c, n) => ({ ...n, status: "manual" }),
+    sebelumBuat: async (ctx, n) => ({ ...(await pasangMutasi(ctx, n)), status: "manual" }),
+    sebelumUbah: async (ctx, n, lama) => {
+      const baru = await pasangMutasi(ctx, n);
+      return { ...baru, status: baru.akun || baru.referensi_tipe ? "manual" : lama.status };
+    },
+  },
+  jurnal_manual: {
+    tabel: "jurnal_manual",
+    sebutan: "Jurnal",
+    peran: ["finance", "direktur"],
+    bisaBuat: true,
+    judul: (r) => `${r.bukti} · ${r.keterangan}`,
+    isian: [
+      { nama: "jenis", label: "Jenis", tipe: "pilih", wajib: true, bawaan: "umum", opsi: pilih({ umum: "Jurnal umum", penyesuaian: "Penyesuaian", saldo_awal: "Saldo awal" }), petunjuk: "Saldo awal dicatat sekali, pada bulan mulai pembukuan." },
+      { nama: "tanggal", label: "Tanggal", tipe: "tanggal", wajib: true, bawaan: "hari-ini" },
+      { nama: "bukti", label: "Nomor bukti", petunjuk: "Kosongkan untuk nomor otomatis" },
+      { nama: "keterangan", label: "Keterangan", wajib: true, lebar: "penuh" },
+      {
+        nama: "baris", label: "Akun", tipe: "baris", wajib: true, tambah: "Tambah akun",
+        kolom: [
+          { nama: "akun", label: "Akun", tipe: "pilih", wajib: true, opsi: OPSI_AKUN },
+          { nama: "debit", label: "Debit", tipe: "rupiah", kosongNol: true, maksAngka: 1e13 },
+          { nama: "kredit", label: "Kredit", tipe: "rupiah", kosongNol: true, maksAngka: 1e13 },
+        ],
+      },
+    ],
+    kunciData: (ctx, r) => bulanTertutup(ctx.admin, r.tanggal),
+    sebelumBuat: async (ctx, n) => ({ ...(await periksaJurnal(ctx, n)), bukti: n.jenis === "saldo_awal" ? "SALDO-AWAL" : n.bukti || (await nomor(ctx, "JU")), dibuat_oleh: ctx.pegawai.id }),
+    sebelumUbah: async (ctx, n, lama) => {
+      if ((n.jenis === "saldo_awal") !== (lama.jenis === "saldo_awal")) throw new GalatApi(422, "Saldo awal tidak bisa diganti jenisnya. Hapus lalu catat ulang.", "data_tidak_valid");
+      return { ...(await periksaJurnal(ctx, n)), bukti: n.jenis === "saldo_awal" ? "SALDO-AWAL" : n.bukti || lama.bukti };
+    },
+  },
+  aset_tetap: {
+    tabel: "aset_tetap",
+    sebutan: "Aset tetap",
+    peran: ["finance", "direktur"],
+    bisaBuat: true,
+    judul: (r) => String(r.nama),
+    isian: [
+      { nama: "nama", label: "Nama aset", wajib: true, lebar: "penuh" },
+      { nama: "kelompok", label: "Kelompok", tipe: "pilih", wajib: true, bawaan: "asetAlat", opsi: KELOMPOK_ASET },
+      { nama: "tanggal", label: "Tanggal beli", tipe: "tanggal", wajib: true },
+      { nama: "nilai", label: "Harga beli (Rp)", tipe: "rupiah", wajib: true, min: 1 },
+      { nama: "masa_bulan", label: "Masa pakai", tipe: "pilih", wajib: true, bilangan: true, bawaan: "48", opsi: pilih({ "48": "4 tahun (kelompok 1)", "96": "8 tahun (kelompok 2)", "192": "16 tahun (kelompok 3)", "240": "20 tahun (bangunan)", "0": "Tidak disusutkan (tanah)" }), petunjuk: "Mengikuti kelompok penyusutan pajak." },
+      { nama: "residu", label: "Nilai sisa (Rp)", tipe: "rupiah", kosongNol: true },
+      { nama: "dilepas", label: "Tanggal dijual atau dihapus", tipe: "tanggal" },
+      { nama: "catatan", label: "Catatan", lebar: "penuh" },
+    ],
+    sebelumBuat: async (ctx, n) => periksaAset(ctx, n, null),
+    sebelumUbah: (ctx, n, lama) => periksaAset(ctx, n, lama),
+    kunciData: async (ctx, r) => ((await adaTutup(ctx, r.tanggal)) ? KUNCI_ASET : null),
+  },
+  pajak_potong: {
+    tabel: "pajak_potong",
+    sebutan: "Potongan pajak",
+    peran: ["finance", "direktur"],
+    judul: (r) => `Potongan pajak ${r.nomor_bukti ?? ""}`.trim(),
+    isian: [
+      { nama: "tanggal", label: "Tanggal potong", tipe: "tanggal", wajib: true },
+      { nama: "nomor_bukti", label: "Nomor bukti potong" },
+      { nama: "tanggal_bukti", label: "Tanggal bukti potong", tipe: "tanggal" },
+    ],
+    // Nomor bukti dari klien sering menyusul berbulan-bulan, jadi tetap bisa diisi walau bukunya sudah ditutup.
+    sebelumUbah: async (ctx, n, lama) => {
+      if (n.tanggal !== lama.tanggal) await wajibBulanTerbuka(ctx.admin, lama.tanggal, n.tanggal);
+      return n;
+    },
+    sebelumHapus: (ctx, lama) => wajibBulanTerbuka(ctx.admin, lama.tanggal),
   },
   template_uji: {
     tabel: "test_templates",
@@ -966,6 +1056,51 @@ function susunKolomUji(baris: Baris[], lama: Baris[]) {
 
 function terpakai(pesan: string, ...pasangan: [string, string][]) {
   return pasangan.map(([tabel, kolom]) => ({ tabel, kolom, pesan }));
+}
+
+/** Nomor tagihan yang diketik dikenali sebagai pelunasan; tanpa nomor, kegunaannya dipilih. */
+async function pasangMutasi(ctx: Konteks, n: Baris): Promise<Baris> {
+  await wajibBulanTerbuka(ctx.admin, n.tanggal);
+  if (n.akun && !bankSah(n.akun)) throw new GalatApi(422, "Kegunaan tidak ada di daftar pilihan.", "data_tidak_valid");
+  const ref = n.referensi_no ? String(n.referensi_no) : null;
+  if (!ref) return { ...n, referensi_tipe: null };
+  const { data } = await ctx.admin.from(n.arah === "masuk" ? "invoices" : "vendor_bills").select("nomor").eq("nomor", ref).limit(1);
+  if (!data?.length) return { ...n, referensi_tipe: null };
+  return { ...n, akun: null, referensi_tipe: n.arah === "masuk" ? "invoice" : "vendor_bill" };
+}
+
+async function periksaJurnal(ctx: Konteks, n: Baris): Promise<Baris> {
+  const baris = (n.baris as Baris[]).filter((b) => Number(b.debit) || Number(b.kredit));
+  if (baris.some((b) => !akunSah(b.akun))) throw new GalatApi(422, "Ada akun yang tidak dikenal.", "data_tidak_valid");
+  if (baris.some((b) => Number(b.debit) && Number(b.kredit))) throw new GalatApi(422, "Satu baris hanya diisi debit atau kredit.", "data_tidak_valid");
+  const { data: p } = await ctx.admin.from("profil_perusahaan").select("buku_mulai").maybeSingle();
+  const mulai = (p?.buku_mulai as string | null) ?? null;
+  if (!mulai) throw new GalatApi(409, "Atur dulu bulan mulai pembukuan.", "status_tidak_valid");
+  if (n.jenis === "saldo_awal") {
+    if (!baris.length) throw new GalatApi(422, "Isi minimal satu akun.", "data_tidak_valid");
+    await wajibBulanTerbuka(ctx.admin, mulai);
+    return { ...n, baris, tanggal: mulai };
+  }
+  if (baris.length < 2) throw new GalatApi(422, "Jurnal butuh minimal dua akun.", "data_tidak_valid");
+  const beda = baris.reduce((s, b) => s + Number(b.debit) - Number(b.kredit), 0);
+  if (beda) throw new GalatApi(422, `Debit dan kredit belum sama. Selisihnya Rp${Math.abs(beda).toLocaleString("id-ID")}.`, "data_tidak_valid");
+  if (String(n.tanggal) < mulai) throw new GalatApi(422, "Tanggal jurnal sebelum pembukuan dimulai.", "data_tidak_valid");
+  await wajibBulanTerbuka(ctx.admin, n.tanggal);
+  return { ...n, baris };
+}
+
+const KUNCI_ASET = "Penyusutan aset ini sudah masuk bulan yang ditutup. Untuk aset yang dijual atau dihapus, tekan Dilepas.";
+/** Aset ikut dalam bulan tertutup sejak bulan belinya. */
+async function adaTutup(ctx: Konteks, tanggal: unknown) {
+  const { data } = await ctx.admin.from("buku_tutup").select("bulan").gte("bulan", String(tanggal).slice(0, 7)).limit(1);
+  return Boolean(data?.length);
+}
+async function periksaAset(ctx: Konteks, n: Baris, lama: Baris | null): Promise<Baris> {
+  if (Number(n.residu) >= Number(n.nilai)) throw new GalatApi(422, "Nilai sisa harus lebih kecil dari harga beli.", "data_tidak_valid");
+  if (n.dilepas && String(n.dilepas) < String(n.tanggal)) throw new GalatApi(422, "Tanggal dijual sebelum tanggal beli.", "data_tidak_valid");
+  if (n.dilepas !== lama?.dilepas) await wajibBulanTerbuka(ctx.admin, n.dilepas, lama?.dilepas);
+  if (await adaTutup(ctx, n.tanggal)) throw new GalatApi(409, KUNCI_ASET, "terkunci");
+  return n;
 }
 
 const adaTagihan = async (ctx: Konteks, kontrakId: unknown) => {
@@ -1349,7 +1484,7 @@ const MUNDUR: Partial<Record<JenisKelola, Mundur>> = {
       disetujui: ke("menunggu", "Batalkan persetujuan", belumDiputus),
       ditolak: ke("menunggu", "Batalkan penolakan", belumDiputus),
       dicairkan: ke("disetujui", "Batalkan pencairan", { dicairkan_at: null }),
-      selesai: ke("dicairkan", "Buka lagi realisasi", { realisasi: null }),
+      selesai: ke("dicairkan", "Buka lagi realisasi", { realisasi: null, selesai_at: null }),
     },
   },
   kasbon: {
@@ -1374,7 +1509,11 @@ const MUNDUR: Partial<Record<JenisKelola, Mundur>> = {
       gagal: (r) => ({ ke: r.saksi_jadwal ? "menunggu_saksi" : "belum", label: "Batalkan penilaian" }),
     },
   },
-  mutasi_bank: { peran: ["finance", "direktur"], tahap: { cocok: ke("perlu_cek", "Lepas pasangan", { referensi_tipe: null, referensi_no: null }), manual: ke("perlu_cek", "Kembalikan ke perlu dicek") } },
+  mutasi_bank: {
+    peran: ["finance", "direktur"],
+    tahap: { cocok: ke("perlu_cek", "Lepas pasangan", { referensi_tipe: null, referensi_no: null }), manual: ke("perlu_cek", "Kembalikan ke perlu dicek", { akun: null }) },
+    sebelum: (ctx, r) => wajibBulanTerbuka(ctx.admin, r.tanggal),
+  },
   pelatihan: { peran: ["hr", "hse", "direktur"], tahap: { selesai: ke("direncanakan", "Kembalikan ke rencana"), batal: ke("direncanakan", "Buka lagi") } },
   pelamar: { peran: ["hr", "direktur"], tahap: { diterima: ke("seleksi", "Kembalikan ke seleksi"), ditolak: ke("seleksi", "Kembalikan ke seleksi") } },
 };

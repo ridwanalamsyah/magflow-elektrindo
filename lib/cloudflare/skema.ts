@@ -387,6 +387,12 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     timestamptz: ["diperbarui"],
     audit: true,
   },
+  jurnal_manual: { pk: "id", autoUuid: true, jsons: ["baris"], timestamptz: ["created_at"], audit: true },
+  buku_tutup: { pk: "bulan", autoUuid: false, jsons: ["isi"], timestamptz: ["ditutup_at"] },
+  aset_tetap: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  pajak_potong: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  pajak_lapor: { pk: "id", autoUuid: true, timestamptz: ["diperbarui"], audit: true },
+  pajak_tahunan: { pk: "tahun", autoUuid: false, timestamptz: ["diperbarui"], audit: true },
   bpjs_peserta: { pk: "employee_id", autoUuid: false, booleans: ["kes"], timestamptz: ["diperbarui"], audit: true },
   payroll_lines: {
     pk: "id",
@@ -423,7 +429,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     pk: "id",
     autoUuid: true,
     jsons: ["rincian"],
-    timestamptz: ["diputus_at", "dicairkan_at", "created_at"],
+    timestamptz: ["diputus_at", "dicairkan_at", "selesai_at", "created_at"],
     audit: true,
   },
   // --- 0002 fitur lanjutan ---

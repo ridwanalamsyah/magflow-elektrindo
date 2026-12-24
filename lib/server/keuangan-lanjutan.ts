@@ -1,6 +1,6 @@
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
 
-/** Arus kas (realisasi dari mutasi bank + proyeksi dari piutang/hutang/payroll) dan jurnal umum. */
+/** Arus kas: realisasi dari mutasi bank dan proyeksi dari piutang, hutang, serta payroll. */
 
 type R = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0) || 0;
@@ -86,101 +86,4 @@ export async function muatArusKas(db: KlienCloudflare): Promise<ArusKas> {
     hutangTerbuka: ((vb ?? []) as R[]).reduce((s, x) => s + n(x.nominal), 0),
     payrollRata,
   };
-}
-
-// ------------------------------------------------------------------ jurnal umum
-
-/**
- * Bagan akun umum; kolom kode bisa dipetakan ulang ke software akuntansi yang dipakai.
- * Pembayaran yang dicatat di luar mutasi bank (gaji, reimburse, dana site) dikreditkan ke akun kliring;
- * mutasi bank keluar yang tidak berreferensi mendebit kliring, sehingga kas tidak tercatat dua kali.
- */
-export const AKUN = {
-  bank: ["1-1100", "Kas & bank"],
-  piutang: ["1-1300", "Piutang usaha"],
-  uangMuka: ["1-1500", "Uang muka operasional site"],
-  piutangKaryawan: ["1-1600", "Piutang karyawan (kasbon)"],
-  kliring: ["1-1900", "Kliring pembayaran (dicocokkan dengan mutasi bank)"],
-  hutang: ["2-1100", "Hutang usaha"],
-  ppnKeluaran: ["2-1300", "PPN keluaran"],
-  hutangPph21: ["2-1410", "Hutang PPh 21"],
-  hutangBpjs: ["2-1420", "Hutang BPJS"],
-  hutangLain: ["2-1900", "Hutang lain-lain"],
-  pendapatan: ["4-1000", "Pendapatan proyek"],
-  biayaProyek: ["5-1000", "Biaya langsung proyek"],
-  bebanGaji: ["6-1000", "Beban gaji & upah"],
-  bebanBpjs: ["6-1100", "Beban BPJS bagian perusahaan"],
-  bebanOps: ["6-2000", "Beban operasional"],
-  biayaBank: ["6-9000", "Biaya administrasi bank"],
-  lain: ["9-9999", "Belum dipetakan"],
-} as const;
-type Akun = keyof typeof AKUN;
-
-export interface BarisJurnal {
-  tanggal: string;
-  bukti: string;
-  akun: Akun;
-  keterangan: string;
-  debit: number;
-  kredit: number;
-}
-
-export async function muatJurnal(db: KlienCloudflare, bulan: string): Promise<BarisJurnal[]> {
-  const [y, m] = bulan.split("-").map(Number);
-  const a = `${bulan}-01`;
-  const b = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const [{ data: inv }, { data: vb }, { data: bank }, { data: per }, { data: rb }, { data: dana }] = await Promise.all([
-    db.from("invoices").select("nomor, tanggal, created_at, keterangan, nominal, dpp, ppn, status").neq("status", "draf"),
-    db.from("vendor_bills").select("nomor, vendor, proyek_nama, nominal, created_at").gte("created_at", a).lt("created_at", b),
-    db.from("bank_transactions").select("tanggal, keterangan, arah, nominal, referensi_tipe, referensi_no").gte("tanggal", a).lt("tanggal", b),
-    db.from("payroll_periods").select("bulan, status, payroll_lines(gaji_pokok, tunjangan, uang_makan, transport, lembur, sppd, bonus, potongan_bpjs, bpjs_jht_p, bpjs_jp_p, bpjs_kes_p, bpjs_jkk_p, bpjs_jkm_p, pph21, potongan_lain, potongan_kasbon, bersih)").eq("bulan", a),
-    db.from("reimbursements").select("tanggal, keterangan, nominal").eq("status", "disetujui").gte("tanggal", a).lt("tanggal", b),
-    db.from("dana_operasional").select("tanggal, keperluan, nominal, status").in("status", ["dicairkan", "selesai"]).gte("tanggal", a).lt("tanggal", b),
-  ]);
-  const j: BarisJurnal[] = [];
-  const dua = (tanggal: string, bukti: string, ket: string, dr: Akun, cr: Akun, nilai: number) => {
-    if (!nilai) return;
-    j.push({ tanggal, bukti, akun: dr, keterangan: ket, debit: nilai, kredit: 0 }, { tanggal, bukti, akun: cr, keterangan: ket, debit: 0, kredit: nilai });
-  };
-
-  for (const i of (inv ?? []) as R[]) {
-    const t = String(i.tanggal ?? i.created_at ?? "").slice(0, 10);
-    if (t < a || t >= b) continue;
-    const total = n(i.nominal);
-    const ppn = n(i.ppn);
-    const dpp = i.dpp != null ? n(i.dpp) : total - ppn;
-    const ket = `Tagihan ${i.keterangan}`;
-    j.push({ tanggal: t, bukti: String(i.nomor), akun: "piutang", keterangan: ket, debit: total, kredit: 0 });
-    j.push({ tanggal: t, bukti: String(i.nomor), akun: "pendapatan", keterangan: ket, debit: 0, kredit: dpp });
-    if (ppn) j.push({ tanggal: t, bukti: String(i.nomor), akun: "ppnKeluaran", keterangan: ket, debit: 0, kredit: ppn });
-    if (total !== dpp + ppn) j.push({ tanggal: t, bukti: String(i.nomor), akun: "lain", keterangan: `${ket} (selisih pembulatan)`, debit: 0, kredit: total - dpp - ppn });
-  }
-  for (const v of (vb ?? []) as R[]) dua(String(v.created_at).slice(0, 10), String(v.nomor), `Tagihan ${v.vendor} · ${v.proyek_nama}`, "biayaProyek", "hutang", n(v.nominal));
-  for (const t of (bank ?? []) as R[]) {
-    const tg = String(t.tanggal);
-    const bukti = String(t.referensi_no ?? "MUTASI");
-    const ket = String(t.keterangan);
-    if (t.arah === "masuk") dua(tg, bukti, ket, "bank", t.referensi_tipe === "invoice" ? "piutang" : "lain", n(t.nominal));
-    else dua(tg, bukti, ket, t.referensi_tipe === "vendor_bill" ? "hutang" : t.referensi_tipe === "biaya_bank" ? "biayaBank" : "kliring", "bank", n(t.nominal));
-  }
-  for (const p of (per ?? []) as R[]) {
-    const ls = (p.payroll_lines ?? []) as R[];
-    const jum = (k: string) => ls.reduce((s, l) => s + n(l[k]), 0);
-    const bruto = ["gaji_pokok", "tunjangan", "uang_makan", "transport", "lembur", "sppd", "bonus"].reduce((s, k) => s + jum(k), 0);
-    const t = new Date(Date.UTC(y, m - 1, 25)).toISOString().slice(0, 10);
-    const bukti = `PAYROLL-${bulan}`;
-    if (!bruto) continue;
-    j.push({ tanggal: t, bukti, akun: "bebanGaji", keterangan: `Payroll ${bulan}`, debit: bruto, kredit: 0 });
-    j.push({ tanggal: t, bukti, akun: "kliring", keterangan: `Gaji bersih ${bulan}`, debit: 0, kredit: jum("bersih") });
-    j.push({ tanggal: t, bukti, akun: "hutangPph21", keterangan: `PPh 21 ${bulan}`, debit: 0, kredit: jum("pph21") });
-    j.push({ tanggal: t, bukti, akun: "hutangBpjs", keterangan: `BPJS ${bulan}`, debit: 0, kredit: jum("potongan_bpjs") });
-    j.push({ tanggal: t, bukti, akun: "piutangKaryawan", keterangan: `Potongan kasbon ${bulan}`, debit: 0, kredit: jum("potongan_kasbon") });
-    dua(t, bukti, `Iuran BPJS perusahaan ${bulan}`, "bebanBpjs", "hutangBpjs", ["bpjs_jht_p", "bpjs_jp_p", "bpjs_kes_p", "bpjs_jkk_p", "bpjs_jkm_p"].reduce((s, k) => s + jum(k), 0));
-    const sisa = bruto - jum("bersih") - jum("pph21") - jum("potongan_bpjs") - jum("potongan_kasbon");
-    j.push({ tanggal: t, bukti, akun: "hutangLain", keterangan: `Potongan lain ${bulan}`, debit: sisa < 0 ? -sisa : 0, kredit: sisa > 0 ? sisa : 0 });
-  }
-  for (const r of (rb ?? []) as R[]) dua(String(r.tanggal), "REIMBURSE", String(r.keterangan), "bebanOps", "kliring", n(r.nominal));
-  for (const d of (dana ?? []) as R[]) dua(String(d.tanggal), "DANA-SITE", String(d.keperluan), "uangMuka", "kliring", n(d.nominal));
-
-  return j.filter((x) => x.debit || x.kredit).sort((p, q) => p.tanggal.localeCompare(q.tanggal) || p.bukti.localeCompare(q.bukti));
 }

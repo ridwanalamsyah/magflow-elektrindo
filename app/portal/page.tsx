@@ -617,7 +617,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           <Bagian id="aset" kel="bantuan" ikon="layanan" judul="Aset terpasang & garansi" keterangan="Peralatan yang kami pasang, masa garansi, dan riwayat pengujiannya.">
             <ul className="divide-y divide-garis">
               {d.aset.map((a) => {
-                const habis = a.garansiSampai ? a.garansiSampai < new Date().toISOString().slice(0, 10) : false;
+                const habis = a.garansiSampai ? a.garansiSampai < new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) : false;
                 return (
                   <li key={a.id} className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-3">
                     <div className="min-w-0">

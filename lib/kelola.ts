@@ -8,7 +8,8 @@ export type JenisKelola =
   | "alat" | "sewa" | "surat_jalan" | "permintaan" | "vendor_penawaran" | "kendaraan"
   | "pengajuan" | "kasbon" | "karyawan" | "pelatihan" | "kinerja" | "pengumuman" | "lowongan" | "pelamar"
   | "proyek" | "site" | "timesheet" | "survei"
-  | "tiket" | "perawatan" | "aset" | "plts" | "template_uji";
+  | "tiket" | "perawatan" | "aset" | "plts" | "template_uji"
+  | "jurnal_manual" | "aset_tetap" | "pajak_potong";
 
 export interface IsianKelola {
   /** Nama kolom di database. */

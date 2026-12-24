@@ -17,7 +17,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
   const { tab: t } = await searchParams;
   const tab = t === "sertifikat" || t === "template" || t === "surat" ? t : "perusahaan";
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const duaBulan = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+  const duaBulan = new Date(Date.now() + 7 * 3_600_000 + 60 * 86_400_000).toISOString().slice(0, 10);
   const kelolaDok = punya(ctx, ["hse", "finance", "hr", "direktur"]);
   const status = (s: string | null) =>
     !s ? (["Tanpa masa berlaku", "netral"] as const) : s < hariIni ? (["Habis", "bahaya"] as const) : s <= duaBulan ? (["Segera habis", "peringatan"] as const) : (["Berlaku", "baik"] as const);

@@ -38,7 +38,7 @@ export async function muatTagihan(admin: KlienCloudflare, invoiceId: string): Pr
       item: (item ?? []).map((i) => angka(i, ["qty", "harga_satuan"])) as unknown as Item[],
       termin: {
         nomor: inv.nomor as string,
-        tanggal: (inv.tanggal as string) ?? new Date().toISOString().slice(0, 10),
+        tanggal: (inv.tanggal as string) ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10),
         progres_ke: Number(inv.progres_ke),
         persen: Number(inv.persen),
         nilai_progres: Number(inv.nilai_progres),

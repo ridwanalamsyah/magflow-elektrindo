@@ -2,7 +2,11 @@ import { GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
-import { AKUN, muatArusKas, muatJurnal } from "@/lib/server/keuangan-lanjutan";
+import { muatArusKas } from "@/lib/server/keuangan-lanjutan";
+import { AKUN, DAFTAR_AKUN, labelAkun } from "@/lib/akun";
+import { akhirBulan, akumulasi, bukuBesar, dipungutPembeli, labaRugi, neraca, neracaSaldo, tanggalBill, tanggalInvoice, type BarisLaporan } from "@/lib/buku";
+import { hargaInvoice, JENIS_LAPOR, OBJEK } from "@/lib/pajak-masa";
+import { muatBuku, muatJurnal, muatPajakMasa, muatPajakTahunan } from "@/lib/server/buku";
 import { muatRekapAbsen } from "@/lib/server/rekap-absen";
 import type { Kolom, Lembar, Sel } from "@/lib/server/xlsx";
 import { muatBuktiSmk3 } from "@/lib/server/smk3";
@@ -121,7 +125,7 @@ const L_LAPORAN: Record<string, string> = { dikirim: "Menunggu diperiksa", diter
 const statusBerlaku = (t: unknown) => {
   if (!t) return "Tanpa batas";
   const s = String(t);
-  const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const batas = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
   return s < hariIni() ? "Habis" : s <= batas ? "Segera habis" : "Berlaku";
 };
 
@@ -641,8 +645,106 @@ export const EKSPOR: Record<string, DefEkspor> = {
             [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "No bukti", lebar: 20 }, { judul: "Kode akun", lebar: 10 }, { judul: "Nama akun", lebar: 30 }, { judul: "Keterangan", lebar: 50 }, { judul: "Debit", tipe: "rupiah", total: true }, { judul: "Kredit", tipe: "rupiah", total: true }],
             j.map((x) => [x.tanggal, x.bukti, AKUN[x.akun][0], AKUN[x.akun][1], x.keterangan, x.debit || null, x.kredit || null]),
           ),
-          lembar("Bagan akun", [{ judul: "Kode", lebar: 10 }, { judul: "Nama akun", lebar: 50 }], Object.values(AKUN).map(([kode, nama]) => [kode, nama]), "Petakan kode ini ke bagan akun software akuntansi Anda sebelum impor."),
+          lembar("Bagan akun", [{ judul: "Kode", lebar: 10 }, { judul: "Nama akun", lebar: 50 }], DAFTAR_AKUN.map((x) => [AKUN[x][0], AKUN[x][1]]), "Petakan kode ini ke bagan akun software akuntansi Anda sebelum impor."),
         ],
+      };
+    },
+  },
+
+  buku: {
+    peran: ["finance", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const bulan = bacaBulan(q, true)!;
+      const b = await muatBuku(ctx.admin, bulan);
+      if (!b.atur.mulai) throw new GalatApi(409, "Atur dulu bulan mulai pembukuan.", "status_tidak_valid");
+      const a = `${bulan}-01`;
+      const z = akhirBulan(bulan);
+      const awalTahun = b.atur.mulai > `${bulan.slice(0, 4)}-01-01` ? b.atur.mulai : `${bulan.slice(0, 4)}-01-01`;
+      const kini = labaRugi(b.jurnal, a, z);
+      const th = labaRugi(b.jurnal, awalTahun, z);
+      const nr = neraca(b.jurnal, z);
+      const gabung = (x: BarisLaporan[], y: BarisLaporan[]) => DAFTAR_AKUN.filter((k) => [...x, ...y].some((v) => v.akun === k)).map((k): Sel[] => [labelAkun(k), x.find((v) => v.akun === k)?.nilai ?? 0, y.find((v) => v.akun === k)?.nilai ?? 0]);
+      const jml = (x: BarisLaporan[]) => x.reduce((s, v) => s + v.nilai, 0);
+      const seksi = (nama: string, k: "pendapatan" | "langsung" | "usaha" | "pendapatanLain" | "bebanLain" | "pajak"): Sel[][] => (kini[k].length || th[k].length ? [[nama.toUpperCase(), null, null], ...gabung(kini[k], th[k]), [`Jumlah ${nama.toLowerCase()}`, jml(kini[k]), jml(th[k])]] : []);
+      const uang = (judul: string): Kolom => ({ judul, tipe: "rupiah", lebar: 20 });
+      const ns = neracaSaldo(b.jurnal, a, z);
+      const per = b.jurnal.filter((x) => x.tanggal >= a && x.tanggal <= z);
+      return {
+        judul: `Laporan keuangan ${namaBulan(bulan)}`,
+        keterangan: `${b.tertutup.includes(bulan) ? "Bulan sudah ditutup" : "Bulan belum ditutup, angka masih bisa berubah"}. Belum diaudit.`,
+        berkas: `Laporan-keuangan-${bulan}`,
+        lembar: [
+          lembar("Laba rugi", [{ judul: "Akun", lebar: 46 }, uang("Bulan ini"), uang("Sejak awal tahun")], [
+            ...seksi("Pendapatan", "pendapatan"), ...seksi("Biaya langsung", "langsung"), ["LABA KOTOR", kini.kotor, th.kotor],
+            ...seksi("Beban usaha", "usaha"), ["LABA USAHA", kini.usahaBersih, th.usahaBersih],
+            ...seksi("Pendapatan lain", "pendapatanLain"), ...seksi("Beban lain", "bebanLain"), ["LABA SEBELUM PAJAK", kini.sebelumPajak, th.sebelumPajak],
+            ...seksi("Pajak penghasilan", "pajak"), ["LABA BERSIH", kini.bersih, th.bersih],
+          ]),
+          lembar("Neraca", [{ judul: "Akun", lebar: 46 }, uang(`Per ${new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" }).format(new Date(z))}`)], [
+            ["ASET LANCAR", null], ...nr.lancar.map((x): Sel[] => [labelAkun(x.akun), x.nilai]), ["ASET TETAP", null], ...nr.tetap.map((x): Sel[] => [labelAkun(x.akun), x.nilai]), ["TOTAL ASET", nr.totalAset],
+            ["KEWAJIBAN", null], ...nr.kewajiban.map((x): Sel[] => [labelAkun(x.akun), x.nilai]), ["Jumlah kewajiban", nr.totalKewajiban],
+            ["MODAL", null], ...nr.modal.map((x): Sel[] => [labelAkun(x.akun), x.nilai]), ["Laba tahun berjalan", nr.berjalan], ["Jumlah modal", nr.totalModal], ["TOTAL KEWAJIBAN DAN MODAL", nr.totalKewajiban + nr.totalModal],
+          ]),
+          lembar("Neraca saldo", [{ judul: "Kode", lebar: 10 }, { judul: "Akun", lebar: 38 }, uang("Saldo awal"), { ...uang("Debit"), total: true }, { ...uang("Kredit"), total: true }, uang("Saldo akhir")], ns.map((x) => [AKUN[x.akun][0], AKUN[x.akun][1], x.awal, x.debit, x.kredit, x.akhir]), "Saldo positif berarti debit, negatif berarti kredit."),
+          lembar("Buku besar", [{ judul: "Akun", lebar: 36 }, { judul: "Tanggal", tipe: "tanggal" }, { judul: "No bukti", lebar: 20 }, { judul: "Keterangan", lebar: 50 }, uang("Debit"), uang("Kredit"), uang("Saldo")], ns.flatMap((x): Sel[][] => {
+            const bb = bukuBesar(b.jurnal, x.akun, a, z);
+            return [[labelAkun(x.akun), a, "", "Saldo awal", null, null, bb.awal], ...bb.baris.map((r): Sel[] => [labelAkun(x.akun), r.tanggal, r.bukti, r.keterangan, r.debit || null, r.kredit || null, r.saldo])];
+          })),
+          lembar("Jurnal", [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "No bukti", lebar: 20 }, { judul: "Kode", lebar: 10 }, { judul: "Akun", lebar: 34 }, { judul: "Keterangan", lebar: 50 }, { ...uang("Debit"), total: true }, { ...uang("Kredit"), total: true }], per.map((x) => [x.tanggal, x.bukti, AKUN[x.akun][0], AKUN[x.akun][1], x.keterangan, x.debit || null, x.kredit || null])),
+          lembar("Aset tetap", [{ judul: "Aset", lebar: 34 }, { judul: "Kelompok", lebar: 26 }, { judul: "Tanggal beli", tipe: "tanggal" }, uang("Harga beli"), { judul: "Masa (bulan)", tipe: "angka" }, uang("Akumulasi penyusutan"), uang("Nilai buku"), { judul: "Dilepas", tipe: "tanggal" }], b.data.aset.filter((x) => String(x.tanggal) <= z).map((x) => {
+            const ak = akumulasi(x, x.dilepas && String(x.dilepas) <= z ? String(x.dilepas).slice(0, 7) : bulan);
+            return [x.nama as string, AKUN[x.kelompok as keyof typeof AKUN][1], x.tanggal as string, Number(x.nilai), Number(x.masa_bulan), ak, x.dilepas && String(x.dilepas) <= z ? 0 : Number(x.nilai) - ak, (x.dilepas as string) ?? ""];
+          })),
+        ],
+      };
+    },
+  },
+
+  pajak: {
+    peran: ["finance", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const masa = bacaBulan(q, true)!;
+      const b = await muatBuku(ctx.admin, masa);
+      const p = await muatPajakMasa(ctx.admin, b, masa);
+      const objek = new Map<string, string>(OBJEK.map((o) => [o[0], o[1]]));
+      const uang = (judul: string, total = true): Kolom => ({ judul, tipe: "rupiah", lebar: 18, total });
+      return {
+        judul: `Rekap pajak masa ${namaBulan(masa)}`,
+        keterangan: "Disusun dari data panel. Periksa dengan konsultan pajak sebelum dilaporkan.",
+        berkas: `Rekap-pajak-${masa}`,
+        lembar: [
+          lembar("Ringkasan", [{ judul: "Pajak", lebar: 46 }, uang("Nilai", false)], [
+            ["PPN keluaran", p.ppn.keluaran], ["PPN dipungut pembeli", -p.ppn.dipungut], ["PPN masukan", -p.ppn.masukan], ["Lebih bayar bulan sebelumnya", -p.ppn.kompensasi], ["PPN harus disetor", p.ppn.bayar], ["PPN lebih bayar ke bulan berikutnya", p.ppn.lebih],
+            [`Setor ${JENIS_LAPOR.pph21}`, p.pph21.total], [`Setor ${JENIS_LAPOR.unifikasi}`, p.memotong.reduce((s, x) => s + Number(x.nilai), 0)], [`Setor ${JENIS_LAPOR.pph25}`, p.pph25],
+          ]),
+          lembar("PPN keluaran", [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Invoice", lebar: 26 }, { judul: "Klien", lebar: 30 }, { judul: "NPWP", lebar: 20 }, { judul: "Kode" }, { judul: "Nomor faktur", lebar: 22 }, uang("Harga"), uang("DPP"), uang("PPN"), { judul: "Dipungut pembeli" }], p.keluaran.map((i) => [tanggalInvoice(i), i.nomor as string, i.klien as string, (i.npwp as string) ?? "", i.kode_faktur as string, (i.nomor_faktur as string) ?? "", hargaInvoice(i), i.dpp == null ? hargaInvoice(i) : Number(i.dpp), Number(i.ppn), dipungutPembeli(i) ? "Ya" : ""])),
+          lembar("PPN masukan", [{ judul: "Tanggal faktur", tipe: "tanggal" }, { judul: "Nomor faktur", lebar: 22 }, { judul: "Vendor", lebar: 30 }, { judul: "NPWP", lebar: 20 }, { judul: "Tagihan", lebar: 24 }, uang("Harga"), uang("PPN"), { judul: "Dikreditkan" }], p.masukan.map((v) => [(v.tanggal_faktur as string) ?? tanggalBill(v), (v.nomor_faktur as string) ?? "", v.vendor as string, (v.npwp as string) ?? "", v.nomor as string, hargaInvoice(v), Number(v.ppn), Number(v.ppn_kredit) ? "Ya" : "Tidak"])),
+          lembar("PPh 21", [{ judul: "Nama", lebar: 28 }, { judul: "NIK atau NPWP", lebar: 20 }, { judul: "PTKP" }, { judul: "Jabatan", lebar: 22 }, uang("Penghasilan bruto"), { judul: "Tarif (%)", tipe: "desimal" }, uang("PPh 21"), { judul: "Upah harian" }], p.pph21.orang.map((o) => [o.nama, (o.npwp as string) ?? "", o.ptkp ?? "", o.jabatan ?? "", o.bruto, o.tarif, o.pajak, o.harian ? "Ya" : ""])),
+          lembar("Dipotong dari vendor", [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Vendor", lebar: 30 }, { judul: "NPWP", lebar: 20 }, { judul: "Tagihan", lebar: 24 }, { judul: "Kode objek" }, { judul: "Objek pajak", lebar: 40 }, uang("Dasar"), { judul: "Tarif (%)", tipe: "desimal" }, uang("PPh"), { judul: "Nomor bukti", lebar: 20 }], p.memotong.map((x) => [x.tanggal as string, x.lawan as string, (x.npwp as string) ?? "", x.dokumen as string, (x.kode_objek as string) ?? "", objek.get(String(x.kode_objek)) ?? "", Number(x.dpp), Number(x.tarif), Number(x.nilai), (x.nomor_bukti as string) ?? ""])),
+          lembar("Dipotong klien", [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Klien", lebar: 30 }, { judul: "Invoice", lebar: 26 }, { judul: "Jenis" }, uang("Dasar"), { judul: "Tarif (%)", tipe: "desimal" }, uang("PPh"), { judul: "Nomor bukti potong", lebar: 24 }], p.dipotong.map((x) => [x.tanggal as string, x.lawan as string, x.dokumen as string, x.jenis === "pph23" ? "PPh 23" : "PPh final", Number(x.dpp), Number(x.tarif), Number(x.nilai), (x.nomor_bukti as string) ?? "Belum diterima"])),
+        ],
+      };
+    },
+  },
+
+  pajak_tahunan: {
+    peran: ["finance", "direktur"],
+    global: true,
+    async muat(ctx, q) {
+      const tahun = q.get("tahun") ?? "";
+      if (!/^20\d{2}$/.test(tahun)) throw new GalatApi(400, "Pilih tahun.", "data_tidak_valid");
+      const { masukan: m, hasil: h, catatan } = await muatPajakTahunan(ctx.admin, await muatBuku(ctx.admin, `${tahun}-12`), tahun);
+      return {
+        judul: `Kertas kerja PPh badan ${tahun}`,
+        keterangan: "Perkiraan dari pembukuan panel. Wajib diperiksa konsultan pajak sebelum dilaporkan.",
+        berkas: `PPh-badan-${tahun}`,
+        lembar: [lembar("PPh badan", [{ judul: "Uraian", lebar: 60 }, { judul: "Nilai", tipe: "rupiah", lebar: 22 }], [
+          ["Laba sebelum pajak menurut pembukuan", m.labaSebelumPajak], ["Laba dari pekerjaan yang sudah kena PPh final", -h.labaFinal], ["Denda dan sanksi pajak", m.dendaPajak], ["Koreksi fiskal positif", m.koreksiPositif], ["Koreksi fiskal negatif", -m.koreksiNegatif],
+          ["Laba fiskal", h.fiskal], ["Kompensasi rugi tahun sebelumnya", -m.kompensasiRugi], ["Penghasilan kena pajak", h.pkp], ["Bagian dengan tarif 11% (Pasal 31E)", h.fasilitas], ["Bagian dengan tarif 22%", h.pkp - h.fasilitas],
+          ["PPh badan terutang", h.pajak], ["PPh 23 dipotong klien", -m.kreditPph23], ["PPh 25 sudah disetor", -m.kreditPph25], [h.kurang < 0 ? "Lebih bayar" : "Kurang bayar", Math.abs(h.kurang)], ["Perkiraan angsuran PPh 25 per bulan tahun berikutnya", h.angsuran25],
+        ], catatan ?? undefined)],
       };
     },
   },
@@ -717,7 +819,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     peran: ["hse", "direktur"],
     global: true,
     async muat(ctx, q) {
-      const tahun = Number(q.get("tahun")) || new Date().getFullYear();
+      const tahun = Number(q.get("tahun")) || new Date(Date.now() + 7 * 3_600_000).getUTCFullYear();
       const elemen = await muatBuktiSmk3(ctx.admin, tahun);
       return {
         judul: `Peta bukti SMK3 ${tahun}`,

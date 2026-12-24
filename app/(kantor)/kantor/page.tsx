@@ -156,7 +156,7 @@ export default async function HariIni() {
   const hariIni = zona.format(new Date());
   const hari7 = Array.from({ length: 7 }, (_, i) => zona.format(new Date(Date.now() - (6 - i) * 86_400_000)));
   const lihatUang = punyaGlobal(ctx, ["finance", "direktur"]);
-  const tujuhHari = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const tujuhHari = new Date(Date.now() + 7 * 3_600_000 + 7 * 86_400_000).toISOString().slice(0, 10);
 
   // Cakupan sama dengan halaman Proyek: PM dan HSE hanya menghitung proyek yang dipegang.
   const ids = proyekSaya(ctx);

@@ -23,7 +23,7 @@ export default async function HalamanTim({ searchParams }: { searchParams: Promi
   const dir = punyaGlobal(ctx, ["direktur"]);
   const hr = punyaGlobal(ctx, ["hr", "direktur"]);
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const batas = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const batas = new Date(Date.now() + 7 * 3_600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
 
   let qe = ctx.sb.from("employees").select("id, nik, nama, jabatan, no_hp, email, status_kontrak, kontrak_sampai, sisa_cuti, aktif, auth_user_id").eq("jenis", "internal").order("nama");
   if (!nonaktif) qe = qe.eq("aktif", true);

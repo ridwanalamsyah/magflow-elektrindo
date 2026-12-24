@@ -19,6 +19,8 @@ export interface ReferensiCocok {
   pihak: string;
   nominal: number;
   arah: "masuk" | "keluar";
+  /** Nilai lain yang juga berarti lunas, misalnya setelah PPh dipotong. */
+  alternatif?: number[];
 }
 
 /** Memecah satu baris CSV; tanda kutip ganda boleh membungkus isi yang memuat pemisah. */
@@ -106,7 +108,8 @@ export function cocokkanMutasi(
     return { status: "Cocok", referensi: "Biaya bank (6109)" };
   }
 
-  const samaNominal = referensi.filter((r) => r.arah === mutasi.arah && r.nominal === mutasi.nominal);
+  const persis = referensi.filter((r) => r.arah === mutasi.arah && r.nominal === mutasi.nominal);
+  const samaNominal = persis.length ? persis : referensi.filter((r) => r.arah === mutasi.arah && r.alternatif?.includes(mutasi.nominal));
   if (samaNominal.length) {
     // Beberapa tagihan bernilai sama: yang nama pihaknya disebut di keterangan bank didahulukan.
     const pilih = samaNominal.find((r) => sebutPihak(ket, r.pihak)) ?? samaNominal[0];

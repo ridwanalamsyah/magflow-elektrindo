@@ -142,6 +142,12 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
       return internal && adaPeran(aktor, ["pm", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
     // Data investor: finance dan direktur saja. Portal Investor membaca lewat lib/server/investor.ts.
+    case "jurnal_manual":
+    case "buku_tutup":
+    case "aset_tetap":
+    case "pajak_potong":
+    case "pajak_lapor":
+    case "pajak_tahunan":
     case "investors":
     case "investor_deposits":
     case "investor_allocations":
@@ -371,6 +377,12 @@ export function cekIzinTulis(
     case "daily_summaries":
     case "weekly_summaries":
     case "galat_log":
+    case "jurnal_manual":
+    case "buku_tutup":
+    case "aset_tetap":
+    case "pajak_potong":
+    case "pajak_lapor":
+    case "pajak_tahunan":
     case "investors":
     case "investor_deposits":
     case "investor_allocations":

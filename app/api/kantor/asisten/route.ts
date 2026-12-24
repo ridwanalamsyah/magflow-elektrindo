@@ -12,17 +12,24 @@ import { INSTRUKSI_ASISTEN, muatKonteksAsisten } from "@/lib/server/asisten";
 
 export const dynamic = "force-dynamic";
 
+/** Tanda awal berkas, supaya isi yang menyamar sebagai gambar ditolak. */
+const TANDA: Record<string, RegExp> = { "image/jpeg": /^\/9j\//, "image/png": /^iVBORw0KGgo/, "image/webp": /^UklGR/, "application/pdf": /^JVBERi/ };
+const LAMPIRAN = z
+  .object({ mime: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]), data: z.string().max(5_600_000, "Lampiran terlalu besar. Paling besar 4 MB.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Lampiran tidak terbaca.") })
+  .refine((l) => TANDA[l.mime].test(l.data), "Lampiran harus berupa foto JPG, PNG, atau PDF.");
+
 const PESAN = z.object({
   pesan: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(6000) }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(6000), lampiran: z.array(LAMPIRAN).max(4, "Paling banyak 4 lampiran sekali kirim.").optional() }))
     .min(1)
     .max(30)
-    .refine((p) => p[0].role === "user" && p[p.length - 1].role === "user", "Percakapan harus diawali dan diakhiri pesan Anda."),
+    .refine((p) => p[0].role === "user" && p[p.length - 1].role === "user", "Percakapan harus diawali dan diakhiri pesan Anda.")
+    .refine((p) => p.reduce((n, x) => n + (x.lampiran?.length ?? 0), 0) <= 8, "Lampiran terlalu banyak. Mulai percakapan baru."),
 });
 
 /** Bisa diganti lewat variabel GEMINI_MODEL tanpa mengubah kode. */
 const KUNCI_JALUR = "sistem/jalur-ai";
-const MODEL_BAWAAN = "gemini-3.8-flash";
+const MODEL_BAWAAN = "gemini-helium";
 
 /** Google menolak permintaan dari sebagian lokasi server Cloudflare di Asia. Bila itu terjadi, permintaan dilewatkan wilayah lain. */
 function jalurGoogle(ns: CloudflareEnv["SQLITE_DO"]): Kirim[] {
@@ -49,7 +56,7 @@ export const POST = tangani(async (req: Request) => {
   const kunci = (vars.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "").replace(/[\s"']/g, "");
   if (!kunci) throw new GalatApi(503, "Asisten AI belum punya kunci. Di Cloudflare buka Workers, magflow, Settings, Variables and Secrets, lalu tambah Secret bernama GEMINI_API_KEY.", "ai_belum_aktif");
   const rawModel = vars.GEMINI_MODEL ?? process.env.GEMINI_MODEL ?? "";
-  const model = /^[\w.-]+$/.test(rawModel) ? rawModel : MODEL_BAWAAN;
+  const model = /^[\w.-]+$/.test(rawModel) && !/flash/.test(rawModel) ? rawModel : MODEL_BAWAAN;
 
   const kv = (env as CloudflareEnv).MEDIA_KV;
   const [menit, hari, data, jalurAwal, klien] = await Promise.all([
@@ -74,10 +81,10 @@ export const POST = tangani(async (req: Request) => {
     alamat: (vars.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com").replace(/\/+$/, ""),
     kunci,
     model,
-    cadangan: [MODEL_BAWAAN, "gemini-3.5-flash-lite", "gemini-flash-latest"],
+    cadangan: [MODEL_BAWAAN, "gemini-4-hydrogen", "gemini-3.5-flash-lite"],
     jalur: jalurGoogle((env as CloudflareEnv).SQLITE_DO),
     instruksi: `${INSTRUKSI_ASISTEN}\n\n# Tindakan yang bisa diusulkan (tanda ? = tidak wajib)\n${daftarTindakan(ctx)}\n\n# Ringkasan data perusahaan saat ini\n${data}${dikenal.length ? `\n## Klien yang data penagihannya lengkap (invoice_buat bisa langsung dipakai)\n${dikenal.map((n) => `- ${n}`).join("\n")}` : ""}`,
-    isi: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] })),
+    isi: p.data.pesan.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [...(m.lampiran ?? []).map((l) => ({ inlineData: { mimeType: l.mime, data: l.data } })), { text: m.content }] })),
   });
   if (!req.headers.get("accept")?.includes("x-ndjson")) return NextResponse.json({ ok: true, ...(await jalankan()) });
 

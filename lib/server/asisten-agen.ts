@@ -9,6 +9,7 @@ import { GalatApi, type Konteks } from "@/lib/server/konteks";
 
 type Bagian = {
   text?: string;
+  inlineData?: { mimeType: string; data: string };
   thought?: boolean;
   functionCall?: { id?: string; name?: string; args?: Record<string, unknown> };
   functionResponse?: { id?: string; name: string; response: Record<string, unknown> };
@@ -56,7 +57,8 @@ const ALAT = [
 ];
 
 /** Batas menunggu tanda pertama dari Google sebelum pindah ke model yang lebih cepat. */
-const TUNGGU_AWAL = 15_000;
+const TUNGGU_AWAL = 8_000;
+const TUNGGU_LAMPIRAN = 20_000;
 const PUTARAN = 8;
 const BATAS_WAKTU = 80_000;
 const MAKS_TINDAKAN = 8;
@@ -157,10 +159,10 @@ async function bacaAliran(res: Response, tiba: () => void, teks: (t: string) => 
 }
 
 /** Sebab asli dari Google dicatat di tab Gangguan, supaya bisa ditelusuri tanpa membuka log server. */
-async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: number): Promise<JawabanGemini> {
+async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: number, tunggu: number): Promise<JawabanGemini> {
   const sebab = { teks: "" };
   try {
-    return await cobaPanggil(opsi, badan, tenggat, sebab);
+    return await cobaPanggil(opsi, badan, tenggat, tunggu, sebab);
   } catch (e) {
     const kode = e instanceof GalatApi ? e.kode : "ai";
     await catatGalatServer(new Error(`Asisten AI ${kode}: ${sebab.teks.replaceAll(opsi.kunci, "***")}`), "asisten");
@@ -168,7 +170,7 @@ async function panggil(opsi: Opsi, badan: (model: string) => object, tenggat: nu
   }
 }
 
-async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat: number, catatan: { teks: string }): Promise<JawabanGemini> {
+async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat: number, tunggu: number, catatan: { teks: string }): Promise<JawabanGemini> {
   const model = [...new Set([opsi.model, ...opsi.cadangan])];
   let m = 0;
   const ingat = jalurBaik >= 0 ? jalurBaik : (opsi.jalurAwal ?? 0);
@@ -180,7 +182,7 @@ async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat
     let res: Response;
     // Belum ada tanda sama sekali dalam batas ini berarti modelnya sedang antre.
     const henti = new AbortController();
-    const awal = setTimeout(() => henti.abort(new Error("terlalu lama tanpa jawaban")), TUNGGU_AWAL);
+    const awal = setTimeout(() => henti.abort(new Error("terlalu lama tanpa jawaban")), tunggu);
     try {
       res = await opsi.jalur[jalur](`${opsi.alamat}/v1beta/models/${model[m]}:streamGenerateContent?alt=sse`, {
         headers: { "content-type": "application/json", "x-goog-api-key": opsi.kunci },
@@ -217,7 +219,7 @@ async function cobaPanggil(opsi: Opsi, badan: (model: string) => object, tenggat
     if (res.status === 429) akhir = new GalatApi(429, "Kuota Asisten AI di akun Google sudah habis. Coba lagi nanti, atau aktifkan penagihan di Google AI Studio.", "ai_kuota");
     else if (res.status === 404) akhir = new GalatApi(503, "Model Asisten AI tidak tersedia di Google.", "ai_model");
     else if (res.status >= 500) akhir = new GalatApi(503, "Layanan AI Google sedang penuh. Coba lagi beberapa menit lagi.", "ai_penuh");
-    else throw new GalatApi(502, `Asisten AI ditolak Google (kode ${res.status}). Tim teknis perlu memeriksanya di menu Situs web, tab Gangguan.`, `ai_${res.status}`);
+    else akhir = new GalatApi(502, `Asisten AI ditolak Google (kode ${res.status}). Tim teknis perlu memeriksanya di menu Situs web, tab Gangguan.`, `ai_${res.status}`);
     // Penuh atau galat sesaat: coba sekali lagi, lalu pindah ke model cadangan.
     if (res.status >= 500 && ulang++ < 1) {
       await new Promise((r) => setTimeout(r, 800));
@@ -232,6 +234,9 @@ export async function jalankanAgen(ctx: Konteks, opsi: Opsi): Promise<HasilAgen>
   const hasil: HasilAgen = { jawaban: "", tindakan: [], tautan: [] };
   const isi = [...opsi.isi];
   const mulai = Date.now();
+  const adaLampiran = isi.some((x) => x.parts.some((b) => b.inlineData));
+  // Berpikir seringan mungkin supaya cepat; dinaikkan untuk membaca lampiran atau setelah tindakannya ditolak pemeriksaan.
+  let teliti = adaLampiran;
   for (let i = 0; i < PUTARAN; i++) {
     const sisa = BATAS_WAKTU - (Date.now() - mulai);
     if (sisa < 5_000) break;
@@ -243,9 +248,10 @@ export async function jalankanAgen(ctx: Konteks, opsi: Opsi): Promise<HasilAgen>
         contents: isi,
         tools: [{ functionDeclarations: ALAT }],
         toolConfig: { functionCallingConfig: { mode: terakhir ? "NONE" : "AUTO" } },
-        generationConfig: { maxOutputTokens: 4096, ...(/^gemini-[3-9]/.test(model) ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}) },
+        generationConfig: { maxOutputTokens: 8192, ...(/^gemini-[12]/.test(model) ? {} : { thinkingConfig: { thinkingLevel: model === "gemini-helium" && !teliti ? "MINIMAL" : "LOW" } }) },
       }),
       mulai + BATAS_WAKTU,
+      adaLampiran ? TUNGGU_LAMPIRAN : TUNGGU_AWAL,
     );
     const kandidat = j.candidates?.[0];
     if (j.promptFeedback?.blockReason || kandidat?.finishReason === "SAFETY" || kandidat?.finishReason === "PROHIBITED_CONTENT") {
@@ -264,6 +270,7 @@ export async function jalankanAgen(ctx: Konteks, opsi: Opsi): Promise<HasilAgen>
       const f = b.functionCall!;
       opsi.kabar?.({ langkah: `${LANGKAH[f.name!] ?? "Bekerja"}${f.name === "cari_data" ? ` ${String(f.args?.jenis ?? "").replaceAll("_", " ").slice(0, 30)}` : ""}` });
       const response = await pakaiAlat(ctx, f.name!, f.args ?? {}, hasil);
+      teliti ||= Boolean(response.galat);
       beres &&= !response.galat && (f.name === "usulkan_tindakan" || f.name === "buka_halaman");
       balasan.push({ functionResponse: { ...(f.id ? { id: f.id } : {}), name: f.name!, response } });
     }

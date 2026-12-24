@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { kecilkanFoto } from "@/lib/kecilkan-foto";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
 
 interface Tindakan {
@@ -16,10 +17,17 @@ interface Tindakan {
   status?: "jalan" | "berhasil" | "gagal" | "batal";
   hasil?: string;
 }
+interface Lampiran {
+  nama: string;
+  mime: string;
+  /** Base64. Kosong setelah halaman dimuat ulang: isinya tidak disimpan di peramban. */
+  data: string;
+}
 type Pesan = {
   role: "user" | "assistant";
   content: string;
   tindakan?: Tindakan[];
+  lampiran?: Lampiran[];
   tautan?: { href: string; label: string }[];
   /** Laporan hasil tindakan untuk asisten; tidak ditampilkan karena kartunya sudah menunjukkan hasilnya. */
   laporan?: boolean;
@@ -100,11 +108,59 @@ function Teks({ isi }: { isi: string }) {
   );
 }
 
+const MAKS_LAMPIRAN = 4;
+const MAKS_BYTE = 4 * 1024 * 1024;
+/** Foto dikecilkan dulu supaya cepat terkirim dan cepat dibaca. */
+async function siapkanLampiran(f: File): Promise<Lampiran> {
+  const b = await kecilkanFoto(f, 1400);
+  if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(b.type)) throw new Error("Lampiran harus berupa foto JPG, PNG, atau PDF.");
+  if (b.size > MAKS_BYTE) throw new Error(`${f.name} terlalu besar. Paling besar 4 MB.`);
+  const url = await new Promise<string>((ok, gagal) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => gagal(new Error("Lampiran tidak bisa dibaca."));
+    r.readAsDataURL(b);
+  });
+  return { nama: f.name || "foto.jpg", mime: b.type, data: url.slice(url.indexOf(",") + 1) };
+}
+
+function DaftarLampiran({ isi, hapus }: { isi: Lampiran[]; hapus?: (i: number) => void }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {isi.map((l, i) => (
+        <li key={i} className="relative">
+          {l.data && l.mime !== "application/pdf" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`data:${l.mime};base64,${l.data}`} alt={l.nama} className="size-16 rounded-lg border border-garis object-cover" />
+          ) : (
+            <span className="flex h-16 max-w-40 items-center rounded-lg border border-garis bg-latar px-3 text-[12px] text-teks-2">
+              <span className="truncate">{l.nama}</span>
+            </span>
+          )}
+          {hapus && (
+            <button type="button" onClick={() => hapus(i)} aria-label={`Hapus lampiran ${l.nama}`} className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-garis bg-kartu text-teks shadow-sm">
+              <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** 20 pesan terakhir, selalu diawali pesan pengguna (syarat server). */
 function riwayatTerakhir(p: Pesan[]) {
   let r = p.slice(-20);
   while (r.length > 1 && r[0].role !== "user") r = r.slice(1);
-  return r.map((m) => ({ role: m.role, content: keTeks(m) }));
+  // Lampiran ikut dikirim hanya dari dua pesan terakhir yang memilikinya, supaya percakapan panjang tidak melambat.
+  const berisi = r.filter((m) => m.lampiran?.some((l) => l.data)).slice(-2);
+  return r.map((m) => ({
+    role: m.role,
+    content: keTeks(m),
+    ...(berisi.includes(m) ? { lampiran: m.lampiran!.filter((l) => l.data).map(({ mime, data }) => ({ mime, data })) } : {}),
+  }));
 }
 
 const KUNCI_SIMPAN = "magflow-asisten";
@@ -118,6 +174,8 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   const [isian, setIsian] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
+  const [lampiran, setLampiran] = useState<Lampiran[]>([]);
+  const berkasRef = useRef<HTMLInputElement>(null);
   const [langkah, setLangkah] = useState("");
   const [ditulis, setDitulis] = useState("");
   const [berjalan, setBerjalan] = useState(false);
@@ -160,7 +218,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
   }, []);
   useEffect(() => {
     try {
-      sessionStorage.setItem(KUNCI_SIMPAN, JSON.stringify(pesan.slice(-30)));
+      sessionStorage.setItem(KUNCI_SIMPAN, JSON.stringify(pesan.slice(-30).map((p) => (p.lampiran ? { ...p, lampiran: p.lampiran.map((l) => ({ ...l, data: "" })) } : p))));
     } catch {}
   }, [pesan]);
 
@@ -225,14 +283,29 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
     }
   }
 
+  async function lampirkan(f: File[]) {
+    if (!f.length) return;
+    setGalat("");
+    if (lampiran.length + f.length > MAKS_LAMPIRAN) setGalat(`Paling banyak ${MAKS_LAMPIRAN} lampiran sekali kirim.`);
+    try {
+      const baru = await Promise.all(f.slice(0, MAKS_LAMPIRAN - lampiran.length).map(siapkanLampiran));
+      setLampiran((l) => [...l, ...baru].slice(0, MAKS_LAMPIRAN));
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Lampiran tidak bisa dibaca.");
+    }
+  }
+
   async function kirim(teks: string) {
-    const t = teks.trim();
+    const t = teks.trim() || (lampiran.length ? "Baca lampiran ini, lalu siapkan tindakan yang cocok." : "");
     if (!t || sibuk || berjalan) return;
     const semula = pesan;
+    const berkas = lampiran;
     setIsian("");
-    await tanya([...pesan, { role: "user", content: t }], () => {
+    setLampiran([]);
+    await tanya([...pesan, { role: "user", content: t, ...(berkas.length ? { lampiran: berkas } : {}) }], () => {
       setPesan(semula);
-      setIsian(t);
+      setIsian(teks);
+      setLampiran(berkas);
     });
   }
 
@@ -283,7 +356,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
               <p className="truncate text-[11px] text-samar">Tidak ada yang tersimpan sebelum Anda tekan Jalankan</p>
             </div>
             {pesan.length > 0 && (
-              <button type="button" onClick={() => { setPesan([]); setGalat(""); }} className="rounded-lg px-2 py-1 text-[12px] text-samar hover:bg-latar hover:text-teks">
+              <button type="button" onClick={() => { setPesan([]); setLampiran([]); setGalat(""); }} className="rounded-lg px-2 py-1 text-[12px] text-samar hover:bg-latar hover:text-teks">
                 Baru
               </button>
             )}
@@ -298,7 +371,7 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             {pesan.length === 0 && (
               <div className="py-2">
                 <p className="text-isi font-semibold text-teks">Halo {nama}, ada yang bisa dibantu?</p>
-                <p className="mt-0.5 text-label text-teks-2">Tanya data, atau beri perintah seperti membuat invoice, mencatat hutang, dan memutuskan pengajuan.</p>
+                <p className="mt-0.5 text-label text-teks-2">Tanya data, atau beri perintah seperti membuat invoice, mencatat hutang, dan memutuskan pengajuan. Nota, PO, atau foto bisa dilampirkan.</p>
                 <div className="mt-4 grid gap-2">
                   {saran.map((s) => (
                     <button
@@ -315,7 +388,8 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
             )}
             {pesan.map((m, i) =>
               m.laporan ? null : m.role === "user" ? (
-                <div key={i} className="flex justify-end">
+                <div key={i} className="flex flex-col items-end gap-2">
+                  {m.lampiran && <DaftarLampiran isi={m.lampiran} />}
                   <div className="max-w-[88%] rounded-2xl rounded-br-md bg-aksen px-3.5 py-2 text-label whitespace-pre-wrap text-white">{m.content}</div>
                 </div>
               ) : (
@@ -376,7 +450,37 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
                 {galat}
               </p>
             )}
+            {lampiran.length > 0 && (
+              <div className="mb-3 pt-1">
+                <DaftarLampiran isi={lampiran} hapus={(i) => setLampiran(lampiran.filter((_, j) => j !== i))} />
+              </div>
+            )}
             <div className="flex items-end gap-2">
+              <input
+                ref={berkasRef}
+                type="file"
+                accept="image/*,application/pdf"
+                multiple
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden
+                onChange={(e) => {
+                  const f = [...(e.target.files ?? [])];
+                  e.target.value = "";
+                  void lampirkan(f);
+                }}
+              />
+              <button
+                type="button"
+                disabled={sibuk || berjalan || lampiran.length >= MAKS_LAMPIRAN}
+                onClick={() => berkasRef.current?.click()}
+                aria-label="Lampirkan foto atau PDF"
+                className="grid size-[42px] shrink-0 place-items-center rounded-xl border border-garis text-teks-2 transition-colors hover:bg-latar hover:text-teks disabled:opacity-40"
+              >
+                <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17M15 9.5h.01" />
+                </svg>
+              </button>
               <label className="flex-1">
                 <span className="sr-only">Pertanyaan atau perintah</span>
                 <textarea
@@ -389,15 +493,21 @@ export function AsistenMengambang({ nama, saran }: { nama: string; saran: string
                       kirim(isian);
                     }
                   }}
+                  onPaste={(e) => {
+                    const f = [...e.clipboardData.files];
+                    if (!f.length) return;
+                    e.preventDefault();
+                    void lampirkan(f);
+                  }}
                   rows={1}
                   maxLength={6000}
                   placeholder="Tanya atau beri perintah…"
-                  className="max-h-28 min-h-[42px] w-full resize-none rounded-xl border border-garis bg-latar px-3 py-2.5 text-label text-teks placeholder:text-samar focus:border-aksen focus:bg-kartu focus:outline-none"
+                  className="block max-h-28 min-h-[42px] w-full resize-none rounded-xl border border-garis bg-latar px-3 py-2.5 text-label text-teks placeholder:text-samar focus:border-aksen focus:bg-kartu focus:outline-none"
                 />
               </label>
               <button
                 type="submit"
-                disabled={sibuk || berjalan || !isian.trim()}
+                disabled={sibuk || berjalan || (!isian.trim() && !lampiran.length)}
                 aria-label="Kirim"
                 className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-aksen text-white transition-opacity disabled:opacity-40"
               >

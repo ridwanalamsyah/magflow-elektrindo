@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { Children, createContext, useContext, useState } from "react";
 import { useRouter } from "next/navigation";
 import { kabari } from "@/components/kantor/kabar";
 import { TombolTahan } from "@/components/web/tombol-tahan";
@@ -32,9 +32,10 @@ export function PilihBaris({ kunci, judul }: { kunci: string; judul: string }) {
 }
 
 /** Satu daftar keputusan dengan saringan. Barisnya dirender server; saringan hanya menyembunyikan lewat CSS. */
-export function DaftarPutusan({ jumlah, bersama, children }: { jumlah: Record<KelompokPutusan, number>; bersama: BisaBersama[]; children: React.ReactNode }) {
+export function DaftarPutusan({ jumlah, bersama, tampil, children }: { jumlah: Record<KelompokPutusan, number>; bersama: BisaBersama[]; /** Jumlah baris yang langsung terlihat; sisanya dibuka dengan tombol. */ tampil?: number; children: React.ReactNode }) {
   const router = useRouter();
   const [pilih, setPilih] = useState<KelompokPutusan | "semua">("semua");
+  const [buka, setBuka] = useState(false);
   const [memilih, setMemilih] = useState(false);
   const [dipilih, setDipilih] = useState<Set<string>>(new Set());
   const [maju, setMaju] = useState<{ ke: number; dari: number } | null>(null);
@@ -44,6 +45,8 @@ export function DaftarPutusan({ jumlah, bersama, children }: { jumlah: Record<Ke
   // Kelompok yang baru habis diputuskan kembali ke semua.
   const aktif = pilih !== "semua" && !ada.includes(pilih) ? "semua" : pilih;
   // Yang tidak terlihat tidak pernah ikut disetujui.
+  // Saat menyaring atau memilih beberapa, semua baris dibuka.
+  const lipat = tampil !== undefined && !buka && !memilih && aktif === "semua" && total > tampil;
   const terlihat = bersama.filter((b) => aktif === "semua" || b.kelompok === aktif);
   const terpilih = terlihat.filter((b) => dipilih.has(b.kunci));
 
@@ -141,8 +144,13 @@ export function DaftarPutusan({ jumlah, bersama, children }: { jumlah: Record<Ke
         </div>
       )}
       <ul className="daftar-putusan mt-1 divide-y divide-garis" data-saring={aktif} data-memilih={memilih ? "" : undefined}>
-        {children}
+        {lipat ? Children.toArray(children).slice(0, tampil) : children}
       </ul>
+      {lipat && (
+        <button type="button" onClick={() => setBuka(true)} className="min-h-11 w-full border-t border-garis text-left text-label font-medium text-aksen hover:underline">
+          Lihat {total - tampil} keputusan lain
+        </button>
+      )}
     </Pilihan.Provider>
   );
 }

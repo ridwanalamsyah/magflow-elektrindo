@@ -19,10 +19,10 @@ function Baris({ p }: { p: Pekerjaan }) {
   );
 }
 
-/** Pekerjaan rutin sesuai peran. Enam teratas langsung tampil, sisanya dibuka bila perlu. */
-export function DaftarPekerjaan({ isi }: { isi: Pekerjaan[] }) {
+/** Pekerjaan rutin sesuai peran. Enam teratas (atau `tampil`) langsung tampil, sisanya dibuka bila perlu. */
+export function DaftarPekerjaan({ isi, tampil = 6 }: { isi: Pekerjaan[]; tampil?: number }) {
   if (!isi.length) return null;
-  const [atas, sisa] = [isi.slice(0, 6), isi.slice(6)];
+  const [atas, sisa] = [isi.slice(0, tampil), isi.slice(tampil)];
   return (
     <section id="pekerjaan" aria-label="Pekerjaan Anda">
       <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-teks">Pekerjaan Anda</h2>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { DaftarPutusan, PilihBaris, type BisaBersama, type KelompokPutusan } from "@/components/kantor/daftar-putusan";
 import { DaftarPekerjaan } from "@/components/kantor/pekerjaan";
+import { PerkiraanSingkat, RingkasanDirektur, type ButirRingkas } from "@/components/kantor/ringkasan-direktur";
 import { SapaanLangit, waktuHari, type LokasiCuaca } from "@/components/kantor/sapaan-langit";
 import { Bagian, IkonPanel, type NamaIkon } from "@/components/kantor/ui";
 import { formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -188,8 +189,11 @@ export default async function HariIni() {
     ctx.sb.from("assignments").select("employee_id").lte("tanggal_mulai", hariIni).or(`tanggal_selesai.is.null,tanggal_selesai.gte.${hariIni}`),
     ids ? hitungProyek.in("id", ids.length ? ids : [""]) : hitungProyek,
     lihatUang
-      ? muatPiutang(ctx.admin).then((p) => ({ data: p.daftar.flatMap((k) => k.invoice).filter((i) => i.jatuhTempo <= tujuhHari).map((i) => ({ nominal: i.sisa })) }))
-      : Promise.resolve({ data: null }),
+      ? muatPiutang(ctx.admin).then((p) => {
+          const semua = p.daftar.flatMap((k) => k.invoice);
+          return { data: semua.filter((i) => i.jatuhTempo <= tujuhHari).map((i) => ({ nominal: i.sisa })), total: semua.reduce((n, i) => n + i.sisa, 0), lewat: semua.filter((i) => i.hari > 0) };
+        })
+      : Promise.resolve({ data: null, total: 0, lewat: [] }),
     lihatRingkasan ? ctx.sb.from("daily_summaries").select("tanggal, isi").order("tanggal", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     ctx.sb.from("announcements").select("id, judul, isi, penting, sampai, created_at").order("created_at", { ascending: false }).limit(10),
     ctx.sb.from("projects").select("kode, sites(nama, lat, lng)").eq("status", "berjalan").order("kode").limit(5),
@@ -224,79 +228,53 @@ export default async function HariIni() {
   const darurat = antrean.filter((g) => GRUP_DARURAT.has(g.id)).reduce((n, g) => n + g.butir.length, 0);
 
   // Direktur memutuskan dulu; peran lain mulai dari pekerjaannya sendiri, kecuali sedang ada keadaan darurat.
-  const kerjaDulu = !punyaGlobal(ctx, ["direktur"]) && darurat === 0;
-  const pekerjaan = <DaftarPekerjaan isi={kerja} />;
+  const dir = punyaGlobal(ctx, ["direktur"]);
+  const kerjaDulu = !dir && darurat === 0;
+  const pekerjaan = <DaftarPekerjaan isi={kerja} tampil={dir ? 3 : undefined} />;
 
-  return (
-    <>
-      <SapaanLangit waktu={waktuHari(jam)} tanggal={tanggal} sapaan={`${sapa}, ${ctx.pegawai.nama.split(" ")[0]}`} site={siteCuaca}>
-        {darurat > 0 && (
-          <>
-            <span className="langit-darurat">{darurat} hal darurat</span>
-            {total > darurat ? " dan " : " menunggu Anda."}
-          </>
-        )}
-        {total > darurat && `${total - darurat} keputusan menunggu Anda.`}
-        {total === 0 && "Semua pengajuan sudah ditangani."}
-      </SapaanLangit>
+  // Direktur mulai dari empat angka; rinciannya dilipat di bawah.
+  const anggaranCek = kerja.filter((k) => k.id.startsWith("rab-")).length;
+  const terlambat = kerja.find((k) => k.id === "jadwal")?.judul;
+  const masalahProyek = [anggaranCek ? `${anggaranCek} proyek perlu dicek biayanya` : "", terlambat ?? ""].filter(Boolean).join(", ");
+  const belumAbsen = jumlahTugas - hadirTugas;
+  const uangLewat = tempo.lewat.reduce((n, i) => n + i.sisa, 0);
+  const ringkasan4: ButirRingkas[] = dir
+    ? [
+        { id: "uang", ikon: "uang", label: "Belum dibayar klien", nilai: formatRupiahRingkas(tempo.total), ket: tempo.lewat.length ? `${formatRupiahRingkas(uangLewat)} sudah lewat tempo` : tempo.total ? "Belum ada yang lewat tempo" : "Tidak ada tagihan terbuka", nada: tempo.lewat.length ? "bahaya" : "netral", href: "/kantor/keuangan?tab=piutang", tambahan: <PerkiraanSingkat db={ctx.admin} /> },
+        { id: "proyek", ikon: "proyek", label: "Proyek berjalan", nilai: String(proyek.count ?? 0), ket: masalahProyek || (proyek.count ? "Tidak ada yang terlambat atau melewati anggaran" : "Belum ada proyek berjalan"), nada: masalahProyek ? "peringatan" : "netral", href: "/kantor/proyek" },
+        { id: "tim", ikon: "hadir", label: "Hadir hari ini", nilai: jumlahTugas ? `${hadirTugas} dari ${jumlahTugas}` : `${jumlahHadir} orang`, ket: !jumlahTugas ? "Belum ada karyawan yang ditugaskan" : belumAbsen ? `${belumAbsen} orang belum absen masuk` : "Semua sudah absen masuk", nada: "netral", href: "/kantor/tim/absensi" },
+        { id: "k3", ikon: "insiden", label: "Insiden dan SOS terbuka", nilai: String(darurat), ket: darurat ? "Perlu ditangani sampai ditutup" : "Tidak ada yang terbuka", nada: darurat ? "bahaya" : "netral", href: "/kantor/k3" },
+      ]
+    : [];
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div id="antrean" className="min-w-0 scroll-mt-24 space-y-9">
-          {kerjaDulu && pekerjaan}
-          {antrean.length === 0 ? (
-            <div className={kerja.length ? "" : "py-10"}>
-              <p className="text-[18px] font-semibold text-teks">{kerja.length ? "Tidak ada yang menunggu keputusan" : "Semua beres"}</p>
-              <p className="mt-1 max-w-sm text-isi text-teks-2">Pengajuan, laporan, dan persetujuan baru akan muncul di sini.</p>
-            </div>
-          ) : (
-            <div>
-            <DaftarPutusan jumlah={jumlahKelompok} bersama={bersama}>
-              {urutan.flatMap((g) => {
-                const merah = GRUP_DARURAT.has(g.id);
-                return g.butir.map((b) => (
-                  <li key={`${g.id}-${b.id}`} data-baris data-kel={KELOMPOK[g.id]} className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between md:gap-6">
-                    <div className="flex min-w-0 gap-3.5">
-                      {kunciBersama.has(`${g.id}-${b.id}`) && <PilihBaris kunci={`${g.id}-${b.id}`} judul={b.judul} />}
-                      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${merah ? "bg-lembut-bahaya text-bahaya" : "bg-lembut text-aksen"}`}>
-                        <IkonPanel nama={IKON_GRUP[g.id]} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className={`text-isi font-semibold ${merah ? "text-bahaya" : "text-teks"}`}>{b.judul}</p>
-                        {b.rincian && <p className="text-label break-words text-teks-2">{b.rincian}</p>}
-                        <p className="mt-0.5 text-[12px] text-samar">
-                          {g.judul} · {b.waktu}
-                          {b.tautan && (
-                            <>
-                              {" · "}
-                              <Link prefetch={false} href={b.tautan.href} target={b.tautan.href.startsWith("/api/") ? "_blank" : undefined} className="font-medium text-aksen hover:underline">
-                                {b.tautan.label}
-                              </Link>
-                            </>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="aksi-putusan flex shrink-0 flex-wrap items-start gap-2 pl-[54px] md:pl-0">
-                      <Tindakan grup={g.id} id={b.id} />
-                    </div>
-                  </li>
-                ));
-              })}
-            </DaftarPutusan>
-            </div>
-          )}
-          {!kerjaDulu && pekerjaan}
-        </div>
-
-        <aside className="min-w-0 space-y-5">
-          {panduan?.berikut && (
+  const kartuPanduan = panduan?.berikut && (
             <Bagian judul="Panduan awal" aksi={<Link prefetch={false} href="/kantor/mulai" className="text-label text-aksen hover:underline">Lihat semua</Link>}>
               <div className="h-1.5 overflow-hidden rounded-[3px] bg-latar"><div className="h-full rounded-[3px] bg-aksen" style={{ width: `${panduan.persen}%` }} /></div>
               <p className="mt-2 text-label text-teks-2">{panduan.selesai} dari {panduan.total} isian selesai</p>
               <p className="mt-3 text-label text-teks">Berikutnya: <Link prefetch={false} href={panduan.berikut.href} className="font-medium text-aksen hover:underline">{panduan.berikut.judul}</Link></p>
             </Bagian>
-          )}
-          <Bagian judul="Angka hari ini">
+          );
+  const kartuProyek = jalan.length > 0 && (
+            <Bagian judul={dir ? "Progres proyek" : "Proyek berjalan"} aksi={<Link href="/kantor/proyek" className="text-label text-aksen hover:underline">Semua</Link>}>
+              <ul className="space-y-5">
+                {jalan.map((p) => (
+                  <li key={p.id}>
+                    <Link prefetch={false} href={`/kantor/proyek/${p.id}`} className="group block">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-label font-semibold text-teks group-hover:text-aksen">{p.nama}</span>
+                        <span className="text-label font-semibold text-teks tabular-nums">{p.persen === null ? "–" : `${p.persen}%`}</span>
+                      </span>
+                      <span className="mt-2 block h-1.5 overflow-hidden rounded-[3px] bg-latar">
+                        <span className="block h-full rounded-[3px] bg-aksen" style={{ width: `${p.persen ?? 0}%` }} />
+                      </span>
+                      <span className={`mt-1.5 block text-[12px] ${p.laporan ? "text-samar" : "text-peringatan"}`}>{p.laporan ? "Laporan hari ini masuk" : "Belum ada laporan hari ini"}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Bagian>
+          );
+  const kartuAngka = <Bagian judul="Angka hari ini">
             <ul className="text-label">
               {(
                 [
@@ -320,27 +298,9 @@ export default async function HariIni() {
                 </li>
               ))}
             </ul>
-          </Bagian>
-          {jalan.length > 0 && (
-            <Bagian judul="Proyek berjalan" aksi={<Link href="/kantor/proyek" className="text-label text-aksen hover:underline">Semua</Link>}>
-              <ul className="space-y-5">
-                {jalan.map((p) => (
-                  <li key={p.id}>
-                    <Link prefetch={false} href={`/kantor/proyek/${p.id}`} className="group block">
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 text-label font-semibold text-teks group-hover:text-aksen">{p.nama}</span>
-                        <span className="text-label font-semibold text-teks tabular-nums">{p.persen === null ? "–" : `${p.persen}%`}</span>
-                      </span>
-                      <span className="mt-2 block h-1.5 overflow-hidden rounded-[3px] bg-latar">
-                        <span className="block h-full rounded-[3px] bg-aksen" style={{ width: `${p.persen ?? 0}%` }} />
-                      </span>
-                      <span className={`mt-1.5 block text-[12px] ${p.laporan ? "text-samar" : "text-peringatan"}`}>{p.laporan ? "Laporan hari ini masuk" : "Belum ada laporan hari ini"}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Bagian>
-          )}
+          </Bagian>;
+  const rincian = (
+    <>
           {ringkas && ringkasan.data && (
             <Bagian judul="Ringkasan harian" aksi={punyaGlobal(ctx, ["direktur"]) ? <Link prefetch={false} href="/kantor/mingguan" className="text-label text-aksen hover:underline">Mingguan</Link> : undefined} keterangan={`Rekap otomatis pukul 18.00 · ${formatTanggalPendek(ringkasan.data.tanggal as string)}`}>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-label">
@@ -382,6 +342,93 @@ export default async function HariIni() {
           <Bagian judul="Kehadiran 7 hari" keterangan={`Rata-rata ${rataRata} orang per hari`}>
             <GrafikHadir data={grafik} />
           </Bagian>
+    </>
+  );
+
+  return (
+    <>
+      <SapaanLangit waktu={waktuHari(jam)} tanggal={tanggal} sapaan={`${sapa}, ${ctx.pegawai.nama.split(" ")[0]}`} site={siteCuaca}>
+        {darurat > 0 && (
+          <>
+            <span className="langit-darurat">{darurat} hal darurat</span>
+            {total > darurat ? " dan " : " menunggu Anda."}
+          </>
+        )}
+        {total > darurat && `${total - darurat} keputusan menunggu Anda.`}
+        {total === 0 && "Semua pengajuan sudah ditangani."}
+      </SapaanLangit>
+
+      {dir && <RingkasanDirektur isi={ringkasan4} />}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div id="antrean" className="min-w-0 scroll-mt-24 space-y-9">
+          {kerjaDulu && pekerjaan}
+          {antrean.length === 0 ? (
+            <div className={kerja.length ? "" : "py-10"}>
+              <p className="text-[18px] font-semibold text-teks">{kerja.length ? "Tidak ada yang menunggu keputusan" : "Semua beres"}</p>
+              <p className="mt-1 max-w-sm text-isi text-teks-2">Pengajuan, laporan, dan persetujuan baru akan muncul di sini.</p>
+            </div>
+          ) : (
+            <div>
+            <DaftarPutusan jumlah={jumlahKelompok} bersama={bersama} tampil={dir ? Math.max(3, darurat) : undefined}>
+              {urutan.flatMap((g) => {
+                const merah = GRUP_DARURAT.has(g.id);
+                return g.butir.map((b) => (
+                  <li key={`${g.id}-${b.id}`} data-baris data-kel={KELOMPOK[g.id]} className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between md:gap-6">
+                    <div className="flex min-w-0 gap-3.5">
+                      {kunciBersama.has(`${g.id}-${b.id}`) && <PilihBaris kunci={`${g.id}-${b.id}`} judul={b.judul} />}
+                      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${merah ? "bg-lembut-bahaya text-bahaya" : "bg-lembut text-aksen"}`}>
+                        <IkonPanel nama={IKON_GRUP[g.id]} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-isi font-semibold ${merah ? "text-bahaya" : "text-teks"}`}>{b.judul}</p>
+                        {b.rincian && <p className="text-label break-words text-teks-2">{b.rincian}</p>}
+                        <p className="mt-0.5 text-[12px] text-samar">
+                          {g.judul} · {b.waktu}
+                          {b.tautan && (
+                            <>
+                              {" · "}
+                              <Link prefetch={false} href={b.tautan.href} target={b.tautan.href.startsWith("/api/") ? "_blank" : undefined} className="font-medium text-aksen hover:underline">
+                                {b.tautan.label}
+                              </Link>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="aksi-putusan flex shrink-0 flex-wrap items-start gap-2 pl-[54px] md:pl-0">
+                      <Tindakan grup={g.id} id={b.id} />
+                    </div>
+                  </li>
+                ));
+              })}
+            </DaftarPutusan>
+            </div>
+          )}
+          {!kerjaDulu && pekerjaan}
+        </div>
+
+        <aside className="min-w-0 space-y-5">
+          {dir ? (
+            <>
+              {kartuProyek}
+              {kartuPanduan}
+              <details className="rincian-hari">
+                <summary className="min-h-11 cursor-pointer py-3 text-label font-medium text-aksen">Rincian lain hari ini</summary>
+                <div className="space-y-5 pt-3">
+                  {kartuAngka}
+                  {rincian}
+                </div>
+              </details>
+            </>
+          ) : (
+            <>
+              {kartuPanduan}
+              {kartuAngka}
+              {kartuProyek}
+              {rincian}
+            </>
+          )}
         </aside>
       </div>
     </>

@@ -26,7 +26,7 @@ jobs:
         working-directory: android
     env:
       MAGFLOW_VERSION_NAME: 3.5.${{ github.run_number }}
-      MAGFLOW_API_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://magflow.ridwanalamsyah122.workers.dev' }}
+      MAGFLOW_API_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://magflow.co.id' }}
     steps:
       - uses: actions/checkout@v4
 

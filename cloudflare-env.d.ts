@@ -21,6 +21,8 @@ declare global {
     FONNTE_TOKEN?: string;
     WA_GATEWAY_URL?: string;
     WA_GATEWAY_TOKEN?: string;
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
     CADANGAN_S3_ENDPOINT?: string;
     CADANGAN_S3_BUCKET?: string;
     CADANGAN_S3_REGION?: string;

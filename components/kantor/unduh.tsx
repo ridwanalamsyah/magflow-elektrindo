@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { SimpanDrive } from "@/components/kantor/drive";
 import { kabari } from "@/components/kantor/kabar";
 
 /**
  * Tombol unduh berkas (Excel/PDF) dari API. Menampilkan status "Menyiapkan…", dan bila server menolak
  * (mis. periode belum direkap) pesan galatnya muncul sebagai kabar, bukan berkas JSON yang terunduh.
+ * Di Panel Kantor yang tersambung ke Google Drive, tombol "Simpan ke Drive" muncul di sebelahnya.
  */
 export function TombolUnduh({
   href,
@@ -64,7 +66,7 @@ export function TombolUnduh({
     }
   }
 
-  return (
+  const tombol = (
     <a
       href={href}
       onClick={unduh}
@@ -86,5 +88,11 @@ export function TombolUnduh({
       )}
       {sibuk ? "Menyiapkan…" : teks}
     </a>
+  );
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {tombol}
+      <SimpanDrive href={href} nama={teks} />
+    </span>
   );
 }

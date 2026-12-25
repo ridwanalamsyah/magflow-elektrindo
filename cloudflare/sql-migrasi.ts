@@ -262,5 +262,13 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "INSERT INTO audit_log (aktor_id, aksi, tabel, data_baru) SELECT NULL, 'PROFIL_TTD', 'profil_perusahaan', json_object('path', 'profil/17d4d951-3df8-4f64-a97a-23b5a7df2532.png', 'sumber', 'dipasang dari invoice 161') FROM profil_perusahaan WHERE id = 1 AND COALESCE(TRIM(ttd_url), '') = '';",
       "UPDATE profil_perusahaan SET\n  ttd_url = COALESCE(NULLIF(TRIM(ttd_url), ''), 'profil/17d4d951-3df8-4f64-a97a-23b5a7df2532.png'),\n  alamat = COALESCE(NULLIF(TRIM(alamat), ''), 'Jl. Cangkuang Cikalong, Cangkuang, Kab. Bandung, Jawa Barat 40361'),\n  npwp = COALESCE(NULLIF(TRIM(npwp), ''), '0940013626445000'),\n  workshop = COALESCE(NULLIF(TRIM(workshop), ''), 'Jl. Masjid Arrohmah No.9 Pondok Melati, Bekasi 17414'),\n  bank_nama = COALESCE(NULLIF(TRIM(bank_nama), ''), 'BCA'),\n  bank_rekening = COALESCE(NULLIF(TRIM(bank_rekening), ''), '0083717391'),\n  bank_atas_nama = COALESCE(NULLIF(TRIM(bank_atas_nama), ''), 'PT MAGFLOW ELEKTRINDO PERSADA'),\n  bank_cabang = COALESCE(NULLIF(TRIM(bank_cabang), ''), 'KCU Asia Afrika'),\n  penandatangan_nama = COALESCE(NULLIF(TRIM(penandatangan_nama), ''), 'AZHARI'),\n  penandatangan_jabatan = COALESCE(NULLIF(TRIM(penandatangan_jabatan), ''), 'Direktur')\nWHERE id = 1;"
     ]
+  },
+  {
+    "id": "0018_arsip_drive",
+    "sql": [
+      "CREATE TABLE IF NOT EXISTS drive_arsip (\n  kunci     TEXT PRIMARY KEY,\n  sidik     TEXT NOT NULL DEFAULT '',\n  status    TEXT NOT NULL DEFAULT 'proses' CHECK (status IN ('proses', 'selesai', 'gagal')),\n  berkas_id TEXT,\n  folder    TEXT NOT NULL DEFAULT '',\n  nama      TEXT NOT NULL DEFAULT '',\n  percobaan INTEGER NOT NULL DEFAULT 0,\n  pesan     TEXT,\n  waktu     TEXT NOT NULL\n);",
+      "CREATE INDEX IF NOT EXISTS idx_drive_arsip_status ON drive_arsip(status, waktu);",
+      "CREATE TABLE IF NOT EXISTS drive_folder (\n  jalur TEXT PRIMARY KEY,\n  id    TEXT NOT NULL\n);"
+    ]
   }
 ];

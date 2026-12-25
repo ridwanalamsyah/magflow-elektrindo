@@ -12,6 +12,7 @@ import { konfigLuar, type StatusLuar } from "@/lib/server/cadangan-luar";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Pulihkan, UnduhLengkap } from "@/components/kantor/cadangan";
+import { BagianDrive } from "./drive";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,10 @@ const PERUBAHAN: Record<string, string> = {
   TOTP_MATI: "Kode masuk dua langkah dimatikan",
   TOTP_CADANGAN: "Masuk memakai kode cadangan",
   TOTP_CADANGAN_BARU: "Kode cadangan dibuat ulang",
+  DRIVE_HUBUNG: "Google Drive disambungkan",
+  DRIVE_PUTUS: "Google Drive diputus",
+  DRIVE_ATUR: "Pilihan arsip Google Drive diubah",
+  DRIVE_SIMPAN: "Berkas disimpan ke Google Drive",
   PULIHKAN_DATABASE: "Data dipulihkan dari cadangan",
   UNDUH_BACKUP_DATABASE: "Cadangan data diunduh",
   ADMIN_BUAT: "Akun admin dibuat",
@@ -38,13 +43,13 @@ function namaPerubahan(aksi: string, tabel: string) {
   return PERUBAHAN[aksi] ?? aksi.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }
 
-export default async function AksesKantor({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function AksesKantor({ searchParams }: { searchParams: Promise<{ tab?: string; drive?: string }> }) {
   const ctx = await konteksKantor();
   if (!punyaGlobal(ctx, ["hr", "direktur"])) return <TanpaAkses />;
-  const { tab: t } = await searchParams;
+  const { tab: t, drive } = await searchParams;
   const tab = t === "klien" ? "klien" : t === "riwayat" ? "riwayat" : "karyawan";
   const direktur = punyaGlobal(ctx, ["direktur"]);
-  if (t === "cadangan" && direktur) return <Cadangan />;
+  if (t === "cadangan" && direktur) return <Cadangan ctx={ctx} hasil={drive} />;
   if (t === "gangguan" && direktur) return <Gangguan ctx={ctx} />;
 
   const [{ data: emp }, { data: peran }, { data: dev }, { data: proyek }, { data: audit }, { data: totp }, { data: investor }] = await Promise.all([
@@ -308,7 +313,7 @@ async function bacaJson<T>(kunci: string): Promise<T | null> {
 
 const waktuWib = (iso: string) => `${formatTanggalPendek(iso)}, ${new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
 
-async function Cadangan() {
+async function Cadangan({ ctx, hasil }: { ctx: Awaited<ReturnType<typeof konteksKantor>>; hasil?: string }) {
   const { env } = await getCloudflareContext({ async: true });
   const luarAktif = Boolean(konfigLuar(env as unknown as Record<string, unknown>));
   const [akhir, luar] = await Promise.all([bacaJson<RingkasanBackup>("backup/terakhir.json"), luarAktif ? bacaJson<StatusLuar>("backup/luar.json") : null]);
@@ -317,6 +322,7 @@ async function Cadangan() {
     <>
       <KepalaAkses tab="cadangan" direktur />
       <div className="space-y-5">
+        <BagianDrive ctx={ctx} hasil={hasil} />
         <Bagian judul="Cadangan otomatis" keterangan="Database dicadangkan tiap hari pukul 10.15 WIB dan disimpan 14 hari.">
           <dl className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
             <div>
@@ -343,7 +349,7 @@ async function Cadangan() {
             </div>
           </dl>
         </Bagian>
-        <Bagian judul="Unduh sendiri" keterangan="Satu ZIP berisi database, foto, dan dokumen. Simpan di Google Drive atau flashdisk, bukan hanya di komputer kantor.">
+        <Bagian judul="Unduh sendiri" keterangan="Satu ZIP berisi database, foto, dan dokumen. Simpan juga di flashdisk, bukan hanya di komputer kantor.">
           <UnduhLengkap />
         </Bagian>
         <Bagian judul="Pulihkan dari cadangan" keterangan="Pakai hanya bila data hilang atau rusak. Isi panel kembali seperti saat cadangan dibuat.">

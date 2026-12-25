@@ -255,5 +255,12 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "CREATE TABLE IF NOT EXISTS surat_karyawan (\n  id          TEXT PRIMARY KEY,\n  nomor       TEXT NOT NULL UNIQUE,\n  jenis       TEXT NOT NULL CHECK (jenis IN ('tugas', 'keterangan', 'peringatan')),\n  employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,\n  tanggal     TEXT NOT NULL,\n  perihal     TEXT NOT NULL,\n  isi         TEXT,\n  tempat      TEXT,\n  mulai       TEXT,\n  sampai      TEXT,\n  tingkat     INTEGER CHECK (tingkat IS NULL OR tingkat BETWEEN 1 AND 3),\n  dibuat_oleh TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
       "CREATE INDEX IF NOT EXISTS idx_surat_karyawan_emp ON surat_karyawan(employee_id);"
     ]
+  },
+  {
+    "id": "0017_profil_dari_invoice",
+    "sql": [
+      "INSERT INTO audit_log (aktor_id, aksi, tabel, data_baru) SELECT NULL, 'PROFIL_TTD', 'profil_perusahaan', json_object('path', 'profil/17d4d951-3df8-4f64-a97a-23b5a7df2532.png', 'sumber', 'dipasang dari invoice 161') FROM profil_perusahaan WHERE id = 1 AND COALESCE(TRIM(ttd_url), '') = '';",
+      "UPDATE profil_perusahaan SET\n  ttd_url = COALESCE(NULLIF(TRIM(ttd_url), ''), 'profil/17d4d951-3df8-4f64-a97a-23b5a7df2532.png'),\n  alamat = COALESCE(NULLIF(TRIM(alamat), ''), 'Jl. Cangkuang Cikalong, Cangkuang, Kab. Bandung, Jawa Barat 40361'),\n  npwp = COALESCE(NULLIF(TRIM(npwp), ''), '0940013626445000'),\n  workshop = COALESCE(NULLIF(TRIM(workshop), ''), 'Jl. Masjid Arrohmah No.9 Pondok Melati, Bekasi 17414'),\n  bank_nama = COALESCE(NULLIF(TRIM(bank_nama), ''), 'BCA'),\n  bank_rekening = COALESCE(NULLIF(TRIM(bank_rekening), ''), '0083717391'),\n  bank_atas_nama = COALESCE(NULLIF(TRIM(bank_atas_nama), ''), 'PT MAGFLOW ELEKTRINDO PERSADA'),\n  bank_cabang = COALESCE(NULLIF(TRIM(bank_cabang), ''), 'KCU Asia Afrika'),\n  penandatangan_nama = COALESCE(NULLIF(TRIM(penandatangan_nama), ''), 'AZHARI'),\n  penandatangan_jabatan = COALESCE(NULLIF(TRIM(penandatangan_jabatan), ''), 'Direktur')\nWHERE id = 1;"
+    ]
   }
 ];

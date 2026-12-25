@@ -3,7 +3,7 @@ import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { buatD1DariDurableObject, buatR2DariKv } from "./bindings.ts";
 import { kunciDariDatabase, kunciLayak } from "./rahasia.ts";
 
-const DEFAULT_SITE_URL = "https://magflow.ridwanalamsyah122.workers.dev";
+const DEFAULT_SITE_URL = "https://magflow.co.id";
 
 interface BindingOverride {
   db: D1Database;

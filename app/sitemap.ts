@@ -6,7 +6,7 @@ import { muatProyekSitus } from "@/lib/server/situs-konten";
 
 export const dynamic = "force-dynamic";
 
-const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow.ridwanalamsyah122.workers.dev").replace(/\/+$/, "");
+const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://magflow.co.id").replace(/\/+$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

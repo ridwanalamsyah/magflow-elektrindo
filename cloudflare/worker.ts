@@ -72,7 +72,14 @@ async function halamanPublik(request: Request, env: CloudflareEnv, ctx: Executio
 
 const worker = {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const alamat = new URL(request.url);
+    const { pathname } = alamat;
+    // Satu alamat resmi: www diarahkan ke domain utama supaya sesi masuk dan hasil pencarian tidak terbelah.
+    if (alamat.hostname === "www.magflow.co.id") {
+      alamat.hostname = "magflow.co.id";
+      alamat.protocol = "https:";
+      return new Response(null, { status: 308, headers: { location: alamat.href } });
+    }
     if (pathname.startsWith(AWALAN_SKRIP)) return sajikanSkrip(request, (r) => asetDari(env).fetch(r));
     if (bolehTembolok(request, NAMA_COOKIE_SESI)) return halamanPublik(request, env, ctx);
     const res: Response = await handler.fetch(request, env, ctx);

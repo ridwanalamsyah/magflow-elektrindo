@@ -1,10 +1,14 @@
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
+import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
+import { FormLembar } from "@/components/kantor/form-lembar";
+import { KOLOM_PENAWARAN } from "@/lib/kolom-barang";
+import { hariIniWib } from "@/lib/server/buku";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tab, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
-import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
+import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import { RincianProspek } from "@/components/kantor/rincian-prospek";
 import { saranKlien } from "@/lib/server/klien-tersimpan";
 import { TombolUnduh } from "@/components/kantor/unduh";
@@ -24,11 +28,15 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const { tab: t, dari } = await searchParams;
   const tab = t === "penawaran" || t === "tender" || t === "survei" ? t : "prospek";
   const dir = punyaGlobal(ctx, ["direktur"]);
-  const [{ data: prospek }, { data: qt }, { data: tutup }] = await Promise.all([
+  const ids = proyekSaya(ctx);
+  let qp = ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode");
+  if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const [{ data: prospek }, { data: qt }, { data: tutup }, { data: proyek }] = await Promise.all([
     terbukaDanTerbaru(() => ctx.sb.from("prospects").select("id, sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }), (q) => q.in("status", ["baru", "dihubungi", "penawaran"]), 200),
-    terbukaDanTerbaru(() => ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "menunggu_direktur", "dikirim"]), 200),
+    terbukaDanTerbaru(() => ctx.sb.from("quotations").select("id, nomor, klien, judul, subtotal, total, hpp, margin_persen, perlu_direktur, status, created_at, rincian, dikirim_at, tindak_lanjut, catatan_tindak, alasan_kalah, rab_at, project_id").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "menunggu_direktur", "dikirim"]), 200),
     // Nilai menang dan rasionya dari seluruh penawaran, bukan hanya yang tampil di daftar.
-    ctx.sb.from("quotations").select("total, status").in("status", ["menang", "kalah"]),
+    ctx.sb.from("quotations").select("total, status, alasan_kalah").in("status", ["menang", "kalah"]),
+    qp,
   ]);
   const klien = await saranKlien(ctx);
   const p = prospek ?? [];
@@ -37,6 +45,10 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
   const wa = (n: string) => `https://wa.me/${n.replace(/\D/g, "").replace(/^0/, "62")}`;
   const tertutup = tutup ?? [];
   const menang = tertutup.filter((x) => x.status === "menang");
+  const hariIni = hariIniWib();
+  const pilihProyek = (proyek ?? []).map((x) => ({ nilai: x.id as string, label: `${x.kode} · ${x.nama}` }));
+  const uang = punyaGlobal(ctx, ["finance", "direktur"]);
+  const perluDihubungi = q.filter((x) => x.status === "dikirim" && x.tindak_lanjut && (x.tindak_lanjut as string) <= hariIni).length;
 
   return (
     <>
@@ -54,7 +66,7 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
         aktif={tab}
         item={[
           { id: "prospek", label: "Prospek", href: "/kantor/penjualan", jumlah: p.filter((x) => x.status === "baru").length },
-          { id: "penawaran", label: "Penawaran", href: "/kantor/penjualan?tab=penawaran" },
+          { id: "penawaran", label: "Penawaran", href: "/kantor/penjualan?tab=penawaran", jumlah: perluDihubungi },
           { id: "tender", label: "Tender", href: "/kantor/penjualan?tab=tender" },
           { id: "survei", label: "Survei atap", href: "/kantor/penjualan?tab=survei" },
         ]}
@@ -163,6 +175,8 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                           <Sub>
                             {x.nomor as string} · {x.judul as string}
                           </Sub>
+                          {Array.isArray(x.rincian) && x.rincian.length > 0 && <Sub>{x.rincian.length} barang dan jasa</Sub>}
+                          {x.catatan_tindak && x.status === "dikirim" ? <Sub>Kabar terakhir: {String(x.catatan_tindak).split("\n")[0]}</Sub> : null}
                         </Sel>
                         <Sel kanan>{formatRupiah(Number(x.total))}</Sel>
                         <Sel kanan>
@@ -170,6 +184,19 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                         </Sel>
                         <Sel>
                           <Lencana nada={n}>{l}</Lencana>
+                          {x.status === "dikirim" && x.tindak_lanjut ? (
+                            <Sub>
+                              <span className={(x.tindak_lanjut as string) <= hariIni ? "font-medium text-peringatan" : ""}>
+                                {(x.tindak_lanjut as string) <= hariIni ? "Hubungi lagi hari ini" : `Hubungi lagi ${formatTanggalPendek(x.tindak_lanjut as string, false)}`}
+                              </span>
+                            </Sub>
+                          ) : null}
+                          {x.alasan_kalah ? <Sub>{x.alasan_kalah as string}</Sub> : null}
+                          {x.rab_at && x.project_id ? (
+                            <Sub>
+                              <Link prefetch={false} href={`/kantor/proyek/${x.project_id}?tab=biaya`} className="text-aksen hover:underline">RAB sudah disalin</Link>
+                            </Sub>
+                          ) : null}
                         </Sel>
                         <Sel kanan>
                           <span className="inline-flex flex-wrap justify-end gap-2">
@@ -179,8 +206,40 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
                             {x.status === "dikirim" && (
                               <>
                                 <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "menang" }} label="Menang" varian="utama" />
-                                <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" />
+                                <TombolAksi aksi="penawaran_status" payload={{ id: x.id, status: "kalah" }} label="Kalah" alasan={{ label: "Kenapa kalah? Misalnya harga, waktu, atau pesaing", wajib: true }} />
+                                <FormLembar
+                                  label="Catat kabar"
+                                  judul="Kabar dari klien"
+                                  ket={`${x.nomor} · ${x.klien}`}
+                                  aksi="penawaran_tindak"
+                                  tetap={{ id: x.id }}
+                                  tombol="Simpan kabar"
+                                  berhasil="Kabar tersimpan"
+                                  isian={[
+                                    { nama: "catatan", label: "Apa kata klien?", tipe: "panjang", wajib: true },
+                                    { nama: "berikut", label: "Hubungi lagi tanggal", tipe: "tanggal", petunjuk: "Kosongkan bila tidak perlu diingatkan" },
+                                  ]}
+                                >
+                                  {x.catatan_tindak ? <p className="rounded-lg bg-latar px-4 py-3 text-label whitespace-pre-line text-teks-2">{x.catatan_tindak as string}</p> : null}
+                                </FormLembar>
                               </>
+                            )}
+                            {x.status === "menang" && uang && (
+                              <Link prefetch={false} href={`/kantor/keuangan?tab=kontrak&dari=${x.id}#kontrak-baru`} className="tombol tombol-kedua !min-h-9 !px-3.5 text-label whitespace-nowrap">
+                                Buat kontrak
+                              </Link>
+                            )}
+                            {x.status === "menang" && !x.rab_at && Array.isArray(x.rincian) && x.rincian.length > 0 && pilihProyek.length > 0 && (
+                              <FormLembar
+                                label="Salin ke RAB"
+                                judul="Salin rincian ke RAB"
+                                ket="Biaya kita di tiap baris menjadi anggaran proyek."
+                                aksi="penawaran_ke_rab"
+                                tetap={{ id: x.id }}
+                                tombol="Salin ke RAB"
+                                berhasil="RAB terisi dari penawaran"
+                                isian={[{ nama: "projectId", label: "Proyek", tipe: "pilih", wajib: true, opsi: pilihProyek, lebar: "penuh" }]}
+                              />
                             )}
                             {bolehKelola(ctx, "penawaran") && <Kelola jenis="penawaran" id={x.id as string} terkunci={x.status !== "draf" && x.status !== "menunggu_direktur"} />}
                           </span>
@@ -192,18 +251,18 @@ export default async function Penjualan({ searchParams }: { searchParams: Promis
               </div>
             )}
           </Bagian>
-          <Bagian id="penawaran-baru" judul="Penawaran baru" keterangan="PPN 11% dihitung otomatis. Margin di bawah 15% atau total di atas Rp1 miliar perlu persetujuan direktur.">
+          <Bagian id="penawaran-baru" judul="Penawaran baru" keterangan="Isi barang dan jasanya satu per satu; total, PPN 11%, dan margin dihitung otomatis. Biaya kita tidak tampil di dokumen klien. Margin di bawah 15% atau total di atas Rp1 miliar perlu persetujuan direktur.">
             <FormAksi
               key={dariProspek?.id as string | undefined}
               aksi="penawaran_buat"
               tombol="Simpan penawaran"
               berhasil="Penawaran tersimpan"
+              bisaTutup={dariProspek ? undefined : "Buat penawaran"}
               tetap={dariProspek ? { prospectId: dariProspek.id } : {}}
               isian={[
                 { nama: "klien", label: "Klien", wajib: true, saran: klien, bawaan: (dariProspek?.perusahaan as string) ?? (dariProspek?.nama as string) ?? "" },
                 { nama: "judul", label: "Lingkup pekerjaan", wajib: true, bawaan: (dariProspek?.ringkasan as string) ?? "" },
-                { nama: "subtotal", label: "Nilai sebelum PPN (Rp)", tipe: "rupiah", wajib: true, bawaan: dariProspek?.estimasi_nilai ? String(dariProspek.estimasi_nilai) : "" },
-                { nama: "hpp", label: "Perkiraan HPP (Rp)", tipe: "rupiah", wajib: true },
+                { nama: "rincian", label: "Barang dan jasa", tipe: "baris", wajib: true, kolom: KOLOM_PENAWARAN, ringkas: "penawaran", tambah: "Tambah barang atau jasa" },
               ]}
             />
           </Bagian>

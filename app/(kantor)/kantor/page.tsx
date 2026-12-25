@@ -1,3 +1,4 @@
+import { muatPiutang } from "@/lib/server/piutang";
 import Link from "next/link";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { DaftarPutusan, PilihBaris, type BisaBersama, type KelompokPutusan } from "@/components/kantor/daftar-putusan";
@@ -187,7 +188,7 @@ export default async function HariIni() {
     ctx.sb.from("assignments").select("employee_id").lte("tanggal_mulai", hariIni).or(`tanggal_selesai.is.null,tanggal_selesai.gte.${hariIni}`),
     ids ? hitungProyek.in("id", ids.length ? ids : [""]) : hitungProyek,
     lihatUang
-      ? ctx.sb.from("invoices").select("nominal").in("status", ["terkirim", "lewat_tempo"]).lte("jatuh_tempo", tujuhHari)
+      ? muatPiutang(ctx.admin).then((p) => ({ data: p.daftar.flatMap((k) => k.invoice).filter((i) => i.jatuhTempo <= tujuhHari).map((i) => ({ nominal: i.sisa })) }))
       : Promise.resolve({ data: null }),
     lihatRingkasan ? ctx.sb.from("daily_summaries").select("tanggal, isi").order("tanggal", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     ctx.sb.from("announcements").select("id, judul, isi, penting, sampai, created_at").order("created_at", { ascending: false }).limit(10),

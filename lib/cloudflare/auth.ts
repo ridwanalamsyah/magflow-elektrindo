@@ -230,13 +230,17 @@ export class D1AuthClient {
     let duaLangkah = false;
     if (klaim.sid) {
       const s = await this.db
-        .prepare("SELECT revoked, expires_at, dua_langkah FROM auth_sessions WHERE id = ? LIMIT 1")
+        .prepare("SELECT revoked, expires_at, dua_langkah, dilihat_at FROM auth_sessions WHERE id = ? LIMIT 1")
         .bind(klaim.sid)
-        .first<{ revoked: number; expires_at: number; dua_langkah: number }>();
+        .first<{ revoked: number; expires_at: number; dua_langkah: number; dilihat_at: string | null }>();
       if (!s || s.revoked === 1 || s.expires_at <= Math.floor(Date.now() / 1000)) {
         return { data: null, error: null };
       }
       duaLangkah = s.dua_langkah === 1;
+      // Terakhir dipakai, untuk daftar perangkat. Ditulis paling sering tiap 10 menit.
+      if (!s.dilihat_at || Date.parse(s.dilihat_at) < Date.now() - 600_000) {
+        await this.db.prepare("UPDATE auth_sessions SET dilihat_at = ? WHERE id = ?").bind(new Date().toISOString(), klaim.sid).run();
+      }
     }
     return { data: { claims: { ...klaim, duaLangkah } }, error: null };
   }
@@ -288,7 +292,8 @@ export class D1AuthClient {
 
     const sekarang = Math.floor(Date.now() / 1000);
     const durasiJwt = this.cookie ? 60 * 60 * 24 * 7 : 3600; // Cookie web 7 hari; Bearer Android 1 jam + refresh 30 hari
-    const durasiRefresh = 60 * 60 * 24 * 30;
+    // Web tidak memperpanjang sesinya, jadi sesinya habis bersama cookie.
+    const durasiRefresh = this.cookie ? durasiJwt : 60 * 60 * 24 * 30;
     const sid = crypto.randomUUID();
     const refreshMentah = `${sid}.${buatTokenAcak(32)}`;
     const refreshHash = await sha256Hex(refreshMentah);
@@ -348,8 +353,8 @@ export class D1AuthClient {
     const hashBaru = await sha256Hex(refreshBaru);
     const expRefreshBaru = sekarang + 60 * 60 * 24 * 30;
     await this.db
-      .prepare("UPDATE auth_sessions SET refresh_token_hash = ?, expires_at = ? WHERE id = ?")
-      .bind(hashBaru, expRefreshBaru, sesi.id)
+      .prepare("UPDATE auth_sessions SET refresh_token_hash = ?, expires_at = ?, dilihat_at = ? WHERE id = ?")
+      .bind(hashBaru, expRefreshBaru, new Date().toISOString(), sesi.id)
       .run();
 
     const expJwt = sekarang + 3600;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { buatKlienAdmin, buatKlienServer } from "@/lib/cloudflare/client";
 import { NAMA_COOKIE_SESI } from "@/lib/cloudflare/jwt";
 import { bacaJson, cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
+import { catatPerangkat } from "@/lib/server/perangkat-masuk";
 import { cocokkanKode, hashKodeCadangan } from "@/lib/server/totp";
 
 /** GET: kembalikan profil pengguna yang sedang masuk (Panel Kantor / Portal Klien). */
@@ -162,6 +163,10 @@ export async function POST(request: Request) {
       : [];
 
     const { data: investor } = emp.jenis === "klien" ? await admin.from("investors").select("id").eq("employee_id", emp.id).maybeSingle() : { data: null };
+    await catatPerangkat(request, admin, {
+      employeeId: emp.id as string, userId: authData.user.id, refreshToken: authData.session.refresh_token,
+      tautan: investor ? "/investor#perangkat" : emp.jenis === "klien" ? "/portal#akun" : "/kantor/akun#perangkat",
+    });
     const tujuan = investor ? "/investor" : emp.jenis === "klien" ? "/portal" : "/kantor";
     const res = NextResponse.json({
       ok: true,

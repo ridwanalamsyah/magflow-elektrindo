@@ -139,6 +139,8 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
     case "tenders":
     case "maintenance_plans":
     case "vendor_quotes":
+    case "kontrak_ubah":
+    case "vendor_nilai":
       return internal && adaPeran(aktor, ["pm", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
     // Data investor: finance dan direktur saja. Portal Investor membaca lewat lib/server/investor.ts.
@@ -298,6 +300,9 @@ export function filterBacaTabel(tabel: string, aktor: KonteksAktor | null): Klau
         params: [me],
       };
 
+    case "surat_karyawan":
+      return internal && adaPeranGlobal(aktor, ["hr", "direktur"]) ? null : { sql: "employee_id = ?", params: [me] };
+
     case "tarif_site":
       return adaPeranGlobal(aktor, ["hr", "finance", "direktur"]) ? null : { sql: "0 = 1", params: [] };
 
@@ -397,6 +402,13 @@ export function cekIzinTulis(
     case "site_content":
     case "site_projects":
     case "site_isi":
+    case "stok_barang":
+    case "stok_mutasi":
+    case "po_terima":
+    case "kontrak_ubah":
+    case "vendor_nilai":
+    case "klien_nilai":
+    case "surat_karyawan":
       return { boleh: false };
 
     case "employees":

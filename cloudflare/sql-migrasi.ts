@@ -212,5 +212,48 @@ export const MIGRASI: readonly { id: string; sql: readonly string[] }[] = [
       "CREATE INDEX IF NOT EXISTS idx_hak_gaji_bulan ON hak_gaji(bulan);",
       "CREATE TABLE IF NOT EXISTS gaji_awal (\n  employee_id  TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,\n  tahun        INTEGER NOT NULL,\n  mulai_bulan  INTEGER NOT NULL CHECK (mulai_bulan BETWEEN 1 AND 11),\n  sampai_bulan INTEGER NOT NULL CHECK (sampai_bulan BETWEEN 1 AND 11),\n  gaji         INTEGER NOT NULL DEFAULT 0,\n  lain         INTEGER NOT NULL DEFAULT 0,\n  bonus        INTEGER NOT NULL DEFAULT 0,\n  asuransi     INTEGER NOT NULL DEFAULT 0,\n  iuran        INTEGER NOT NULL DEFAULT 0,\n  pajak        INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (employee_id, tahun)\n);"
     ]
+  },
+  {
+    "id": "0016_erp_barang_dan_kontrak",
+    "sql": [
+      "ALTER TABLE quotations ADD COLUMN rincian TEXT;",
+      "ALTER TABLE quotations ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;",
+      "ALTER TABLE quotations ADD COLUMN dikirim_at TEXT;",
+      "ALTER TABLE quotations ADD COLUMN tindak_lanjut TEXT;",
+      "ALTER TABLE quotations ADD COLUMN catatan_tindak TEXT;",
+      "ALTER TABLE quotations ADD COLUMN alasan_kalah TEXT;",
+      "ALTER TABLE quotations ADD COLUMN rab_at TEXT;",
+      "ALTER TABLE purchase_orders ADD COLUMN rincian TEXT;",
+      "ALTER TABLE purchase_orders ADD COLUMN dibutuhkan TEXT;",
+      "ALTER TABLE vendor_quotes ADD COLUMN rincian TEXT;",
+      "ALTER TABLE vendor_bills ADD COLUMN po_id TEXT REFERENCES purchase_orders(id) ON DELETE SET NULL;",
+      "ALTER TABLE delivery_notes ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;",
+      "ALTER TABLE delivery_notes ADD COLUMN rincian TEXT;",
+      "ALTER TABLE kontrak_klien ADD COLUMN retensi_persen REAL NOT NULL DEFAULT 0;",
+      "ALTER TABLE kontrak_klien ADD COLUMN retensi_sampai TEXT;",
+      "ALTER TABLE kontrak_klien ADD COLUMN nilai_ubah INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE invoices ADD COLUMN retensi INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE client_assets ADD COLUMN uji_ulang TEXT;",
+      "ALTER TABLE auth_sessions ADD COLUMN perangkat_id TEXT;",
+      "ALTER TABLE auth_sessions ADD COLUMN perangkat TEXT;",
+      "ALTER TABLE auth_sessions ADD COLUMN dilihat_at TEXT;",
+      "CREATE TABLE IF NOT EXISTS stok_barang (\n  id         TEXT PRIMARY KEY,\n  nama       TEXT NOT NULL CHECK (length(nama) >= 2),\n  satuan     TEXT NOT NULL,\n  minimum    REAL NOT NULL DEFAULT 0 CHECK (minimum >= 0),\n  lokasi     TEXT,\n  arsip      INTEGER NOT NULL DEFAULT 0,\n  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_stok_barang_nama ON stok_barang(nama COLLATE NOCASE, satuan COLLATE NOCASE);",
+      "CREATE TABLE IF NOT EXISTS po_terima (\n  id          TEXT PRIMARY KEY,\n  po_id       TEXT NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,\n  baris       INTEGER NOT NULL CHECK (baris >= 0),\n  qty         REAL NOT NULL CHECK (qty > 0),\n  tanggal     TEXT NOT NULL,\n  ke_gudang   INTEGER NOT NULL DEFAULT 0,\n  catatan     TEXT,\n  dibuat_oleh TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE INDEX IF NOT EXISTS idx_po_terima_po ON po_terima(po_id, baris);",
+      "CREATE TABLE IF NOT EXISTS stok_mutasi (\n  id             TEXT PRIMARY KEY,\n  stok_id        TEXT NOT NULL REFERENCES stok_barang(id) ON DELETE CASCADE,\n  jumlah         REAL NOT NULL CHECK (jumlah <> 0),\n  tanggal        TEXT NOT NULL,\n  jenis          TEXT NOT NULL CHECK (jenis IN ('masuk', 'terima_po', 'keluar', 'kembali', 'opname')),\n  harga          REAL NOT NULL DEFAULT 0 CHECK (harga >= 0),\n  po_terima_id   TEXT REFERENCES po_terima(id) ON DELETE CASCADE,\n  surat_jalan_id TEXT REFERENCES delivery_notes(id) ON DELETE CASCADE,\n  project_id     TEXT REFERENCES projects(id) ON DELETE SET NULL,\n  keterangan     TEXT,\n  dibuat_oleh    TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE INDEX IF NOT EXISTS idx_stok_mutasi_stok ON stok_mutasi(stok_id, tanggal);",
+      "CREATE INDEX IF NOT EXISTS idx_stok_mutasi_proyek ON stok_mutasi(project_id);",
+      "CREATE TRIGGER IF NOT EXISTS trg_stok_cukup BEFORE INSERT ON stok_mutasi WHEN NEW.jumlah < 0 AND (SELECT COALESCE(SUM(jumlah), 0) FROM stok_mutasi WHERE stok_id = NEW.stok_id) + NEW.jumlah < -0.00001 BEGIN SELECT RAISE(ABORT, 'Stok barang tidak cukup'); END;",
+      "CREATE TRIGGER IF NOT EXISTS trg_stok_hapus BEFORE DELETE ON stok_mutasi WHEN OLD.jumlah > 0 AND EXISTS (SELECT 1 FROM stok_barang WHERE id = OLD.stok_id) AND (SELECT COALESCE(SUM(jumlah), 0) FROM stok_mutasi WHERE stok_id = OLD.stok_id) - OLD.jumlah < -0.00001 BEGIN SELECT RAISE(ABORT, 'Barang ini sudah dipakai dari gudang'); END;",
+      "CREATE TRIGGER IF NOT EXISTS trg_po_terima BEFORE INSERT ON po_terima WHEN COALESCE((SELECT json_extract(rincian, '$[' || NEW.baris || '].qty') FROM purchase_orders WHERE id = NEW.po_id AND status = 'disetujui'), 0) + 0.00001 < NEW.qty + (SELECT COALESCE(SUM(qty), 0) FROM po_terima WHERE po_id = NEW.po_id AND baris = NEW.baris) BEGIN SELECT RAISE(ABORT, 'Jumlah diterima melebihi pesanan'); END;",
+      "CREATE TABLE IF NOT EXISTS kontrak_ubah (\n  id                TEXT PRIMARY KEY,\n  kontrak_id        TEXT NOT NULL REFERENCES kontrak_klien(id) ON DELETE CASCADE,\n  nomor             TEXT NOT NULL UNIQUE,\n  tanggal           TEXT NOT NULL,\n  judul             TEXT NOT NULL,\n  alasan            TEXT,\n  rincian           TEXT NOT NULL DEFAULT '[]',\n  nilai             INTEGER NOT NULL,\n  hari_tambah       INTEGER NOT NULL DEFAULT 0,\n  status            TEXT NOT NULL DEFAULT 'draf' CHECK (status IN ('draf', 'diajukan', 'disetujui', 'ditolak')),\n  penandatangan     TEXT,\n  tanda_tangan_url  TEXT,\n  ditandatangani_at TEXT,\n  catatan_klien     TEXT,\n  dibuat_oleh       TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE INDEX IF NOT EXISTS idx_kontrak_ubah_kontrak ON kontrak_ubah(kontrak_id);",
+      "CREATE TRIGGER IF NOT EXISTS trg_kontrak_ubah_nilai AFTER UPDATE OF status, nilai ON kontrak_ubah BEGIN UPDATE kontrak_klien SET nilai_ubah = (SELECT COALESCE(SUM(nilai), 0) FROM kontrak_ubah WHERE kontrak_id = NEW.kontrak_id AND status = 'disetujui') WHERE id = NEW.kontrak_id; END;",
+      "CREATE TABLE IF NOT EXISTS vendor_nilai (\n  id          TEXT PRIMARY KEY,\n  po_id       TEXT NOT NULL UNIQUE REFERENCES purchase_orders(id) ON DELETE CASCADE,\n  vendor      TEXT NOT NULL,\n  harga       INTEGER NOT NULL CHECK (harga BETWEEN 1 AND 5),\n  waktu       INTEGER NOT NULL CHECK (waktu BETWEEN 1 AND 5),\n  mutu        INTEGER NOT NULL CHECK (mutu BETWEEN 1 AND 5),\n  catatan     TEXT,\n  dibuat_oleh TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE TABLE IF NOT EXISTS klien_nilai (\n  id          TEXT PRIMARY KEY,\n  bast_id     TEXT NOT NULL UNIQUE REFERENCES bast_handovers(id) ON DELETE CASCADE,\n  project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,\n  skor        INTEGER NOT NULL CHECK (skor BETWEEN 1 AND 5),\n  komentar    TEXT,\n  oleh        TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE TABLE IF NOT EXISTS surat_karyawan (\n  id          TEXT PRIMARY KEY,\n  nomor       TEXT NOT NULL UNIQUE,\n  jenis       TEXT NOT NULL CHECK (jenis IN ('tugas', 'keterangan', 'peringatan')),\n  employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,\n  tanggal     TEXT NOT NULL,\n  perihal     TEXT NOT NULL,\n  isi         TEXT,\n  tempat      TEXT,\n  mulai       TEXT,\n  sampai      TEXT,\n  tingkat     INTEGER CHECK (tingkat IS NULL OR tingkat BETWEEN 1 AND 3),\n  dibuat_oleh TEXT REFERENCES employees(id) ON DELETE SET NULL,\n  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n);",
+      "CREATE INDEX IF NOT EXISTS idx_surat_karyawan_emp ON surat_karyawan(employee_id);"
+    ]
   }
 ];

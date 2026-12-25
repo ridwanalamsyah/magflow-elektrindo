@@ -4,6 +4,7 @@ import { geserHari, HARI_RAYA } from "@/lib/hak-kerja";
 import { susunKas, susunMingguKas, type ButirKas } from "@/lib/kas";
 import { hargaInvoice, JENIS_LAPOR, nilaiPotong, PPH_KLIEN, tenggat, type JenisLapor } from "@/lib/pajak-masa";
 import { hariIniWib, muatBuku, muatPajakMasa } from "@/lib/server/buku";
+import { muatPengingatErp } from "@/lib/server/pengingat-erp";
 import { muatHak } from "@/lib/server/hak-kerja";
 
 type R = Record<string, unknown>;
@@ -48,6 +49,9 @@ export async function muatPerkiraanKas(db: KlienCloudflare, saldo: number | null
     if (!tanggal) continue;
     butir.push({ jenis: "hutang", label: `${v.vendor} · ${v.nomor}${bayar.has(`keluar|${v.nomor}`) ? ", sisa tagihan" : ""}`, tanggal, nilai: n(v.nominal) - (potong.get(v.id) ?? 0) - (bayar.get(`keluar|${v.nomor}`) ?? 0) });
   }
+
+  // Retensi yang belum ditagih: ditagih saat masa pemeliharaan selesai, dibayar sekitar sebulan kemudian.
+  for (const r of (await muatPengingatErp(db.db)).retensi) butir.push({ jenis: "tagihan", label: `Retensi ${r.klien} · ${r.nomorPo}`, tanggal: geserHari(r.sampai > hariIni ? r.sampai : hariIni, 30), nilai: r.nilai, perkiraan: true });
 
   // Gaji memakai rekap bulannya bila sudah ada, selain itu rata-rata tiga rekap terakhir tanpa THR dan bonus.
   const rekap = d.payroll.filter((p) => p.status !== "draf" && jml(p, GAJI) > 0).sort((x, y) => String(y.bulan).localeCompare(String(x.bulan)));

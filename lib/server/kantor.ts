@@ -80,6 +80,7 @@ export const MENU_KANTOR: MenuKantor[] = [
       { label: "Kasbon", href: "/kantor/payroll?tab=kasbon", peran: ["hr", "finance", "direktur"] },
       { label: "Rekrutmen", href: "/kantor/rekrutmen", peran: ["hr", "direktur"] },
       { label: "Pelatihan", href: "/kantor/tim?tab=pelatihan", peran: ["pm", "hr", "hse", "direktur"] },
+      { label: "Surat karyawan", href: "/kantor/tim?tab=surat", peran: ["hr", "direktur"] },
       { label: "Penilaian kinerja", href: "/kantor/tim?tab=kinerja", peran: ["pm", "hr", "direktur"] },
       { label: "Pengumuman", href: "/kantor/tim?tab=pengumuman", peran: ["pm", "hr", "hse", "finance", "direktur"] },
     ],
@@ -91,6 +92,7 @@ export const MENU_KANTOR: MenuKantor[] = [
     peran: ["finance", "direktur", "pm"],
     sub: [
       { label: "Tagihan", href: "/kantor/keuangan", peran: ["finance", "direktur"] },
+      { label: "Umur piutang", href: "/kantor/keuangan?tab=piutang", peran: ["finance", "direktur"] },
       { label: "Kontrak klien", href: "/kantor/keuangan?tab=kontrak", peran: ["finance", "direktur"] },
       { label: "Arsip dokumen", href: "/kantor/keuangan?tab=arsip", peran: ["finance", "direktur"] },
       { label: "Hutang vendor", href: "/kantor/keuangan?tab=hutang", peran: ["finance", "direktur"] },
@@ -116,6 +118,7 @@ export const MENU_KANTOR: MenuKantor[] = [
       { label: "Alat ukur", href: "/kantor/gudang" },
       { label: "Sewa alat", href: "/kantor/gudang?tab=sewa" },
       { label: "Surat jalan", href: "/kantor/gudang?tab=surat" },
+      { label: "Stok barang", href: "/kantor/gudang?tab=stok" },
       { label: "Permintaan barang", href: "/kantor/gudang?tab=permintaan" },
       { label: "Kendaraan", href: "/kantor/gudang?tab=kendaraan" },
     ],

@@ -10,6 +10,7 @@ import { Logo } from "@/components/logo";
 import { IsiPortal, type BagianPortal, type TabPortal } from "@/components/portal/nav-portal";
 import { PemberitahuanPortal } from "@/components/portal/pemberitahuan";
 import { ProgresMiring } from "@/components/ui-moments";
+import { PerangkatMasuk } from "@/components/web/perangkat-masuk";
 import { GantiSandi } from "@/components/web/ganti-sandi";
 import { TombolKeluar } from "@/components/web/tombol-keluar";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
@@ -120,6 +121,7 @@ function Isi({ d, internal, pilih }: { d: DataInvestor; internal: boolean; pilih
     { id: "hasil", label: "Bagi hasil", ikon: "keuangan", tab: "hasil" },
     { id: "dokumen", label: "Dokumen", ikon: "dokumen", tab: "dokumen" },
     { id: "tanya", label: "Tanya", ikon: "layanan", tab: "tanya" },
+    ...(internal ? [] : [{ id: "perangkat", label: "Akun", ikon: "dokumen", tab: "tanya" }]),
   ];
   const tab: TabPortal[] = [
     { id: "ringkasan", label: "Ringkasan", ikon: "hari-ini", jumlah: usulan.length || undefined },
@@ -386,8 +388,12 @@ function Isi({ d, internal, pilih }: { d: DataInvestor; internal: boolean; pilih
         )}
       </Bagian>
       {!internal && (
-        <Bagian kel="tanya" judul="Akun Anda" keterangan={`Masuk memakai ${d.email}.`}>
+        <Bagian id="perangkat" kel="tanya" judul="Akun Anda" keterangan={`Masuk memakai ${d.email}.`}>
           <GantiSandi />
+          <div className="mt-6 border-t border-garis pt-5">
+            <p className="mb-3 text-label font-medium text-teks">Perangkat yang sedang masuk</p>
+            <PerangkatMasuk />
+          </div>
         </Bagian>
       )}
     </IsiPortal>

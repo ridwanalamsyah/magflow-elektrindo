@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { zTanggal } from "@/lib/tanggal-sah";
 import { formatRupiah } from "@/lib/format";
+import { posisiKontrak } from "@/lib/server/kontrak-nilai";
 import { hitungTermin, nomorInvoice, totalKontrak, urutDariNomor } from "@/lib/tagihan";
 import { kabari, penerimaProyek } from "@/lib/server/aksi-hp";
 import { galatDb, GalatApi, wajibInternal, wajibPeran, type Konteks } from "@/lib/server/konteks";
@@ -187,13 +188,11 @@ export async function jalankanTagihan(ctx: Konteks, aksi: AksiTagihan, data: unk
       if (!inv.batal_at) throw new GalatApi(409, "Tagihan ini tidak sedang dibatalkan.", "status_tidak_valid");
       if (inv.kontrak_id && !inv.langsung) {
         // Selama dibatalkan, nilainya mungkin sudah ditagih lewat termin lain.
-        const [{ data: item }, { data: lain }] = await Promise.all([
-          ctx.admin.from("kontrak_item").select("qty, harga_satuan").eq("kontrak_id", inv.kontrak_id as string),
-          ctx.admin.from("invoices").select("nilai_progres").eq("kontrak_id", inv.kontrak_id as string).is("batal_at", null),
-        ]);
-        const total = totalKontrak((item ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
-        const terpakai = (lain ?? []).reduce((n, i) => n + Number(i.nilai_progres ?? 0), 0);
-        if (terpakai + Number(inv.nilai_progres ?? 0) > total) throw new GalatApi(409, "Nilai PO sudah habis ditagih lewat tagihan lain.", "data_tidak_valid");
+        const p = await posisiKontrak(ctx, inv.kontrak_id as string);
+        const nilai = Number(inv.nilai_progres ?? 0);
+        if (inv.retensi && p.sudahRetensi) throw new GalatApi(409, "Retensi PO ini sudah ditagih lewat invoice lain.", "data_tidak_valid");
+        const batas = inv.retensi || p.sudahRetensi ? p.total : p.total - p.retensi;
+        if (p.ditagih + nilai > batas) throw new GalatApi(409, "Nilai PO sudah habis ditagih lewat tagihan lain.", "data_tidak_valid");
       }
       await ubah(ctx, inv, { batal_at: null, batal_alasan: null, batal_oleh: null });
       await audit(ctx, "INVOICE_AKTIFKAN", { id: d.id, nomor: inv.nomor });

@@ -208,7 +208,7 @@ function Isian({ i, v, ubah, rapat = false }: { i: IsianKelola; v: unknown; ubah
           required={i.wajib}
           inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : i.tipe === "desimal" ? "decimal" : undefined}
           value={i.tipe === "rupiah" && teks ? Number(teks.replace(/\D/g, "") || 0).toLocaleString("id-ID") : teks}
-          onChange={(e) => ubah(i.tipe === "rupiah" || i.tipe === "angka" ? e.target.value.replace(/\D/g, "") : e.target.value)}
+          onChange={(e) => ubah(i.tipe === "rupiah" || i.tipe === "angka" ? (i.min ?? 0) < 0 && e.target.value.startsWith("-") ? `-${e.target.value.replace(/\D/g, "")}` : e.target.value.replace(/\D/g, "") : e.target.value)}
           className={`${KELAS_ISIAN} tabular-nums`}
         />
       )}

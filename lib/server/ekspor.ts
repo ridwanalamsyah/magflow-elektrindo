@@ -1,4 +1,7 @@
-import { GalatApi, punyaPeran, type Konteks } from "@/lib/server/konteks";
+import { hitungTerima, KELOMPOK_UMUR, nilaiBaris, type BarisPenawaran, type BarisPesanan } from "@/lib/barang";
+import { muatPiutang } from "@/lib/server/piutang";
+import { muatMutasiStok, muatStok } from "@/lib/server/stok";
+import { GalatApi, punyaPeran, punyaPeranGlobal, type Konteks } from "@/lib/server/konteks";
 import { namaInsiden } from "@/lib/kontrak/hp";
 import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { KATEGORI_BIAYA, LABEL_KATEGORI, muatBiayaProyek } from "@/lib/server/biaya-proyek";
@@ -1000,6 +1003,48 @@ export const EKSPOR: Record<string, DefEkspor> = {
     },
   },
 
+  piutang: {
+    peran: ["finance", "direktur"],
+    async muat(ctx) {
+      const { daftar } = await muatPiutang(ctx.admin);
+      return {
+        judul: "Umur piutang",
+        berkas: `Umur-piutang-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Per klien",
+            [{ judul: "Klien", lebar: 32 }, ...KELOMPOK_UMUR.map((u): Kolom => ({ judul: u.label, tipe: "rupiah", total: true })), { judul: "Total", tipe: "rupiah", total: true }],
+            daftar.map((k) => [k.klien, ...KELOMPOK_UMUR.map((u) => k.per[u.kunci]), k.total]),
+          ),
+          lembar(
+            "Per tagihan",
+            [{ judul: "Klien", lebar: 32 }, { judul: "Nomor", lebar: 24 }, { judul: "Sisa tagihan", tipe: "rupiah", total: true }, { judul: "Jatuh tempo", tipe: "tanggal" }, { judul: "Lewat (hari)", tipe: "angka" }],
+            daftar.flatMap((k) => k.invoice.map((i) => [k.klien, i.nomor, i.sisa, i.jatuhTempo, Math.max(0, i.hari)])),
+          ),
+        ],
+      };
+    },
+  },
+
+  surat_karyawan: {
+    peran: ["hr", "direktur"],
+    async muat(ctx) {
+      if (!punyaPeranGlobal(ctx, ["hr", "direktur"])) throw new GalatApi(403, "Surat karyawan hanya untuk HR dan direktur.", "tanpa_hak");
+      const { data } = await ctx.sb.from("surat_karyawan").select("nomor, jenis, tanggal, perihal, tempat, mulai, sampai, tingkat, employees(nama)").order("tanggal", { ascending: false });
+      return {
+        judul: "Surat karyawan",
+        berkas: `Surat-karyawan-${hariIni()}`,
+        lembar: [
+          lembar(
+            "Surat",
+            [{ judul: "Nomor", lebar: 26 }, { judul: "Tanggal", tipe: "tanggal" }, { judul: "Jenis", lebar: 20 }, { judul: "Karyawan", lebar: 26 }, { judul: "Perihal", lebar: 40 }, { judul: "Tempat", lebar: 24 }, { judul: "Mulai", tipe: "tanggal" }, { judul: "Sampai", tipe: "tanggal" }],
+            ((data ?? []) as R[]).map((s) => [s.nomor as string, s.tanggal as string, s.jenis === "peringatan" ? `Peringatan ${s.tingkat}` : label({ tugas: "Surat tugas", keterangan: "Keterangan kerja" }, s.jenis), rel<R>(s.employees)?.nama as string, s.perihal as string, s.tempat as string, s.mulai as string, s.sampai as string]),
+          ),
+        ],
+      };
+    },
+  },
+
   hutang: {
     peran: ["finance", "direktur"],
     async muat(ctx) {
@@ -1023,7 +1068,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     peran: ["finance", "direktur", "pm"],
     async muat(ctx) {
       const ids = proyekSaya(ctx);
-      let q = ctx.sb.from("purchase_orders").select("nomor, vendor, uraian, nominal, status, created_at, projects(kode, nama)").order("created_at", { ascending: false });
+      let q = ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, dibutuhkan, rincian, created_at, projects(kode, nama), po_terima(baris, qty)").order("created_at", { ascending: false });
       if (ids) q = q.in("project_id", ids.length ? ids : [KOSONG]);
       const { data } = await q;
       return {
@@ -1037,6 +1082,11 @@ export const EKSPOR: Record<string, DefEkspor> = {
               const pr = rel<R>(p.projects);
               return [String(p.created_at).slice(0, 10), p.nomor as string, pr ? `${pr.kode} · ${pr.nama}` : "", p.vendor as string, p.uraian as string, Number(p.nominal), label(L_PO, p.status)];
             }),
+          ),
+          lembar(
+            "Barang dipesan",
+            [{ judul: "Nomor PO" }, { judul: "Vendor", lebar: 26 }, { judul: "Barang", lebar: 40 }, { judul: "Dipesan", tipe: "desimal" }, { judul: "Datang", tipe: "desimal" }, { judul: "Sisa", tipe: "desimal" }, { judul: "Satuan" }, { judul: "Harga satuan", tipe: "rupiah" }, { judul: "Jumlah", tipe: "rupiah", total: true }, { judul: "Dibutuhkan", tipe: "tanggal" }],
+            (data ?? []).flatMap((p) => hitungTerima(p.rincian as BarisPesanan[] | null, (p.po_terima ?? []) as { baris: number; qty: number }[]).baris.map((b) => [p.nomor as string, p.vendor as string, b.nama, Number(b.qty), b.datang, b.sisa, b.satuan, Number(b.harga ?? 0), nilaiBaris(b), p.dibutuhkan as string])),
           ),
         ],
       };
@@ -1080,7 +1130,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
     async muat(ctx) {
       const [{ data: prospek }, { data: qt }] = await Promise.all([
         ctx.sb.from("prospects").select("sumber, nama, perusahaan, no_hp, email, layanan, ringkasan, estimasi_nilai, status, created_at, detail").order("created_at", { ascending: false }),
-        ctx.sb.from("quotations").select("nomor, klien, judul, subtotal, ppn, total, hpp, margin_persen, status, created_at").order("created_at", { ascending: false }),
+        ctx.sb.from("quotations").select("nomor, klien, judul, subtotal, ppn, total, hpp, margin_persen, status, rincian, tindak_lanjut, alasan_kalah, created_at").order("created_at", { ascending: false }),
       ]);
       return {
         judul: "Penjualan",
@@ -1126,8 +1176,15 @@ export const EKSPOR: Record<string, DefEkspor> = {
               { judul: "HPP", tipe: "rupiah", total: true },
               { judul: "Margin", tipe: "persen" },
               { judul: "Status" },
+              { judul: "Hubungi lagi", tipe: "tanggal" },
+              { judul: "Alasan kalah", lebar: 30 },
             ],
-            (qt ?? []).map((x) => [String(x.created_at).slice(0, 10), x.nomor as string, x.klien as string, x.judul as string, Number(x.subtotal), Number(x.ppn), Number(x.total), Number(x.hpp), Number(x.margin_persen), label(L_QT, x.status)]),
+            (qt ?? []).map((x) => [String(x.created_at).slice(0, 10), x.nomor as string, x.klien as string, x.judul as string, Number(x.subtotal), Number(x.ppn), Number(x.total), Number(x.hpp), Number(x.margin_persen), label(L_QT, x.status), x.tindak_lanjut as string, x.alasan_kalah as string]),
+          ),
+          lembar(
+            "Barang penawaran",
+            [{ judul: "Nomor" }, { judul: "Klien", lebar: 26 }, { judul: "Item", lebar: 40 }, { judul: "Volume", tipe: "desimal" }, { judul: "Satuan" }, { judul: "Harga satuan", tipe: "rupiah" }, { judul: "Jumlah", tipe: "rupiah", total: true }, { judul: "Modal satuan", tipe: "rupiah" }, { judul: "Status" }],
+            (qt ?? []).flatMap((x) => ((x.rincian ?? []) as BarisPenawaran[]).map((b) => [x.nomor as string, x.klien as string, b.nama, Number(b.qty), b.satuan, Number(b.harga), nilaiBaris(b), Number(b.modal ?? 0), label(L_QT, x.status)])),
           ),
         ],
       };
@@ -1187,17 +1244,29 @@ export const EKSPOR: Record<string, DefEkspor> = {
   gudang: {
     peran: ["pm", "finance", "hse", "direktur"],
     async muat(ctx) {
-      const [{ data: alat }, { data: sewa }, { data: sj }, nama] = await Promise.all([
+      const [{ data: alat }, { data: sewa }, { data: sj }, nama, stok, mutasi] = await Promise.all([
         ctx.sb.from("equipment_assets").select("kode_aset, nama, kalibrasi_sampai, dipegang_oleh, lokasi, status").eq("arsip", 0).order("kode_aset"),
         ctx.sb.from("equipment_rentals").select("penyewa, mulai, selesai, tarif_harian, status, equipment_assets(kode_aset, nama)").order("mulai", { ascending: false }),
         ctx.sb.from("delivery_notes").select("nomor, tujuan, isi, status, created_at").order("created_at", { ascending: false }),
         namaPegawai(ctx),
+        muatStok(ctx.admin),
+        muatMutasiStok(ctx.admin, null, 5000),
       ]);
       const hari = (a: unknown, b: unknown) => Math.max(1, Math.round((Date.parse(String(b)) - Date.parse(String(a))) / 86_400_000) + 1);
       return {
         judul: "Gudang dan alat ukur",
         berkas: `Gudang-${hariIni()}`,
         lembar: [
+          lembar(
+            "Stok barang",
+            [{ judul: "Barang", lebar: 36 }, { judul: "Sisa", tipe: "desimal" }, { judul: "Satuan" }, { judul: "Minimum", tipe: "desimal" }, { judul: "Lokasi", lebar: 22 }, { judul: "Nilai", tipe: "rupiah", total: true }, { judul: "Status" }],
+            stok.map((s) => [s.nama, s.sisa, s.satuan, s.minimum, s.lokasi, s.nilai, s.sisa <= 0 ? "Habis" : s.menipis ? "Menipis" : "Cukup"]),
+          ),
+          lembar(
+            "Keluar masuk stok",
+            [{ judul: "Tanggal", tipe: "tanggal" }, { judul: "Barang", lebar: 36 }, { judul: "Jumlah", tipe: "desimal" }, { judul: "Satuan" }, { judul: "Jenis" }, { judul: "Proyek" }, { judul: "Surat jalan" }, { judul: "Keterangan", lebar: 34 }, { judul: "Dicatat oleh", lebar: 22 }],
+            mutasi.map((m) => [m.tanggal, m.nama, m.jumlah, m.satuan, label({ masuk: "Masuk", terima_po: "Datang dari PO", keluar: "Dipakai", kembali: "Kembali", opname: "Hitung ulang" }, m.jenis), m.kode, m.surat_jalan, m.keterangan, m.oleh]),
+          ),
           lembar(
             "Alat ukur",
             [{ judul: "Kode aset" }, { judul: "Nama alat", lebar: 34 }, { judul: "Status" }, { judul: "Dipegang / lokasi", lebar: 26 }, { judul: "Kalibrasi sampai", tipe: "tanggal" }, { judul: "Status kalibrasi" }],

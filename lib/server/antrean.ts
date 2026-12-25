@@ -102,7 +102,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
     dir || finDir
       ? sb
           .from("purchase_orders")
-          .select("id, nomor, vendor, nominal, uraian, status, created_at")
+          .select("id, nomor, vendor, nominal, uraian, status, dibuat_oleh, created_at")
           .in("status", dir ? ["menunggu", "menunggu_direktur"] : ["menunggu"])
           .order("created_at")
       : kosong,
@@ -127,6 +127,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
   type R = Record<string, unknown>;
   // Pemohon tidak memutuskan pengajuannya sendiri, kecuali direktur karena tidak ada atasan lagi.
   const bukanSaya = (r: R) => dir || r.employee_id !== ctx.pegawai.id;
+  const bukanBuatanSaya = (r: R) => dir || r.dibuat_oleh !== ctx.pegawai.id;
   const proyekPegangan = proyekSaya(ctx);
   const pegang = (id: unknown) => !proyekPegangan || proyekPegangan.includes(id as string);
 
@@ -210,7 +211,7 @@ export const muatAntrean = cache(async (ctx: Konteks): Promise<GrupAntrean[]> =>
     {
       id: "po",
       judul: "Purchase order",
-      butir: D<R>(po).map((r) => ({
+      butir: D<R>(po).filter(bukanBuatanSaya).map((r) => ({
         id: r.id as string,
         judul: `${r.nomor} · ${r.vendor} · ${rp(r.nominal as number)}`,
         rincian: [r.status === "menunggu_direktur" ? "Di atas Rp200 juta, perlu direktur" : null, r.uraian].filter(Boolean).join(" · "),

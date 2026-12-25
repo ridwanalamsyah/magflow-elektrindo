@@ -115,12 +115,26 @@ export const isiKlien = (k: KlienTersimpan): Record<string, string> => ({
   ...(k.ppn != null ? { ppn: String(k.ppn).replace(".", ","), dppA: String(k.dppA), dppB: String(k.dppB), hari: String(k.hari) } : {}),
 });
 
-export function FormKontrak({ proyek, klien }: { proyek: { id: string; label: string }[]; klien: KlienTersimpan[] }) {
-  const [aktif, setAktif] = useState(-1);
+/** Kontrak dari penawaran yang menang: klien, judul, dan barangnya sudah terisi. */
+export interface AwalKontrak {
+  nomor: string;
+  klien: string;
+  judul: string;
+  proyek: string;
+  item: BarisItem[];
+}
+const BAWAAN = { ppn: "12", dppA: "11", dppB: "12", hari: "45" };
+const samakan = (s: string) => s.toLowerCase().replace(/^pt\.?\s+/, "").replace(/\s+/g, " ").trim();
+
+export function FormKontrak({ proyek, klien, awal }: { proyek: { id: string; label: string }[]; klien: KlienTersimpan[]; awal?: AwalKontrak }) {
+  const cocok = awal ? klien.findIndex((k) => samakan(k.nama) === samakan(awal.klien)) : -1;
+  const [aktif, setAktif] = useState(cocok);
   const { kirim, sibuk, galat, setGalat } = useKirim();
-  const [buka, setBuka] = useState(false);
-  const [v, setV] = useState<Record<string, string>>({ ppn: "12", dppA: "11", dppB: "12", hari: "45" });
-  const [item, setItem] = useState<BarisItem[]>([{ ...ITEM_KOSONG }]);
+  const [buka, setBuka] = useState(Boolean(awal));
+  const [v, setV] = useState<Record<string, string>>(() =>
+    awal ? { ...BAWAAN, ...(cocok >= 0 ? isiKlien(klien[cocok]) : { klienNama: awal.klien, klienKode: saranKode(awal.klien) }), judul: awal.judul, pekerjaan: awal.judul, ...(awal.proyek ? { proyek: awal.proyek } : {}) } : { ...BAWAAN },
+  );
+  const [item, setItem] = useState<BarisItem[]>(awal?.item.length ? awal.item : [{ ...ITEM_KOSONG }]);
   const [sukses, setSukses] = useState<string | null>(null);
   const ubah = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
 
@@ -148,11 +162,12 @@ export function FormKontrak({ proyek, klien }: { proyek: { id: string; label: st
       dppPembilang: Math.round(angkaId(v.dppA)),
       dppPenyebut: Math.round(angkaId(v.dppB)),
       terminHari: Math.round(angkaId(v.hari)),
+      ...(angkaId(v.retensi ?? "") > 0 ? { retensiPersen: angkaId(v.retensi), retensiSampai: v.retensiSampai || null } : {}),
       item: it.map((i) => ({ judul: i.judul.trim(), uraian: i.uraian.trim() || undefined, qty: angkaId(i.qty), satuan: i.satuan.trim() || "Lot", hargaSatuan: Math.round(angkaId(i.harga)) })),
     });
     if (r) {
       setSukses(`Kontrak PO ${v.nomorPo} tersimpan.`);
-      setV({ ppn: "12", dppA: "11", dppB: "12", hari: "45" });
+      setV({ ...BAWAAN });
       setItem([{ ...ITEM_KOSONG }]);
       setAktif(-1);
       setBuka(false);
@@ -250,6 +265,14 @@ export function FormKontrak({ proyek, klien }: { proyek: { id: string; label: st
               <input inputMode="numeric" className={KELAS} value={v.hari} onChange={ubah("hari")} />
             </Isian>
           </div>
+          <Isian label="Retensi (%)" opsional>
+            <input inputMode="decimal" className={KELAS} value={v.retensi ?? ""} onChange={ubah("retensi")} placeholder="5" />
+            <span className="block text-[12px] text-samar">Bagian yang ditahan klien sampai masa pemeliharaan selesai</span>
+          </Isian>
+          <Isian label="Masa pemeliharaan sampai" opsional>
+            <input type="date" className={KELAS} value={v.retensiSampai ?? ""} onChange={ubah("retensiSampai")} />
+            <span className="block text-[12px] text-samar">Anda diingatkan saat retensi bisa ditagih</span>
+          </Isian>
         </div>
       </fieldset>
 
@@ -282,7 +305,8 @@ export function FormTermin({
   saranUrut,
   total,
   pajak,
-  nilaiLalu,
+  sisa,
+  retensi = 0,
 }: {
   kontrakId: string;
   kodeKlien: string;
@@ -290,7 +314,9 @@ export function FormTermin({
   saranUrut: number;
   total: number;
   pajak: { ppnPersen: number; dppPembilang: number; dppPenyebut: number };
-  nilaiLalu: number;
+  /** Yang masih bisa ditagih sekarang, di luar retensi. */
+  sisa: number;
+  retensi?: number;
 }) {
   const { kirim, sibuk, galat } = useKirim();
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -308,7 +334,6 @@ export function FormTermin({
   }, [persen, nilai, total, pajak]);
 
   const nomor = /^\d+$/.test(urut) && /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? nomorInvoice(Number(urut), kodeKlien, progresKe, tanggal) : "–";
-  const sisa = total - nilaiLalu;
   const lebih = h ? h.nilaiProgres > sisa : false;
   const siap = h && h.nilaiProgres > 0 && !lebih && /^\d+$/.test(urut);
 
@@ -362,8 +387,9 @@ export function FormTermin({
           />
         </Isian>
         <div className="space-y-1">
-          <span className="text-label text-teks-2">Sisa belum ditagih</span>
+          <span className="text-label text-teks-2">Bisa ditagih</span>
           <p className="flex h-10 items-center text-isi tabular-nums">{formatRupiah(sisa)}</p>
+          {retensi > 0 && <p className="text-[12px] text-samar">Retensi {formatRupiah(retensi)} ditagih terpisah</p>}
         </div>
       </div>
       <p className="-mt-2 text-[12px] text-samar">Bila nilai rupiah diisi, nilai itu yang dipakai dan persen dihitung ulang darinya.</p>
@@ -395,7 +421,7 @@ export function FormTermin({
         ) : (
           <p className="text-label text-teks-2">Isi persen atau nilai progres untuk melihat nilai tagihan.</p>
         )}
-        {lebih && <p className="mt-2 text-label text-bahaya">Melebihi sisa nilai kontrak ({formatRupiah(sisa)}).</p>}
+        {lebih && <p className="mt-2 text-label text-bahaya">Melebihi yang bisa ditagih ({formatRupiah(sisa)}).</p>}
       </div>
 
       {galat && <p role="alert" className="text-label text-bahaya">{galat}</p>}

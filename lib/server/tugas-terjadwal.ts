@@ -22,6 +22,7 @@ import { berkontrak, geserHari, HARI_RAYA, ingatKontrak } from "../hak-kerja.ts"
 import { JENIS_LAPOR, tenggat } from "../pajak-masa.ts";
 import { persenSerapan, tingkatAnggaran } from "../anggaran.ts";
 import { muatAnggaran } from "./anggaran.ts";
+import { muatPengingatErp } from "./pengingat-erp.ts";
 
 type Kategori = "persetujuan" | "k3" | "tugas" | "sistem";
 interface Opsi {
@@ -229,6 +230,7 @@ export async function tugasPagi(db: D1Database) {
   await pengingatPajak(db, tanggal);
   await pengingatKaryawan(db, tanggal);
   await pengingatAnggaran(db);
+  await pengingatErp(db, tanggal);
 
   // 7. Jenis gangguan baru sejak kemarin (rinciannya di panel, tab Gangguan).
   const galat = Number((await satu<{ n: number }>(db, "SELECT COUNT(*) AS n FROM galat_log WHERE selesai = 0 AND pertama >= ?", new Date(Date.now() - 86_400_000).toISOString()))?.n ?? 0);
@@ -299,6 +301,26 @@ async function pengingatPajak(db: D1Database, tanggal: string) {
     if (t.lapor && t.lapor !== t.setor && [5, 1].includes(sisaHari(t.lapor, tanggal))) isi.push(`lapor ${JENIS_LAPOR[j]} ${kapan(sisaHari(t.lapor, tanggal))}`);
   }
   if (isi.length) await kabari(db, (await peran(db, ["finance", "direktur"])).map((f) => f.id), "tugas", "Tenggat pajak mendekat", isi.join("; "), `/kantor/keuangan?tab=pajak&bulan=${masa}`);
+}
+
+/** Pengadaan dan kontrak: tiap pagi untuk yang jatuh hari ini, tiap Senin untuk yang masih menunggu. */
+export async function pengingatErp(db: D1Database, tanggal: string) {
+  const senin = new Date(`${tanggal}T00:00:00Z`).getUTCDay() === 1;
+  const e = await muatPengingatErp(db);
+  const saat = <T extends { tanggal: string }>(r: T[], maju: number[] = [0]) => r.filter((x) => maju.includes(sisaHari(x.tanggal, tanggal)) || (senin && x.tanggal < tanggal));
+  const daftar = (x: string[]) => x.slice(0, 4).join("; ") + (x.length > 4 ? `, dan ${x.length - 4} lainnya` : "");
+  const retensi = saat(e.retensi.map((r) => ({ ...r, tanggal: r.sampai })), [14, 0]);
+  const tanya = saat(e.penawaran);
+  const uji = saat(e.uji, [30, 7]);
+  const po = saat(e.po, [-1]);
+  if (!retensi.length && !tanya.length && !uji.length && !po.length && !(senin && e.stok.length)) return;
+  const [fin, pm] = await Promise.all([peran(db, ["finance", "direktur"]), peran(db, ["pm", "direktur"])]);
+  if (retensi.length) await kabari(db, fin.map((x) => x.id), "tugas", `Retensi ${retensi.length} kontrak perlu ditagih`, daftar(retensi.map((r) => `${r.klien} ${rp(r.nilai)}, ${kapan(sisaHari(r.tanggal, tanggal))}`)), "/kantor/keuangan?tab=kontrak");
+  if (tanya.length) await kabari(db, pm.map((x) => x.id), "tugas", `Tanyakan kabar ${tanya.length} penawaran`, daftar(tanya.map((q) => `${q.klien} (${q.judul})`)), "/kantor/penjualan?tab=penawaran");
+  if (senin && e.stok.length) await kabari(db, [...pm, ...fin].map((x) => x.id), "tugas", `Stok ${e.stok.length} barang menipis`, daftar(e.stok.map((s) => `${s.nama} sisa ${s.sisa.toLocaleString("id-ID")} ${s.satuan}`)), "/kantor/gudang?tab=stok&saring=menipis");
+  // Per proyek, supaya PM hanya menerima proyeknya sendiri.
+  for (const p of po) await kabari(db, (await peran(db, ["pm", "finance", "direktur"], p.projectId)).map((x) => x.id), "tugas", `Barang ${p.nomor} terlambat`, `${p.vendor} seharusnya mengirim tanggal ${p.tanggal.split("-").reverse().join("/")}. Hubungi vendor atau catat barang yang sudah datang.`, "/kantor/keuangan?tab=po&saring=barang");
+  for (const u of uji) await kabari(db, (await peran(db, ["pm", "direktur"], u.projectId)).map((x) => x.id), "tugas", `Uji ulang ${u.nama} ${kapan(sisaHari(u.tanggal, tanggal))}`.slice(0, 160), `${u.klien}. Tawarkan jadwal pengujiannya.`, "/kantor/layanan?tab=aset");
 }
 
 /** Pengingat untuk bagian keuangan. Klien tidak dihubungi otomatis; pesannya dikirim orang dari halaman Tagihan. */

@@ -9,6 +9,7 @@ export type JenisKelola =
   | "pengajuan" | "kasbon" | "karyawan" | "pelatihan" | "kinerja" | "pengumuman" | "lowongan" | "pelamar"
   | "proyek" | "site" | "timesheet" | "survei"
   | "tiket" | "perawatan" | "aset" | "plts" | "template_uji"
+  | "stok" | "kontrak_ubah" | "surat_karyawan"
   | "jurnal_manual" | "aset_tetap" | "pajak_potong";
 
 export interface IsianKelola {

@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { TombolAksi } from "@/components/kantor/aksi";
 import { Kelola } from "@/components/kantor/kelola";
 import { AksiTagihan } from "../../aksi-tagihan";
+import { FormLembar } from "@/components/kantor/form-lembar";
+import { posisiKontrak } from "@/lib/server/kontrak-nilai";
+import { TambahKurang } from "./tambah-kurang";
 import { FormTermin, UnggahArsip } from "@/components/kantor/penagihan";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { konteksKantor, punyaGlobal } from "@/lib/server/kantor";
-import { JENIS_ARSIP, totalKontrak, urutDariNomor } from "@/lib/tagihan";
+import { JENIS_ARSIP, urutDariNomor } from "@/lib/tagihan";
 
 export const dynamic = "force-dynamic";
 
@@ -66,20 +69,24 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
   if (!punyaGlobal(ctx, ["finance", "direktur"])) return <TanpaAkses />;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [{ data: k }, { data: item }, { data: termin }, { data: arsip }, { data: semuaNomor }] = await Promise.all([
+  const [{ data: k }, { data: item }, { data: termin }, { data: arsip }, { data: semuaNomor }, { data: ubah }, posisi] = await Promise.all([
     ctx.sb.from("kontrak_klien").select("*, projects(kode, nama)").eq("id", id).maybeSingle(),
     ctx.sb.from("kontrak_item").select("id, judul, uraian, qty, satuan, harga_satuan").eq("kontrak_id", id).order("urut"),
-    ctx.sb.from("invoices").select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, jatuh_tempo, status, nomor_faktur, batal_at, batal_alasan").eq("kontrak_id", id).order("progres_ke"),
+    ctx.sb.from("invoices").select("id, nomor, tanggal, progres_ke, persen, nilai_progres, dpp, ppn, nominal, jatuh_tempo, status, nomor_faktur, batal_at, batal_alasan, retensi").eq("kontrak_id", id).order("progres_ke"),
     ctx.sb.from("arsip_dokumen").select("id, jenis, judul, nomor, invoice_id, created_at").eq("kontrak_id", id).order("created_at"),
     ctx.sb.from("invoices").select("nomor"),
+    ctx.sb.from("kontrak_ubah").select("id, nomor, tanggal, judul, nilai, hari_tambah, status, penandatangan, ditandatangani_at, catatan_klien").eq("kontrak_id", id).order("created_at"),
+    posisiKontrak(ctx, id),
   ]);
   if (!k) notFound();
 
-  const total = totalKontrak((item ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
+  const { total, retensi, retensiSampai, sudahRetensi } = posisi;
+  const nilaiUbah = Number(k.nilai_ubah ?? 0);
   const rows = termin ?? [];
   const langsung = Boolean(k.langsung);
   const hidup = rows.filter((t) => !t.batal_at);
-  const ditagih = hidup.reduce((n, t) => n + Number(t.nilai_progres ?? 0), 0);
+  const ditagih = posisi.ditagih;
+  const bisaDitagih = total - ditagih - (sudahRetensi ? 0 : retensi);
   const lunas = hidup.filter((t) => t.status === "lunas").reduce((n, t) => n + Number(t.nominal), 0);
   const persenTagih = total ? (ditagih / total) * 100 : 0;
   const saranUrut = Math.max(0, ...(semuaNomor ?? []).map((r) => urutDariNomor(r.nomor as string) ?? 0)) + 1;
@@ -131,9 +138,9 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
         }
         angka={
           <>
-        <Angka label={langsung ? "Nilai invoice" : "Nilai PO"} nilai={formatRupiahRingkas(total)} ket="sebelum pajak" />
+        <Angka label={langsung ? "Nilai invoice" : nilaiUbah ? "Nilai kontrak kini" : "Nilai PO"} nilai={formatRupiahRingkas(total)} ket={nilaiUbah ? `PO ${formatRupiahRingkas(total - nilaiUbah)} ${nilaiUbah < 0 ? "−" : "+"} ${formatRupiahRingkas(Math.abs(nilaiUbah))}` : "sebelum pajak"} />
         {!langsung && <Angka label="Sudah ditagih" nilai={`${persenTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`} ket={formatRupiah(ditagih)} />}
-        {!langsung && <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} />}
+        {!langsung && <Angka label="Sisa belum ditagih" nilai={formatRupiahRingkas(total - ditagih)} ket={retensi && !sudahRetensi ? `termasuk retensi ${formatRupiahRingkas(retensi)}` : undefined} />}
         <Angka label="Sudah dibayar" nilai={formatRupiahRingkas(lunas)} ket="termasuk PPN" />
           </>
         }
@@ -158,7 +165,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                     <article key={t.id as string} className="rounded-daftar border border-garis p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          {!langsung && <p className="text-[12px] font-medium text-samar">Progres {t.progres_ke as number}</p>}
+                          {!langsung && <p className="text-[12px] font-medium text-samar">{t.retensi ? "Retensi" : `Progres ${t.progres_ke}`}</p>}
                           <h3 className="text-isi font-semibold break-all text-teks">{t.nomor as string}</h3>
                           <p className="text-label text-teks-2 tabular-nums">
                             {langsung ? "" : `${Number(t.persen).toLocaleString("id-ID", { maximumFractionDigits: 2 })}% · `}{formatRupiah(Number(t.nilai_progres))} + PPN {formatRupiah(Number(t.ppn))}
@@ -225,7 +232,7 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                 })}
               </div>
             )}
-            {!langsung && k.status === "berjalan" && total - ditagih > 0 && (
+            {!langsung && k.status === "berjalan" && bisaDitagih > 0 && (
               <div className={rows.length ? "mt-5 border-t border-garis pt-5" : "mt-4"}>
                 <FormTermin
                   kontrakId={id}
@@ -234,11 +241,38 @@ export default async function DetailKontrak({ params }: { params: Promise<{ id: 
                   saranUrut={saranUrut}
                   total={total}
                   pajak={{ ppnPersen: Number(k.ppn_persen), dppPembilang: Number(k.dpp_pembilang), dppPenyebut: Number(k.dpp_penyebut) }}
-                  nilaiLalu={ditagih}
+                  sisa={bisaDitagih}
+                  retensi={sudahRetensi ? 0 : retensi}
                 />
               </div>
             )}
+            {!langsung && retensi > 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-garis pt-5">
+                <p className="text-label text-teks-2">
+                  <span className="font-medium text-teks">Retensi {Number(k.retensi_persen).toLocaleString("id-ID")}%, {formatRupiah(retensi)}.</span>{" "}
+                  {sudahRetensi ? "Sudah ditagih." : retensiSampai ? (retensiSampai <= hariIni ? "Masa pemeliharaan sudah selesai, jadi bisa ditagih." : `Bisa ditagih setelah masa pemeliharaan selesai, ${formatTanggalPendek(retensiSampai)}.`) : "Isi tanggal akhir masa pemeliharaan lewat Ubah kontrak supaya diingatkan."}
+                </p>
+                {!sudahRetensi && total > ditagih && (
+                  <FormLembar
+                    label="Tagih retensi"
+                    varian={retensiSampai && retensiSampai <= hariIni ? "utama" : "kedua"}
+                    judul="Tagih retensi"
+                    ket={`${formatRupiah(Math.min(retensi, total - ditagih))} sebelum pajak`}
+                    aksi="termin_buat"
+                    tetap={{ kontrakId: id, retensi: true }}
+                    tombol="Buat tagihan retensi"
+                    berhasil="Tagihan retensi dibuat"
+                    isian={[
+                      { nama: "urut", label: "Nomor urut invoice", tipe: "angka", wajib: true, bawaan: String(saranUrut) },
+                      { nama: "tanggal", label: "Tanggal invoice", tipe: "tanggal", wajib: true, bawaan: hariIni },
+                    ]}
+                  />
+                )}
+              </div>
+            )}
           </Bagian>
+
+          {!langsung && <TambahKurang kontrakId={id} ubah={ubah ?? []} berjalan={k.status === "berjalan"} adaProyek={Boolean(k.project_id)} hariIni={hariIni} />}
 
           <Bagian rapat judul={langsung ? "Isi invoice" : "Item PO"} keterangan={!langsung && hidup.length ? "Item terkunci karena tagihan sudah dibuat dari PO ini." : undefined} aksi={ubahItem ? <Kelola jenis="kontrak_item" tetap={{ kontrak_id: id }} label="Tambah item" /> : undefined}>
             <div className="px-5">

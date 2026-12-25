@@ -3,6 +3,7 @@ import { formatRupiahRingkas } from "@/lib/format";
 import { HARI_RAYA, geserHari } from "@/lib/hak-kerja";
 import type { Acara, JenisAcara } from "@/lib/kalender";
 import { JENIS_LAPOR, tenggat, type JenisLapor } from "@/lib/pajak-masa";
+import { muatPengingatErp } from "@/lib/server/pengingat-erp";
 import { proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import type { Konteks } from "@/lib/server/konteks";
 
@@ -40,7 +41,7 @@ export async function muatKalender(ctx: Konteks, dari: string, sampai: string): 
   const pid = ids && !ids.length ? [""] : ids;
   const keuangan = punyaGlobal(ctx, ["finance", "direktur"]);
 
-  const [proyek, tugas, cuti, kontrak, sert, latih, alat, kendaraan, rawat, inv, bill, jaminan, dok, tender, profil, emp] = await Promise.all([
+  const [proyek, tugas, cuti, kontrak, sert, latih, alat, kendaraan, rawat, inv, bill, jaminan, dok, tender, profil, emp, erp] = await Promise.all([
     jika("proyek", () => { const q = sb.from("projects").select("id, kode, nama, selesai").neq("status", "selesai").gte("selesai", dari).lte("selesai", sampai); return pid ? q.in("id", pid) : q; }),
     jika("proyek", () => { const q = sb.from("project_tasks").select("nama, mulai, selesai, progres, project_id, projects(kode)").lt("progres", 100).gte("selesai", dari).lte("selesai", sampai); return pid ? q.in("project_id", pid) : q; }),
     jika("cuti", () => sb.from("requests").select("employee_id, jenis, mulai, selesai").eq("status", "disetujui").in("jenis", ["cuti", "izin", "sppd"]).lte("mulai", `${sampai}T23:59:59+07:00`)),
@@ -57,6 +58,7 @@ export async function muatKalender(ctx: Konteks, dari: string, sampai: string): 
     jika("dokumen", () => sb.from("tenders").select("nama, pemberi, batas").in("status", ["pantau", "daftar"]).gte("batas", dari).lte("batas", `${sampai}T23:59:59+07:00`)),
     boleh.has("pajak") ? ctx.admin.from("profil_perusahaan").select("pajak_pkp").maybeSingle() : Promise.resolve({ data: null }),
     ctx.admin.from("employees").select("id, nama"),
+    boleh.has("layanan") || boleh.has("tagihan") ? muatPengingatErp(ctx.admin.db) : null,
   ]);
   const nama = new Map((emp.data ?? []).map((e) => [e.id as string, e.nama as string]));
   const siapa = (id: unknown) => nama.get(String(id)) ?? "Karyawan";
@@ -82,6 +84,14 @@ export async function muatKalender(ctx: Konteks, dari: string, sampai: string): 
   for (const j of jaminan.data ?? []) tambah("dokumen", tgl(j.sampai), `Jaminan ${j.nomor} berakhir`, String(j.penerbit), "/kantor/keuangan?tab=jaminan");
   for (const d of dok.data ?? []) tambah("dokumen", tgl(d.berlaku_sampai), `${d.nama} habis`, String(d.nomor), "/kantor/dokumen");
   for (const t of tender.data ?? []) tambah("dokumen", tgl(t.batas), `Batas tender ${t.nama}`, String(t.pemberi), "/kantor/penjualan?tab=tender");
+
+  if (erp) {
+    const pegang = (id: string | null) => !ids || (id !== null && ids.includes(id));
+    if (boleh.has("tagihan")) for (const r of erp.retensi) tambah("tagihan", r.sampai, `Retensi ${r.klien} bisa ditagih`, `${r.nomorPo}, ${formatRupiahRingkas(r.nilai)}`, `/kantor/keuangan/kontrak/${r.kontrakId}`);
+    for (const q of erp.penawaran) tambah("dokumen", q.tanggal, `Tanyakan penawaran ${q.klien}`, `${q.nomor}, ${q.judul}`, "/kantor/penjualan?tab=penawaran");
+    for (const p of erp.po) if (pegang(p.projectId)) tambah("alat", p.tanggal, `Barang ${p.vendor} harus datang`, p.nomor, "/kantor/keuangan?tab=po&saring=barang");
+    if (boleh.has("layanan")) for (const u of erp.uji) if (pegang(u.projectId)) tambah("layanan", u.tanggal, `Uji ulang ${u.nama}`, u.klien, "/kantor/layanan?tab=aset");
+  }
 
   if (boleh.has("pajak")) {
     const pkp = Number(profil.data?.pajak_pkp ?? 1) === 1;

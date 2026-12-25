@@ -4,15 +4,19 @@ import { TARIF_JKK } from "@/lib/bpjs";
 import { z } from "zod";
 import { zTanggal, zWaktu } from "@/lib/tanggal-sah";
 import { cocokkanMutasi, parseMutasiCsv } from "@/lib/rekonsiliasi";
-import { hitungTermin, nomorInvoice, totalKontrak } from "@/lib/tagihan";
+import { KATEGORI_BARANG, ringkasBarang, totalHarga, totalModal, tulisQty, type KategoriBarang } from "@/lib/barang";
+import { hitungTermin, nomorInvoice } from "@/lib/tagihan";
 import { kabari, PENANGAN, penerimaProyek } from "@/lib/server/aksi-hp";
 import { jalankanLanjutan, SKEMA_LANJUTAN, type AksiLanjutan } from "@/lib/server/aksi-lanjutan";
+import { jalankanErp, keluarkanStok, SKEMA_ERP, type AksiErp } from "@/lib/server/aksi-erp";
+import { posisiKontrak } from "@/lib/server/kontrak-nilai";
 import { jalankanTagihan, SKEMA_TAGIHAN, type AksiTagihan } from "@/lib/server/aksi-tagihan";
 import { jalankanHak, SKEMA_HAK, type AksiHak } from "@/lib/server/aksi-hak";
 import { jalankanBuku, SKEMA_BUKU, type AksiBuku } from "@/lib/server/aksi-buku";
 import { hariIniWib, wajibBulanTerbuka } from "@/lib/server/buku";
 import { OPSI_TAGIHAN_VENDOR } from "@/lib/akun";
 import { dipungutPembeli } from "@/lib/buku";
+import { formatRupiah } from "@/lib/format";
 import { hargaInvoice, nilaiPotong, PPH_KLIEN, pphKlienSah } from "@/lib/pajak-masa";
 import { jagaAkunInvestor, jalankanInvestor, SKEMA_INVESTOR, type AksiInvestor } from "@/lib/server/aksi-investor";
 import {
@@ -59,13 +63,22 @@ export const SKEMA = {
   tiket_buat: z.object({ projectId: uuid, judul: teks(300) }),
   ncr_tutup: z.object({ id: uuid }),
   subkon_setujui: z.object({ id: uuid }),
-  mutasi_surat_jalan: z.object({ tujuan: teks(160), isi: teks(1000) }),
+  mutasi_surat_jalan: z.object({
+    tujuan: teks(160),
+    isi: z.string().trim().max(1000).optional(),
+    projectId: uuid.optional().nullable(),
+    /** Diambil dari stok gudang. */
+    barang: z.array(z.object({ stokId: uuid, qty: z.number().positive().max(1e9) })).max(60).optional(),
+  }),
   surat_jalan_kirim: z.object({ id: uuid }),
   po_buat: z.object({
     vendor: teks(160),
-    projectId: uuid,
-    uraian: teks(500),
-    nominal: z.number().int().min(1),
+    /** Kosong = untuk stok gudang atau kantor. */
+    projectId: uuid.optional().nullable(),
+    uraian: z.string().trim().max(500).optional(),
+    nominal: z.number().int().min(1).max(1e12).optional(),
+    dibutuhkan: tanggal.optional().nullable(),
+    rincian: z.array(z.object({ nama: teks(200), qty: z.number().positive().max(1e9), satuan: teks(20), harga: z.number().int().min(0).max(1e12) })).max(60).optional(),
   }),
   sewa_alat: z.object({
     assetId: uuid,
@@ -77,7 +90,7 @@ export const SKEMA = {
   payroll_rekap: z.object({ bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid") }),
   payroll_kunci: z.object({ bulan: zTanggal.refine((v) => v.endsWith("-01"), "Bulan tidak valid") }),
   po_putuskan: z.object({ id: uuid, keputusan: z.enum(["disetujui", "ditolak"]) }),
-  penawaran_status: z.object({ id: uuid, status: z.enum(["menunggu_direktur", "dikirim", "menang", "kalah", "draf"]) }),
+  penawaran_status: z.object({ id: uuid, status: z.enum(["menunggu_direktur", "dikirim", "menang", "kalah", "draf"]), alasan: z.string().trim().max(300).optional() }),
   invoice_status: z.object({ id: uuid, status: z.enum(["terkirim", "lunas"]) }),
   hutang_status: z.object({ id: uuid, status: z.enum(["dijadwalkan", "lunas"]) }),
   tiket_tangani: z.object({ id: uuid, status: z.enum(["ditangani", "selesai"]), teknisiNama: z.string().trim().max(120).optional() }),
@@ -184,6 +197,7 @@ export const SKEMA = {
     nomorFaktur: z.string().trim().max(40).optional(),
     tanggalFaktur: tanggal.optional(),
     npwp: z.string().trim().max(30).optional(),
+    poId: uuid.nullable().optional(),
   }),
   prospek_buat: z.object({
     nama: z.string().trim().min(2).max(120),
@@ -232,8 +246,22 @@ export const SKEMA = {
     prospectId: uuid.optional(),
     klien: teks(160),
     judul: teks(300),
-    subtotal: z.number().int().min(1),
-    hpp: z.number().int().min(0),
+    subtotal: z.number().int().min(1).max(1e13).optional(),
+    hpp: z.number().int().min(0).max(1e13).optional(),
+    rincian: z
+      .array(
+        z.object({
+          nama: teks(200),
+          uraian: z.string().trim().max(500).optional().nullable(),
+          kategori: z.enum(Object.keys(KATEGORI_BARANG) as [KategoriBarang, ...KategoriBarang[]]),
+          qty: z.number().positive().max(1e9),
+          satuan: teks(20),
+          harga: z.number().int().min(0).max(1e12),
+          modal: z.number().int().min(0).max(1e12),
+        }),
+      )
+      .max(60)
+      .optional(),
   }),
   plts_laporan: z.object({
     projectId: uuid,
@@ -270,6 +298,8 @@ export const SKEMA = {
     dppPembilang: z.number().int().min(1).max(100),
     dppPenyebut: z.number().int().min(1).max(100),
     terminHari: z.number().int().min(0).max(365),
+    retensiPersen: z.number().min(0).max(20).optional(),
+    retensiSampai: tanggal.optional().nullable(),
     item: z
       .array(z.object({ judul: teks(200), uraian: z.string().trim().max(500).optional(), qty: z.number().positive().max(1e9), satuan: teks(20), hargaSatuan: z.number().int().min(0).max(1e13) }))
       .min(1)
@@ -282,6 +312,8 @@ export const SKEMA = {
     tanggal,
     persen: z.number().min(0).max(100).optional(),
     nilai: z.number().int().min(1).optional(),
+    /** Menagih uang yang ditahan klien; nilainya dihitung dari kontrak. */
+    retensi: z.boolean().optional(),
   }),
   arsip_hapus: z.object({ id: uuid }),
   profil_simpan: z.object({
@@ -595,13 +627,35 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "mutasi_surat_jalan": {
       wajibInternal(ctx);
       const d = data as D<"mutasi_surat_jalan">;
+      const barang = d.barang ?? [];
+      if (new Set(barang.map((b) => b.stokId)).size !== barang.length) throw new GalatApi(422, "Barang yang sama dipilih dua kali.", "data_tidak_valid");
+      const { data: stok } = barang.length ? await ctx.admin.from("stok_barang").select("id, nama, satuan").in("id", barang.map((b) => b.stokId)).eq("arsip", 0) : { data: [] };
+      const rincian = barang.map((b) => {
+        const s = (stok ?? []).find((x) => x.id === b.stokId);
+        if (!s) throw new GalatApi(404, "Barang gudang tidak ditemukan. Muat ulang halaman.", "tidak_ada");
+        return { stokId: b.stokId, nama: s.nama as string, satuan: s.satuan as string, qty: b.qty };
+      });
+      const isi = [...rincian.map((b) => `${tulisQty(b.qty)} ${b.satuan} ${b.nama}`), ...(d.isi ? [d.isi] : [])].join("\n");
+      if (!isi) throw new GalatApi(422, "Pilih barang dari stok atau tulis isi kirimannya.", "isian_tidak_lengkap");
+      if (d.projectId) await ambil(ctx, "projects", d.projectId, "id");
       const { data: m, error } = await ctx.sb
         .from("stock_mutations")
-        .insert({ tujuan: d.tujuan, isi_barang: d.isi, dibuat_oleh: ctx.pegawai.id })
+        .insert({ tujuan: d.tujuan, isi_barang: isi, dibuat_oleh: ctx.pegawai.id })
         .select("id")
         .single();
       if (error || !m) galatDb(error, "Mutasi gagal dicatat.");
       const { data: sj } = await ctx.sb.from("delivery_notes").select("id, nomor").eq("mutation_id", m.id).maybeSingle();
+      if (sj && (rincian.length || d.projectId)) {
+        try {
+          const { error: e } = await ctx.admin.from("delivery_notes").update({ rincian: rincian.length ? rincian : null, project_id: d.projectId ?? null }).eq("id", sj.id);
+          if (e) galatDb(e, "Surat jalan gagal disimpan.");
+          if (rincian.length) await keluarkanStok(ctx, sj.id as string, d.projectId ?? null, barang);
+        } catch (e) {
+          await ctx.admin.from("delivery_notes").delete().eq("id", sj.id);
+          await ctx.admin.from("stock_mutations").delete().eq("id", m.id);
+          throw e;
+        }
+      }
       return { id: sj?.id ?? null, nomor: sj?.nomor ?? null };
     }
 
@@ -614,17 +668,24 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
 
     case "po_buat": {
       const d = data as D<"po_buat">;
-      wajibPeran(ctx, ["pm", "finance", "direktur"], d.projectId);
-      const perluDirektur = d.nominal > 200_000_000;
+      wajibPeran(ctx, ["pm", "finance", "direktur"], d.projectId ?? null);
+      const rincian = d.rincian ?? [];
+      const nominal = rincian.length ? totalHarga(rincian) : (d.nominal ?? 0);
+      const uraian = d.uraian || ringkasBarang(rincian, 480);
+      if (nominal < 1) throw new GalatApi(422, "Isi harga barang yang dipesan.", "isian_tidak_lengkap");
+      if (!uraian) throw new GalatApi(422, "Isi barang yang dipesan.", "isian_tidak_lengkap");
+      const perluDirektur = nominal > 200_000_000;
       const { data: no } = await ctx.admin.rpc("nomor_dokumen", { p_awalan: "PO" });
       const { data: po, error } = await ctx.sb
         .from("purchase_orders")
         .insert({
           nomor: no,
           vendor: d.vendor,
-          project_id: d.projectId,
-          uraian: d.uraian,
-          nominal: d.nominal,
+          project_id: d.projectId ?? null,
+          uraian,
+          nominal,
+          rincian: rincian.length ? rincian : null,
+          dibutuhkan: d.dibutuhkan ?? null,
           status: perluDirektur ? "menunggu_direktur" : "menunggu",
           dibuat_oleh: ctx.pegawai.id,
         })
@@ -700,8 +761,14 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       if (dari === "draf" && d.status === "dikirim" && q.perlu_direktur) {
         throw new GalatApi(409, "Penawaran ini perlu persetujuan direktur sebelum dikirim.", "perlu_direktur");
       }
-      await ubahBila(ctx, "quotations", d.id, dari, { status: d.status });
-      await catatAudit(ctx, "PENAWARAN_" + d.status.toUpperCase(), "quotations", { id: d.id, nomor: q.nomor });
+      if (d.status === "kalah" && !d.alasan) throw new GalatApi(422, "Tulis alasan penawaran ini kalah.", "isian_tidak_lengkap");
+      const seminggu = new Date(Date.parse(`${hariIniWib()}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+      await ubahBila(ctx, "quotations", d.id, dari, {
+        status: d.status,
+        ...(d.status === "dikirim" ? { dikirim_at: new Date().toISOString(), tindak_lanjut: seminggu } : { tindak_lanjut: null }),
+        ...(d.status === "kalah" ? { alasan_kalah: d.alasan } : {}),
+      });
+      await catatAudit(ctx, "PENAWARAN_" + d.status.toUpperCase(), "quotations", { id: d.id, nomor: q.nomor, alasan: d.alasan });
       return { id: d.id };
     }
 
@@ -1095,6 +1162,10 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"hutang_buat">;
       let proyekNama = "Umum";
       if (d.projectId) proyekNama = (await ambil(ctx, "projects", d.projectId, "nama")).nama as string;
+      if (d.poId) {
+        const po = await ambil(ctx, "purchase_orders", d.poId, "nomor, status");
+        if (po.status !== "disetujui") throw new GalatApi(409, `${po.nomor} belum disetujui.`, "status_tidak_valid");
+      }
       if ((d.ppn ?? 0) >= d.nominal) throw new GalatApi(422, "PPN harus lebih kecil dari total tagihan.", "data_tidak_valid");
       const tgl = d.tanggal ?? hariIniWib();
       await wajibBulanTerbuka(ctx.admin, tgl);
@@ -1102,7 +1173,7 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
         .from("vendor_bills")
         .insert({
           vendor: d.vendor, nomor: d.nomor, proyek_nama: proyekNama, nominal: d.nominal, jatuh_tempo: d.jatuhTempo, tanggal: tgl, akun: d.akun ?? null, ppn: d.ppn ?? 0,
-          nomor_faktur: d.nomorFaktur || null, tanggal_faktur: d.tanggalFaktur ?? null, npwp: (d.npwp ?? "").replace(/\D/g, "") || null,
+          nomor_faktur: d.nomorFaktur || null, tanggal_faktur: d.tanggalFaktur ?? null, npwp: (d.npwp ?? "").replace(/\D/g, "") || null, po_id: d.poId ?? null,
         })
         .select("id, nomor")
         .single();
@@ -1318,11 +1389,15 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
     case "penawaran_buat": {
       wajibPeran(ctx, ["pm", "finance", "direktur"]);
       const d = data as D<"penawaran_buat">;
-      if (d.hpp >= d.subtotal) throw new GalatApi(422, "HPP tidak boleh sama atau melebihi nilai penawaran.", "data_tidak_valid");
-      const ppn = Math.round(d.subtotal * 0.11);
-      const margin = Number((((d.subtotal - d.hpp) / d.subtotal) * 100).toFixed(2));
+      const rincian = d.rincian ?? [];
+      const subtotal = rincian.length ? totalHarga(rincian) : (d.subtotal ?? 0);
+      const hpp = rincian.length ? totalModal(rincian) : d.hpp;
+      if (subtotal < 1 || hpp == null) throw new GalatApi(422, "Isi rincian barang, atau nilai penawaran dan perkiraan biayanya.", "isian_tidak_lengkap");
+      if (hpp >= subtotal) throw new GalatApi(422, "Perkiraan biaya tidak boleh sama atau melebihi nilai penawaran.", "data_tidak_valid");
+      const ppn = Math.round(subtotal * 0.11);
+      const margin = Number((((subtotal - hpp) / subtotal) * 100).toFixed(2));
       // Aturan persetujuan: margin di bawah 15% atau nilai di atas Rp1 miliar perlu direktur.
-      const perluDirektur = margin < 15 || d.subtotal + ppn > 1_000_000_000;
+      const perluDirektur = margin < 15 || subtotal + ppn > 1_000_000_000;
       const { data: no, error: noErr } = await ctx.admin.rpc("nomor_dokumen", { p_awalan: "QT" });
       if (noErr || !no) throw new GalatApi(500, "Nomor dokumen gagal dibuat.", "galat_server");
       const { data: q, error } = await ctx.admin
@@ -1331,10 +1406,11 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
           nomor: no,
           klien: d.klien,
           judul: d.judul,
-          subtotal: d.subtotal,
+          subtotal,
           ppn,
-          total: d.subtotal + ppn,
-          hpp: d.hpp,
+          total: subtotal + ppn,
+          hpp,
+          rincian: rincian.length ? rincian : null,
           margin_persen: margin,
           perlu_direktur: perluDirektur,
           status: perluDirektur ? "menunggu_direktur" : "draf",
@@ -1472,6 +1548,8 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
           dpp_pembilang: d.dppPembilang,
           dpp_penyebut: d.dppPenyebut,
           termin_hari: d.terminHari,
+          retensi_persen: d.retensiPersen ?? 0,
+          retensi_sampai: d.retensiPersen ? (d.retensiSampai ?? null) : null,
           dibuat_oleh: ctx.pegawai.id,
         })
         .select("id")
@@ -1502,20 +1580,26 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
       const d = data as D<"termin_buat">;
       const k = await ambil(ctx, "kontrak_klien", d.kontrakId, "id, project_id, klien_kode, judul, ppn_persen, dpp_pembilang, dpp_penyebut, termin_hari, status, langsung");
       if (k.langsung) throw new GalatApi(409, "Invoice langsung hanya punya satu tagihan. Buat invoice baru.", "status_tidak_valid");
-      if (k.status !== "berjalan") throw new GalatApi(409, "Kontrak sudah selesai.", "status_tidak_valid");
-      const [{ data: item }, { data: lalu }] = await Promise.all([
-        ctx.admin.from("kontrak_item").select("qty, harga_satuan").eq("kontrak_id", d.kontrakId),
-        ctx.admin.from("invoices").select("progres_ke, nilai_progres, batal_at").eq("kontrak_id", d.kontrakId),
-      ]);
-      const total = totalKontrak((item ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
-      const progresKe = Math.max(0, ...(lalu ?? []).map((l) => Number(l.progres_ke))) + 1;
-      const nilaiLalu = (lalu ?? []).filter((l) => !l.batal_at).reduce((n, l) => n + Number(l.nilai_progres ?? 0), 0);
-
-      const persen = d.persen;
-      if (persen == null && d.nilai == null) throw new GalatApi(422, "Isi persen progres atau nilai termin.", "isian_tidak_lengkap");
-      const h = hitungTermin(total, { ppnPersen: Number(k.ppn_persen), dppPembilang: Number(k.dpp_pembilang), dppPenyebut: Number(k.dpp_penyebut) }, { persen, nilai: d.nilai });
+      // Retensi justru ditagih setelah pekerjaannya selesai.
+      if (k.status !== "berjalan" && !d.retensi) throw new GalatApi(409, "Kontrak sudah selesai.", "status_tidak_valid");
+      const posisi = await posisiKontrak(ctx, d.kontrakId);
+      const { total } = posisi;
+      const progresKe = posisi.progresTerakhir + 1;
+      const pajak = { ppnPersen: Number(k.ppn_persen), dppPembilang: Number(k.dpp_pembilang), dppPenyebut: Number(k.dpp_penyebut) };
+      let isi: { persen?: number; nilai?: number } = { persen: d.persen, nilai: d.nilai };
+      if (d.retensi) {
+        if (!posisi.retensi) throw new GalatApi(409, "Kontrak ini tidak punya retensi.", "status_tidak_valid");
+        if (posisi.sudahRetensi) throw new GalatApi(409, "Retensi kontrak ini sudah ditagih.", "duplikat");
+        isi = { nilai: Math.min(posisi.retensi, total - posisi.ditagih) };
+      } else if (d.persen == null && d.nilai == null) throw new GalatApi(422, "Isi persen progres atau nilai termin.", "isian_tidak_lengkap");
+      const h = hitungTermin(total, pajak, isi);
       if (h.nilaiProgres <= 0) throw new GalatApi(422, "Nilai termin harus lebih dari nol.", "data_tidak_valid");
-      if (nilaiLalu + h.nilaiProgres > total) throw new GalatApi(422, "Total termin melebihi nilai kontrak.", "data_tidak_valid");
+      if (posisi.ditagih + h.nilaiProgres > total) throw new GalatApi(422, "Total termin melebihi nilai kontrak.", "data_tidak_valid");
+      // Bagian yang ditahan klien hanya bisa ditagih lewat invoice retensi.
+      const sisaBiasa = total - posisi.retensi - posisi.ditagih;
+      if (!d.retensi && !posisi.sudahRetensi && h.nilaiProgres > sisaBiasa) {
+        throw new GalatApi(422, `Yang bisa ditagih sekarang ${formatRupiah(Math.max(0, sisaBiasa))}. Sisanya, ${formatRupiah(posisi.retensi)}, adalah retensi.`, "data_tidak_valid");
+      }
       const nomor = nomorInvoice(d.urut, k.klien_kode as string, progresKe, d.tanggal);
       const jatuh = new Date(`${d.tanggal}T00:00:00Z`);
       jatuh.setUTCDate(jatuh.getUTCDate() + Number(k.termin_hari));
@@ -1533,7 +1617,8 @@ async function jalankan(ctx: Konteks, aksi: Aksi, data: unknown): Promise<Record
           nominal: h.total,
           tanggal: d.tanggal,
           jatuh_tempo: jatuh.toISOString().slice(0, 10),
-          keterangan: `Progres ${progresKe} (${h.persen.toFixed(2).replace(".", ",")}%) ${k.judul}`,
+          retensi: d.retensi ? 1 : 0,
+          keterangan: d.retensi ? `Retensi (${h.persen.toFixed(2).replace(".", ",")}%) ${k.judul}` : `Progres ${progresKe} (${h.persen.toFixed(2).replace(".", ",")}%) ${k.judul}`,
           status: "draf",
         })
         .select("id")
@@ -1876,6 +1961,9 @@ export async function jalankanMutasi(ctx: Konteks, nama: string | undefined, pay
   }
   if (nama && Object.hasOwn(SKEMA_TAGIHAN, nama)) {
     return jalankanTagihan(ctx, nama as AksiTagihan, periksa(SKEMA_TAGIHAN[nama as AksiTagihan]));
+  }
+  if (nama && Object.hasOwn(SKEMA_ERP, nama)) {
+    return jalankanErp(ctx, nama as AksiErp, periksa(SKEMA_ERP[nama as AksiErp]));
   }
   if (nama && Object.hasOwn(SKEMA_INVESTOR, nama)) {
     return jalankanInvestor(ctx, nama as AksiInvestor, periksa(SKEMA_INVESTOR[nama as AksiInvestor]));

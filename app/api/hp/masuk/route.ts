@@ -4,6 +4,7 @@ import { buatKlienPengguna } from "@/lib/cloudflare/client";
 import { normalisasiHp, validasiHpIndonesia } from "@/lib/keamanan";
 import { bacaJson, cekBatasLajuPersisten, ipDari } from "@/lib/server/batas-laju";
 import { buatAdmin, buatAnon, GalatApi, tangani } from "@/lib/server/konteks";
+import { catatPerangkat } from "@/lib/server/perangkat-masuk";
 import { masihSandiBawaan } from "@/lib/server/sandi-bawaan";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,11 @@ export const POST = tangani(async (req: Request) => {
     p_alasan: null,
   });
   if (devErr) throw new GalatApi(500, "Perangkat gagal didaftarkan. Coba lagi.", "perangkat_gagal");
+
+  await catatPerangkat(req, admin, {
+    employeeId: emp.id as string, userId: emp.auth_user_id as string, refreshToken: sesi.session.refresh_token, tautan: "/kantor/akun#perangkat",
+    perangkatId, nama: `Aplikasi FieldOps${namaPerangkat ? ` di ${namaPerangkat}` : ""}`,
+  });
 
   return NextResponse.json({
     ok: true,

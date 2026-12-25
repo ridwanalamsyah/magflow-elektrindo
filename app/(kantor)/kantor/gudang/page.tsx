@@ -6,7 +6,10 @@ import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { konteksKantor, punya } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
+import { tulisQty } from "@/lib/barang";
+import { muatStok } from "@/lib/server/stok";
 import { Kendaraan, Permintaan } from "./lanjutan";
+import { StokBarang } from "./stok";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +18,12 @@ const SJ = { draf: ["Draf", "netral"], dikirim: ["Dalam perjalanan", "aksen"], d
 type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
-export default async function Gudang({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
+export default async function Gudang({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string; saring?: string; barang?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["pm", "finance", "hse", "direktur"])) return <TanpaAkses />;
-  const { tab: t, status } = await searchParams;
+  const { tab: t, status, saring, barang } = await searchParams;
   if (t === "permintaan") return <Permintaan ctx={ctx} status={status ?? "aktif"} />;
+  if (t === "stok") return <StokBarang ctx={ctx} saring={saring} barang={barang} />;
   if (t === "kendaraan") return <Kendaraan ctx={ctx} />;
   const tab = t === "sewa" || t === "surat" ? t : "alat";
   const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -188,10 +192,12 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
     );
   }
 
-  const { data: sj } = await terbukaDanTerbaru(() => ctx.sb.from("delivery_notes").select("id, nomor, tujuan, isi, status, created_at").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "dikirim"]), 100);
+  const [{ data: proyek }, stok] = await Promise.all([ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode"), muatStok(ctx.admin)]);
+  const tersedia = stok.filter((s) => s.sisa > 0);
+  const { data: sj } = await terbukaDanTerbaru(() => ctx.sb.from("delivery_notes").select("id, nomor, tujuan, isi, status, created_at, rincian, projects(kode)").order("created_at", { ascending: false }), (q) => q.in("status", ["draf", "dikirim"]), 100);
   return (
     <>
-      <Kepala judul="Surat jalan" keterangan="Setiap pengiriman barang dari gudang mendapat nomor surat jalan otomatis." aksi={<TombolUnduh href="/api/kantor/ekspor/gudang" />} />
+      <Kepala judul="Surat jalan" keterangan="Setiap pengiriman mendapat nomor otomatis. Barang yang dipilih dari stok langsung mengurangi stok gudang." aksi={<TombolUnduh href="/api/kantor/ekspor/gudang" />} />
       <div className="space-y-5">
         <Bagian rapat>
           {(sj ?? []).length === 0 ? (
@@ -208,10 +214,13 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
                       <Sel>
                         {s.tujuan as string}
                         <Sub>
-                          {s.nomor as string} · {formatTanggalPendek(s.created_at as string)}
+                          {s.nomor as string} · {formatTanggalPendek(s.created_at as string)}{(s.projects as unknown as { kode: string } | null)?.kode ? ` · ${(s.projects as unknown as { kode: string }).kode}` : ""}
                         </Sub>
                       </Sel>
-                      <Sel>{s.isi as string}</Sel>
+                      <Sel>
+                        <span className="whitespace-pre-line">{s.isi as string}</span>
+                        {Array.isArray(s.rincian) && s.rincian.length > 0 && <Sub>Diambil dari stok gudang</Sub>}
+                      </Sel>
                       <Sel>
                         <Lencana nada={n}>{l}</Lencana>
                       </Sel>
@@ -237,7 +246,17 @@ export default async function Gudang({ searchParams }: { searchParams: Promise<{
             berhasil="Surat jalan dibuat"
             isian={[
               { nama: "tujuan", label: "Tujuan", wajib: true, petunjuk: "Nama site atau alamat penerima" },
-              { nama: "isi", label: "Daftar barang", tipe: "panjang", wajib: true, petunjuk: "Satu barang per baris beserta jumlahnya" },
+              { nama: "projectId", label: "Untuk proyek", tipe: "pilih", kosongNull: true, opsi: (proyek ?? []).map((p) => ({ nilai: p.id as string, label: `${p.kode} · ${p.nama}` })), petunjuk: "Biaya barang dari stok masuk ke proyek ini" },
+              ...(tersedia.length
+                ? [{
+                    nama: "barang", label: "Barang dari stok gudang", tipe: "baris" as const, tambah: "Tambah barang",
+                    kolom: [
+                      { nama: "stokId", label: "Barang", tipe: "pilih" as const, wajib: true, opsi: tersedia.map((s) => ({ nilai: s.id, label: `${s.nama} (sisa ${tulisQty(s.sisa)} ${s.satuan})` })) },
+                      { nama: "qty", label: "Jumlah", tipe: "desimal" as const, wajib: true },
+                    ],
+                  }]
+                : []),
+              { nama: "isi", label: tersedia.length ? "Barang lain" : "Daftar barang", tipe: "panjang", wajib: !tersedia.length, petunjuk: "Satu barang per baris beserta jumlahnya. Tidak mengurangi stok" },
             ]}
           />
         </Bagian>

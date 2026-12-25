@@ -626,12 +626,14 @@ async function Keuangan({
   lihatUang: boolean;
   nilaiKontrak: number;
 }) {
-  const [{ data: inv }, { data: po }] = await Promise.all([
+  const [{ data: nilai }, { data: inv }, { data: po }] = await Promise.all([
+    ctx.admin.from("klien_nilai").select("bast_id, skor, komentar").eq("project_id", id),
     lihatUang ? ctx.sb.from("invoices").select("id, nomor, keterangan, nominal, jatuh_tempo, status, batal_at, kontrak_id, kontrak_klien(langsung)").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
     lihatUang ? ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at").eq("project_id", id).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   const uangPusat = punyaGlobal(ctx, ["finance", "direktur"]);
   const sisa = 100 - terminTerpakai;
+  const nilaiKlien = new Map((nilai ?? []).map((x) => [x.bast_id as string, x as R]));
   return (
     <div className="space-y-5">
       <Bagian judul="Berita acara serah terima (BAST)" keterangan={`Termin terpakai ${terminTerpakai}% dari kontrak ${formatRupiahRingkas(nilaiKontrak)}. Tagihan terbit otomatis setelah klien menandatangani.`}>
@@ -655,6 +657,11 @@ async function Keuangan({
                         {b.penandatangan as string}
                         {b.ditandatangani_at ? ` · ${formatTanggalPendek(b.ditandatangani_at as string)}` : ""}
                       </Sub>
+                      {nilaiKlien.has(b.id as string) && (
+                        <Sub>
+                          Nilai dari klien {Number(nilaiKlien.get(b.id as string)!.skor)} dari 5{nilaiKlien.get(b.id as string)!.komentar ? `: ${nilaiKlien.get(b.id as string)!.komentar}` : ""}
+                        </Sub>
+                      )}
                     </>
                   ) : (
                     b.revisi_at ? (

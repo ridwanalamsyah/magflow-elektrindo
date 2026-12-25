@@ -1,29 +1,39 @@
 import Link from "next/link";
 import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
-import { FormKontrak, UnggahArsip, UnggahTtd } from "@/components/kantor/penagihan";
+import { FormKontrak, UnggahArsip, UnggahTtd, type AwalKontrak } from "@/components/kantor/penagihan";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { proyekSaya, type konteksKantor } from "@/lib/server/kantor";
 import { muatKlienTersimpan } from "@/lib/server/klien-tersimpan";
-import { JENIS_ARSIP, totalKontrak } from "@/lib/tagihan";
+import { tulisQty, type BarisPenawaran } from "@/lib/barang";
+import { nilaiKontrakKini } from "@/lib/server/kontrak-nilai";
+import { JENIS_ARSIP } from "@/lib/tagihan";
 
 type Ctx = Awaited<ReturnType<typeof konteksKantor>>;
 
-export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
+export async function DaftarKontrak({ ctx, dari }: { ctx: Ctx; dari?: string }) {
   const ids = proyekSaya(ctx);
   let qp = ctx.sb.from("projects").select("id, kode, nama").order("kode");
   if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  const [{ data: kontrak }, { data: proyek }, klien] = await Promise.all([
+  const [{ data: kontrak }, { data: proyek }, klien, { data: qt }] = await Promise.all([
     ctx.sb
       .from("kontrak_klien")
-      .select("id, klien_nama, klien_kode, nomor_po, tanggal_po, judul, status, kontrak_item(qty, harga_satuan), invoices(nilai_progres, nominal, status, progres_ke, batal_at)")
+      .select("id, klien_nama, klien_kode, nomor_po, tanggal_po, judul, status, nilai_ubah, kontrak_item(qty, harga_satuan), invoices(nilai_progres, nominal, status, progres_ke, batal_at)")
       .eq("langsung", false)
       .order("tanggal_po", { ascending: false }),
     qp,
     muatKlienTersimpan(ctx),
+    dari ? ctx.sb.from("quotations").select("nomor, klien, judul, subtotal, rincian, project_id").eq("id", dari).eq("status", "menang").maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const barang = (qt?.rincian ?? []) as BarisPenawaran[];
+  const awal: AwalKontrak | undefined = qt
+    ? {
+        nomor: qt.nomor as string, klien: qt.klien as string, judul: qt.judul as string, proyek: (qt.project_id as string | null) ?? "",
+        item: barang.length ? barang.map((b) => ({ judul: b.nama, uraian: b.uraian ?? "", qty: tulisQty(b.qty), satuan: b.satuan, harga: String(b.harga) })) : [{ judul: qt.judul as string, uraian: "", qty: "1", satuan: "Lot", harga: String(qt.subtotal) }],
+      }
+    : undefined;
   const rows = (kontrak ?? []).map((k) => {
-    const total = totalKontrak(((k.kontrak_item as { qty: number; harga_satuan: number }[]) ?? []).map((i) => ({ qty: Number(i.qty), hargaSatuan: Number(i.harga_satuan) })));
+    const total = nilaiKontrakKini(k.kontrak_item as { qty: number; harga_satuan: number }[], k.nilai_ubah);
     const inv = ((k.invoices as { nilai_progres: number; nominal: number; status: string; batal_at: string | null }[]) ?? []).filter((i) => !i.batal_at);
     const ditagih = inv.reduce((n, i) => n + Number(i.nilai_progres ?? 0), 0);
     const lunas = inv.filter((i) => i.status === "lunas").reduce((n, i) => n + Number(i.nominal), 0);
@@ -53,7 +63,7 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
             </div>
           ) : (
             <div className="px-5">
-              <Tabel kepala={["Kontrak", "PO", "Nilai PO", "Ditagih", "Status", ""]} kanan={[2]} ringkas={2}>
+              <Tabel kepala={["Kontrak", "PO", "Nilai kontrak", "Ditagih", "Status", ""]} kanan={[2]} ringkas={2}>
                 {rows.map((r) => {
                   const persen = r.total ? Math.round((r.ditagih / r.total) * 1000) / 10 : 0;
                   return (
@@ -88,8 +98,8 @@ export async function DaftarKontrak({ ctx }: { ctx: Ctx }) {
             </div>
           )}
         </Bagian>
-        <Bagian judul="PO / kontrak baru">
-          <FormKontrak klien={klien} proyek={(proyek ?? []).map((p) => ({ id: p.id as string, label: `${p.kode} · ${p.nama}` }))} />
+        <Bagian id="kontrak-baru" judul="PO / kontrak baru" keterangan={awal ? `Terisi dari penawaran ${awal.nomor}. Lengkapi nomor dan tanggal PO dari klien.` : undefined}>
+          <FormKontrak key={awal?.nomor} awal={awal} klien={klien} proyek={(proyek ?? []).map((p) => ({ id: p.id as string, label: `${p.kode} · ${p.nama}` }))} />
         </Bagian>
       </div>
     </>

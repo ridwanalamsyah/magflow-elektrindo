@@ -1,4 +1,6 @@
-import { nomorWa } from "@/lib/server/wa";
+import { pesanPenagihan } from "@/lib/server/pesan-tagihan";
+import { PurchaseOrder } from "./po";
+import { UmurPiutang } from "./piutang";
 import { Kelola } from "@/components/kantor/kelola";
 import { bolehKelola } from "@/lib/server/kelola-data";
 import Link from "next/link";
@@ -6,7 +8,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Angka, Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel, TanpaAkses } from "@/components/kantor/ui";
 import { formatRupiah, formatRupiahRingkas, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
-import { konteksKantor, proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
+import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { saranVendor } from "@/lib/server/klien-tersimpan";
 import { AksiTagihan } from "./aksi-tagihan";
 import { Arsip, DaftarKontrak, ProfilKop } from "./penagihan";
@@ -20,29 +22,20 @@ export const dynamic = "force-dynamic";
 
 const INV = { draf: ["Draf", "netral"], terkirim: ["Terkirim", "aksen"], lunas: ["Lunas", "baik"], lewat_tempo: ["Lewat tempo", "bahaya"] } as const;
 const VB = { terbuka: ["Belum dijadwalkan", "peringatan"], dijadwalkan: ["Dijadwalkan", "aksen"], lunas: ["Lunas", "baik"] } as const;
-const PO = { menunggu: ["Menunggu finance", "peringatan"], menunggu_direktur: ["Menunggu direktur", "peringatan"], disetujui: ["Disetujui", "baik"], ditolak: ["Ditolak", "bahaya"] } as const;
 const BANK = { cocok: ["Cocok", "baik"], perlu_cek: ["Perlu dicek", "peringatan"], manual: ["Dicek manual", "netral"] } as const;
 type N = "netral" | "baik" | "peringatan" | "bahaya" | "aksen";
 const lb = (m: Record<string, readonly [string, string]>, k: unknown) => (m[k as string] ?? [String(k), "netral"]) as readonly [string, N];
 
-/** Pesan pengingat yang sudah terisi; staf membaca dan mengirimnya sendiri dari WhatsApp. */
-function pesanPenagihan(t: { nomor: string; nominal: number; jatuhTempo: string; lewat: boolean; kontak: string | null; hp: string | null }) {
-  const isi = [
-    `Yth. ${t.kontak || "Bapak/Ibu"},`,
-    `kami dari PT. Magflow Elektrindo Persada mengingatkan invoice ${t.nomor} sebesar ${formatRupiah(t.nominal)} yang ${t.lewat ? "sudah jatuh tempo pada" : "jatuh tempo"} ${formatTanggalPendek(t.jatuhTempo)}.`,
-    "Bila sudah ditransfer, mohon kirim bukti transfernya agar segera kami cocokkan. Terima kasih.",
-  ].join("\n\n");
-  return `https://wa.me/${(nomorWa([t.hp])[0] ?? "").replace(/^0/, "62")}?text=${encodeURIComponent(isi)}`;
-}
-
-export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string; lihat?: string; bulan?: string; akun?: string; tahun?: string; saldo?: string }> }) {
+export default async function Keuangan({ searchParams }: { searchParams: Promise<{ tab?: string; jenis?: string; saring?: string; lihat?: string; bulan?: string; akun?: string; tahun?: string; saldo?: string; dari?: string }> }) {
   const ctx = await konteksKantor();
   if (!punya(ctx, ["finance", "direktur", "pm"])) return <TanpaAkses />;
   const fin = punyaGlobal(ctx, ["finance", "direktur"]);
-  const { tab: t, jenis, saring, lihat, bulan, akun, tahun, saldo } = await searchParams;
-  const tab = !fin ? "po" : t === "hutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" || t === "buku" || t === "pajak" ? t : "tagihan";
+  const { tab: t, jenis, saring, lihat, bulan, akun, tahun, saldo, dari } = await searchParams;
+  const tab = !fin ? "po" : t === "hutang" || t === "piutang" || t === "po" || t === "bank" || t === "kontrak" || t === "arsip" || t === "profil" || t === "arus" || t === "jaminan" || t === "buku" || t === "pajak" ? t : "tagihan";
 
-  if (tab === "kontrak") return <DaftarKontrak ctx={ctx} />;
+  if (tab === "po") return <PurchaseOrder ctx={ctx} saring={saring} />;
+  if (tab === "piutang") return <UmurPiutang ctx={ctx} />;
+  if (tab === "kontrak") return <DaftarKontrak ctx={ctx} dari={dari} />;
   if (tab === "arsip") return <Arsip ctx={ctx} jenis={jenis} />;
   if (tab === "profil") return <ProfilKop ctx={ctx} />;
   if (tab === "arus") return <ArusKasHalaman ctx={ctx} saldo={saldo} />;
@@ -163,11 +156,13 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   }
 
   if (tab === "hutang") {
-    const [{ data }, { data: proyekHutang }] = await Promise.all([
-      ctx.sb.from("vendor_bills").select("id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status").order("jatuh_tempo"),
+    const [{ data }, { data: proyekHutang }, { data: poSah }] = await Promise.all([
+      ctx.sb.from("vendor_bills").select("id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status, po_id").order("jatuh_tempo"),
       ctx.sb.from("projects").select("id, kode, nama").order("kode"),
+      ctx.sb.from("purchase_orders").select("id, nomor, vendor, nominal").eq("status", "disetujui").order("created_at", { ascending: false }),
     ]);
     const rows = data ?? [];
+    const nomorPo = new Map((poSah ?? []).map((p) => [p.id as string, p.nomor as string]));
     const bolehCatat = punya(ctx, ["finance", "direktur"]);
     return (
       <>
@@ -187,7 +182,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                     <tr key={r.id as string}>
                       <Sel>
                         {r.vendor as string}
-                        <Sub>{r.nomor as string}</Sub>
+                        <Sub>{r.nomor as string}{r.po_id && nomorPo.has(r.po_id as string) ? ` · ${nomorPo.get(r.po_id as string)}` : ""}</Sub>
                       </Sel>
                       <Sel>{r.proyek_nama as string}</Sel>
                       <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
@@ -221,6 +216,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
                 isian={[
                   { nama: "vendor", label: "Vendor", wajib: true, saran: await saranVendor(ctx) },
                   { nama: "nomor", label: "Nomor invoice vendor", wajib: true },
+                  { nama: "poId", label: "Purchase order", tipe: "pilih", kosongNull: true, opsi: (poSah ?? []).map((p) => ({ nilai: p.id as string, label: `${p.nomor} · ${p.vendor} · ${formatRupiahRingkas(Number(p.nominal))}` })), petunjuk: "Pilih supaya totalnya bisa dibandingkan dengan PO" },
                   {
                     nama: "projectId",
                     label: "Proyek",
@@ -242,85 +238,6 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             </Bagian>
           </div>
         )}
-      </>
-    );
-  }
-
-  if (tab === "po") {
-    const ids = proyekSaya(ctx);
-    const buatQ = () => {
-      const q = ctx.sb.from("purchase_orders").select("id, nomor, vendor, uraian, nominal, status, created_at, project_id, projects(kode, nama)").order("created_at", { ascending: false });
-      return ids ? q.in("project_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]) : q;
-    };
-    let qp = ctx.sb.from("projects").select("id, kode, nama").neq("status", "selesai").order("kode");
-    if (ids) qp = qp.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-    const [{ data }, { data: proyek }] = await Promise.all([terbukaDanTerbaru(buatQ, (q) => q.in("status", ["menunggu", "menunggu_direktur"]), 100), qp]);
-    const dir = punyaGlobal(ctx, ["direktur"]);
-    return (
-      <>
-        <Kepala judul="Purchase order" keterangan="Disetujui finance. Di atas Rp200 juta perlu persetujuan direktur." aksi={<TombolUnduh href="/api/kantor/ekspor/po" />} />
-        <div className="space-y-5">
-          <Bagian rapat>
-            {(data ?? []).length === 0 ? (
-              <div className="p-5">
-                <Kosong>Belum ada purchase order.</Kosong>
-              </div>
-            ) : (
-              <div className="px-5">
-                <Tabel kepala={["PO", "Proyek", "Nominal", "Status", ""]} kanan={[2]} ringkas={2}>
-                  {(data ?? []).map((r) => {
-                    const [l, n] = lb(PO, r.status);
-                    const p = r.projects as unknown as { kode: string; nama: string } | null;
-                    const bisa = (r.status === "menunggu" && fin) || (r.status === "menunggu_direktur" && dir);
-                    return (
-                      <tr key={r.id as string}>
-                        <Sel>
-                          {r.vendor as string}
-                          <Sub>
-                            {r.nomor as string}
-                            {r.uraian ? ` · ${r.uraian}` : ""}
-                          </Sub>
-                        </Sel>
-                        <Sel>{p ? <Link prefetch={false} href={`/kantor/proyek/${r.project_id}?tab=keuangan`} className="text-aksen hover:underline">{p.kode}</Link> : "–"}</Sel>
-                        <Sel kanan>{formatRupiah(Number(r.nominal))}</Sel>
-                        <Sel>
-                          <Lencana nada={n}>{l}</Lencana>
-                        </Sel>
-                        <Sel kanan>
-                          <span className="inline-flex flex-wrap justify-end gap-2">
-                            <TombolUnduh href={`/api/dokumen/po/${r.id}`} jenis="pdf" label="PDF" />
-                          {bisa && (
-                            <span className="inline-flex gap-2">
-                              <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "disetujui" }} label="Setujui" tahan />
-                              <TombolAksi aksi="po_putuskan" payload={{ id: r.id, keputusan: "ditolak" }} label="Tolak" varian="bahaya" />
-                            </span>
-                          )}
-                          {bolehKelola(ctx, "po", r.project_id as string | null) && <Kelola jenis="po" id={r.id as string} terkunci={r.status !== "menunggu" && r.status !== "menunggu_direktur"} />}
-                          </span>
-                        </Sel>
-                      </tr>
-                    );
-                  })}
-                </Tabel>
-              </div>
-            )}
-          </Bagian>
-          {(proyek ?? []).length > 0 && (
-            <Bagian judul="Purchase order baru">
-              <FormAksi
-                aksi="po_buat"
-                tombol="Kirim untuk persetujuan"
-                berhasil="PO dibuat"
-                isian={[
-                  { nama: "projectId", label: "Proyek", tipe: "pilih", wajib: true, opsi: (proyek ?? []).map((p) => ({ nilai: p.id as string, label: `${p.kode} · ${p.nama}` })) },
-                  { nama: "vendor", label: "Vendor", wajib: true, saran: await saranVendor(ctx) },
-                  { nama: "nominal", label: "Nominal (Rp)", tipe: "rupiah", wajib: true },
-                  { nama: "uraian", label: "Uraian", tipe: "panjang", wajib: true },
-                ]}
-              />
-            </Bagian>
-          )}
-        </div>
       </>
     );
   }

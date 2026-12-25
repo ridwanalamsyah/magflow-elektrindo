@@ -1,9 +1,11 @@
 import { cocokProyek } from "../anggaran.ts";
+import { tulisQty } from "../barang.ts";
 import type { KlienCloudflare } from "@/lib/cloudflare/client";
 
 /**
  * RAB vs realisasi dan laba rugi berjalan satu proyek. Realisasi diambil otomatis tanpa input ulang:
  * - material : PO proyek yang disetujui (komitmen biaya ke vendor)
+ *              dan barang stok gudang yang dibawa ke proyek
  * - subkon   : opname subkon disetujui/lunas yang nama proyeknya cocok
  * - upah     : biaya site di payroll (upah + makan + transport + tunjangan site + lembur)
  * - operasional : dana operasional site yang dicairkan (realisasi bila sudah ditutup),
@@ -52,7 +54,7 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
   const siteIds = (sites ?? []).map((s) => s.id as string).concat("00000000-0000-0000-0000-000000000000");
   const cocokNama = (t: unknown) => !!p && cocokProyek(t, { kode: String(p.kode), nama: String(p.nama) });
 
-  const [rab, po, opn, pls, dana, rb, bbm, inv] = await Promise.all([
+  const [rab, po, opn, pls, dana, rb, bbm, inv, stok] = await Promise.all([
     db.from("project_budget").select("id, kategori, uraian, nilai").eq("project_id", projectId).order("kategori").order("created_at"),
     db.from("purchase_orders").select("nomor, vendor, uraian, nominal, created_at").eq("project_id", projectId).eq("status", "disetujui"),
     db.from("subcon_opnames").select("subkon, pekerjaan, proyek_nama, nominal_termin, status, created_at").in("status", ["disetujui", "lunas"]),
@@ -61,6 +63,7 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
     db.from("reimbursements").select("kategori, keterangan, nominal, tanggal").eq("project_id", projectId).eq("status", "disetujui"),
     db.from("vehicle_logs").select("tujuan, bbm_rp, tanggal").eq("project_id", projectId).gt("bbm_rp", 0),
     db.from("invoices").select("nominal, status").eq("project_id", projectId).neq("status", "draf"),
+    db.from("stok_mutasi").select("jumlah, harga, tanggal, stok_barang(nama, satuan)").eq("project_id", projectId).gt("harga", 0),
   ]);
 
   const rincian: RincianRealisasi[] = [];
@@ -87,6 +90,11 @@ export async function muatBiayaProyek(db: KlienCloudflare, projectId: string): P
     rincian.push({ kategori: x.kategori === "material" ? "material" : "operasional", sumber: "Reimburse", uraian: String(x.keterangan), tanggal: String(x.tanggal), nilai: n(x.nominal) });
   }
   for (const x of bbm.data ?? []) rincian.push({ kategori: "operasional", sumber: "BBM kendaraan", uraian: String(x.tujuan), tanggal: String(x.tanggal), nilai: n(x.bbm_rp) });
+  // Barang gudang yang dibawa ke proyek; yang dikembalikan mengurangi.
+  for (const x of (stok.data ?? []) as Record<string, unknown>[]) {
+    const b = (Array.isArray(x.stok_barang) ? x.stok_barang[0] : x.stok_barang) as Record<string, unknown> | null;
+    rincian.push({ kategori: "material", sumber: "Stok gudang", uraian: `${tulisQty(Math.abs(n(x.jumlah)))} ${b?.satuan ?? ""} ${b?.nama ?? "Barang"}${n(x.jumlah) > 0 ? " (dikembalikan)" : ""}`, tanggal: String(x.tanggal), nilai: -Math.sign(n(x.jumlah)) * Math.round(Math.abs(n(x.jumlah)) * n(x.harga)) });
+  }
   rincian.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
 
   const rabPer = nol();

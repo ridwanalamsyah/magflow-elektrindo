@@ -3,6 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { kabari } from "@/components/kantor/kabar";
 import { useRouter } from "next/navigation";
+import { barisBaru, EditorBaris, type RingkasBaris } from "@/components/kantor/baris";
+import { angkaTulis, barisKosong, barisLengkap, susunBaris, type IsiBaris, type KolomBaris } from "@/lib/baris-form";
 import { TombolTahan } from "@/components/web/tombol-tahan";
 import { unggahFotoProyek } from "@/components/kantor/foto-proyek";
 import { kirimMutasiDb } from "@/lib/db-mutasi";
@@ -41,6 +43,11 @@ const KABAR_LABEL: Record<string, string> = {
   "Mulai selidiki": "Penyelidikan dimulai",
   Tutup: "Ditutup",
   Hapus: "Dihapus",
+  Keluarkan: "Perangkat dikeluarkan",
+  "Keluarkan semua perangkat lain": "Perangkat lain dikeluarkan",
+  "Hapus catatan": "Dihapus",
+  "Ajukan ke klien": "Diajukan ke klien",
+  "Klien sudah setuju": "Persetujuan klien tercatat",
   "Hapus draf": "Dihapus",
   Batalkan: "Dibatalkan",
   "Aktifkan lagi": "Aktif lagi sebagai draf",
@@ -169,7 +176,7 @@ export function TombolAksi({
 export interface IsianForm {
   nama: string;
   label: string;
-  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "waktu" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas" | "foto";
+  tipe?: "teks" | "angka" | "rupiah" | "tanggal" | "waktu" | "bulan" | "pilih" | "panjang" | "email" | "hp" | "centang" | "berkas" | "foto" | "baris" | "desimal";
   opsi?: { nilai: string; label: string }[];
   wajib?: boolean;
   bawaan?: string;
@@ -179,10 +186,19 @@ export interface IsianForm {
   lebar?: "penuh" | "setengah";
   /** Isian yang pernah dipakai, muncul saat mengetik. */
   saran?: string[];
+  /** Untuk tipe "baris": daftar barang yang bisa ditambah. */
+  kolom?: KolomBaris[];
+  awalBaris?: IsiBaris[];
+  /** Barisnya sudah ditentukan; pengguna hanya mengisi angkanya. */
+  barisTetap?: boolean;
+  /** Kirim satu kolom saja sebagai daftar nilai. */
+  datar?: string;
+  ringkas?: RingkasBaris;
+  tambah?: string;
 }
 
 /** Form generik: nama isian = kunci payload. Angka/rupiah dikirim sebagai number. */
-type PropsForm = {
+export type PropsForm = {
   aksi: string;
   isian: IsianForm[];
   tombol: string;
@@ -192,6 +208,8 @@ type PropsForm = {
   bisaTutup?: string;
   /** Membagi isian panjang menjadi langkah. Semua nama isian harus tercakup. */
   langkah?: LangkahForm[];
+  /** Dipanggil setelah tersimpan, mis. untuk menutup lembar. */
+  onSelesai?: () => void;
 };
 export interface LangkahForm {
   judul: string;
@@ -201,7 +219,7 @@ export interface LangkahForm {
 /** Diberi key per aksi+isian+nilai awal: dua form beda di posisi pohon yang sama (mis. saat ganti tab)
  *  tidak boleh berbagi state, dan form ubah memuat nilai terbaru setelah tersimpan. */
 export function FormAksi(props: PropsForm) {
-  return <IsiFormAksi key={`${props.aksi}:${props.isian.map((i) => `${i.nama}=${i.bawaan ?? ""}`).join("|")}`} {...props} />;
+  return <IsiFormAksi key={`${props.aksi}:${props.isian.map((i) => `${i.nama}=${i.bawaan ?? ""}${i.awalBaris ? JSON.stringify(i.awalBaris) : ""}`).join("|")}`} {...props} />;
 }
 
 function IsiFormAksi({
@@ -213,6 +231,7 @@ function IsiFormAksi({
   tahan = false,
   bisaTutup,
   langkah,
+  onSelesai,
 }: PropsForm) {
   const router = useRouter();
   const { kirim, sibuk, galat } = usePengirim();
@@ -223,7 +242,13 @@ function IsiFormAksi({
   const [foto, setFoto] = useState<File[]>([]);
   const idSaran = useId();
 
-  const terisi = (i: IsianForm) => !i.wajib || (nilai[i.nama] ?? "").trim() !== "";
+  const awalBaris = () => Object.fromEntries(isian.filter((i) => i.tipe === "baris").map((i) => [i.nama, i.awalBaris?.length ? i.awalBaris : [barisBaru(i.kolom!)]]));
+  const [baris, setBaris] = useState<Record<string, IsiBaris[]>>(awalBaris);
+  const barisSiap = (i: IsianForm) => {
+    const isi = baris[i.nama].filter((b) => !barisKosong(i.kolom!, b, Boolean(i.barisTetap)));
+    return (!i.wajib || isi.length > 0) && isi.every((b) => barisLengkap(i.kolom!, b));
+  };
+  const terisi = (i: IsianForm) => (i.tipe === "baris" ? barisSiap(i) : i.tipe === "desimal" && (nilai[i.nama] ?? "").trim() ? Number.isFinite(angkaTulis(nilai[i.nama])) : !i.wajib || (nilai[i.nama] ?? "").trim() !== "");
   const lengkap = isian.every(terisi);
 
   const [ke, setKe] = useState(0);
@@ -243,11 +268,17 @@ function IsiFormAksi({
     const payload: Payload = { ...tetap };
     for (const i of isian) {
       if (i.tipe === "foto") continue;
+      if (i.tipe === "baris") {
+        const isi = susunBaris(i.kolom!, baris[i.nama], i.barisTetap);
+        if (isi.length) payload[i.nama] = i.datar ? isi.map((b) => b[i.datar!]) : isi;
+        continue;
+      }
       const v = (nilai[i.nama] ?? "").trim();
       if (i.tipe === "centang") payload[i.nama] = v === "ya";
       else if (v === "") {
         if (i.kosongNull) payload[i.nama] = null;
       } else if (i.tipe === "angka" || i.tipe === "rupiah") payload[i.nama] = Number(v.replace(/\D/g, ""));
+      else if (i.tipe === "desimal") payload[i.nama] = angkaTulis(v);
       else if (i.tipe === "bulan") payload[i.nama] = `${v}-01`;
       else payload[i.nama] = v;
     }
@@ -260,12 +291,14 @@ function IsiFormAksi({
         router.refresh();
       }
       setNilai(awal());
+      setBaris(awalBaris());
       setKe(0);
       const nomor = (r.nomor ?? r.bastNomor) as string | undefined;
       const pesan = berhasil ? `${berhasil}${nomor ? ` (${nomor})` : ""}` : "Tersimpan.";
       setSukses(pesan);
       kabari(pesan.replace(/\.$/, ""));
       if (bisaTutup) setBuka(false);
+      onSelesai?.();
     }
   }
 
@@ -315,7 +348,16 @@ function IsiFormAksi({
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {tampil.map((i) => (
+        {tampil.map((i) => i.tipe === "baris" ? (
+          <fieldset key={i.nama} className="space-y-2 sm:col-span-2">
+            <legend className="mb-1 text-label text-teks-2">
+              {i.label}
+              {!i.wajib && <span className="text-samar"> (opsional)</span>}
+            </legend>
+            <EditorBaris kolom={i.kolom!} baris={baris[i.nama]} ubah={(b) => setBaris((x) => ({ ...x, [i.nama]: b }))} tetap={i.barisTetap} ringkas={i.ringkas} tambah={i.tambah} />
+            {i.petunjuk && <p className="text-[12px] text-samar">{i.petunjuk}</p>}
+          </fieldset>
+        ) : (
           <label key={i.nama} className={`block space-y-1 ${i.lebar === "setengah" ? "" : i.tipe === "panjang" || i.lebar === "penuh" ? "sm:col-span-2" : ""}`}>
             <span className="text-label text-teks-2">
               {i.label}
@@ -374,7 +416,7 @@ function IsiFormAksi({
               <input
                 type={i.tipe === "tanggal" ? "date" : i.tipe === "waktu" ? "datetime-local" : i.tipe === "bulan" ? "month" : i.tipe === "email" ? "email" : i.tipe === "hp" ? "tel" : "text"}
                 list={i.saran?.length ? `${idSaran}-${i.nama}` : undefined}
-                inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : undefined}
+                inputMode={i.tipe === "angka" || i.tipe === "rupiah" ? "numeric" : i.tipe === "desimal" ? "decimal" : undefined}
                 value={i.tipe === "rupiah" && nilai[i.nama] ? Number(nilai[i.nama].replace(/\D/g, "") || 0).toLocaleString("id-ID") : nilai[i.nama]}
                 onChange={(e) => setNilai((n) => ({ ...n, [i.nama]: i.tipe === "rupiah" ? e.target.value.replace(/\D/g, "") : e.target.value }))}
                 className="h-10 w-full rounded-lg border border-garis px-3 text-isi tabular-nums focus:border-aksen focus:outline-none"

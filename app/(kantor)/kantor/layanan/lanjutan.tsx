@@ -77,7 +77,7 @@ export async function Perawatan({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
 export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
   const pid = proyek.map((p) => p.id);
   const kode = new Map(proyek.map((p) => [p.id, p.kode]));
-  const { data: aset } = await ctx.sb.from("client_assets").select("id, project_id, nama, merek, tipe, nomor_seri, lokasi, dipasang, garansi_sampai").in("project_id", pid.length ? pid : [KOSONG]).order("project_id").order("nama");
+  const { data: aset } = await ctx.sb.from("client_assets").select("id, project_id, nama, merek, tipe, nomor_seri, lokasi, dipasang, garansi_sampai, uji_ulang").in("project_id", pid.length ? pid : [KOSONG]).order("project_id").order("nama");
   const aid = (aset ?? []).map((a) => a.id as string);
   const { data: tautan } = await ctx.sb.from("asset_tests").select("asset_id, test_record_id").in("asset_id", aid.length ? aid : [KOSONG]);
   const tid = [...new Set((tautan ?? []).map((t) => t.test_record_id as string))];
@@ -91,7 +91,7 @@ export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
         {(aset ?? []).length === 0 ? (
           <Kosong>Belum ada aset tercatat.</Kosong>
         ) : (
-          <Tabel kepala={["Aset", "Lokasi", "Garansi", "Riwayat uji", ""]}>
+          <Tabel kepala={["Aset", "Lokasi", "Garansi", "Uji ulang", "Riwayat uji", ""]}>
             {((aset ?? []) as R[]).map((a) => {
               const g = a.garansi_sampai as string | null;
               const riwayat = (tautan ?? [])
@@ -112,6 +112,7 @@ export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
                     {a.dipasang ? <Sub>Dipasang {formatTanggalPendek(a.dipasang as string)}</Sub> : null}
                   </Sel>
                   <Sel>{g ? <Lencana nada={g < hari ? "netral" : g <= tigaBulan ? "peringatan" : "baik"}>{g < hari ? "Habis" : "s.d."} {formatTanggalPendek(g)}</Lencana> : <span className="text-samar">–</span>}</Sel>
+                  <Sel>{a.uji_ulang ? <Lencana nada={String(a.uji_ulang) < hari ? "bahaya" : String(a.uji_ulang) <= tigaBulan ? "peringatan" : "netral"}>{formatTanggalPendek(a.uji_ulang as string)}</Lencana> : <span className="text-samar">–</span>}</Sel>
                   <Sel>
                     {riwayat.length ? (
                       <ul className="space-y-0.5">
@@ -157,6 +158,7 @@ export async function Aset({ ctx, proyek }: { ctx: Ctx; proyek: P[] }) {
                 { nama: "lokasi", label: "Lokasi pasang", kosongNull: true },
                 { nama: "dipasang", label: "Tanggal pasang", tipe: "tanggal", kosongNull: true },
                 { nama: "garansiSampai", label: "Garansi sampai", tipe: "tanggal", kosongNull: true },
+                { nama: "ujiUlang", label: "Uji ulang berikutnya", tipe: "tanggal", kosongNull: true, petunjuk: "Anda diingatkan 30 hari sebelumnya" },
               ]}
             />
           </div>

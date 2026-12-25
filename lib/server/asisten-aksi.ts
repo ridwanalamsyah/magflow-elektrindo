@@ -5,6 +5,7 @@ import { kunciKlien, saranKode } from "@/lib/klien";
 import type { JenisKelola } from "@/lib/kelola";
 import type { Peran } from "@/lib/peran";
 import { SKEMA_LANJUTAN } from "@/lib/server/aksi-lanjutan";
+import { SKEMA_ERP } from "@/lib/server/aksi-erp";
 import { SKEMA_TAGIHAN, urutBerikutnya } from "@/lib/server/aksi-tagihan";
 import { punya } from "@/lib/server/kantor";
 import { bacaKelola, periksaKelola, tabelKelola } from "@/lib/server/kelola-data";
@@ -78,8 +79,9 @@ const TINDAKAN: Record<string, Tindakan> = {
   // Penjualan
   prospek_buat: { judul: "Catat prospek", peran: J, halaman: "/kantor/penjualan" },
   prospek_status: { judul: "Ubah status prospek", peran: P, halaman: "/kantor/penjualan", tabel: "prospects" },
-  penawaran_buat: { judul: "Buat penawaran", peran: J, halaman: "/kantor/penjualan?tab=penawaran", catatan: "subtotal sebelum PPN; hpp = perkiraan biaya, tanyakan bila belum disebut" },
+  penawaran_buat: { judul: "Buat penawaran", peran: J, halaman: "/kantor/penjualan?tab=penawaran", catatan: "isi rincian per barang (harga = ke klien, modal = biaya kita) ATAU subtotal sebelum PPN dan hpp; tanyakan modal atau hpp bila belum disebut" },
   penawaran_status: { judul: "Ubah status penawaran", peran: J, halaman: "/kantor/penjualan?tab=penawaran", tabel: "quotations", peka: true },
+  penawaran_tindak: { judul: "Catat tindak lanjut penawaran", peran: J, halaman: "/kantor/penjualan?tab=penawaran", tabel: "quotations", catatan: "berikut = tanggal menghubungi lagi" },
   tender_buat: { judul: "Catat tender", peran: J, halaman: "/kantor/penjualan?tab=tender" },
   tender_status: { judul: "Ubah status tender", peran: J, halaman: "/kantor/penjualan?tab=tender", tabel: "tenders" },
   // Keuangan
@@ -91,13 +93,17 @@ const TINDAKAN: Record<string, Tindakan> = {
   termin_buat: { judul: "Buat invoice termin dari kontrak PO", peran: U, halaman: (d) => `/kantor/keuangan/kontrak/${d.kontrakId}`, catatan: "isi persen ATAU nilai; urut = nomor urut invoice berikutnya" },
   hutang_buat: { judul: "Catat hutang vendor", peran: U, halaman: "/kantor/keuangan?tab=hutang" },
   hutang_status: { judul: "Ubah status hutang vendor", peran: U, halaman: "/kantor/keuangan?tab=hutang", tabel: "vendor_bills", peka: true },
-  po_buat: { judul: "Buat PO ke vendor", peran: J, halaman: "/kantor/keuangan?tab=po" },
+  po_buat: { judul: "Buat PO ke vendor", peran: J, halaman: "/kantor/keuangan?tab=po", catatan: "utamakan rincian per barang; tanpa rincian isi uraian dan nominal; tanpa projectId = untuk stok gudang" },
+  po_terima: { judul: "Catat barang PO datang", peran: ["pm", "finance", "hse", "direktur"], halaman: "/kantor/keuangan?tab=po", catatan: "baca rincian PO dulu; baris dihitung dari 0" },
+  ubah_buat: { judul: "Buat pekerjaan tambah kurang", peran: U, halaman: (d) => `/kantor/keuangan/kontrak/${d.kontrakId}` },
+  ubah_ajukan: { judul: "Ajukan tambah kurang ke klien", peran: U, halaman: "/kantor/keuangan?tab=tagihan", tabel: "kontrak_ubah", peka: true },
   dana_buat: { judul: "Ajukan dana operasional", peran: ["pm", "site_lead", "finance", "direktur"], halaman: "/kantor/dana" },
   dana_cairkan: { judul: "Cairkan dana operasional", peran: U, halaman: "/kantor/dana", tabel: "dana_operasional", peka: true },
   kasbon_buat: { judul: "Catat kasbon", peran: ["hr", "finance", "direktur"], halaman: "/kantor/payroll?tab=kasbon", catatan: "tenor dalam bulan" },
   jaminan_buat: { judul: "Catat jaminan atau asuransi", peran: U, halaman: "/kantor/keuangan?tab=jaminan" },
   surat_nomor: { judul: "Ambil nomor surat", peran: ["hr", "finance", "pm", "hse", "direktur"], halaman: "/kantor/dokumen?tab=surat" },
   // SDM
+  surat_karyawan_buat: { judul: "Buat surat karyawan", peran: S, halaman: "/kantor/tim?tab=surat", peka: true, catatan: "tugas butuh tempat dan mulai; peringatan butuh tingkat 1-3 dan isi" },
   pelatihan_buat: { judul: "Jadwalkan pelatihan", peran: ["hr", "hse", "direktur"], halaman: "/kantor/tim?tab=pelatihan" },
   pelatihan_status: { judul: "Ubah status pelatihan", peran: ["hr", "hse", "direktur"], halaman: "/kantor/tim?tab=pelatihan", tabel: "trainings" },
   pengumuman_buat: { judul: "Kirim pengumuman ke karyawan", peran: ["hr", "hse", "pm", "direktur"], halaman: "/kantor/tim?tab=pengumuman", peka: true },
@@ -110,6 +116,7 @@ const TINDAKAN: Record<string, Tindakan> = {
   sewa_alat: { judul: "Catat sewa alat", peran: J, halaman: "/kantor/gudang?tab=sewa" },
   sewa_kembali: { judul: "Tandai alat sewa kembali", peran: J, halaman: "/kantor/gudang?tab=sewa", tabel: "equipment_rentals" },
   mutasi_surat_jalan: { judul: "Buat surat jalan", peran: K, halaman: "/kantor/gudang?tab=surat" },
+  stok_catat: { judul: "Catat stok gudang", peran: ["pm", "finance", "hse", "direktur"], halaman: "/kantor/gudang?tab=stok", catatan: "opname = jumlah hasil hitung fisik; keluar dan kembali menyebut projectId" },
   permintaan_buat: { judul: "Ajukan permintaan barang", peran: ["hse", "pm", "direktur"], halaman: "/kantor/gudang?tab=permintaan", catatan: "barangTeks: satu barang per baris, contoh '10 m kabel NYY 4x16'" },
   kendaraan_pakai: { judul: "Catat pemakaian kendaraan", peran: ["hse", "pm", "finance", "direktur"], halaman: "/kantor/gudang?tab=kendaraan" },
   // Layanan dan K3
@@ -126,7 +133,7 @@ const KELOLA: Partial<Record<JenisKelola, string>> = {
   temuan: "/kantor/proyek", itp: "/kantor/proyek", bast: "/kantor/proyek", notulen: "/kantor/proyek", risiko: "/kantor/proyek",
   prospek: "/kantor/penjualan", penawaran: "/kantor/penjualan?tab=penawaran", tender: "/kantor/penjualan?tab=tender",
   tagihan: "/kantor/keuangan", hutang: "/kantor/keuangan?tab=hutang", opname: "/kantor/keuangan?tab=hutang", po: "/kantor/keuangan?tab=po", jaminan: "/kantor/keuangan?tab=jaminan",
-  dana: "/kantor/dana", alat: "/kantor/gudang", sewa: "/kantor/gudang?tab=sewa", surat_jalan: "/kantor/gudang?tab=surat", permintaan: "/kantor/gudang?tab=permintaan", kendaraan: "/kantor/gudang?tab=kendaraan",
+  dana: "/kantor/dana", alat: "/kantor/gudang", sewa: "/kantor/gudang?tab=sewa", surat_jalan: "/kantor/gudang?tab=surat", permintaan: "/kantor/gudang?tab=permintaan", stok: "/kantor/gudang?tab=stok", kontrak_ubah: "/kantor/keuangan?tab=tagihan", surat_karyawan: "/kantor/tim?tab=surat", kendaraan: "/kantor/gudang?tab=kendaraan",
   kasbon: "/kantor/payroll?tab=kasbon", pelatihan: "/kantor/tim?tab=pelatihan", pengumuman: "/kantor/tim?tab=pengumuman", lowongan: "/kantor/rekrutmen",
   proyek: "/kantor/proyek", tiket: "/kantor/layanan", perawatan: "/kantor/layanan?tab=perawatan", aset: "/kantor/layanan?tab=aset",
 };
@@ -150,7 +157,7 @@ const SKEMA_INVOICE = z.object({
 });
 
 const skemaDari = (aksi: string): z.ZodType | undefined =>
-  ({ ...SKEMA, ...SKEMA_LANJUTAN, ...SKEMA_TAGIHAN } as Record<string, z.ZodType>)[aksi];
+  ({ ...SKEMA, ...SKEMA_LANJUTAN, ...SKEMA_TAGIHAN, ...SKEMA_ERP } as Record<string, z.ZodType>)[aksi];
 
 type Js = { type?: string; enum?: unknown[]; properties?: Record<string, Js>; required?: string[]; items?: Js; anyOf?: Js[]; pattern?: string; format?: string };
 /** Tanda tangan ringkas satu tindakan: `nama, klien, mulai?:tanggal`. */
@@ -212,12 +219,13 @@ const LABEL: Record<string, string> = {
   terminHari: "Tempo (hari)", terminPersen: "Termin (%)", persen: "Persen", ppnPersen: "PPN (%)", klienNama: "Klien", klienKode: "Kode klien", klienAlamat: "Alamat", klienNpwp: "NPWP", kontakNama: "Kontak", kontakHp: "HP kontak",
   barangTeks: "Barang", tarifHarian: "Tarif per hari", hari: "Lama (hari)", tenor: "Cicilan (bulan)", kalibrasiSampai: "Kalibrasi sampai", kodeAset: "Kode alat", syaratAk3: "Wajib AK3", jenisKontrak: "Jenis kontrak",
   intervalBulan: "Setiap (bulan)", siap: "Siap", lat: "Lintang", lng: "Bujur", radius: "Radius (m)", jamMasuk: "Jam masuk", jamPulang: "Jam pulang", teknisiNama: "Teknisi", setuju: "Keputusan", aktif: "Dibuka", item: "Rincian", objek: "Jenis",
+  poId: "PO", stokId: "Barang", keGudang: "Masuk ke stok gudang", barang: "Barang", berikut: "Hubungi lagi", retensi: "Tagih retensi", retensiPersen: "Retensi (%)", retensiSampai: "Retensi ditagih mulai", hariTambah: "Tambahan waktu (hari)", dibutuhkan: "Dibutuhkan", ujiUlang: "Uji ulang", tingkat: "Tingkat SP", isi: "Isi",
 };
 const NILAI: Record<string, string> = {
   requests: "Pengajuan karyawan", attendance: "Absen luar area", reimbursements: "Reimburse", devices: "Pindah HP", pm: "PM", H: "Hold", W: "Witness", menunggu_direktur: "Menunggu direktur",
 };
-const RUPIAH = /^(nilai|nominal|nilaiKontrak|estimasiNilai|nilaiHps|subtotal|hpp|tarifHarian|premi|biaya|harga|hargaSatuan)$/;
-const TAUTAN: Record<string, string> = { projectId: "projects", siteId: "sites", employeeId: "employees", assetId: "equipment_assets", vehicleId: "vehicles", kontrakId: "kontrak_klien", prospectId: "prospects" };
+const RUPIAH = /^(nilai|nominal|nilaiKontrak|estimasiNilai|nilaiHps|subtotal|hpp|tarifHarian|premi|biaya|harga|modal|hargaSatuan)$/;
+const TAUTAN: Record<string, string> = { projectId: "projects", siteId: "sites", employeeId: "employees", assetId: "equipment_assets", vehicleId: "vehicles", kontrakId: "kontrak_klien", prospectId: "prospects", poId: "purchase_orders", stokId: "stok_barang" };
 /** Kolom yang menyusun nama sebuah data. */
 const NAMA: Record<string, string> = {
   projects: "kode, nama", sites: "nama", employees: "nama", equipment_assets: "kode_aset, nama", vehicles: "nopol, nama", kontrak_klien: "klien_nama, judul", prospects: "nama, perusahaan",
@@ -225,7 +233,7 @@ const NAMA: Record<string, string> = {
   kasbon: "employees!kasbon_employee_id_fkey(nama), nominal, alasan", dana_operasional: "keperluan, nominal", material_requests: "nomor, catatan", requests: "employees!requests_employee_id_fkey(nama), jenis, mulai, selesai, alasan", reimbursements: "employees!reimbursements_employee_id_fkey(nama), kategori, nominal, keterangan",
   attendance: "employees!attendance_employee_id_fkey(nama), jenis, waktu_server, alasan_luar_area", devices: "employees(nama), nama_perangkat, alasan_pindah", daily_reports: "employees!daily_reports_employee_id_fkey(nama), tanggal, uraian",
   project_tasks: "nama", project_budget: "uraian, nilai", project_risks: "risiko", quality_findings: "nomor, judul", trainings: "judul", job_openings: "judul, lokasi", daily_worker_applications: "nama", equipment_rentals: "penyewa, mulai",
-  service_tickets: "judul, klien", incidents: "jenis, kronologi", sos_events: "jenis, waktu", work_permits: "nomor, jenis",
+  service_tickets: "judul, klien", incidents: "jenis, kronologi", sos_events: "jenis, waktu", work_permits: "nomor, jenis", stok_barang: "nama, satuan", kontrak_ubah: "nomor, judul, nilai", surat_karyawan: "nomor, perihal",
 };
 
 async function namaData(ctx: Konteks, tabel: string, id: unknown): Promise<string> {
@@ -255,7 +263,7 @@ function tampil(k: string, v: unknown): string {
         const o = x as Baris;
         const harga = o.hargaSatuan ?? o.harga;
         return harga != null
-          ? `${o.judul ?? o.uraian} · ${Number(o.qty).toLocaleString("id-ID")} ${o.satuan ?? "unit"} × ${formatRupiah(Number(harga))}`
+          ? `${o.judul ?? o.nama ?? o.uraian} · ${Number(o.qty).toLocaleString("id-ID")} ${o.satuan ?? "unit"} × ${formatRupiah(Number(harga))}`
           : Object.values(o).map((y) => (typeof y === "boolean" ? (y ? "Ya" : "Tidak") : String(y ?? ""))).filter(Boolean).join(" · ");
       })
       .join("\n");
@@ -398,7 +406,7 @@ const SUMBER: Record<string, Sumber> = {
   prospek: { tabel: "prospects", kolom: "id, nama, perusahaan, layanan, ringkasan, estimasi_nilai, status, created_at", cari: ["nama", "perusahaan", "ringkasan"], peran: J, urut: "created_at" },
   tender: { tabel: "tenders", kolom: "id, nama, pemberi, batas, status, catatan", uang: "nilai_hps", cari: ["nama", "pemberi"], peran: J, urut: "created_at" },
   hutang_vendor: { tabel: "vendor_bills", kolom: "id, nomor, vendor, proyek_nama, nominal, jatuh_tempo, status", cari: ["nomor", "vendor"], peran: U, urut: "created_at" },
-  po: { tabel: "purchase_orders", kolom: "id, nomor, vendor, nominal, uraian, status, project_id, created_at", cari: ["nomor", "vendor", "uraian"], peran: J, urut: "created_at" },
+  po: { tabel: "purchase_orders", kolom: "id, nomor, vendor, nominal, uraian, rincian, status, project_id, created_at", cari: ["nomor", "vendor", "uraian"], peran: J, urut: "created_at" },
   opname: { tabel: "subcon_opnames", kolom: "id, subkon, pekerjaan, proyek_nama, persen_opname, nominal_termin, status", cari: ["subkon", "pekerjaan"], peran: J, urut: "created_at" },
   jaminan: { tabel: "guarantees", kolom: "id, jenis, nomor, penerbit, nilai, mulai, sampai, status", cari: ["nomor", "penerbit"], peran: U, urut: "created_at" },
   dana: { tabel: "dana_operasional", kolom: "id, site_id, tanggal, keperluan, nominal, realisasi, status", cari: ["keperluan"], peran: J, urut: "created_at" },
@@ -407,6 +415,8 @@ const SUMBER: Record<string, Sumber> = {
   sewa_alat: { tabel: "equipment_rentals", kolom: "id, asset_id, penyewa, mulai, selesai, tarif_harian, status", cari: ["penyewa"], peran: J },
   kendaraan: { tabel: "vehicles", kolom: "id, nopol, nama, km, pajak_sampai, kir_sampai, status", cari: ["nopol", "nama"], urut: "created_at", tetap: [["arsip", 0]], peran: ["hse", "pm", "finance", "direktur"] },
   surat_jalan: { tabel: "delivery_notes", kolom: "id, nomor, tujuan, isi, status, created_at", cari: ["nomor", "tujuan", "isi"], urut: "created_at", peran: ["hse", "pm", "finance", "direktur"] },
+  stok_gudang: { tabel: "stok_barang", kolom: "id, nama, satuan, minimum, lokasi, stok_mutasi(jumlah)", cari: ["nama", "lokasi"], urut: "created_at", peran: ["hse", "pm", "finance", "direktur"] },
+  tambah_kurang: { tabel: "kontrak_ubah", kolom: "id, kontrak_id, nomor, tanggal, judul, nilai, hari_tambah, status", cari: ["nomor", "judul"], urut: "created_at", peran: U },
   permintaan_barang: { tabel: "material_requests", kolom: "id, nomor, project_id, barang, dibutuhkan, status, catatan", cari: ["nomor", "catatan"], urut: "created_at", peran: ["hse", "pm", "finance", "direktur"] },
   jadwal_proyek: { tabel: "project_tasks", kolom: "id, project_id, nama, mulai, selesai, bobot, progres", cari: ["nama"], urut: "created_at", peran: ["hse", "pm", "finance", "direktur"] },
   rab: { tabel: "project_budget", kolom: "id, project_id, kategori, uraian, nilai", cari: ["uraian"], peran: J },

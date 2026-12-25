@@ -252,7 +252,8 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     autoUuid: true,
     booleans: ["perlu_direktur"],
     generated: ["perlu_direktur"],
-    timestamptz: ["created_at"],
+    jsons: ["rincian"],
+    timestamptz: ["created_at", "dikirim_at", "rab_at"],
   },
   prospects: {
     pk: "id",
@@ -272,6 +273,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   delivery_notes: {
     pk: "id",
     autoUuid: true,
+    jsons: ["rincian"],
     timestamptz: ["created_at"],
   },
   purchase_orders: {
@@ -279,6 +281,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     autoUuid: true,
     booleans: ["perlu_direktur"],
     generated: ["perlu_direktur"],
+    jsons: ["rincian"],
     timestamptz: ["created_at"],
   },
   vendor_bills: {
@@ -434,6 +437,14 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
     timestamptz: ["diputus_at", "dicairkan_at", "selesai_at", "created_at"],
     audit: true,
   },
+  // --- 0016 barang, stok, dan perubahan kontrak ---
+  stok_barang: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  stok_mutasi: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
+  po_terima: { pk: "id", autoUuid: true, booleans: ["ke_gudang"], timestamptz: ["created_at"], audit: true },
+  kontrak_ubah: { pk: "id", autoUuid: true, jsons: ["rincian"], timestamptz: ["ditandatangani_at", "created_at"], audit: true },
+  vendor_nilai: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  klien_nilai: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
+  surat_karyawan: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
   // --- 0002 fitur lanjutan ---
   project_tasks: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
   project_budget: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
@@ -441,7 +452,7 @@ export const SKEMA_TABEL: Record<string, MetaTabel> = {
   project_risks: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
   project_documents: { pk: "id", autoUuid: true, booleans: ["tampil_klien"], timestamptz: ["created_at"] },
   material_requests: { pk: "id", autoUuid: true, jsons: ["barang"], timestamptz: ["created_at"], audit: true },
-  vendor_quotes: { pk: "id", autoUuid: true, booleans: ["dipilih"], timestamptz: ["created_at"] },
+  vendor_quotes: { pk: "id", autoUuid: true, booleans: ["dipilih"], jsons: ["rincian"], timestamptz: ["created_at"] },
   vehicles: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
   vehicle_logs: { pk: "id", autoUuid: true, timestamptz: ["created_at"] },
   guarantees: { pk: "id", autoUuid: true, timestamptz: ["created_at"], audit: true },
@@ -533,10 +544,12 @@ export const RELASI_TABEL: Record<string, Record<string, RelasiMeta>> = {
   },
   purchase_orders: {
     projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
+    po_terima: { target: "po_terima", jenis: "o2m", kolomAsal: "id", kolomTarget: "po_id" },
   },
   kontrak_klien: {
     projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
     kontrak_item: { target: "kontrak_item", jenis: "o2m", kolomAsal: "id", kolomTarget: "kontrak_id" },
+    kontrak_ubah: { target: "kontrak_ubah", jenis: "o2m", kolomAsal: "id", kolomTarget: "kontrak_id" },
     invoices: { target: "invoices", jenis: "o2m", kolomAsal: "id", kolomTarget: "kontrak_id" },
   },
   arsip_dokumen: {
@@ -588,6 +601,26 @@ const RELASI_0002: Record<string, Record<string, RelasiMeta>> = {
   performance_reviews: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
   announcements: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   investors: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  quotations: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
+  stok_mutasi: {
+    stok_barang: { target: "stok_barang", jenis: "m2o", kolomAsal: "stok_id", kolomTarget: "id" },
+    projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
+    delivery_notes: { target: "delivery_notes", jenis: "m2o", kolomAsal: "surat_jalan_id", kolomTarget: "id" },
+    po_terima: { target: "po_terima", jenis: "m2o", kolomAsal: "po_terima_id", kolomTarget: "id" },
+    employees: { target: "employees", jenis: "m2o", kolomAsal: "dibuat_oleh", kolomTarget: "id" },
+  },
+  stok_barang: { stok_mutasi: { target: "stok_mutasi", jenis: "o2m", kolomAsal: "id", kolomTarget: "stok_id" } },
+  po_terima: {
+    purchase_orders: { target: "purchase_orders", jenis: "m2o", kolomAsal: "po_id", kolomTarget: "id" },
+    employees: { target: "employees", jenis: "m2o", kolomAsal: "dibuat_oleh", kolomTarget: "id" },
+  },
+  kontrak_ubah: { kontrak_klien: { target: "kontrak_klien", jenis: "m2o", kolomAsal: "kontrak_id", kolomTarget: "id" } },
+  klien_nilai: {
+    projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" },
+    bast_handovers: { target: "bast_handovers", jenis: "m2o", kolomAsal: "bast_id", kolomTarget: "id" },
+  },
+  surat_karyawan: { employees: { target: "employees", jenis: "m2o", kolomAsal: "employee_id", kolomTarget: "id" } },
+  delivery_notes: { projects: { target: "projects", jenis: "m2o", kolomAsal: "project_id", kolomTarget: "id" } },
   asset_tests: { test_records: { target: "test_records", jenis: "m2o", kolomAsal: "test_record_id", kolomTarget: "id" } },
 };
 Object.assign(RELASI_TABEL, RELASI_0002);

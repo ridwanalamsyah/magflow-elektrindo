@@ -6,6 +6,9 @@ import { LABEL_STATUS_PROYEK, progresProyek } from "@/lib/server/proyek";
 import { unduhBerkas } from "@/lib/server/tagihan-data";
 import { rupiahDokumen, tanggalSurat, terbilangRupiah } from "@/lib/tagihan";
 import type { Peran } from "@/lib/peran";
+import { nilaiBaris, tulisQty, type BarisPenawaran, type BarisPesanan, type BarisUbah } from "@/lib/barang";
+import { nilaiKontrakKini } from "@/lib/server/kontrak-nilai";
+import { geserHari } from "@/lib/hak-kerja";
 
 /**
  * Dokumen resmi berkop (PDF) per baris data. Setiap jenis memeriksa hak akses sendiri:
@@ -85,13 +88,164 @@ async function foto(ctx: Konteks, paths: string[], maks: number): Promise<Uint8A
   return hasil.filter((x): x is Uint8Array => !!x);
 }
 
-const L_QT: Record<string, string> = { draf: "Draf", menunggu_direktur: "Menunggu persetujuan direktur", dikirim: "Terkirim ke klien", menang: "Diterima klien", kalah: "Tidak berlanjut" };
 const L_PO: Record<string, string> = { menunggu: "Menunggu persetujuan finance", menunggu_direktur: "Menunggu persetujuan direktur", disetujui: "Disetujui", ditolak: "Ditolak" };
 const L_SJ: Record<string, string> = { draf: "Draf", dikirim: "Dalam perjalanan", diterima: "Diterima" };
 const L_INSIDEN: Record<string, string> = { draf: "Draf", dilaporkan: "Dilaporkan", diselidiki: "Dalam penyelidikan", ditutup: "Ditutup" };
 const L_ITP: Record<string, string> = { belum: "Belum", menunggu_saksi: "Menunggu saksi", lulus: "Lulus", gagal: "Gagal" };
 
+/** Harga di tabel barang tanpa "Rp" dan desimal supaya kolomnya lega. */
+const harga = (v: unknown) => (n(v) < 0 ? `-${angka(Math.abs(n(v)))}` : angka(n(v)));
+const KOLOM_BARANG = [
+  { judul: "No", lebar: 5, tengah: true },
+  { judul: "Uraian", lebar: 43 },
+  { judul: "Volume", lebar: 14, tengah: true },
+  { judul: "Harga satuan (Rp)", lebar: 18, kanan: true },
+  { judul: "Jumlah (Rp)", lebar: 20, kanan: true },
+];
+/** Baris barang untuk dokumen luar; harga modal tidak pernah ikut dicetak. */
+const barisBarang = (r: { nama: string; uraian?: string | null; qty: number; satuan: string; harga?: number | null }[]) =>
+  r.map((b, i) => [String(i + 1), `${b.nama}${b.uraian ? `\n${b.uraian}` : ""}`, `${tulisQty(b.qty)} ${b.satuan}`, harga(b.harga), harga(nilaiBaris(b))]);
+const ROMAWI = ["", "I", "II", "III"];
+
 export const DOKUMEN: Record<string, DefDokumen> = {
+  // -----------------------------------------------------------------
+  kontrak_ubah: {
+    peran: ["finance", "direktur"],
+    klien: true,
+    async muat(ctx, id, _q, a) {
+      const { data: u } = await ctx.admin.from("kontrak_ubah").select("*").eq("id", id).maybeSingle();
+      const { data: k } = u ? await ctx.admin.from("kontrak_klien").select("project_id, klien_nama, nomor_po, tanggal_po, judul, pekerjaan, nilai_ubah, kontrak_item(qty, harga_satuan)").eq("id", u.kontrak_id as string).maybeSingle() : { data: null };
+      if (!u || !k) throw new GalatApi(404, "Perubahan pekerjaan tidak ditemukan.", "tidak_ada");
+      wajibProyek(ctx, (k.project_id as string) ?? null, DOKUMEN.kontrak_ubah);
+      if (a.klien && u.status === "draf") throw new GalatApi(404, "Perubahan pekerjaan tidak ditemukan.", "tidak_ada");
+      const sah = u.status === "disetujui";
+      const nilai = n(u.nilai);
+      const awal = nilaiKontrakKini(k.kontrak_item as { qty: number; harga_satuan: number }[], 0);
+      // Perubahan lain yang sudah disetujui; dokumen yang sudah ditandatangani hanya menghitung yang lebih dulu.
+      let q = ctx.admin.from("kontrak_ubah").select("nilai").eq("kontrak_id", u.kontrak_id as string).eq("status", "disetujui").neq("id", id);
+      if (sah && u.ditandatangani_at) q = q.lt("ditandatangani_at", u.ditandatangani_at as string);
+      const { data: lain } = await q;
+      const sebelum = awal + (lain ?? []).reduce((s, x) => s + n(x.nilai), 0);
+      const hari = n(u.hari_tambah);
+      const ttd = u.tanda_tangan_url ? await unduhBerkas(ctx.admin, u.tanda_tangan_url as string).catch(() => null) : null;
+      return {
+        berkas: `Tambah-kurang-${u.nomor}`,
+        dok: {
+          profil: a.profil,
+          ttdPerusahaan: u.status === "draf" ? null : a.ttd,
+          judul: "Persetujuan Pekerjaan Tambah Kurang",
+          nomor: u.nomor as string,
+          subjudul: sah ? `Disetujui klien ${jamWib(u.ditandatangani_at)}` : u.status === "ditolak" ? "Ditolak klien" : "Menunggu persetujuan klien",
+          tanggal: tglIso(u.tanggal),
+          capAir: sah ? undefined : u.status === "ditolak" ? "DITOLAK" : "DRAF",
+          blok: [
+            {
+              tipe: "kv",
+              lebarLabel: 90,
+              baris: [
+                ["Kepada Yth.", k.klien_nama as string],
+                ["Nomor PO", `${k.nomor_po} tanggal ${tanggalSurat(tglIso(k.tanggal_po))}`],
+                ["Pekerjaan", (k.pekerjaan || k.judul) as string],
+                ["Perubahan", u.judul as string],
+                ...(u.alasan ? ([["Alasan", u.alasan as string]] as [string, string][]) : []),
+              ],
+            },
+            {
+              tipe: "tabel",
+              kolom: KOLOM_BARANG,
+              baris: barisBarang(((u.rincian ?? []) as BarisUbah[]).map((b) => ({ ...b, nama: `${b.nama}${b.jenis === "kurang" ? " (dikurangi)" : ""}`, harga: (b.jenis === "kurang" ? -1 : 1) * n(b.harga) }))),
+              kosong: "Tidak ada perubahan nilai.",
+              total: [
+                { label: "Nilai kontrak sebelumnya", nilai: rupiahDokumen(sebelum) },
+                { label: nilai < 0 ? "Pekerjaan kurang" : "Pekerjaan tambah", nilai: `${nilai < 0 ? "-" : ""}${rupiahDokumen(Math.abs(nilai))}` },
+                { label: "Nilai kontrak menjadi", nilai: rupiahDokumen(sebelum + nilai), tebal: true },
+              ],
+            },
+            { tipe: "paragraf", teks: "Nilai di atas belum termasuk PPN.", kecil: true, abu: true },
+            { tipe: "paragraf", teks: `${hari ? `Waktu pelaksanaan ${hari > 0 ? "bertambah" : "berkurang"} ${Math.abs(hari)} hari kalender.` : "Waktu pelaksanaan tidak berubah."} Ketentuan lain dalam PO atau kontrak tetap berlaku. Persetujuan ini menjadi bagian yang tidak terpisahkan dari kontrak.` },
+          ],
+          penanda: [
+            { peran: "Diajukan oleh,", instansi: a.profil.nama, nama: a.profil.penandatangan_nama ?? "", jabatan: a.profil.penandatangan_jabatan ?? undefined, perusahaan: true },
+            { peran: "Disetujui oleh,", instansi: k.klien_nama as string, nama: (u.penandatangan as string) ?? "", gambar: ttd, tanggal: sah && ttd ? `Ditandatangani elektronik ${jamWib(u.ditandatangani_at)}` : undefined },
+          ],
+        },
+      };
+    },
+  },
+
+  // -----------------------------------------------------------------
+  surat_karyawan: {
+    peran: ["hr", "direktur"],
+    async muat(ctx, id, _q, a) {
+      wajibPeran(ctx, DOKUMEN.surat_karyawan.peran, null);
+      const { data: s } = await ctx.admin.from("surat_karyawan").select("*, employees(nama, jabatan, status_kontrak, mulai_kerja, kontrak_sampai, aktif)").eq("id", id).maybeSingle();
+      if (!s) throw new GalatApi(404, "Surat tidak ditemukan.", "tidak_ada");
+      const e = (Array.isArray(s.employees) ? s.employees[0] : s.employees) as R;
+      const direksi: [string, string][] = [["Nama", a.profil.penandatangan_nama ?? "-"], ["Jabatan", a.profil.penandatangan_jabatan ?? "Direktur"], ["Perusahaan", a.profil.nama]];
+      const orang: [string, string][] = [["Nama", e.nama as string], ["Jabatan", (e.jabatan as string) || "-"]];
+      const rentang = s.mulai ? `${tanggalSurat(tglIso(s.mulai))}${s.sampai ? ` sampai ${tanggalSurat(tglIso(s.sampai))}` : " sampai selesai"}` : "-";
+      const isi = (s.isi as string) || "";
+      const P = (teks: string): Blok => ({ tipe: "paragraf", teks });
+      const blok: Record<string, () => { judul: string; blok: Blok[] }> = {
+        tugas: () => ({
+          judul: "Surat Tugas",
+          blok: [
+            P("Yang bertanda tangan di bawah ini:"), { tipe: "kv", baris: direksi },
+            P("Memberikan tugas kepada:"), { tipe: "kv", baris: [...orang, ["Tugas", s.perihal as string], ["Tempat", (s.tempat as string) || "-"], ["Waktu", rentang]] },
+            ...(isi ? [P(isi)] : []),
+            P("Yang bersangkutan agar melaksanakan tugas dengan penuh tanggung jawab, mematuhi aturan K3 di lokasi, dan melaporkan hasilnya setelah selesai. Demikian surat tugas ini dibuat untuk dipergunakan sebagaimana mestinya."),
+          ],
+        }),
+        keterangan: () => ({
+          judul: "Surat Keterangan Kerja",
+          blok: [
+            P("Yang bertanda tangan di bawah ini:"), { tipe: "kv", baris: direksi },
+            P("Dengan ini menerangkan bahwa:"),
+            {
+              tipe: "kv",
+              baris: [
+                ...orang,
+                ["Status", { tetap: "Karyawan tetap", pkwt: "Karyawan kontrak (PKWT)", harian: "Pekerja harian" }[e.status_kontrak as string] ?? "Karyawan"],
+                ...(e.mulai_kerja ? ([["Bekerja sejak", tanggalSurat(tglIso(e.mulai_kerja))]] as [string, string][]) : []),
+              ],
+            },
+            P(`adalah benar ${e.aktif ? "karyawan yang masih aktif bekerja" : "pernah bekerja"} di ${a.profil.nama}.`),
+            ...(isi ? [P(isi)] : []),
+            P(`Surat keterangan ini dibuat untuk keperluan ${s.perihal} dan dapat dipergunakan sebagaimana mestinya.`),
+          ],
+        }),
+        peringatan: () => {
+          const berlaku = tglIso(s.sampai) || (() => { const d = new Date(`${tglIso(s.tanggal)}T00:00:00Z`); const h = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 7, 0); return geserHari(d.toISOString().slice(0, 10), Math.min(0, h - d.getUTCDate())); })();
+          return {
+            judul: `Surat Peringatan ${ROMAWI[n(s.tingkat)]}`,
+            blok: [
+              P("Surat peringatan ini ditujukan kepada:"), { tipe: "kv", baris: [...orang, ["Pelanggaran", s.perihal as string]] },
+              P(isi),
+              P(`Sehubungan dengan hal tersebut, perusahaan memberikan Surat Peringatan ${ROMAWI[n(s.tingkat)]} yang berlaku sampai ${tanggalSurat(berlaku)}. Kami berharap Saudara memperbaiki sikap dan kinerja serta tidak mengulangi pelanggaran.`),
+              P(n(s.tingkat) >= 3 ? "Bila pelanggaran terjadi lagi dalam masa berlaku surat ini, perusahaan dapat mengambil tindakan sesuai peraturan perusahaan dan ketentuan ketenagakerjaan yang berlaku." : "Bila pelanggaran terjadi lagi dalam masa berlaku surat ini, perusahaan dapat memberikan surat peringatan berikutnya sesuai ketentuan yang berlaku."),
+            ],
+          };
+        },
+      };
+      const { judul, blok: b } = blok[s.jenis as string]();
+      return {
+        berkas: `${judul.replace(/ /g, "-")}-${e.nama}`,
+        dok: {
+          profil: a.profil,
+          ttdPerusahaan: a.ttd,
+          judul,
+          nomor: s.nomor as string,
+          tanggal: tglIso(s.tanggal),
+          blok: b,
+          penanda: [
+            { peran: "Hormat kami,", instansi: a.profil.nama, nama: a.profil.penandatangan_nama ?? "", jabatan: a.profil.penandatangan_jabatan ?? undefined, perusahaan: true },
+            ...(s.jenis === "peringatan" ? [{ peran: "Diterima oleh,", nama: e.nama as string, jabatan: (e.jabatan as string) ?? undefined }] : []),
+          ],
+        },
+      };
+    },
+  },
+
   // -----------------------------------------------------------------
   penawaran: {
     peran: ["pm", "finance", "direktur"],
@@ -108,6 +262,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
       const tanggal = tglWib(qt.created_at) || hariIni();
       const berlaku = new Date(Date.parse(`${tanggal}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
       const pembuat = await namaPegawai(ctx, qt.dibuat_oleh);
+      const barang = (qt.rincian ?? []) as BarisPenawaran[];
       const blok: Blok[] = [
         {
           tipe: "kv",
@@ -124,13 +279,13 @@ export const DOKUMEN: Record<string, DefDokumen> = {
         },
         {
           tipe: "tabel",
-          kolom: [
+          kolom: barang.length ? KOLOM_BARANG : [
             { judul: "No", lebar: 5, tengah: true },
             { judul: "Uraian pekerjaan", lebar: 60 },
             { judul: "Volume", lebar: 10, tengah: true },
             { judul: "Jumlah (Rp)", lebar: 25, kanan: true },
           ],
-          baris: [["1", `${qt.judul}${pr?.ringkasan ? `\n${pr.ringkasan}` : ""}`, "1 lot", rupiahDokumen(sub)]],
+          baris: barang.length ? barisBarang(barang) : [["1", `${qt.judul}${pr?.ringkasan ? `\n${pr.ringkasan}` : ""}`, "1 lot", rupiahDokumen(sub)]],
           total: [
             { label: "Subtotal", nilai: rupiahDokumen(sub) },
             { label: `PPN ${angka(persenPpn, persenPpn % 1 ? 1 : 0)}%`, nilai: rupiahDokumen(ppn) },
@@ -162,7 +317,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
           capAir: qt.status === "draf" || qt.status === "menunggu_direktur" ? "DRAF" : undefined,
           blok,
           penanda: [{ peran: "Hormat kami,", instansi: a.profil.nama, nama: a.profil.penandatangan_nama ?? "", jabatan: a.profil.penandatangan_jabatan ?? undefined, perusahaan: true }],
-          catatanAkhir: pembuat ? `Disiapkan oleh ${pembuat}. Status internal: ${L_QT[qt.status as string] ?? qt.status}.` : undefined,
+          catatanAkhir: pembuat ? `Disiapkan oleh ${pembuat}.` : undefined,
         },
       };
     },
@@ -179,6 +334,7 @@ export const DOKUMEN: Record<string, DefDokumen> = {
       const pembuat = await namaPegawai(ctx, po.dibuat_oleh);
       const nominal = n(po.nominal);
       const disetujui = po.status === "disetujui";
+      const barang = (po.rincian ?? []) as BarisPesanan[];
       return {
         berkas: `PO-${po.nomor}`,
         dok: {
@@ -197,17 +353,18 @@ export const DOKUMEN: Record<string, DefDokumen> = {
                 ["Untuk proyek", p ? `${p.kode} · ${p.nama}` : "Umum / kantor"],
                 ...(p?.klien ? ([["Klien proyek", p.klien as string]] as [string, string][]) : []),
                 ["Tanggal PO", tanggalSurat(tglWib(po.created_at))],
+                ...(po.dibutuhkan ? ([["Barang dibutuhkan", tanggalSurat(tglIso(po.dibutuhkan))]] as [string, string][]) : []),
               ],
             },
             { tipe: "paragraf", teks: "Dengan ini kami memesan barang/jasa berikut dengan ketentuan yang tercantum di bawah." },
             {
               tipe: "tabel",
-              kolom: [
+              kolom: barang.length ? KOLOM_BARANG : [
                 { judul: "No", lebar: 5, tengah: true },
                 { judul: "Uraian barang / jasa", lebar: 70 },
                 { judul: "Nilai (Rp)", lebar: 25, kanan: true },
               ],
-              baris: [["1", (po.uraian as string) || `Pengadaan untuk ${p ? p.nama : "kebutuhan kantor"}`, rupiahDokumen(nominal)]],
+              baris: barang.length ? barisBarang(barang) : [["1", (po.uraian as string) || `Pengadaan untuk ${p ? p.nama : "kebutuhan kantor"}`, rupiahDokumen(nominal)]],
               total: [{ label: "Total PO", nilai: rupiahDokumen(nominal), tebal: true }],
             },
             { tipe: "paragraf", teks: `Terbilang: ${terbilangRupiah(nominal)}`, kecil: true, abu: true },

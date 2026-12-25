@@ -67,6 +67,8 @@ export interface Termin {
   dpp: number;
   ppn: number;
   nominal: number;
+  /** Tagihan retensi setelah masa pemeliharaan. */
+  retensi?: boolean;
 }
 
 export interface DataTagihan {
@@ -378,7 +380,7 @@ function halInvoice(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | n
   });
   const ringkas: [string, string, number, RGB][] = [
     ["TOTAL", "", d.item.reduce((n, i) => n + Math.round(i.qty * i.harga_satuan), 0), ABU_INVOICE],
-    ...(k.langsung ? [] : ([[`PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, rgb(1, 1, 0)]] as [string, string, number, RGB][])),
+    ...(k.langsung ? [] : ([[t.retensi ? "RETENSI" : `PROGRESS ${t.progres_ke}`, persenDokumen(t.persen), t.nilai_progres, rgb(1, 1, 0)]] as [string, string, number, RGB][])),
     ["DPP", `${k.dpp_pembilang}/${k.dpp_penyebut}`, t.dpp, ABU_INVOICE],
     ["VAT", `${angkaDokumen(Number(k.ppn_persen))}%`, t.ppn, ABU_INVOICE],
     ["GRAND TOTAL", "", t.nominal, rgb(0.573, 0.816, 0.314)],
@@ -535,7 +537,7 @@ function halSurat(pdf: PDFDocument, f: Font, d: DataTagihan, ttd: PDFImage | nul
       ...((k.langsung
         ? [["permohonan pembayaran", true], [" dengan total nilai sebagai berikut:", false]]
         : [
-            [`permohonan pembayaran ${persenDokumen(t.persen)}`, true],
+            [`permohonan pembayaran ${t.retensi ? "retensi " : ""}${persenDokumen(t.persen)}`, true],
             [" dari total nilai kontrak pekerjaan sesuai dengan kesepakatan kerja sama yang telah ditandatangani. Dengan total nilai sebagai berikut:", false],
           ]) as [string, boolean][]),
     ],

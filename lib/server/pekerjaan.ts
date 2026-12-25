@@ -1,9 +1,11 @@
 import { persenSerapan, tingkatAnggaran } from "@/lib/anggaran";
 import { geserBulan } from "@/lib/buku";
 import { formatRupiahRingkas } from "@/lib/format";
-import { geserHari, selisihHari } from "@/lib/hak-kerja";
+import { geserHari } from "@/lib/hak-kerja";
 import { JENIS_LAPOR, tenggat } from "@/lib/pajak-masa";
 import { muatAnggaran } from "@/lib/server/anggaran";
+import { muatPiutang } from "@/lib/server/piutang";
+import { muatPengingatErp } from "@/lib/server/pengingat-erp";
 import { proyekSaya, punya, punyaGlobal } from "@/lib/server/kantor";
 import type { Konteks } from "@/lib/server/konteks";
 import type { NamaIkon } from "@/components/kantor/ui";
@@ -40,12 +42,12 @@ export async function muatPekerjaan(ctx: Konteks, hariIni: string): Promise<Peke
   const bulan = hariIni.slice(0, 7);
   const masa = geserBulan(bulan, -1);
 
-  const [kontrak, periode, lamaran, sert, inv, draf, bill, bank, lapor, profil, anggaran, proyek, telat, izin, dana] = await Promise.all([
+  const [kontrak, periode, lamaran, sert, inv, draf, bill, bank, lapor, profil, anggaran, proyek, telat, izin, dana, erp] = await Promise.all([
     hr ? sb.from("employees").select("nama, kontrak_sampai").eq("jenis", "internal").eq("aktif", true).in("status_kontrak", ["pkwt", "harian"]).lte("kontrak_sampai", d30).order("kontrak_sampai") : kosong,
     hr ? sb.from("payroll_periods").select("bulan, status").in("bulan", [`${masa}-01`, `${bulan}-01`]) : kosong,
     hr ? sb.from("daily_worker_applications").select("nama").eq("status", "baru") : kosong,
     hr || hse || pm ? sb.from("certificates").select("jenis, berlaku_sampai, employees(nama, aktif)").lte("berlaku_sampai", d30).order("berlaku_sampai") : kosong,
-    fin ? sb.from("invoices").select("nomor, nominal, jatuh_tempo").in("status", ["terkirim", "lewat_tempo"]).lt("jatuh_tempo", hariIni) : kosong,
+    fin ? muatPiutang(ctx.admin) : null,
     fin ? sb.from("invoices").select("nomor, nominal").eq("status", "draf").is("batal_at", null) : kosong,
     fin ? sb.from("vendor_bills").select("vendor, nominal, jatuh_tempo").in("status", ["terbuka", "dijadwalkan"]).lte("jatuh_tempo", d7).order("jatuh_tempo") : kosong,
     fin ? sb.from("bank_transactions").select("id").eq("status", "perlu_cek") : kosong,
@@ -56,6 +58,7 @@ export async function muatPekerjaan(ctx: Konteks, hariIni: string): Promise<Peke
     pm ? sb.from("project_tasks").select("nama, project_id, selesai").lt("selesai", hariIni).lt("progres", 100) : kosong,
     hse ? sb.from("work_permits").select("id, jenis, mulai").eq("status", "aktif") : kosong,
     fin ? sb.from("dana_operasional").select("id, nominal").eq("status", "disetujui") : kosong,
+    pm || fin ? muatPengingatErp(ctx.admin.db) : null,
   ]);
 
   const h: Pekerjaan[] = [];
@@ -77,8 +80,8 @@ export async function muatPekerjaan(ctx: Konteks, hariIni: string): Promise<Peke
     h.push({ id: "sertifikat", ikon: "laporan", judul: `${sr.length} sertifikat habis atau segera habis`, ket: daftarNama(sr.map((s) => `${s.e?.nama} (${s.jenis})`)), tombol: "Atur pelatihan", href: "/kantor/tim?tab=pelatihan", mendesak: habis > 0 });
   }
 
-  const lewat = (inv.data ?? []) as R[];
-  if (lewat.length) h.push({ id: "piutang", ikon: "uang", judul: `${lewat.length} tagihan klien lewat tempo`, ket: `${formatRupiahRingkas(jumlah(lewat))} belum masuk, paling lama ${Math.max(...lewat.map((i) => selisihHari(String(i.jatuh_tempo).slice(0, 10), hariIni)))} hari`, tombol: "Tagih", href: "/kantor/keuangan?saring=belum", mendesak: true });
+  const lewat = (inv?.daftar ?? []).flatMap((k) => k.invoice).filter((i) => i.hari > 0);
+  if (lewat.length) h.push({ id: "piutang", ikon: "uang", judul: `${lewat.length} tagihan klien lewat tempo`, ket: `${formatRupiahRingkas(lewat.reduce((n, i) => n + i.sisa, 0))} belum masuk, paling lama ${Math.max(...lewat.map((i) => i.hari))} hari`, tombol: "Tagih", href: "/kantor/keuangan?tab=piutang", mendesak: true });
   if ((draf.data ?? []).length) h.push({ id: "draf", ikon: "penawaran", judul: `${draf.data!.length} invoice belum dikirim`, ket: formatRupiahRingkas(jumlah(draf.data as R[])), tombol: "Kirim", href: "/kantor/keuangan?saring=draf" });
   const vb = (bill.data ?? []) as R[];
   if (vb.length) h.push({ id: "hutang", ikon: "po", judul: `${vb.length} tagihan vendor jatuh tempo minggu ini`, ket: `${formatRupiahRingkas(jumlah(vb))} ke ${daftarNama([...new Set(vb.map((v) => String(v.vendor)))])}`, tombol: "Bayar", href: "/kantor/keuangan?tab=hutang", mendesak: vb.some((v) => String(v.jatuh_tempo) < hariIni) });
@@ -92,6 +95,19 @@ export async function muatPekerjaan(ctx: Konteks, hariIni: string): Promise<Peke
       .map((x) => ({ ...x, batas: x.c?.setor_tanggal ? x.t.lapor! : x.t.setor }))
       .filter((x) => x.batas <= d7);
     if (belum.length) h.push({ id: "pajak", ikon: "kalender", judul: "Tenggat pajak minggu ini", ket: belum.map((x) => `${JENIS_LAPOR[x.j]} ${x.c?.setor_tanggal ? "lapor" : "setor"} ${x.batas < hariIni ? "sudah lewat" : `tanggal ${Number(x.batas.slice(8))}`}`).join(", "), tombol: "Buka pajak", href: `/kantor/keuangan?tab=pajak&bulan=${masa}`, mendesak: true });
+  }
+
+  if (erp) {
+    const tagih = fin ? erp.retensi.filter((r) => r.sampai <= hariIni) : [];
+    if (tagih.length) h.push({ id: "retensi", ikon: "uang", judul: `${tagih.length} retensi sudah bisa ditagih`, ket: `${formatRupiahRingkas(tagih.reduce((n, r) => n + r.nilai, 0))} dari ${daftarNama([...new Set(tagih.map((r) => r.klien))])}`, tombol: "Tagih", href: tagih.length === 1 ? `/kantor/keuangan/kontrak/${tagih[0].kontrakId}` : "/kantor/keuangan?tab=kontrak", mendesak: true });
+    const hubungi = erp.penawaran.filter((q) => q.tanggal <= hariIni);
+    if (hubungi.length) h.push({ id: "penawaran", ikon: "penawaran", judul: `${hubungi.length} penawaran perlu ditanyakan lagi`, ket: daftarNama(hubungi.map((q) => q.klien)), tombol: "Buka", href: "/kantor/penjualan?tab=penawaran", mendesak: hubungi.some((q) => q.tanggal < geserHari(hariIni, -7)) });
+    const lambat = erp.po.filter((p) => p.tanggal < hariIni && (fin || pegang(p.projectId)));
+    if (lambat.length) h.push({ id: "po-telat", ikon: "po", judul: `Barang dari ${lambat.length} PO terlambat datang`, ket: daftarNama(lambat.map((p) => `${p.vendor} (${p.nomor})`), 2), tombol: "Periksa", href: "/kantor/keuangan?tab=po&saring=barang", mendesak: true });
+    if (erp.stok.length) h.push({ id: "stok", ikon: "opname", judul: `Stok ${erp.stok.length} barang menipis`, ket: daftarNama(erp.stok.map((s) => s.nama)), tombol: "Lihat stok", href: "/kantor/gudang?tab=stok&saring=menipis", mendesak: erp.stok.some((s) => s.sisa <= 0) });
+    if (fin && erp.ubah.length) h.push({ id: "ubah", ikon: "antrean", judul: `${erp.ubah.length} pekerjaan tambah kurang menunggu klien`, ket: daftarNama(erp.ubah.map((u) => `${u.klien} (${u.judul})`), 2), tombol: "Buka", href: erp.ubah.length === 1 ? `/kantor/keuangan/kontrak/${erp.ubah[0].kontrakId}#tambah-kurang` : "/kantor/keuangan?tab=kontrak" });
+    const uji = pm ? erp.uji.filter((u) => u.tanggal <= d30 && pegang(u.projectId)) : [];
+    if (uji.length) h.push({ id: "uji-ulang", ikon: "laporan", judul: `${uji.length} alat klien perlu diuji ulang`, ket: `${daftarNama(uji.map((u) => `${u.nama} (${u.klien})`), 2)}. Tawarkan jadwal ujinya`, tombol: "Buka aset", href: "/kantor/layanan?tab=aset", mendesak: uji.some((u) => u.tanggal < hariIni) });
   }
 
   for (const a of anggaran.filter((x) => pegang(x.id))) {

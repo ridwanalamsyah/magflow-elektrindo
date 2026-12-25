@@ -6,6 +6,9 @@ import { FormTiket } from "@/components/portal/form-tiket";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { PemberitahuanPortal } from "@/components/portal/pemberitahuan";
 import { TandaTanganBast } from "@/components/portal/tanda-tangan-bast";
+import { SetujuiUbah } from "@/components/portal/setujui-ubah";
+import { NilaiKerja } from "@/components/portal/nilai-kerja";
+import { PerangkatMasuk } from "@/components/web/perangkat-masuk";
 import { ProgresMiring } from "@/components/ui-moments";
 import { Angka, Kosong, Lencana, Saring, type Nada } from "@/components/kantor/ui";
 import { IkonPortal, IsiPortal, type BagianPortal, type TabPortal } from "@/components/portal/nav-portal";
@@ -222,7 +225,11 @@ function JadwalProyek({ j }: { j: NonNullable<DataPortal["jadwal"]> }) {
 function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
   const p = d.proyek!;
   const menunggu = d.bast.filter((b) => b.status === "menunggu_ttd");
+  const ubahMenunggu = d.ubah.filter((u) => u.status === "diajukan");
+  const perluAnda = menunggu.length + ubahMenunggu.length;
   const riwayatBast = d.bast.filter((b) => b.status === "ditandatangani");
+  // Penilaian cukup diminta untuk serah terima terbaru.
+  const mintaNilai = riwayatBast.find((b) => b.ditandatanganiAt && Date.now() - Date.parse(b.ditandatanganiAt) < 60 * 86_400_000)?.id;
   const baruTtd = ttd ? riwayatBast.find((b) => b.id === ttd) : undefined;
   const totalProduksi = d.produksi.reduce((n, r) => n + r.produksi, 0);
   const totalTarget = d.produksi.reduce((n, r) => n + r.target, 0);
@@ -233,20 +240,22 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
   const adaTagihan = riwayatBast.length > 0 || d.invoice.length > 0;
 
   const kabarFoto = d.kabar.find((k) => k.foto);
-  const totalBelumBayar = belumBayar.reduce((n, i) => n + i.nominal, 0);
+  const totalBelumBayar = belumBayar.reduce((n, i) => n + i.sisa, 0);
 
   const bagian: BagianPortal[] = [
     { id: "ringkasan", label: "Ringkasan", ikon: "hari-ini", tab: "ringkasan" },
     ...(menunggu.length ? [{ id: "tanda-tangan", label: "Tanda tangan", ikon: "ttd", jumlah: menunggu.length, tab: "ringkasan" }] : []),
+    ...(d.ubah.length ? [{ id: "tambah-kurang", label: "Tambah kurang", ikon: "opname", jumlah: ubahMenunggu.length || undefined, tab: "ringkasan" }] : []),
     ...(d.jadwal ? [{ id: "jadwal", label: "Jadwal", ikon: "proyek", tab: "ringkasan" }] : []),
     { id: "lapangan", label: "Kabar lapangan", ikon: "lapangan", tab: "kabar" },
     ...(adaTagihan ? [{ id: "tagihan", label: "Tagihan & BAST", ikon: "keuangan", tab: "tagihan" }] : []),
     { id: "dokumen", label: "Dokumen", ikon: "dokumen", tab: "dokumen" },
     ...(d.produksi.length ? [{ id: "produksi", label: "Produksi surya", ikon: "surya", tab: "ringkasan" }] : []),
     { id: "layanan", label: "Bantuan", ikon: "layanan", jumlah: tiketAktif || undefined, tab: "bantuan" },
+    ...(d.internal ? [] : [{ id: "akun", label: "Keamanan akun", ikon: "dokumen", tab: "bantuan" }]),
   ];
   const tab: TabPortal[] = [
-    { id: "ringkasan", label: "Ringkasan", ikon: "hari-ini", jumlah: menunggu.length || undefined },
+    { id: "ringkasan", label: "Ringkasan", ikon: "hari-ini", jumlah: perluAnda || undefined },
     { id: "kabar", label: "Kabar", ikon: "lapangan" },
     ...(adaTagihan ? [{ id: "tagihan", label: "Tagihan", ikon: "keuangan" }] : []),
     { id: "dokumen", label: "Dokumen", ikon: "dokumen" },
@@ -356,6 +365,33 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           </Bagian>
         )}
 
+        {d.ubah.length > 0 && (
+          <Bagian id="tambah-kurang" kel="ringkasan" ikon="opname" judul="Pekerjaan tambah kurang" keterangan="Perubahan pekerjaan di luar kontrak awal. Nilai kontrak baru berubah setelah Anda setujui.">
+            <ul className="divide-y divide-garis">
+              {d.ubah.map((u) => (
+                <li key={u.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-isi font-medium text-teks">{u.judul}</p>
+                    <p className="text-label text-teks-2 tabular-nums">
+                      {u.nilai < 0 ? "−" : "+"}{formatRupiah(Math.abs(u.nilai))} sebelum PPN{u.hari ? `, waktu ${u.hari > 0 ? "bertambah" : "berkurang"} ${Math.abs(u.hari)} hari` : ""}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-samar">
+                      {u.nomor} · {formatTanggalPendek(u.tanggal)}
+                      {u.status === "disetujui" && u.penandatangan ? ` · disetujui ${u.penandatangan}` : ""}
+                    </p>
+                    {u.status === "ditolak" && u.catatan && <p className="mt-1.5 text-label text-teks-2">Alasan penolakan: {u.catatan}</p>}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {u.status !== "diajukan" && <Lencana nada={u.status === "disetujui" ? "baik" : "bahaya"}>{u.status === "disetujui" ? "Disetujui" : "Ditolak"}</Lencana>}
+                    <TombolUnduh href={`/api/dokumen/kontrak_ubah/${u.id}`} jenis="pdf" label="Rincian" buka besar />
+                    {u.status === "diajukan" && d.bolehTandaTangan && <SetujuiUbah ubah={u} namaAwal={d.internal ? "" : d.nama.split("·")[0].trim()} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Bagian>
+        )}
+
         <div data-kel="ringkasan" className="bertahap grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Angka label="Nilai kontrak" nilai={formatRupiahRingkas(p.nilaiKontrak)} ikon="uang" nada="aksen" ket={`${riwayatBast.length} serah terima selesai`} />
           <Angka
@@ -421,6 +457,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                           </p>
                           <Lencana nada={st.nada}>{st.teks}</Lencana>
                         </div>
+                        {i.status !== "lunas" && i.sisa < i.nominal && <p className="mt-1.5 text-label text-teks-2">Sisa yang belum dibayar <span className="font-semibold text-teks tabular-nums">{formatRupiah(i.sisa)}</span></p>}
                         {i.bukti && i.status !== "lunas" && (
                           <p className="mt-1.5 text-label text-baik">Bukti transfer diterima {formatTanggalPendek(i.bukti, false)}, sedang kami cocokkan.</p>
                         )}
@@ -455,6 +492,7 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
                       <div className="mt-2">
                         <TombolUnduh href={`/api/dokumen/bast/${b.id}`} jenis="pdf" label="BAST PDF" besar />
                       </div>
+                      {b.nilai !== null ? <p className="mt-2 text-label text-teks-2">Penilaian Anda: {b.nilai} dari 5. Terima kasih.</p> : !d.internal && d.bolehTandaTangan && b.id === mintaNilai ? <NilaiKerja bastId={b.id} judul={b.judul} /> : null}
                     </li>
                   ))}
                 </ul>
@@ -643,8 +681,12 @@ function IsiProyek({ d, ttd }: { d: DataPortal; ttd?: string }) {
           </Bagian>
         )}
         {!d.internal && (
-          <Bagian id="akun" kel="bantuan" ikon="dokumen" judul="Kata sandi" keterangan="Ganti kata sandi untuk masuk portal ini.">
+          <Bagian id="akun" kel="bantuan" ikon="dokumen" judul="Keamanan akun" keterangan="Kata sandi dan perangkat yang memakai akun ini.">
             <GantiSandi />
+            <div className="mt-6 border-t border-garis pt-5">
+              <p className="mb-3 text-label font-medium text-teks">Perangkat yang sedang masuk</p>
+              <PerangkatMasuk />
+            </div>
           </Bagian>
         )}
     </IsiPortal>

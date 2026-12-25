@@ -4,6 +4,7 @@ import { FormAksi, TombolAksi } from "@/components/kantor/aksi";
 import { Bagian, Kepala, Kosong, Lencana, Saring, Sel, Sub, Tabel } from "@/components/kantor/ui";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { saranVendor } from "@/lib/server/klien-tersimpan";
+import { tulisQty, type BarisPesanan } from "@/lib/barang";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
 import { proyekSaya, punya, type konteksKantor } from "@/lib/server/kantor";
@@ -28,7 +29,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
   const filter = ["aktif", "selesai", "semua"].includes(status) ? status : "aktif";
   let q = ctx.sb
     .from("material_requests")
-    .select("id, nomor, project_id, dibutuhkan, barang, catatan, status, alasan, po_id, created_at, projects(kode, nama), sites(nama), employees(nama), vendor_quotes(id, vendor, nilai, waktu_hari, catatan, dipilih)")
+    .select("id, nomor, project_id, dibutuhkan, barang, catatan, status, alasan, po_id, created_at, projects(kode, nama), sites(nama), employees(nama), vendor_quotes(id, vendor, nilai, waktu_hari, catatan, dipilih, rincian)")
     .order("created_at", { ascending: false });
   // Yang masih berjalan tampil semua; riwayat cukup yang terbaru.
   if (filter === "aktif") q = q.in("status", ["menunggu", "disetujui", "dipesan"]);
@@ -45,7 +46,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
     <>
       <Kepala
         judul="Permintaan barang"
-        keterangan="Alur: site meminta dari aplikasi atau panel → PM menyetujui → finance membandingkan penawaran vendor → vendor terpilih otomatis menjadi PO → site menandai barang diterima."
+        keterangan="Alur: site meminta dari aplikasi atau panel → PM menyetujui → finance membandingkan penawaran vendor → vendor terpilih otomatis menjadi PO → barang yang datang dicocokkan dengan PO-nya."
         aksi={<TombolUnduh href="/api/kantor/ekspor/permintaan" />}
       />
       <Saring
@@ -105,6 +106,7 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                       <tr key={v.id as string}>
                         <Sel>
                           {v.vendor as string}
+                          {Array.isArray(v.rincian) ? <Sub>{(v.rincian as BarisPesanan[]).map((b) => `${b.nama} ${formatRupiah(Number(b.harga ?? 0))}`).join(", ")}</Sub> : null}
                           {v.catatan ? <Sub>{v.catatan as string}</Sub> : null}
                         </Sel>
                         <Sel kanan>
@@ -143,13 +145,22 @@ export async function Permintaan({ ctx, status }: { ctx: Ctx; status: string }) 
                     berhasil="Penawaran dicatat"
                     isian={[
                       { nama: "vendor", label: "Vendor", wajib: true, saran: vendor },
-                      { nama: "nilai", label: "Total harga (Rp)", tipe: "rupiah", wajib: true },
+                      {
+                        nama: "harga", label: "Harga satuan per barang", tipe: "baris", barisTetap: true, datar: "harga",
+                        kolom: [{ nama: "harga", label: "Harga satuan (Rp)", tipe: "rupiah" }],
+                        awalBaris: barang.map((b) => ({ _judul: b.nama, _ket: `${tulisQty(b.qty)} ${b.satuan}`, harga: "" })),
+                        petunjuk: "Isi semuanya, atau kosongkan bila vendor memberi harga borongan",
+                      },
+                      { nama: "nilai", label: "Total borongan (Rp)", tipe: "rupiah", petunjuk: "Diisi hanya bila harga per barang kosong" },
                       { nama: "waktuHari", label: "Waktu kirim (hari)", tipe: "angka", kosongNull: true },
                       { nama: "catatan", label: "Catatan (merek, garansi, ongkir)", kosongNull: true },
                     ]}
                   />
                 )}
-                {r.status === "dipesan" && <TombolAksi aksi="permintaan_terima" payload={{ id: r.id as string }} label="Tandai barang diterima" />}
+                {r.status === "dipesan" && <TombolAksi aksi="permintaan_terima" payload={{ id: r.id as string }} label="Semua barang diterima" />}
+                {r.status === "dipesan" && poR?.status === "disetujui" && punya(ctx, ["pm", "finance", "direktur"]) && (
+                  <a href="/kantor/keuangan?tab=po&saring=barang" className="tombol tombol-kedua !min-h-9 !px-3.5 text-label">Datang sebagian</a>
+                )}
                 {bolehKelola(ctx, "permintaan", r.project_id as string) && <Kelola jenis="permintaan" id={r.id as string} terkunci={!["menunggu", "ditolak", "dibatalkan"].includes(r.status as string)} />}
               </div>
             </Bagian>

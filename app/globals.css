@@ -330,6 +330,8 @@ body {
   .tabel-ringkas td { display: block; padding: 0 !important; font-size: 12.5px; line-height: 1.45; }
   .tabel-ringkas td:first-child { flex: 0 0 calc(100% - 9rem - 12px); padding: 0 !important; font-size: 14px; }
   .tabel-ringkas td[data-nilai] { order: 0; flex: 0 0 9rem; text-align: right !important; font-size: 14px; font-weight: 500; }
+  /* Tombol di baris ponsel sejajar dengan teksnya, bukan menempel ke kanan. */
+  .tabel-tumpuk td:not([data-nilai]) .justify-end { justify-content: flex-start; }
   .tabel-ringkas td[data-nilai]::before { content: none !important; }
   .tabel-ringkas td[data-nilai] .isi-sel > .flex { justify-content: flex-end; }
   .tabel-ringkas td:not(:first-child, [data-nilai]) { order: 1; color: var(--color-teks-2); }

@@ -1,3 +1,5 @@
+import { muatPiutang } from "@/lib/server/piutang";
+import { nilaiKontrakKini } from "@/lib/server/kontrak-nilai";
 import { bacaKonteks, GalatApi, type Konteks } from "@/lib/server/konteks";
 import { investorMasuk } from "@/lib/server/aksi-investor";
 import { terbukaDanTerbaru } from "@/lib/server/daftar";
@@ -53,9 +55,12 @@ export interface DataPortal {
     ditandatanganiAt: string | null;
     diajukanAt: string;
     revisi: string | null;
+    /** Nilai yang sudah diberikan klien, 1 sampai 5. */
+    nilai: number | null;
   }[];
+  ubah: { id: string; nomor: string; judul: string; tanggal: string; nilai: number; hari: number; status: "diajukan" | "disetujui" | "ditolak"; nilaiBaru: number; penandatangan: string | null; ditandatanganiAt: string | null; catatan: string | null }[];
   notif: { id: string; judul: string; isi: string; tautan: string | null; dibaca: boolean; waktu: string }[];
-  invoice: { id: string; nomor: string; keterangan: string; nominal: number; jatuhTempo: string; status: string; pdf: boolean; bukti: string | null }[];
+  invoice: { id: string; nomor: string; keterangan: string; nominal: number; /** Yang belum dibayar. */ sisa: number; jatuhTempo: string; status: string; pdf: boolean; bukti: string | null }[];
   tiket: { id: string; judul: string; status: string; batasRespons: string; teknisi: string | null; dibuat: string; foto: string[] }[];
   produksi: { bulan: string; produksi: number; target: number; hemat: number; co2: number }[];
   dokProyek: { id: string; judul: string; jenis: string; tanggal: string }[];
@@ -105,6 +110,7 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     kabar: [],
     dokumenUji: [],
     bast: [],
+    ubah: [],
     invoice: [],
     tiket: [],
     produksi: [],
@@ -186,13 +192,36 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
     laporan = (data ?? []) as unknown as typeof laporan;
   }
 
-  const [dokP, asetP, mingP, buktiP, tugasP] = await Promise.all([
+  const [dokP, asetP, mingP, buktiP, tugasP, ubahP, nilaiP, piutang] = await Promise.all([
     db.from("project_documents").select("id, judul, jenis, created_at").eq("project_id", pid).eq("tampil_klien", true).order("created_at", { ascending: false }),
     db.from("client_assets").select("id, nama, merek, tipe, nomor_seri, lokasi, garansi_sampai").eq("project_id", pid).order("nama"),
     db.from("weekly_reports").select("minggu").eq("project_id", pid).order("minggu", { ascending: false }).limit(12),
     db.from("arsip_dokumen").select("invoice_id, created_at").eq("project_id", pid).eq("jenis", "bukti_transfer").order("created_at", { ascending: true }),
     db.from("project_tasks").select("id, nama, mulai, selesai, bobot, progres, urutan").eq("project_id", pid),
+    db.from("kontrak_klien").select("id, nilai_ubah, kontrak_item(qty, harga_satuan), kontrak_ubah(id, nomor, judul, tanggal, nilai, hari_tambah, status, penandatangan, ditandatangani_at, catatan_klien, created_at)").eq("project_id", pid),
+    db.from("klien_nilai").select("bast_id, skor").eq("project_id", pid),
+    muatPiutang(db, pid),
   ]);
+  const nilaiBast = new Map((nilaiP.data ?? []).map((x) => [x.bast_id as string, Number(x.skor)]));
+  const ubah = ((ubahP.data ?? []) as Record<string, unknown>[])
+    .flatMap((k) => {
+      const kini = nilaiKontrakKini(k.kontrak_item as { qty: number; harga_satuan: number }[], k.nilai_ubah);
+      return ((k.kontrak_ubah ?? []) as Record<string, unknown>[]).filter((u) => u.status !== "draf").map((u) => ({ ...u, kini }) as Record<string, unknown>);
+    })
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .map((u) => ({
+      id: u.id as string,
+      nomor: u.nomor as string,
+      judul: u.judul as string,
+      tanggal: u.tanggal as string,
+      nilai: Number(u.nilai),
+      hari: Number(u.hari_tambah),
+      status: u.status as "diajukan" | "disetujui" | "ditolak",
+      nilaiBaru: Number(u.kini) + (u.status === "diajukan" ? Number(u.nilai) : 0),
+      penandatangan: (u.penandatangan as string) ?? null,
+      ditandatanganiAt: (u.ditandatangani_at as string) ?? null,
+      catatan: (u.catatan_klien as string) ?? null,
+    }));
   const asetIds = (asetP.data ?? []).map((a) => a.id as string);
   const { data: tautUji } = asetIds.length ? await db.from("asset_tests").select("asset_id, test_records(kode_verif, judul, tanggal, lulus, ditinjau_at)").in("asset_id", asetIds) : { data: [] };
 
@@ -302,9 +331,11 @@ export async function muatPortal(proyekDiminta?: string): Promise<DataPortal> {
       ditandatanganiAt: b.ditandatangani_at,
       diajukanAt: b.diajukan_at,
       revisi: b.revisi_at ? (b.revisi_catatan ?? "") : null,
+      nilai: nilaiBast.get(b.id) ?? null,
     })),
+    ubah,
     invoice: ((inv.data ?? []) as { id: string; nomor: string; keterangan: string; nominal: number; jatuh_tempo: string; status: string; kontrak_id: string | null }[]).map(
-      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), jatuhTempo: i.jatuh_tempo, status: statusTagihan(i.status, i.jatuh_tempo), pdf: !!i.kontrak_id, bukti: bukti.get(i.id) ?? null }),
+      (i) => ({ id: i.id, nomor: i.nomor, keterangan: i.keterangan, nominal: Number(i.nominal), sisa: i.status === "lunas" ? 0 : (piutang.sisa.get(i.id) ?? Number(i.nominal)), jatuhTempo: i.jatuh_tempo, status: statusTagihan(i.status, i.jatuh_tempo), pdf: !!i.kontrak_id, bukti: bukti.get(i.id) ?? null }),
     ),
     tiket: (
       (tik.data ?? []) as { id: string; judul: string; status: string; batas_respons: string; teknisi_nama: string | null; created_at: string; foto: string[] | null }[]

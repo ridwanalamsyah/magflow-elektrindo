@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DuaLangkah } from "@/components/kantor/dua-langkah";
+import { PerangkatMasuk } from "@/components/web/perangkat-masuk";
 import { GantiSandi } from "@/components/web/ganti-sandi";
 import { PilihTema } from "@/components/kantor/tema";
 import { Bagian, Kepala } from "@/components/kantor/ui";
@@ -57,6 +58,9 @@ export default async function AkunSaya() {
           keterangan="Lapisan pengaman tambahan: selain kata sandi, masuk Panel Kantor meminta 6 angka dari aplikasi autentikator di HP Anda. Wajib untuk direktur, keuangan, dan HR."
         >
           <DuaLangkah aktif={Boolean(totp?.aktif)} wajib={peranWajibDuaLangkah(ctx.peran)} sisaCadangan={((totp?.kode_cadangan as string[] | null) ?? []).length} />
+        </Bagian>
+        <Bagian id="perangkat" judul="Perangkat yang sedang masuk" keterangan="Anda mendapat pemberitahuan bila akun ini dipakai masuk dari perangkat baru. Keluarkan yang tidak Anda kenal, lalu ganti kata sandi.">
+          <PerangkatMasuk />
         </Bagian>
       </div>
     </>

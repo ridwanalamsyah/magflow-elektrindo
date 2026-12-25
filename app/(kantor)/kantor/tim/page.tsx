@@ -6,17 +6,19 @@ import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { konteksKantor, punya, punyaGlobal } from "@/lib/server/kantor";
 import { TombolUnduh } from "@/components/kantor/unduh";
 import { Kelola } from "@/components/kantor/kelola";
+import { SuratKaryawan } from "./surat";
 import { Kinerja, Pelatihan, Pengajuan, Pengumuman } from "./lanjutan";
 
 export const dynamic = "force-dynamic";
 
 const KONTRAK: Record<string, string> = { tetap: "Tetap", pkwt: "PKWT", harian: "Harian", eksternal: "Eksternal" };
 
-export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string; tab?: string; periode?: string }> }) {
+export default async function HalamanTim({ searchParams }: { searchParams: Promise<{ q?: string; nonaktif?: string; tab?: string; periode?: string; jenis?: string }> }) {
   const ctx = await konteksKantor();
-  const { q, nonaktif, tab, periode } = await searchParams;
+  const { q, nonaktif, tab, periode, jenis } = await searchParams;
   if (tab === "pengajuan") return punya(ctx, ["pm", "hr", "direktur"]) ? <Pengajuan ctx={ctx} /> : <TanpaAkses />;
   if (tab === "pelatihan") return punya(ctx, ["pm", "hr", "hse", "direktur"]) ? <Pelatihan ctx={ctx} /> : <TanpaAkses />;
+  if (tab === "surat") return punyaGlobal(ctx, ["hr", "direktur"]) ? <SuratKaryawan ctx={ctx} jenis={jenis} /> : <TanpaAkses />;
   if (tab === "kinerja") return punya(ctx, ["pm", "hr", "direktur"]) ? <Kinerja ctx={ctx} periode={periode} /> : <TanpaAkses />;
   if (tab === "pengumuman") return punya(ctx, ["pm", "hr", "hse", "finance", "direktur"]) ? <Pengumuman ctx={ctx} /> : <TanpaAkses />;
   if (!punya(ctx, ["pm", "hr", "direktur"])) return <TanpaAkses />;
